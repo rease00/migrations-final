@@ -462,7 +462,7 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
   };
 
   const liveWallpaperMode = uiMotionLevel === 'off' ? 'saver' : uiMotionLevel === 'balanced' ? 'balanced' : 'quality';
-  const showLiveWallpaper = uiBrandTheme === 'vflow';
+  const showLiveWallpaper = uiBrandTheme === 'vflow' || activeTab === Tab.STUDIO;
 
   return (
     <div data-studio-v2="true" className="fixed inset-0 h-screen w-screen bg-[image:var(--vf-brand-backdrop)] text-[color:var(--vf-text)] flex flex-col overflow-hidden select-none">

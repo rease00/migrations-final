@@ -25,8 +25,8 @@ export const UI_BRAND_THEME_ORDER: readonly UiBrandThemeId[] = ['vflow', 'neon',
 export const UI_BRAND_THEME_CONFIGS: Record<UiBrandThemeId, UiBrandThemeConfig> = {
   vflow: {
     id: 'vflow',
-    label: 'V Flow Production',
-    description: 'The official V Flow AI aesthetic with mint accents and aurora depth.',
+    label: 'VFlow',
+    description: 'The official VFlow AI aesthetic with mint accents and aurora depth.',
     accent: '#47d6ca',
     accent2: '#4f7cff',
     accent3: '#f3b86b',
