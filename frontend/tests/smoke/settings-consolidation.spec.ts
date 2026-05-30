@@ -10,7 +10,7 @@ test.describe('Settings Consolidation Visual Verification', () => {
     if (!credentials) return;
 
     // 1. Authenticate and go to Studio
-    await ensureStudioSmokeAuthenticated(page, credentials);
+    await ensureStudioSmokeAuthenticated(page, credentials, { preloadWritingSurface: false });
     await page.goto('/app/studio', { waitUntil: 'domcontentloaded', timeout: 30000 });
 
     // Wait for the workspace studio view or editor shell

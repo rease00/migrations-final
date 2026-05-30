@@ -119,7 +119,13 @@ export default function AuthorDashboard({
           <h2 className="text-sm font-semibold text-slate-200">Your Books</h2>
         </div>
         {books.length === 0 ? (
-          <p className="px-4 py-6 text-center text-xs text-slate-500">No published books yet</p>
+          <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
+            <BookOpen className="h-8 w-8 text-slate-500 mb-3 animate-pulse" />
+            <p className="text-xs text-slate-300 font-semibold uppercase tracking-wider">No published books yet</p>
+            <p className="text-[10px] text-slate-500 mt-1 max-w-xs leading-relaxed uppercase">
+              Go to "My Work" to write your chapters and publish them to start earning VN tokens.
+            </p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">

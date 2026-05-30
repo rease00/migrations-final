@@ -360,19 +360,19 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
   return (
     <div className={`vf-block-editor relative flex h-full min-h-0 flex-col ${className}`}>
       {/* ── Unified Toolbar: True Single Row ── */}
-      <div className="vf-block-editor__header vf-block-editor__header--compact flex items-center border-b border-white/10 bg-slate-950/80 backdrop-blur-md px-2 sm:px-4 py-2 gap-1.5 sm:gap-3 overflow-hidden">
+      <div className="vf-block-editor__header vf-block-editor__header--compact flex items-center border-b border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-muted)]/80 backdrop-blur-md px-2 sm:px-4 py-2 gap-1.5 sm:gap-3 overflow-hidden">
         {/* ── LEFT GROUP: Mode toggle + Undo/Redo + Audio Novel + Add Block ── */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
 
           {/* Mode Toggle (Blocks / Raw) */}
-          <div className="vf-block-editor__mode-toggle inline-flex items-center gap-0.5 rounded-xl border border-white/10 p-[3px] bg-slate-900/40 shadow-inner shrink-0">
+          <div className="vf-block-editor__mode-toggle inline-flex items-center gap-0.5 rounded-xl border border-[color:var(--vf-border)]/50 p-[3px] bg-[color:var(--vf-surface-soft)]/40 shadow-inner shrink-0">
             <button
               type="button"
               onClick={() => onModeChange('blocks')}
               className={`vf-block-editor__mode-btn rounded-lg px-2 py-1 text-[10px] sm:text-[11px] font-bold transition-all duration-200 ${
                 mode === 'blocks'
-                  ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] text-white shadow-md'
+                  : 'text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)]'
               }`}
             >
               Blocks
@@ -382,8 +382,8 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
               onClick={() => onModeChange('raw')}
               className={`vf-block-editor__mode-btn rounded-lg px-2 py-1 text-[10px] sm:text-[11px] font-bold transition-all duration-200 ${
                 mode === 'raw'
-                  ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] text-white shadow-md'
+                  : 'text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)]'
               }`}
             >
               Raw
@@ -391,12 +391,12 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
           </div>
 
           {/* Undo / Redo — icon-only pill */}
-          <div className="flex items-center gap-0.5 rounded-xl border border-white/10 p-[3px] bg-slate-900/40 shrink-0">
+          <div className="flex items-center gap-0.5 rounded-xl border border-[color:var(--vf-border)]/50 p-[3px] bg-[color:var(--vf-surface-soft)]/40 shrink-0">
             <button
               type="button"
               onClick={handleUndo}
               disabled={historyState.index <= 0 || disabled}
-              className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white disabled:opacity-20 disabled:hover:bg-transparent transition-all duration-200 active:scale-90"
+              className="p-1.5 rounded-lg hover:bg-[color:var(--vf-surface-soft)]/80 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] disabled:opacity-20 disabled:hover:bg-transparent transition-all duration-200 active:scale-90"
               title="Undo (Ctrl+Z)"
               aria-label="Undo change"
             >
@@ -406,7 +406,7 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
               type="button"
               onClick={handleRedo}
               disabled={historyState.index >= historyState.stack.length - 1 || disabled}
-              className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white disabled:opacity-20 disabled:hover:bg-transparent transition-all duration-200 active:scale-90"
+              className="p-1.5 rounded-lg hover:bg-[color:var(--vf-surface-soft)]/80 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] disabled:opacity-20 disabled:hover:bg-transparent transition-all duration-200 active:scale-90"
               title="Redo (Ctrl+Y)"
               aria-label="Redo change"
             >
@@ -415,7 +415,7 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
           </div>
 
           {/* Thin divider */}
-          <div className="w-px h-4 bg-white/10 shrink-0" />
+          <div className="w-px h-4 bg-[color:var(--vf-border)]/40 shrink-0" />
 
           {/* Audio Novel — icon + label on sm+, icon-only on xs */}
           {onProofread && (
@@ -433,14 +433,14 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="vf-block-editor__quick rounded-xl border border-white/10 bg-slate-900/20 px-2 sm:px-3 py-1 text-[10px] sm:text-[11px] font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all duration-200"
+                className="vf-block-editor__quick rounded-xl border border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/20 px-2 sm:px-3 py-1 text-[10px] sm:text-[11px] font-bold text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)]/55 transition-all duration-200"
                 title="Add block (+)"
               >
                 <Plus size={10} className="inline sm:mr-0.5" />
                 <span className="hidden sm:inline">Add</span>
               </button>
               {menuOpen && (
-                <div className="vf-block-editor__menu absolute left-0 top-9 z-20 w-40 rounded-xl border border-white/10 p-1 shadow-2xl bg-slate-950/95 backdrop-blur-xl">
+                <div className="vf-block-editor__menu absolute left-0 top-9 z-20 w-40 rounded-xl border border-[color:var(--vf-border)]/50 p-1 shadow-2xl bg-[color:var(--vf-surface-muted)]/95 backdrop-blur-xl">
                   {([
                     { type: 'dialogue', label: 'Dialogue' },
                     { type: 'sfx', label: 'SFX' },
@@ -450,10 +450,10 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
                       key={option.type}
                       type="button"
                       onClick={() => addBlock(option.type, commandInsertIndex)}
-                      className="vf-block-editor__menu-item flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition-all duration-150"
+                      className="vf-block-editor__menu-item flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)]/50 transition-all duration-150"
                     >
                       <span>{option.label}</span>
-                      {option.type === 'dialogue' && <Sparkles size={11} className="vf-block-editor__spark text-purple-400" />}
+                      {option.type === 'dialogue' && <Sparkles size={11} className="vf-block-editor__spark text-[color:var(--vf-accent-primary)]" />}
                     </button>
                   ))}
                 </div>
@@ -474,11 +474,11 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
               type="button"
               onClick={onAssistantAction}
               disabled={disabled}
-              className="hidden sm:flex vf-toolbar-action items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all duration-200 border border-transparent hover:border-white/5"
+              className="hidden sm:flex vf-toolbar-action items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)]/50 transition-all duration-200 border border-transparent hover:border-[color:var(--vf-border)]/50"
               title={assistantActionTitle}
               aria-label={assistantActionLabel}
             >
-              <Sparkles size={12} aria-hidden="true" className="shrink-0 text-cyan-400" />
+              <Sparkles size={12} aria-hidden="true" className="shrink-0 text-[color:var(--vf-accent-primary)]" />
               <span>{assistantActionLabel}</span>
             </button>
           )}
@@ -490,23 +490,23 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
                 type="button"
                 onClick={onDirectorAction}
                 disabled={disabled || directorActionBusy}
-                className="relative overflow-hidden group flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold text-white bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600 shadow-[0_0_14px_rgba(6,182,212,0.35)] hover:shadow-[0_0_22px_rgba(6,182,212,0.6)] border border-cyan-400/30 transition-all duration-300 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap"
+                className="relative overflow-hidden group flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold text-white bg-gradient-to-r from-[color:var(--vf-accent-primary)] via-[color:var(--vf-accent-secondary)] to-[color:var(--vf-accent-tertiary)] shadow-[0_0_14px_var(--vf-accent-primary-glow)] hover:shadow-[0_0_22px_var(--vf-accent-primary-glow)] border border-[color:var(--vf-accent-primary)]/30 transition-all duration-300 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap"
                 title={directorActionTitle}
                 aria-label={directorActionLabel}
               >
                 {/* Animated glowing overlay */}
-                <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-indigo-600 via-blue-500 to-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-in-out" />
+                <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-[color:var(--vf-accent-tertiary)] via-[color:var(--vf-accent-secondary)] to-[color:var(--vf-accent-primary)] opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-in-out" />
                 <span className="relative flex items-center gap-1.5">
                   {directorActionBusy ? (
                     <Loader2 size={11} className="animate-spin shrink-0" />
                   ) : (
-                    <Wand2 size={11} className="shrink-0 text-cyan-200 group-hover:rotate-12 transition-transform duration-300" />
+                    <Wand2 size={11} className="shrink-0 text-[color:var(--vf-accent-primary-soft)] group-hover:rotate-12 transition-transform duration-300" />
                   )}
                   <span>{directorActionLabel}</span>
                   {!directorActionBusy && (
                     <span className="relative flex h-1.5 w-1.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-cyan-400" />
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[color:var(--vf-accent-primary)] opacity-75" />
+                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[color:var(--vf-accent-primary)]" />
                     </span>
                   )}
                 </span>
@@ -516,14 +516,14 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
 
           {/* Language tag — hidden on xs */}
           {detectedLang && (
-            <span className="hidden sm:inline vf-toolbar-tag text-[10px] font-bold border border-white/5 px-2 py-1 rounded-md uppercase text-slate-400 bg-slate-900/30">
+            <span className="hidden sm:inline vf-toolbar-tag text-[10px] font-bold border border-[color:var(--vf-border)]/50 px-2 py-1 rounded-md uppercase text-[color:var(--vf-text-muted)] bg-[color:var(--vf-surface-soft)]/30">
               {detectedLang}
             </span>
           )}
 
           {/* Thin divider before utility actions */}
           {(onImport || onClearText) && (
-            <div className="w-px h-4 bg-white/10 hidden sm:block shrink-0" />
+            <div className="w-px h-4 bg-[color:var(--vf-border)]/40 hidden sm:block shrink-0" />
           )}
 
           {/* Import — icon+text on sm+, icon-only on xs */}
@@ -532,7 +532,7 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
               type="button"
               onClick={onImport}
               disabled={isImporting || isProofreadBusy}
-              className="vf-toolbar-action flex items-center gap-1 rounded-xl border border-white/10 bg-slate-900/40 px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all duration-200"
+              className="vf-toolbar-action flex items-center gap-1 rounded-xl border border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/40 px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-semibold text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)]/70 transition-all duration-200"
               title="Import local files"
             >
               {isImporting ? (
@@ -552,7 +552,7 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
                 pushHistory(value, true);
                 onClearText();
               }}
-              className="p-1.5 sm:p-2 rounded-xl border border-white/5 hover:border-rose-500/20 bg-slate-900/20 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-all duration-200 active:scale-95 shrink-0"
+              className="p-1.5 sm:p-2 rounded-xl border border-[color:var(--vf-border)]/50 hover:border-rose-500/20 bg-[color:var(--vf-surface-soft)]/20 text-[color:var(--vf-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-all duration-200 active:scale-95 shrink-0"
               title="Clear script"
               aria-label="Clear studio script"
             >

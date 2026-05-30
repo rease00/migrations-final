@@ -23,10 +23,10 @@ export const readD1JsonRecord = async (
   keyValue: string,
 ): Promise<Record<string, unknown> | null> => {
   if (!db) return null;
-  const row = await db
+  const row = (await db
     .prepare(`SELECT payload_json FROM ${table} WHERE ${keyColumn} = ? LIMIT 1`)
     .bind(keyValue)
-    .first<{ payload_json?: string }>();
+    .first()) as { payload_json?: string } | null | undefined;
   return parseJsonPayload(row?.payload_json || null);
 };
 
@@ -69,6 +69,6 @@ export const readD1JsonRows = async (
   ...values: unknown[]
 ): Promise<Record<string, unknown>[]> => {
   if (!db) return [];
-  const response = await db.prepare(sql).bind(...values).all<Record<string, unknown>>();
+  const response = (await db.prepare(sql).bind(...values).all()) as { results?: Record<string, unknown>[] } | null | undefined;
   return Array.isArray(response?.results) ? response.results : [];
 };

@@ -107,12 +107,12 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
               animate={{ width: 340, opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
               transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-              className="h-full border-l border-white/5 bg-[#051322]/40 backdrop-blur-md flex flex-col overflow-hidden"
+              className="h-full border-l border-white/5 bg-[color:var(--vf-surface)]/40 backdrop-blur-md flex flex-col overflow-hidden"
             >
               {/* Header */}
-              <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-white/5">
+              <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-[color:var(--vf-border)]/40">
                 <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+                  <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
                     {v2RightActiveTab === "voices" 
                       ? "VOICES PANEL" 
@@ -122,7 +122,7 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
                 <button
                   id="v2-close-right-panel-desktop"
                   onClick={() => setV2RightPanelOpen(false)}
-                  className="p-1 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white cursor-pointer"
+                  className="p-1 rounded-lg hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] cursor-pointer"
                 >
                   <X size={16} />
                 </button>
@@ -248,12 +248,12 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.9, y: 15 }}
                 transition={{ type: "spring", damping: 25, stiffness: 220 }}
-                className="relative w-[90vw] max-w-[400px] h-[75vh] rounded-2xl border border-[#3bd6c6]/20 shadow-[0_20px_50px_rgba(0,0,0,0.7)] z-40 flex flex-col overflow-hidden vf-glass-premium vf-glow-card text-white pointer-events-auto"
+                className="relative w-[90vw] max-w-[400px] h-[75vh] rounded-2xl border border-[color:var(--vf-accent-primary)]/20 shadow-[0_20px_50px_rgba(0,0,0,0.7)] z-40 flex flex-col overflow-hidden vf-glass-premium vf-glow-card text-[color:var(--vf-text)] pointer-events-auto"
               >
                 {/* Header */}
-                <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-white/5 relative">
+                <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-[color:var(--vf-border)]/40 relative">
                   <div className="flex items-center gap-2">
-                    <div className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+                    <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
                       {v2RightActiveTab === "voices" 
                         ? "VOICES PANEL" 
@@ -263,7 +263,7 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
                   <button
                     id="v2-close-right-panel"
                     onClick={() => setV2RightPanelOpen(false)}
-                    className="p-1 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white cursor-pointer"
+                    className="p-1 rounded-lg hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] cursor-pointer"
                   >
                     <X size={16} />
                   </button>
@@ -372,7 +372,7 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
       )}
 
       {/* Right Tab Rail */}
-      <aside className="hidden md:flex w-14 shrink-0 h-full bg-gradient-to-b from-[#020b16]/95 to-[#051322]/98 border-l border-[#3bd6c6]/15 flex flex-col items-center py-4 gap-3 z-20 backdrop-blur-2xl shadow-[-8px_0_32px_rgba(0,0,0,0.4)]">
+      <aside className="hidden md:flex w-14 shrink-0 h-full bg-gradient-to-b from-[color:var(--vf-bg)]/95 to-[color:var(--vf-surface-soft)]/98 border-l border-[color:var(--vf-accent-primary)]/15 flex flex-col items-center py-4 gap-3 z-20 backdrop-blur-2xl shadow-[-8px_0_32px_rgba(0,0,0,0.4)]">
         {([
           { id: "voices" as const, icon: Mic2, label: isStudioMultiSpeakerEnabled ? "Cast" : "Voices" },
           { id: "presets" as const, icon: Bot, label: "Presets" },
@@ -396,17 +396,17 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
               }}
               className={`relative flex flex-col items-center justify-center h-11 w-11 rounded-xl transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer ${
                 isActive && v2RightPanelOpen
-                  ? "bg-[#3bd6c6]/20 text-[#3bd6c6] border border-[#3bd6c6]/30 shadow-[0_0_12px_rgba(59,214,198,0.2)]"
+                  ? "bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/30 shadow-[0_0_12px_var(--vf-accent-primary-glow)]"
                   : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
               }`}
               title={tab.label}
             >
-              <tab.icon className={`h-4.5 w-4.5 transition-transform duration-300 ${isActive && v2RightPanelOpen ? 'scale-110 drop-shadow-[0_0_6px_rgba(59,214,198,0.4)]' : ''}`} />
+              <tab.icon className={`h-4.5 w-4.5 transition-transform duration-300 ${isActive && v2RightPanelOpen ? 'scale-110 drop-shadow-[0_0_6px_var(--vf-accent-primary-glow)]' : ''}`} />
               <span className="text-[8.5px] mt-0.5 font-bold tracking-wide scale-90">{tab.label}</span>
               {isActive && v2RightPanelOpen && (
                 <motion.div
                   layoutId="activeRailBorder"
-                  className="absolute right-0 w-1.5 h-5 bg-[#3bd6c6] rounded-l-lg shadow-[0_0_10px_rgba(59,214,198,0.8)]"
+                  className="absolute right-0 w-1.5 h-5 bg-[color:var(--vf-accent-primary)] rounded-l-lg shadow-[0_0_10px_var(--vf-accent-primary-glow)]"
                   transition={{ type: "spring", stiffness: 320, damping: 25 }}
                 />
               )}

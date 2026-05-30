@@ -52,12 +52,12 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
 
   // Decide colors based on percentage
   const isLow = percentage <= 20 && !hasUnlimitedAccess;
-  const trackColor = "stroke-slate-800/80";
+  const trackColor = "stroke-[color:var(--vf-border)]/50";
   
   const ringGradientId = "holoCircleGradient";
   const glowColor = isLow 
     ? "rgba(244, 63, 94, 0.55)" // Crimson
-    : "rgba(59, 214, 198, 0.55)"; // Cyan
+    : "var(--vf-accent-primary-glow)";
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -79,7 +79,7 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
           setIsOpen(!isOpen);
         }}
         data-testid="holocircle-trigger"
-        className="relative flex items-center justify-center rounded-full outline-none transition-transform hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-cyan-400"
+        className="relative flex items-center justify-center rounded-full outline-none transition-transform hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-[color:var(--vf-accent-primary)]"
         title="View Quota & Balance Details"
         aria-expanded={isOpen}
       >
@@ -102,9 +102,9 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
                 </>
               ) : (
                 <>
-                  <stop offset="0%" stopColor="#3bd6c6" />
-                  <stop offset="50%" stopColor="#3b82f6" />
-                  <stop offset="100%" stopColor="#8b5cf6" />
+                  <stop offset="0%" stopColor="var(--vf-accent-primary)" />
+                  <stop offset="50%" stopColor="var(--vf-accent-secondary)" />
+                  <stop offset="100%" stopColor="var(--vf-accent-tertiary)" />
                 </>
               )}
             </linearGradient>
@@ -153,7 +153,7 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
               ∞
             </motion.span>
           ) : (
-            <span className={`text-[10px] font-black tracking-tighter font-mono ${isLow ? 'text-rose-400' : 'text-[#3bd6c6]'} drop-shadow-[0_0_3px_rgba(59,214,198,0.3)]`}>
+            <span className={`text-[10px] font-black tracking-tighter font-mono ${isLow ? 'text-rose-400' : 'text-[color:var(--vf-accent-primary)]'} drop-shadow-[0_0_3px_var(--vf-accent-primary-glow)]`}>
               {percentage}%
             </span>
           )}
@@ -175,70 +175,70 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
                 right: typeof window !== 'undefined' && window.innerWidth < 768 ? '12px' : '48px',
                 zIndex: 99999,
               }}
-              className="w-80 rounded-2xl p-5 text-white bg-slate-950/95 border border-cyan-500/20 backdrop-blur-2xl vf-glow-card shadow-[0_20px_50px_rgba(0,0,0,0.55)]"
+              className="w-80 rounded-2xl p-5 text-[color:var(--vf-text)] bg-[color:var(--vf-surface-muted)]/95 border border-[color:var(--vf-border)]/50 backdrop-blur-2xl vf-glow-card shadow-[0_20px_50px_rgba(0,0,0,0.22)]"
               role="dialog"
               aria-label="Balance details"
             >
               {/* Holographic glowing top accent line */}
-              <div className="absolute inset-x-8 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#3bd6c6]/60 to-transparent animate-pulse" />
+              <div className="absolute inset-x-8 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[color:var(--vf-accent-primary)]/60 to-transparent animate-pulse" />
 
               {/* Plan Tier Header */}
-              <div className="flex items-center justify-between pb-3 border-b border-white/5">
+              <div className="flex items-center justify-between pb-3 border-b border-[color:var(--vf-border)]/30">
                 <div className="flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-cyan-400" />
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Account Quota</span>
+                  <Sparkles className="h-4 w-4 text-[color:var(--vf-accent-primary)]" />
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[color:var(--vf-accent-primary)]">Account Quota</span>
                 </div>
-                <span className="rounded-full bg-gradient-to-r from-cyan-500/25 to-indigo-500/20 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-[#3bd6c6] border border-[#3bd6c6]/25">
+                <span className="rounded-full bg-gradient-to-r from-[color:var(--vf-accent-primary-soft)] to-[color:var(--vf-accent-secondary-soft)] px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/25">
                   {planName} Plan
                 </span>
               </div>
 
               {/* Quota Numbers */}
               <div className="py-4">
-                <div className="text-slate-400 text-xs font-semibold">Spendable Balance</div>
+                <div className="text-[color:var(--vf-text-muted)] text-xs font-semibold">Spendable Balance</div>
                 <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="text-2xl font-black font-sans tracking-tight text-white">
+                  <span className="text-2xl font-black font-sans tracking-tight text-[color:var(--vf-text)]">
                     {hasUnlimitedAccess ? 'Unlimited' : currentEngineSpendable.toLocaleString()}
                   </span>
                   {!hasUnlimitedAccess && (
-                    <span className="text-xs font-bold text-slate-400">VF</span>
+                    <span className="text-xs font-bold text-[color:var(--vf-text-muted)]">VF</span>
                   )}
                 </div>
 
                 {/* Progress bar split */}
                 {!hasUnlimitedAccess && (
                   <div className="mt-3">
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-950/60 border border-white/5 flex shadow-inner">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[color:var(--vf-surface-soft)]/60 border border-[color:var(--vf-border)]/50 flex shadow-inner">
                       {/* Free Credits segment */}
                       <div 
-                        className="h-full bg-gradient-to-r from-[#3bd6c6] to-cyan-400 transition-all duration-500 shadow-[0_0_8px_rgba(59,214,198,0.4)]"
+                        className="h-full bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] transition-all duration-500 shadow-[0_0_8px_var(--vf-accent-primary-glow)]"
                         style={{ width: `${(freeRemaining / totalCapacity) * 100}%` }}
                       />
                       {/* Paid Credits segment */}
                       <div 
-                        className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-500 shadow-[0_0_8px_rgba(99,102,241,0.4)]"
+                        className="h-full bg-gradient-to-r from-[color:var(--vf-accent-secondary)] to-[color:var(--vf-accent-tertiary)] transition-all duration-500 shadow-[0_0_8px_var(--vf-accent-secondary-glow)]"
                         style={{ width: `${(paidBalance / totalCapacity) * 100}%` }}
                       />
                     </div>
 
                     {/* Quota breakdown labels */}
-                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/5 pt-2.5">
+                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[color:var(--vf-border)]/30 pt-2.5">
                       <div>
-                        <div className="flex items-center gap-1 text-[10px] text-slate-400 font-semibold">
-                          <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+                        <div className="flex items-center gap-1 text-[10px] text-[color:var(--vf-text-muted)] font-semibold">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--vf-accent-primary)]" />
                           <span>Monthly Free</span>
                         </div>
-                        <div className="text-xs font-black mt-0.5 text-slate-200">
-                          {freeRemaining.toLocaleString()} <span className="text-[10px] text-slate-500">/ {freeLimit.toLocaleString()}</span>
+                        <div className="text-xs font-black mt-0.5 text-[color:var(--vf-text)]">
+                          {freeRemaining.toLocaleString()} <span className="text-[10px] text-[color:var(--vf-text-muted)]/60">/ {freeLimit.toLocaleString()}</span>
                         </div>
                       </div>
                       <div>
-                        <div className="flex items-center gap-1 text-[10px] text-slate-400 font-semibold">
-                          <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                        <div className="flex items-center gap-1 text-[10px] text-[color:var(--vf-text-muted)] font-semibold">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--vf-accent-secondary)]" />
                           <span>Token Pack</span>
                         </div>
-                        <div className="text-xs font-black mt-0.5 text-slate-200">
-                          {paidBalance.toLocaleString()} <span className="text-[10px] text-slate-500">VF</span>
+                        <div className="text-xs font-black mt-0.5 text-[color:var(--vf-text)]">
+                          {paidBalance.toLocaleString()} <span className="text-[10px] text-[color:var(--vf-text-muted)]/60">VF</span>
                         </div>
                       </div>
                     </div>
@@ -246,32 +246,32 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
                 )}
 
                 {/* Voice Cloning (VC) Balance section */}
-                <div className="mt-4 pt-4 border-t border-white/5">
-                  <div className="text-slate-400 text-xs font-semibold">VC Balance</div>
+                <div className="mt-4 pt-4 border-t border-[color:var(--vf-border)]/30">
+                  <div className="text-[color:var(--vf-text-muted)] text-xs font-semibold">VC Balance</div>
                   <div className="mt-1 flex items-baseline gap-1.5">
-                    <span className="text-2xl font-black font-sans tracking-tight text-white">
+                    <span className="text-2xl font-black font-sans tracking-tight text-[color:var(--vf-text)]">
                       {hasUnlimitedAccess ? 'Unlimited' : (vcSpendableBalance ?? 0).toLocaleString()}
                     </span>
-                    <span className="text-xs font-bold text-slate-400">VC</span>
+                    <span className="text-xs font-bold text-[color:var(--vf-text-muted)]">VC</span>
                   </div>
                 </div>
               </div>
 
               {/* Active Speech Engine Details */}
-              <div className="rounded-xl bg-white/[0.02] border border-white/5 p-3 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400">
+              <div className="rounded-xl bg-[color:var(--vf-surface)]/20 border border-[color:var(--vf-border)]/50 p-3 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-[10px] font-semibold text-[color:var(--vf-text-muted)]">
                   <span>Active TTS Engine</span>
-                  <span className="flex items-center gap-1 text-[#3bd6c6] font-bold">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#3bd6c6] animate-pulse" />
+                  <span className="flex items-center gap-1 text-[color:var(--vf-accent-primary)] font-bold">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
                     Online
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <Zap className="h-3.5 w-3.5 text-amber-400" />
-                    <span className="text-xs font-black tracking-wide text-white">{activeEngine}</span>
+                    <Zap className="h-3.5 w-3.5 text-[color:var(--vf-accent-tertiary)]" />
+                    <span className="text-xs font-black tracking-wide text-[color:var(--vf-text)]">{activeEngine}</span>
                   </div>
-                  <span className="text-[9px] font-bold text-slate-500 bg-white/5 px-1.5 py-0.5 rounded">
+                  <span className="text-[9px] font-bold text-[color:var(--vf-text-muted)] bg-[color:var(--vf-surface-soft)]/50 px-1.5 py-0.5 rounded">
                     {activeEngine === 'PRIME' ? 'Premium 2.0x Rate' : 'Standard 1.0x Rate'}
                   </span>
                 </div>
@@ -283,7 +283,7 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
                   setIsOpen(false);
                   onOpenBilling();
                 }}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2.5 text-xs font-black text-white hover:brightness-110 active:scale-[0.98] transition-all duration-150 shadow-[0_4px_15px_rgba(6,182,212,0.3)] hover:shadow-[0_4px_20px_rgba(6,182,212,0.45)] border border-cyan-400/20"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] px-4 py-2.5 text-xs font-black text-white hover:brightness-110 active:scale-[0.98] transition-all duration-150 shadow-[0_4px_15px_var(--vf-accent-primary-glow)] hover:shadow-[0_4px_20px_var(--vf-accent-primary-glow)] border border-[color:var(--vf-accent-primary)]/20"
               >
                 <span>Get More Credits</span>
                 <ChevronRight size={13} className="transition-transform group-hover:translate-x-0.5" />

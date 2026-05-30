@@ -22,7 +22,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   setShowSettings,
 }) => {
   return (
-    <aside className="hidden md:flex w-16 shrink-0 h-full bg-gradient-to-b from-[#020b16]/95 to-[#051322]/98 border-r border-[#3bd6c6]/15 flex flex-col items-center pt-4 pb-3 z-20 backdrop-blur-2xl shadow-[8px_0_32px_rgba(0,0,0,0.4)]">
+    <aside className="hidden md:flex w-16 shrink-0 h-full bg-gradient-to-b from-[color:var(--vf-bg)]/95 to-[color:var(--vf-surface-soft)]/98 border-r border-[color:var(--vf-accent-primary)]/15 flex flex-col items-center pt-4 pb-3 z-20 backdrop-blur-2xl shadow-[8px_0_32px_rgba(0,0,0,0.4)]">
       <div className="flex flex-col items-center gap-3 flex-1">
         {([
           { id: Tab.STUDIO, icon: Mic, label: "Studio", route: "/app/studio" },
@@ -42,17 +42,17 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               }}
               className={`relative flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer ${
                 isCurrent
-                  ? "vf-sidebar-btn-active text-[#3bd6c6]"
+                  ? "vf-sidebar-btn-active text-[color:var(--vf-accent-primary)]"
                   : "text-slate-400 hover:bg-white/[0.04] hover:text-white hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
               }`}
               title={item.label}
             >
-              <item.icon className={`h-5 w-5 transition-transform duration-300 ${isCurrent ? 'scale-110 drop-shadow-[0_0_6px_rgba(59,214,198,0.4)]' : ''}`} />
+              <item.icon className={`h-5 w-5 transition-transform duration-300 ${isCurrent ? 'scale-110 drop-shadow-[0_0_6px_var(--vf-accent-primary-glow)]' : ''}`} />
               <span className="text-[9.5px] mt-0.5 font-bold tracking-wide">{item.label}</span>
               {isCurrent && (
                 <motion.div
                   layoutId="v1WsRailActive"
-                  className="absolute left-0 w-1.5 h-6 bg-[#3bd6c6] rounded-r-lg shadow-[0_0_10px_rgba(59,214,198,0.8)]"
+                  className="absolute left-0 w-1.5 h-6 bg-[color:var(--vf-accent-primary)] rounded-r-lg shadow-[0_0_10px_var(--vf-accent-primary-glow)]"
                   transition={{ type: "spring", stiffness: 320, damping: 25 }}
                 />
               )}

@@ -54,7 +54,6 @@ import { V2RightPanel } from '@/features/studio/ui/V2RightPanel';
 import { SettingsPanel } from './components/SettingsPanel';
 import {
   getEngineLabel,
-  getEngineSubLabel,
   getEngineDescription,
   getEngineRateLabel,
   getEngineCharsPerVfLabel,
@@ -427,7 +426,7 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
   };
 
   return (
-    <div data-studio-v2="true" className="fixed inset-0 h-screen w-screen bg-[#020b16] text-white flex flex-col overflow-hidden select-none">
+    <div data-studio-v2="true" className="fixed inset-0 h-screen w-screen bg-[image:var(--vf-brand-backdrop)] text-[color:var(--vf-text)] flex flex-col overflow-hidden select-none">
       <MobileNavDrawer
         isPhone={helpers.isPhone}
         isMobileMenuOpen={isMobileMenuOpen}
@@ -646,7 +645,6 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
             showToast={helpers.showToast}
             activateTtsEngine={helpers.activateTtsEngine}
             getEngineLabel={getEngineLabel}
-            getEngineSubLabel={getEngineSubLabel}
             getEngineDescription={getEngineDescription}
             getEngineRateLabel={(eng) => getEngineRateLabel(eng, stats.vfUsage)}
             getEngineCharsPerVfLabel={(eng) => getEngineCharsPerVfLabel(eng, stats.vfUsage)}

@@ -330,7 +330,7 @@ type RouteFiles = {
     id: "app-library";
     page: "/app/library";
   };
-  "routes/writing.tsx": {
+  "routes/novel-writing.tsx": {
     id: "app-writing";
     page: "/app/writing";
   };
@@ -382,7 +382,7 @@ type RouteModules = {
   "app-reader-route": typeof import("./app/routes/reader-route.tsx");
   "app-reader-redirect": typeof import("./app/routes/reader-redirect.tsx");
   "app-library": typeof import("./app/routes/library.tsx");
-  "app-writing": typeof import("./app/routes/writing.tsx");
+  "app-writing": typeof import("./app/routes/novel-writing.tsx");
   "app-workspace-catchall": typeof import("./app/routes/workspace-catchall.tsx");
   "wildcard-redirect": typeof import("./app/routes/legacy-redirect.tsx");
 };

@@ -10,17 +10,19 @@ import { AppToaster } from "../../../src/features/app-chrome/AppToaster";
 import { LiveWallpaper } from "../../../src/components/LiveWallpaper";
 import { DevCanonicalHostRedirect } from "../../../src/components/DevCanonicalHostRedirect";
 import { ServiceWorkerRegistrar } from "../../../src/components/ServiceWorkerRegistrar";
-import { DEFAULT_UI_BRAND_THEME } from "../../../src/shared/theme/brandThemes";
+import { useUiStore } from "../../../src/features/workspace/stores/useUiStore";
 
 export default function AppShellLayout() {
+  const { uiBrandTheme, uiTheme, resolvedTheme } = useUiStore();
   return (
     <div
-      className="vf-app-layout relative isolate min-h-screen overflow-hidden bg-[color:var(--vf-bg)] text-[color:var(--vf-text)]"
+      className={`vf-app-layout relative isolate min-h-screen overflow-hidden bg-[color:var(--vf-bg)] text-[color:var(--vf-text)] ${resolvedTheme === 'light' ? 'vf-hybrid-light' : 'vf-hybrid-aod'}`}
       data-vf-app-shell
       data-vf-visual-ready="false"
-      data-vf-brand-theme={DEFAULT_UI_BRAND_THEME}
-      data-vf-theme-mode="dark"
-      data-vf-resolved-theme="dark"
+      data-vf-brand-theme={uiBrandTheme}
+      data-vf-theme-mode={uiTheme}
+      data-vf-resolved-theme={resolvedTheme}
+      suppressHydrationWarning
     >
       <AppThemeBootstrap />
       <AppShellVisualBootstrap />

@@ -470,14 +470,16 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
 
   return (
     <div
-      className="vf-audio-player w-full rounded-3xl border border-white/[0.08] p-4 sm:p-6"
-      style={{
-        background: 'linear-gradient(135deg, rgba(10, 17, 40, 0.75) 0%, rgba(7, 15, 32, 0.80) 50%, rgba(10, 17, 40, 0.75) 100%)',
-        backdropFilter: 'blur(20px) saturate(130%)',
-        WebkitBackdropFilter: 'blur(20px) saturate(130%)',
-        boxShadow: '0 0 40px rgba(56, 232, 208, 0.06), 0 20px 60px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.04)',
-      }}
+      className="vf-audio-player w-full rounded-[24px] border border-[color:var(--vf-border)]/50 p-5 sm:p-6 bg-[color:var(--vf-surface)]/50 backdrop-blur-3xl shadow-[0_16px_40px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.06)] hover:shadow-[0_24px_50px_rgba(0,0,0,0.18)] transition-all duration-300 relative overflow-hidden"
     >
+      {/* Dynamic Background Glow Overlay */}
+      <div 
+        className="absolute -inset-10 opacity-30 blur-3xl pointer-events-none transition-all duration-1000"
+        style={{
+          background: 'radial-gradient(circle at bottom, var(--vf-brand-accent-primary, #38e8d0) 0%, transparent 70%)',
+        }}
+      />
+
       {canRender ? (
         <audio
           ref={audioRef}
@@ -499,19 +501,19 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
         />
       ) : null}
 
-      {/* Header */}
-      <div className="mb-3 flex items-center justify-between gap-3">
+      {/* Header Info */}
+      <div className="mb-4.5 flex items-center justify-between gap-3 relative z-10">
         <div>
-          <h3 className="text-sm font-semibold text-slate-100 tracking-wide">Generated Audio</h3>
-          <div className="mt-1 flex items-center gap-2 text-[11px] uppercase tracking-[0.22em]">
+          <h3 className="text-[13px] font-black text-[color:var(--vf-text)] tracking-wider uppercase">Generated Audio Stream</h3>
+          <div className="mt-1.5 flex items-center gap-2">
             {liveIndex >= 0 ? (
               <span
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider"
                 style={{
                   background: 'rgba(56, 232, 208, 0.12)',
                   color: 'var(--vf-brand-accent-primary, #38e8d0)',
-                  border: '1px solid rgba(56, 232, 208, 0.2)',
-                  boxShadow: '0 0 8px rgba(56, 232, 208, 0.15)',
+                  border: '1px solid rgba(56, 232, 208, 0.25)',
+                  boxShadow: '0 0 10px var(--vf-accent-primary-glow)',
                 }}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
@@ -519,19 +521,19 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
               </span>
             ) : (
               <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider"
                 style={{
-                  background: 'rgba(255, 183, 107, 0.12)',
-                  color: 'var(--vf-brand-accent-tertiary, #ffb76b)',
-                  border: '1px solid rgba(255, 183, 107, 0.2)',
+                  background: 'rgba(79, 124, 255, 0.12)',
+                  color: 'var(--vf-brand-accent-secondary, #4f7cff)',
+                  border: '1px solid rgba(79, 124, 255, 0.25)',
                 }}
               >
-                Final Output
+                Final Production Wave
               </span>
             )}
             {isGenerating ? (
-              <span className="inline-flex items-center gap-1" style={{ color: 'var(--vf-brand-accent-tertiary, #ffb76b)' }}>
-                <Loader2 size={11} className="animate-spin" /> Rendering
+              <span className="inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[color:var(--vf-accent-tertiary)] animate-pulse">
+                <Loader2 size={10} className="animate-spin" /> Rendering AI Voice
               </span>
             ) : null}
           </div>
@@ -540,34 +542,31 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
 
       {/* Visualizer */}
       <div
-        className="rounded-2xl flex items-center justify-center overflow-hidden mb-4 relative"
+        className="rounded-xl flex items-center justify-center overflow-hidden mb-4 relative z-10"
         style={{
           height: '112px',
-          background: 'rgba(15, 23, 42, 0.5)',
-          border: '1px solid rgba(255, 255, 255, 0.04)',
+          border: '1px solid color-mix(in srgb, var(--vf-border) 45%, transparent)',
         }}
       >
         {!isPlaying && currentTime === 0 && (
-          <div className="absolute inset-0 flex items-center justify-center text-slate-500 text-sm font-medium z-10"
-            style={{ pointerEvents: 'none' }}
-          >
-            Press Play to listen
+          <div className="absolute inset-0 flex items-center justify-center text-[color:var(--vf-text-muted)]/80 text-xs font-black uppercase tracking-wider z-20 pointer-events-none">
+            Click play to verify audio
           </div>
         )}
         <Visualizer audioElement={audioRef.current} isPlaying={isPlaying} height={112} />
       </div>
 
-      {/* Seek Bar */}
-      <div className="flex items-center gap-3 text-xs font-mono mb-4" style={{ color: 'rgba(148, 163, 184, 0.9)' }}>
-        <span className="w-10 text-right tabular-nums">{formatTime(currentTime)}</span>
-        <div className="flex-1 relative h-6 flex items-center">
-          <div className="absolute inset-x-0 h-[6px] rounded-full" style={{ background: 'rgba(30, 41, 59, 0.8)' }} />
+      {/* Seek Timeline */}
+      <div className="flex items-center gap-3.5 text-[10px] font-mono mb-4.5 text-[color:var(--vf-text-muted)] relative z-10 select-none">
+        <span className="w-9 text-right font-black tabular-nums">{formatTime(currentTime)}</span>
+        <div className="flex-1 relative h-6 flex items-center group/timeline">
+          <div className="absolute inset-x-0 h-1.5 rounded-full bg-[color:var(--vf-surface-soft)] border border-[color:var(--vf-border)]/40 transition-all duration-300 group-hover/timeline:h-2" />
           <div
-            className="absolute left-0 h-[6px] rounded-full"
+            className="absolute left-0 h-1.5 rounded-full transition-all duration-300 group-hover/timeline:h-2"
             style={{
               width: `${seekProgress}%`,
-              background: `linear-gradient(90deg, var(--vf-brand-accent-primary, #38e8d0) 0%, var(--vf-brand-accent-tertiary, #ffb76b) 100%)`,
-              boxShadow: '0 0 8px rgba(56, 232, 208, 0.3)',
+              background: `linear-gradient(90deg, var(--vf-brand-accent-secondary, #4f7cff) 0%, var(--vf-brand-accent-primary, #38e8d0) 100%)`,
+              boxShadow: '0 0 10px var(--vf-accent-primary-glow)',
             }}
           />
           <input
@@ -578,73 +577,79 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
             value={Math.min(currentTime, duration || 0)}
             onChange={handleSeek}
             className="vf-audio-seek absolute inset-x-0 w-full h-6 opacity-0 cursor-pointer"
-            style={{ zIndex: 2 }}
+            style={{ zIndex: 12 }}
           />
-          {/* Visible thumb */}
+          {/* Glowing Seek Thumb */}
           <div
-            className="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full pointer-events-none"
+            className="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-[color:var(--vf-accent-primary)] shadow-[0_0_10px_var(--vf-accent-primary-glow)] scale-90 group-hover/timeline:scale-110 pointer-events-none transition-all duration-200"
             style={{
-              left: `calc(${seekProgress}% - 8px)`,
-              background: 'white',
-              border: '2px solid var(--vf-brand-accent-primary, #38e8d0)',
-              boxShadow: '0 0 8px var(--vf-brand-accent-primary, #38e8d0), 0 2px 4px rgba(0, 0, 0, 0.3)',
-              transition: 'left 0.05s linear',
-              zIndex: 1,
+              left: `calc(${seekProgress}% - 7px)`,
+              zIndex: 10,
             }}
           />
         </div>
-        <span className="w-10 tabular-nums">{formatTime(duration)}</span>
+        <span className="w-9 font-black tabular-nums">{formatTime(duration)}</span>
       </div>
 
-      {/* Controls */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        {/* Transport */}
-        <div className="flex items-center gap-2">
+      {/* Control Actions Row */}
+      <div className="flex items-center justify-between gap-4 flex-wrap relative z-10">
+        
+        {/* Playback Controls */}
+        <div className="flex items-center gap-2.5">
+          {/* Skip Back */}
           <button
             onClick={() => {
               const el = audioRef.current;
               if (el) el.currentTime = Math.max(0, el.currentTime - TRANSPORT_SKIP_SECONDS);
             }}
-            className="p-2.5 rounded-xl text-slate-300 transition-all duration-200 hover:scale-110 hover:text-white"
-            style={{ border: '1px solid rgba(255, 255, 255, 0.08)', background: 'rgba(255, 255, 255, 0.03)' }}
+            className="p-2.5 rounded-xl text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-accent-primary)]/40 active:scale-95 shadow-sm cursor-pointer"
             title="-5s"
           >
-            <SkipBack size={18} />
+            <SkipBack size={15} />
           </button>
+          
+          {/* Play / Pause Toggle button */}
           <button
             onClick={togglePlay}
-            className={`w-14 h-14 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105 ${isPlaying ? 'vf-play-btn-active' : ''}`}
+            className={`w-12.5 h-12.5 rounded-full flex items-center justify-center transition-all duration-300 transform hover:scale-105 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed`}
             disabled={!canRender}
             title={isPlaying ? 'Pause' : 'Play'}
             style={{
-              background: 'linear-gradient(135deg, var(--vf-brand-accent-tertiary, #ffb76b) 0%, #f59e0b 100%)',
-              color: '#0f172a',
+              background: 'linear-gradient(135deg, var(--vf-brand-accent-primary, #38e8d0) 0%, var(--vf-brand-accent-secondary, #4f7cff) 100%)',
+              color: 'var(--vf-bg, #0c1017)',
               boxShadow: isPlaying
-                ? '0 0 24px rgba(255, 183, 107, 0.4), 0 8px 24px rgba(255, 183, 107, 0.25)'
-                : '0 8px 20px rgba(255, 183, 107, 0.2)',
+                ? '0 0 20px var(--vf-accent-primary-glow), 0 4px 12px var(--vf-accent-secondary-glow)'
+                : '0 4px 12px rgba(0, 0, 0, 0.15)',
             }}
           >
-            {isBuffering ? <Loader2 size={22} className="animate-spin" /> : isPlaying ? <Pause size={24} /> : <Play size={24} className="ml-0.5" />}
+            {isBuffering ? (
+              <Loader2 size={18} className="animate-spin text-current" />
+            ) : isPlaying ? (
+              <Pause size={18} className="text-current fill-current" />
+            ) : (
+              <Play size={18} className="ml-0.5 text-current fill-current" />
+            )}
           </button>
+
+          {/* Skip Forward */}
           <button
             onClick={() => {
               const el = audioRef.current;
               if (!el || !duration) return;
               el.currentTime = Math.min(duration, el.currentTime + TRANSPORT_SKIP_SECONDS);
             }}
-            className="p-2.5 rounded-xl text-slate-300 transition-all duration-200 hover:scale-110 hover:text-white"
-            style={{ border: '1px solid rgba(255, 255, 255, 0.08)', background: 'rgba(255, 255, 255, 0.03)' }}
+            className="p-2.5 rounded-xl text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-accent-primary)]/40 active:scale-95 shadow-sm cursor-pointer"
             title="+5s"
           >
-            <SkipForward size={18} />
+            <SkipForward size={15} />
           </button>
         </div>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-3">
+        {/* Action Controls */}
+        <div className="flex items-center gap-2.5">
           {/* Volume */}
-          <div className="hidden sm:flex items-center gap-2 text-slate-400">
-            <Volume2 size={16} />
+          <div className="hidden sm:flex items-center gap-2 text-[color:var(--vf-text-muted)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md px-3 py-2 rounded-xl">
+            <Volume2 size={14} className="shrink-0 text-slate-400" />
             <input
               type="range"
               min={0}
@@ -656,67 +661,59 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
                 setVolume(val);
                 if (audioRef.current) audioRef.current.volume = val;
               }}
-              className="vf-audio-volume w-20 h-1 rounded-full appearance-none cursor-pointer"
-              style={{ background: `linear-gradient(90deg, var(--vf-brand-accent-primary, #38e8d0) ${volume * 100}%, rgba(30, 41, 59, 0.8) ${volume * 100}%)` }}
+              className="vf-audio-volume w-18 h-1 rounded-full appearance-none cursor-pointer bg-[color:var(--vf-border)]"
+              style={{
+                backgroundImage: `linear-gradient(90deg, var(--vf-brand-accent-primary, #38e8d0) ${volume * 100}%, transparent ${volume * 100}%)`,
+              }}
             />
           </div>
 
-          {/* Download */}
+          {/* Save Local Download */}
           {activeUrl ? (
             <button
               onClick={() => { void handleSecureDownload(); }}
               disabled={isDownloading}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-100 transition-all duration-200 hover:scale-105 disabled:opacity-50"
-              style={{
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                background: 'rgba(255, 255, 255, 0.04)',
-              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:border-[color:var(--vf-accent-primary)]/40 disabled:opacity-50 cursor-pointer"
               title="Download with watermark"
             >
-              {isDownloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-              Save
+              {isDownloading ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
+              <span>Save</span>
             </button>
           ) : null}
 
-          {/* Drive */}
+          {/* Google Drive Export */}
           {canExportFinalAudio ? (
             <button
               onClick={() => { void handleSaveToDrive(); }}
               disabled={isSavingToDrive}
-              className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold text-slate-100 transition-all duration-200 hover:scale-105 disabled:opacity-60"
-              style={{
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                background: 'rgba(255, 255, 255, 0.04)',
-              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:border-[color:var(--vf-accent-primary)]/40 disabled:opacity-50 cursor-pointer"
               title="Save to Google Drive"
             >
-              {isSavingToDrive ? <Loader2 size={14} className="animate-spin" /> : <GoogleDriveIcon />}
-              Drive
+              {isSavingToDrive ? <Loader2 size={12} className="animate-spin" /> : <GoogleDriveIcon />}
+              <span>Drive</span>
             </button>
           ) : null}
 
-          {/* Reset */}
+          {/* Reset Generation */}
           <button
             onClick={handleReset}
-            className="p-2 rounded-xl text-slate-300 transition-all duration-200 hover:text-rose-400 hover:scale-110"
-            style={{
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              background: 'rgba(255, 255, 255, 0.03)',
-            }}
+            className="p-2.5 rounded-xl text-[color:var(--vf-text-muted)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md transition-all duration-300 hover:text-rose-400 hover:scale-105 hover:border-rose-500/20 active:scale-95 cursor-pointer"
             title="Reset / New Generation"
           >
-            <RefreshCw size={16} />
+            <RefreshCw size={14} />
           </button>
         </div>
       </div>
 
-      {/* Drive Notice */}
+      {/* Drive Export Alerts/Notices */}
       {driveNotice ? (
-        <div className={`mt-3 flex items-center gap-1.5 text-[11px] ${driveNoticeTone === 'success' ? 'text-slate-300' : 'text-rose-300'}`}>
-          {driveNoticeTone === 'success'
-            ? <Check size={12} className="text-emerald-400" />
-            : <AlertCircle size={12} className="text-rose-400" />}
-          <span>{driveNotice}</span>
+        <div className={`mt-3.5 flex items-center gap-2 text-[10.5px] border border-[color:var(--vf-border)]/30 px-3 py-2 rounded-lg ${driveNoticeTone === 'success' ? 'bg-emerald-500/5 text-emerald-300/90' : 'bg-rose-500/5 text-rose-300/90'} relative z-10 animate-in fade-in slide-in-from-bottom-1 duration-200`}>
+          {driveNoticeTone === 'success' ? (
+            <Check size={12} className="text-emerald-400 shrink-0" />
+          ) : (
+            <AlertCircle size={12} className="text-rose-400 shrink-0" />
+          )}
+          <span className="font-medium tracking-wide">{driveNotice}</span>
         </div>
       ) : null}
     </div>

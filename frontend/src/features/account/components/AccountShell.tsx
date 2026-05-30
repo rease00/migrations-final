@@ -55,9 +55,9 @@ export const AccountShell: React.FC<AccountShellProps> = ({
     <div className={`w-full flex flex-col gap-3 lg:gap-4 ${embeddedMode ? '' : 'p-2 md:p-4 max-w-[1100px] mx-auto'}`}>
       
       {/* Smart Adaptive Header */}
-      <header className={`flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b ${isDarkUi ? 'border-white/5' : 'border-slate-200'} ${embeddedMode ? 'px-1' : ''}`}>
-        <div className="flex items-center gap-3 lg:gap-4">
-           {!embeddedMode && (
+      {!embeddedMode && (
+        <header className={`flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b ${isDarkUi ? 'border-white/5' : 'border-slate-200'}`}>
+          <div className="flex items-center gap-3 lg:gap-4">
              <button 
                onClick={() => navigate(-1)}
                className={`group flex items-center justify-center h-8 w-8 rounded-lg border transition-all ${isDarkUi ? 'bg-slate-950/40 border-white/5 text-slate-400 hover:text-white hover:bg-slate-900/60 hover:border-white/10' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 hover:shadow-sm'}`}
@@ -65,31 +65,31 @@ export const AccountShell: React.FC<AccountShellProps> = ({
              >
                <ArrowLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
              </button>
-           )}
-           <div className={`${embeddedMode ? 'h-8 w-8 rounded-lg text-base' : 'h-10 w-10 rounded-xl text-lg'} bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-[0_10px_25px_-5px_rgba(6,182,212,0.4)] ring-1 ring-white/20 transition-all`}>
-              <User size={embeddedMode ? 14 : 18} />
-           </div>
-           <div>
-              <h1 className={`${embeddedMode ? 'text-base' : 'text-lg'} font-black tracking-tighter ${isDarkUi ? 'text-white' : 'text-slate-900'} transition-all`}>
-                Account Center
-              </h1>
-              <p className={`text-[10px] font-bold uppercase tracking-widest ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>{userEmail}</p>
-           </div>
-        </div>
-        <div className="flex items-center gap-3">
-           <button
-             onClick={() => window.location.reload()}
-             className={`flex items-center justify-center h-8 w-8 rounded-lg border transition-all ${isDarkUi ? 'bg-white/5 border-white/5 text-slate-400 hover:text-white' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-900 shadow-sm'} active:rotate-180 duration-500`}
-             title="Synchronize"
-           >
-              <RotateCw size={14} />
-           </button>
-           <div className={`flex items-center gap-2 px-3 py-1 rounded-full border text-[9px] font-black uppercase tracking-[0.2em] ${cardInsetClass(isDarkUi)} shadow-inner`}>
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
-              {planName}
-           </div>
-        </div>
-      </header>
+             <div className="h-10 w-10 rounded-xl text-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-[0_10px_25px_-5px_rgba(6,182,212,0.4)] ring-1 ring-white/20 transition-all">
+                <User size={18} />
+             </div>
+             <div>
+                <h1 className="text-lg font-black tracking-tighter transition-all text-white">
+                  Account Center
+                </h1>
+                <p className={`text-[10px] font-bold uppercase tracking-widest ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>{userEmail}</p>
+             </div>
+          </div>
+          <div className="flex items-center gap-3">
+             <button
+               onClick={() => window.location.reload()}
+               className={`flex items-center justify-center h-8 w-8 rounded-lg border transition-all ${isDarkUi ? 'bg-white/5 border-white/5 text-slate-400 hover:text-white' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-900 shadow-sm'} active:rotate-180 duration-500`}
+               title="Synchronize"
+             >
+                <RotateCw size={14} />
+             </button>
+             <div className={`flex items-center gap-2 px-3 py-1 rounded-full border text-[9px] font-black uppercase tracking-[0.2em] ${cardInsetClass(isDarkUi)} shadow-inner`}>
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+                {planName}
+             </div>
+          </div>
+        </header>
+      )}
 
       <div className={`grid gap-4 lg:gap-6 lg:grid-cols-[170px_1fr] lg:items-start`}>
         {/* Managed Sidebar Navigation */}

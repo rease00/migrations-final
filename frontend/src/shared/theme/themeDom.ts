@@ -67,6 +67,8 @@ const snapshotThemeState = (body: HTMLElement, root: HTMLElement) => ({
   bodyThemeDark: body.classList.contains('theme-dark'),
   bodyVfThemeDark: body.classList.contains('vf-theme-dark'),
   bodyVfThemeLight: body.classList.contains('vf-theme-light'),
+  bodyVfHybridLight: body.classList.contains('vf-hybrid-light'),
+  bodyVfHybridAod: body.classList.contains('vf-hybrid-aod'),
   bodyTheme: body.dataset.theme || null,
   bodyVfThemeMode: body.dataset.vfThemeMode || null,
   bodyVfResolvedTheme: body.dataset.vfResolvedTheme || null,
@@ -74,6 +76,8 @@ const snapshotThemeState = (body: HTMLElement, root: HTMLElement) => ({
   rootThemeDark: root.classList.contains('theme-dark'),
   rootVfThemeDark: root.classList.contains('vf-theme-dark'),
   rootVfThemeLight: root.classList.contains('vf-theme-light'),
+  rootVfHybridLight: root.classList.contains('vf-hybrid-light'),
+  rootVfHybridAod: root.classList.contains('vf-hybrid-aod'),
   rootTheme: root.dataset.theme || null,
   rootVfThemeMode: root.dataset.vfThemeMode || null,
   rootVfResolvedTheme: root.dataset.vfResolvedTheme || null,
@@ -115,9 +119,13 @@ export const applyThemeModeToDocument = (
   body.classList.toggle('theme-dark', resolvedTheme === 'dark');
   body.classList.toggle('vf-theme-dark', resolvedTheme === 'dark');
   body.classList.toggle('vf-theme-light', resolvedTheme === 'light');
+  body.classList.toggle('vf-hybrid-light', resolvedTheme === 'light');
+  body.classList.toggle('vf-hybrid-aod', resolvedTheme === 'dark');
   root.classList.toggle('theme-dark', resolvedTheme === 'dark');
   root.classList.toggle('vf-theme-dark', resolvedTheme === 'dark');
   root.classList.toggle('vf-theme-light', resolvedTheme === 'light');
+  root.classList.toggle('vf-hybrid-light', resolvedTheme === 'light');
+  root.classList.toggle('vf-hybrid-aod', resolvedTheme === 'dark');
   setDatasetValue(body, 'theme', resolvedTheme);
   setDatasetValue(body, 'vfThemeMode', themeMode);
   setDatasetValue(body, 'vfResolvedTheme', resolvedTheme);
@@ -129,9 +137,13 @@ export const applyThemeModeToDocument = (
     body.classList.toggle('theme-dark', previous.bodyThemeDark);
     body.classList.toggle('vf-theme-dark', previous.bodyVfThemeDark);
     body.classList.toggle('vf-theme-light', previous.bodyVfThemeLight);
+    body.classList.toggle('vf-hybrid-light', previous.bodyVfHybridLight);
+    body.classList.toggle('vf-hybrid-aod', previous.bodyVfHybridAod);
     root.classList.toggle('theme-dark', previous.rootThemeDark);
     root.classList.toggle('vf-theme-dark', previous.rootVfThemeDark);
     root.classList.toggle('vf-theme-light', previous.rootVfThemeLight);
+    root.classList.toggle('vf-hybrid-light', previous.rootVfHybridLight);
+    root.classList.toggle('vf-hybrid-aod', previous.rootVfHybridAod);
     setDatasetValue(body, 'theme', previous.bodyTheme);
     setDatasetValue(body, 'vfThemeMode', previous.bodyVfThemeMode);
     setDatasetValue(body, 'vfResolvedTheme', previous.bodyVfResolvedTheme);
@@ -144,7 +156,7 @@ export const applyThemeModeToDocument = (
 export const applyBrandThemeToDocument = (
   doc: Pick<Document, 'body' | 'documentElement'>,
   themeId: UiBrandThemeId,
-): (() => void) => {
+ ): (() => void) => {
   const body = doc.body;
   const root = doc.documentElement;
   const previous = snapshotThemeState(body, root);
@@ -165,9 +177,13 @@ export const applyBrandThemeToDocument = (
     if (!previous.bodyVfThemeDark) body.classList.remove('vf-theme-dark');
     if (!previous.bodyThemeDark) body.classList.remove('theme-dark');
     if (!previous.bodyVfThemeLight) body.classList.remove('vf-theme-light');
+    if (!previous.bodyVfHybridLight) body.classList.remove('vf-hybrid-light');
+    if (!previous.bodyVfHybridAod) body.classList.remove('vf-hybrid-aod');
     if (!previous.rootVfThemeDark) root.classList.remove('vf-theme-dark');
     if (!previous.rootThemeDark) root.classList.remove('theme-dark');
     if (!previous.rootVfThemeLight) root.classList.remove('vf-theme-light');
+    if (!previous.rootVfHybridLight) root.classList.remove('vf-hybrid-light');
+    if (!previous.rootVfHybridAod) root.classList.remove('vf-hybrid-aod');
   };
 };
 

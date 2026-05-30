@@ -220,10 +220,10 @@ export default function HistoryPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
+      <div className="min-h-screen bg-[color:var(--vf-color-bg)] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 size={28} className="text-violet-400 animate-spin" />
-          <span className="text-zinc-500 text-sm">Loading history...</span>
+          <span className="text-[color:var(--vf-color-text-muted)] text-sm">Loading history...</span>
         </div>
       </div>
     )
@@ -234,15 +234,15 @@ export default function HistoryPage() {
   const failedCount = Array.isArray(history) ? history.filter((h) => String(h.status || '').toLowerCase() === 'failed').length : 0
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-white p-4 sm:p-6 max-w-6xl mx-auto">
+    <div className="min-h-screen bg-transparent text-[color:var(--vf-color-text)] p-4 sm:p-6 max-w-6xl mx-auto">
       <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h1 className="text-lg sm:text-xl font-semibold text-white flex items-center gap-2">
+            <h1 className="text-lg sm:text-xl font-semibold text-[color:var(--vf-color-text)] flex items-center gap-2">
               <Clock size={20} className="text-violet-400" />
               Generation History
             </h1>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-[color:var(--vf-color-text-muted)] mt-0.5">
               {totalItems} total{totalItems > 0 && ` · ${completedCount} completed${failedCount > 0 ? ` · ${failedCount} failed` : ''}`}
             </p>
           </div>
@@ -284,7 +284,7 @@ export default function HistoryPage() {
               transition={{ duration: 0.2 }}
               className="overflow-hidden"
             >
-              <div className="mb-4 p-3 rounded-lg bg-[#12121a] border border-[#1e1e2a] space-y-3">
+              <div className="mb-4 p-3 rounded-lg bg-[color:var(--vf-color-surface)] border border-[color:var(--vf-color-border)] space-y-3">
                 <div className="relative">
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                   <input
@@ -292,7 +292,7 @@ export default function HistoryPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search by text, voice, or ID..."
-                    className="w-full pl-9 pr-8 py-2 bg-zinc-800/50 border border-zinc-700/50 rounded-lg text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-violet-500/40 transition-colors"
+                    className="w-full pl-9 pr-8 py-2 bg-[color:var(--vf-color-surface-2)]/50 border border-[color:var(--vf-color-border)] rounded-lg text-sm text-[color:var(--vf-color-text)] placeholder-zinc-500 focus:outline-none focus:border-[color:var(--vf-accent-primary)]/45 transition-colors"
                   />
                   {searchQuery && (
                     <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300">
@@ -394,7 +394,7 @@ export default function HistoryPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.97 }}
                       transition={{ duration: 0.2 }}
-                      className="bg-[#12121a] border border-[#1e1e2a] rounded-lg overflow-hidden hover:border-[#2a2a3a] transition-colors"
+                      className="bg-[color:var(--vf-color-surface)] border border-[color:var(--vf-color-border)] rounded-lg overflow-hidden hover:border-[color:var(--vf-accent-primary)]/30 transition-colors"
                     >
                       <button
                         onClick={() => setExpandedId(isExpanded ? null : item.id)}
@@ -542,7 +542,7 @@ export default function HistoryPage() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-[#12121a] border border-[#1e1e2a] rounded-xl p-5 max-w-sm w-full shadow-2xl"
+              className="bg-[color:var(--vf-color-surface)] border border-[color:var(--vf-color-border)] rounded-xl p-5 max-w-sm w-full shadow-2xl"
             >
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-9 h-9 rounded-lg bg-red-500/15 flex items-center justify-center">

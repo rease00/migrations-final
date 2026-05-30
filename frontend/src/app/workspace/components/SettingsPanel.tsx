@@ -36,7 +36,6 @@ interface SettingsPanelProps {
   showToast: (message: string, type?: any, options?: any) => void;
   activateTtsEngine: (engine: TtsEngineKey) => Promise<void>;
   getEngineLabel: (engine: TtsEngineKey) => string;
-  getEngineSubLabel: (engine: TtsEngineKey) => string;
   getEngineDescription: (engine: TtsEngineKey) => string;
   getEngineRateLabel: (engine: TtsEngineKey) => string;
   getEngineCharsPerVfLabel: (engine: TtsEngineKey) => string;
@@ -67,7 +66,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   showToast,
   activateTtsEngine,
   getEngineLabel,
-  getEngineSubLabel,
   getEngineDescription,
   getEngineRateLabel,
   getEngineCharsPerVfLabel,
@@ -158,54 +156,32 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                               <div className={`mb-2 flex items-center gap-1 text-[10px] font-bold uppercase ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
                                   <Sparkles size={12} /> Brand palette
                               </div>
-                              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                              <div className="grid grid-cols-2 gap-1.5">
                                   {UI_BRAND_THEME_ORDER.map((brandId) => {
                                       const theme = UI_BRAND_THEME_CONFIGS[brandId];
                                       const active = uiBrandTheme === brandId;
-                                        if (active) {
-                                          return (
-                                            <button
-                                              key={brandId}
-                                              type="button"
-                                              onClick={() => setUiBrandTheme(brandId)}
-                                              className="vf-brand-chip flex items-center gap-2 rounded-lg border border-transparent px-2.5 py-2 text-left text-[11px] font-semibold text-white transition-colors"
-                                              aria-pressed="true"
-                                              data-active={true}
-                                              data-brand-theme={brandId}
-                                            >
-                                              <span
-                                                className="vf-brand-swatch h-3.5 w-3.5 shrink-0 rounded-full border border-white/30"
-                                                data-brand-swatch={brandId}
-                                                aria-hidden="true"
-                                              />
-                                              <span className="min-w-0">
-                                                <span className="block truncate">{theme.label}</span>
-                                                <span className="block truncate text-[10px] font-medium text-[color:var(--vf-text-muted)]">{theme.description}</span>
-                                              </span>
-                                            </button>
-                                          );
-                                        }
-                                        return (
-                                          <button
-                                            key={brandId}
-                                            type="button"
-                                            onClick={() => setUiBrandTheme(brandId)}
-                                            className="vf-brand-chip flex items-center gap-2 rounded-lg border border-[color:var(--vf-border)] bg-[color:var(--vf-surface-soft)] px-2.5 py-2 text-left text-[11px] font-semibold text-[color:var(--vf-text-muted)] transition-colors hover:bg-[color:var(--vf-surface-muted)]"
-                                            aria-pressed="false"
-                                            data-active={false}
-                                            data-brand-theme={brandId}
-                                          >
-                                            <span
-                                              className="vf-brand-swatch h-3.5 w-3.5 shrink-0 rounded-full border border-white/30"
-                                              data-brand-swatch={brandId}
-                                              aria-hidden="true"
-                                            />
-                                            <span className="min-w-0">
-                                              <span className="block truncate">{theme.label}</span>
-                                              <span className="block truncate text-[10px] font-medium text-[color:var(--vf-text-muted)]">{theme.description}</span>
-                                            </span>
-                                          </button>
-                                        );
+                                      return (
+                                        <button
+                                          key={brandId}
+                                          type="button"
+                                          onClick={() => setUiBrandTheme(brandId)}
+                                          className={`vf-brand-chip flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold transition-colors ${
+                                            active
+                                              ? 'text-white border-transparent'
+                                              : 'border-[color:var(--vf-border)] bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:bg-[color:var(--vf-surface-muted)] hover:text-[color:var(--vf-text)]'
+                                          }`}
+                                          aria-pressed={active}
+                                          data-active={active}
+                                          data-brand-theme={brandId}
+                                        >
+                                          <span
+                                            className="vf-brand-swatch h-3 w-3 shrink-0 rounded-full border border-white/30"
+                                            data-brand-swatch={brandId}
+                                            aria-hidden="true"
+                                          />
+                                          <span className="truncate">{theme.label}</span>
+                                        </button>
+                                      );
                                   })}
                               </div>
                           </div>
@@ -289,7 +265,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                                   {engineKey === 'VECTOR' && <Zap size={18} className={`shrink-0 ${isActive ? 'text-amber-500' : isDarkUi ? 'text-slate-400' : 'text-gray-400'}`} />}
                                   <div className="flex-1 min-w-0">
                                       <div className={`text-[11px] font-semibold ${isDarkUi ? 'text-slate-100' : 'text-slate-800'}`}>{getEngineLabel(engineKey)} Runtime</div>
-                                      <div className={`text-[10px] ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>{getEngineSubLabel(engineKey)}</div>
                                       <div className={`mt-0.5 text-[10px] leading-[1rem] ${isDarkUi ? 'text-slate-300' : 'text-slate-600'}`}>
                                           {getEngineDescription(engineKey)}
                                       </div>

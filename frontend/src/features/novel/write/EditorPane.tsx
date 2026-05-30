@@ -1,6 +1,6 @@
 'use client';
 import React, { useRef, useCallback, useEffect, useState, useMemo } from 'react';
-import { Save, Zap, Wand2, Send, AlertCircle, Maximize2, Minimize2, Eye, EyeOff } from 'lucide-react';
+import { Save, Zap, Wand2, Send, AlertCircle, Maximize2, Minimize2, Eye, EyeOff, Mic } from 'lucide-react';
 import { useChapterEditor } from '../hooks/useChapterEditor';
 import { ProofreadCluster } from '@/components/ProofreadCluster';
 import { WritingStatusBar } from './WritingStatusBar';
@@ -248,6 +248,17 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
         )}
 
         <div className="flex-1" />
+
+        {onSendToStudio && (
+          <button
+            onClick={onSendToStudio}
+            className="flex items-center gap-1.5 p-2 rounded-full text-slate-500 hover:text-white hover:bg-white/10 transition-all duration-300"
+            title="Switch to Studio"
+          >
+            <Mic size={14} className="text-[#4f7cff]" />
+            <span className="text-[10px] font-bold uppercase tracking-wider hidden md:inline">Studio</span>
+          </button>
+        )}
 
         <button
           onClick={() => setIsZenMode(true)}

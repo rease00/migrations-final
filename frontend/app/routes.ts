@@ -47,7 +47,7 @@ export default [
       route("library/:bookId/read", "routes/reader-route.tsx", { id: "app-reader-route" }),
       route("reader/*", "routes/reader-redirect.tsx", { id: "app-reader-redirect" }),
       route("library", "routes/library.tsx", { id: "app-library" }),
-      route("writing", "routes/writing.tsx", { id: "app-writing" }),
+      route("writing", "routes/novel-writing.tsx", { id: "app-writing" }),
       route("*", "routes/workspace-catchall.tsx", { id: "app-workspace-catchall" }),
     ]),
   ]),

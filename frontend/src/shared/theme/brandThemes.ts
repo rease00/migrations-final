@@ -32,13 +32,13 @@ export const UI_BRAND_THEME_CONFIGS: Record<UiBrandThemeId, UiBrandThemeConfig> 
     accent3: '#f3b86b',
     modes: {
       dark: {
-        glow: 'rgba(71, 214, 202, 0.45)',
+        glow: 'rgba(71, 214, 202, 0.16)',
         backdrop: 'linear-gradient(180deg, #0a0e14 0%, #10151d 48%, #0a0e14 100%)',
         surface: 'rgba(21, 27, 37, 0.65)',
         surfaceStrong: 'rgba(23, 30, 40, 0.85)',
       },
       light: {
-        glow: 'rgba(71, 214, 202, 0.28)',
+        glow: 'rgba(71, 214, 202, 0.08)',
         backdrop: 'linear-gradient(160deg, #f0fdfa 0%, #e0f2fe 42%, #eef2ff 72%, #fff7ed 100%)',
         surface: 'rgba(255, 255, 255, 0.92)',
         surfaceStrong: 'rgba(248, 250, 252, 0.98)',
@@ -54,13 +54,13 @@ export const UI_BRAND_THEME_CONFIGS: Record<UiBrandThemeId, UiBrandThemeConfig> 
     accent3: '#ec4899',
     modes: {
       dark: {
-        glow: 'rgba(34, 211, 238, 0.45)',
+        glow: 'rgba(34, 211, 238, 0.16)',
         backdrop: 'linear-gradient(180deg, #02040a 0%, #050b14 48%, #010204 100%)',
         surface: 'rgba(5, 10, 20, 0.65)',
         surfaceStrong: 'rgba(8, 16, 30, 0.85)',
       },
       light: {
-        glow: 'rgba(34, 211, 238, 0.28)',
+        glow: 'rgba(34, 211, 238, 0.08)',
         backdrop: 'linear-gradient(160deg, #e8f5ff 0%, #dbeafe 42%, #e6ebff 72%, #f3e7f4 100%)',
         surface: 'rgba(244, 249, 255, 0.92)',
         surfaceStrong: 'rgba(255, 255, 255, 0.98)',
@@ -76,13 +76,13 @@ export const UI_BRAND_THEME_CONFIGS: Record<UiBrandThemeId, UiBrandThemeConfig> 
     accent3: '#ffb76b',
     modes: {
       dark: {
-        glow: 'rgba(56, 232, 208, 0.5)',
+        glow: 'rgba(56, 232, 208, 0.18)',
         backdrop: 'linear-gradient(165deg, #010609 0%, #04101e 38%, #0a1128 68%, #140b14 100%)',
         surface: 'rgba(10, 15, 30, 0.55)',
         surfaceStrong: 'rgba(15, 23, 42, 0.75)',
       },
       light: {
-        glow: 'rgba(79, 124, 255, 0.28)',
+        glow: 'rgba(79, 124, 255, 0.08)',
         backdrop: 'linear-gradient(165deg, #e5f7f3 0%, #e3edfb 36%, #edf1ff 70%, #fff0d8 100%)',
         surface: 'rgba(243, 248, 252, 0.92)',
         surfaceStrong: 'rgba(255, 255, 255, 0.98)',
@@ -98,13 +98,13 @@ export const UI_BRAND_THEME_CONFIGS: Record<UiBrandThemeId, UiBrandThemeConfig> 
     accent3: '#a78bfa',
     modes: {
       dark: {
-        glow: 'rgba(251, 113, 133, 0.30)',
+        glow: 'rgba(251, 113, 133, 0.12)',
         backdrop: 'linear-gradient(180deg, #12080f 0%, #170b14 44%, #070912 100%)',
         surface: 'rgba(22, 10, 17, 0.84)',
         surfaceStrong: 'rgba(29, 12, 21, 0.92)',
       },
       light: {
-        glow: 'rgba(251, 113, 133, 0.26)',
+        glow: 'rgba(251, 113, 133, 0.08)',
         backdrop: 'linear-gradient(160deg, #fff0e8 0%, #ffe5dd 38%, #f5e5f1 100%)',
         surface: 'rgba(255, 246, 243, 0.92)',
         surfaceStrong: 'rgba(255, 255, 255, 0.98)',
@@ -120,13 +120,13 @@ export const UI_BRAND_THEME_CONFIGS: Record<UiBrandThemeId, UiBrandThemeConfig> 
     accent3: '#22d3ee',
     modes: {
       dark: {
-        glow: 'rgba(52, 211, 153, 0.28)',
+        glow: 'rgba(52, 211, 153, 0.12)',
         backdrop: 'linear-gradient(180deg, #06110f 0%, #081916 44%, #04070f 100%)',
         surface: 'rgba(8, 20, 17, 0.84)',
         surfaceStrong: 'rgba(8, 24, 20, 0.92)',
       },
       light: {
-        glow: 'rgba(16, 185, 129, 0.26)',
+        glow: 'rgba(16, 185, 129, 0.08)',
         backdrop: 'linear-gradient(160deg, #e3f5eb 0%, #ddf0ea 42%, #e0eff8 100%)',
         surface: 'rgba(241, 248, 244, 0.92)',
         surfaceStrong: 'rgba(255, 255, 255, 0.98)',

@@ -667,7 +667,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
   if (mode === 'public' && billingCheckoutLocked) {
     return (
       <div 
-        className="vf-billing-shell vf-billing-surface vf-billing-surface--public min-h-screen bg-[#0a0a0a] text-slate-300 font-sans selection:bg-cyan-500/30 flex flex-col items-center justify-center p-6 text-center relative"
+        className="vf-billing-shell vf-billing-surface vf-billing-surface--public min-h-screen bg-[color:var(--vf-bg)] text-[color:var(--vf-text)] font-sans selection:bg-[color:var(--vf-accent-primary)]/30 flex flex-col items-center justify-center p-6 text-center relative"
         data-billing-mode="public"
         data-billing-state="coming-soon"
         data-vf-brand-theme="aurora"
@@ -720,7 +720,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
 
   if (!isAuthenticated && mode === 'app') {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center p-8 bg-[#0a0a0a]">
+      <div className="flex min-h-[60vh] items-center justify-center p-8 bg-[color:var(--vf-bg)] text-[color:var(--vf-text)]">
         <div className="max-w-md text-center">
           <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5 border border-white/10 mb-6">
             <CreditCard size={32} className="text-slate-400" />
@@ -749,7 +749,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
 
   return (
     <div 
-      className={`vf-billing-shell vf-billing-surface vf-billing-surface--${mode} min-h-screen overflow-x-hidden bg-[#0a0a0a] text-slate-300 font-sans selection:bg-cyan-500/30`}
+      className={`vf-billing-shell vf-billing-surface vf-billing-surface--${mode} min-h-screen overflow-x-hidden bg-[color:var(--vf-bg)] text-[color:var(--vf-text)] font-sans selection:bg-[color:var(--vf-accent-primary)]/30`}
       data-billing-mode={mode}
     >
       {/* Background Ambience */}
@@ -879,7 +879,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
                   const isFeatured = mode === 'public' && plan.key === FEATURED_PUBLIC_PLAN_KEY;
                   const recurringDiscountPercent = Math.max(0, Math.round(((plan.firstCycleInr - plan.recurringInr) / Math.max(plan.firstCycleInr, 1)) * 100));
                   return (
-                    <div key={plan.key} className={`vf-billing-card-premium relative flex flex-col rounded-3xl border bg-[#0a0a0a] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl ${
+                    <div key={plan.key} className={`vf-billing-card-premium relative flex flex-col rounded-3xl border p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl ${
                       isFeatured 
                         ? 'border-cyan-500/40 shadow-[0_0_40px_-10px_rgba(6,182,212,0.15)] ring-1 ring-cyan-500/20 z-10 lg:scale-105 vf-billing-card-selected' 
                         : 'border-white/10 hover:border-white/20 hover:bg-white/[0.02]'
@@ -1081,8 +1081,8 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
       {/* Auth Modal */}
       {authPrompt && (
         <div role="dialog" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#0a0a0a] p-8 shadow-2xl">
-            <h2 className="text-2xl font-semibold text-white">Continue with sign-in</h2>
+          <div className="w-full max-w-md rounded-3xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-8 shadow-2xl text-[color:var(--vf-text)]">
+            <h2 className="text-2xl font-semibold text-[color:var(--vf-text)]">Continue with sign-in</h2>
             <p className="mt-3 text-sm text-slate-400">{authPrompt.message}</p>
             <div className="mt-8 flex flex-col gap-3">
               <button

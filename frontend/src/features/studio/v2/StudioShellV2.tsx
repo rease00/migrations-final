@@ -333,8 +333,8 @@ export function StudioShellV2() {
             >
               <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-cyan-400 animate-pulse" />
-                  <span className="font-bold text-sm tracking-wider bg-gradient-to-r from-cyan-400 to-indigo-300 bg-clip-text text-transparent">VFlow Studio</span>
+                  <Sparkles className="h-5 w-5 text-[color:var(--vf-accent-primary)] animate-pulse" />
+                  <span className="font-bold text-sm tracking-wider bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] bg-clip-text text-transparent">VFlow Studio</span>
                 </div>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
@@ -362,7 +362,7 @@ export function StudioShellV2() {
                       }}
                       className={`flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
                         isCurrent
-                          ? "bg-gradient-to-r from-cyan-500/20 to-indigo-500/10 text-cyan-400 border border-cyan-500/25 shadow-md"
+                          ? "bg-gradient-to-r from-[color:var(--vf-accent-primary)]/20 to-[color:var(--vf-accent-secondary)]/10 text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/25 shadow-md"
                           : "text-slate-300 hover:bg-white/5 hover:text-white"
                       }`}
                     >
@@ -427,7 +427,7 @@ export function StudioShellV2() {
                 title="Change Voice Synthesis Engine"
               >
                 {engine === "PRIME" ? (
-                  <Sparkles className="h-3.5 w-3.5 text-cyan-400 animate-pulse" />
+                  <Sparkles className="h-3.5 w-3.5 text-[color:var(--vf-accent-primary)] animate-pulse" />
                 ) : (
                   <Zap className="h-3.5 w-3.5 text-amber-400" />
                 )}
@@ -453,7 +453,7 @@ export function StudioShellV2() {
                         desc: "HQ neural voice generation",
                         badge: "HQ",
                         icon: Sparkles,
-                        color: "text-cyan-400",
+                        color: "text-[color:var(--vf-accent-primary)]",
                       },
                       {
                         id: "VECTOR",
@@ -485,7 +485,7 @@ export function StudioShellV2() {
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-bold text-slate-100">{opt.label}</span>
                               <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
-                                opt.id === "PRIME" ? "bg-cyan-500/15 text-cyan-400" : "bg-amber-500/15 text-amber-400"
+                                opt.id === "PRIME" ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)]" : "bg-[color:var(--vf-accent-tertiary)]/15 text-[color:var(--vf-accent-tertiary)]"
                               }`}>
                                 {opt.badge}
                               </span>
@@ -508,7 +508,7 @@ export function StudioShellV2() {
               title={draftSaved ? "Saved" : "Saving draft..."}
             >
               {status === "generating" ? (
-                <Loader2 className="h-4 w-4 text-cyan-400 animate-spin" />
+                <Loader2 className="h-4 w-4 text-[color:var(--vf-accent-primary)] animate-spin" />
               ) : draftSaved ? (
                 <CloudCheck className="h-4.5 w-4.5 text-emerald-400" />
               ) : (
@@ -638,7 +638,7 @@ export function StudioShellV2() {
                     }}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all border ${
                       isActive && rightPanelOpen
-                        ? "bg-[var(--aurora-2)]/15 text-[var(--aurora-2)] border-[var(--aurora-2)]/25 shadow-[0_0_8px_rgba(71,214,202,0.08)]"
+                        ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/25 shadow-[0_0_8px_var(--vf-accent-primary-glow)]"
                         : "text-slate-400 hover:text-white bg-white/5 border-transparent"
                     }`}
                   >
@@ -668,7 +668,7 @@ export function StudioShellV2() {
                   {/* Header */}
                   <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-white/5">
                     <div className="flex items-center gap-2">
-                      <div className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+                      <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
                         {activeTab === "voices" ? "VOICES PANEL" : `${activeTab.toUpperCase()} PANEL`}
                       </span>
@@ -768,7 +768,7 @@ export function StudioShellV2() {
                   }}
                   className={`relative flex flex-col items-center justify-center h-11 w-11 rounded-xl transition-all ${
                     isActive && rightPanelOpen
-                      ? "bg-[var(--aurora-2)]/15 text-[var(--aurora-2)] border border-[var(--aurora-2)]/20"
+                      ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/20"
                       : "text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-white"
                   }`}
                   title={tab.label}
@@ -778,7 +778,7 @@ export function StudioShellV2() {
                   {isActive && rightPanelOpen && (
                     <motion.div
                       layoutId="activeRailBorder"
-                      className="absolute right-0 w-0.5 h-5 bg-[var(--aurora-2)] rounded-l"
+                      className="absolute right-0 w-0.5 h-5 bg-[color:var(--vf-accent-primary)] rounded-l"
                       transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     />
                   )}
@@ -812,7 +812,7 @@ export function StudioShellV2() {
                     {/* Header */}
                     <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-white/5 relative">
                       <div className="flex items-center gap-2">
-                        <div className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+                        <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
                           {activeTab === "voices" ? "VOICES PANEL" : `${activeTab.toUpperCase()} PANEL`}
                         </span>

@@ -1,7 +1,6 @@
 import { redirect } from "react-router";
-import type { Route } from "./+types/writing";
 
-export async function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request }: { request: Request }) {
   const url = new URL(request.url);
   const path = url.pathname;
   

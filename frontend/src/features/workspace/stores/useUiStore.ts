@@ -60,9 +60,9 @@ export const useUiStore = create<UiState>((set) => ({
     return 'dark';
   })(),
   resolvedTheme: 'dark',
-  uiBrandTheme: typeof window === 'undefined' ? 'aurora' : (() => {
+  uiBrandTheme: typeof window === 'undefined' ? 'vflow' : (() => {
     const saved = readStorageString(STORAGE_KEYS.uiBrandTheme);
-    return saved === 'aurora' || saved === 'sunset' || saved === 'emerald' || saved === 'neon' ? saved : 'aurora';
+    return saved === 'vflow' || saved === 'neon' || saved === 'aurora' || saved === 'sunset' || saved === 'emerald' ? saved : 'vflow';
   })(),
   uiMotionLevel: typeof window === 'undefined' ? 'rich' : (() => {
     const saved = readStorageString(STORAGE_KEYS.uiMotionLevel);
