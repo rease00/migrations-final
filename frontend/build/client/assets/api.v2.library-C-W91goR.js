@@ -1,0 +1,1 @@
+import{s as l,i as o,t}from"./table-DjIGTlwc.js";l("library_books_cache",{id:t("id").primaryKey().notNull(),source:t("source").notNull(),payloadJson:t("payload_json").notNull(),fetchedAt:t("fetched_at").notNull(),ttlSeconds:o("ttl_seconds").notNull().default(120)});

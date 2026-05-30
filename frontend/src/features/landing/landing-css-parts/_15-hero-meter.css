@@ -1,0 +1,7 @@
+/* ═══════════════════════════════════════════════════
+   HERO METER ANIMATION
+   ═══════════════════════════════════════════════════ */
+@keyframes lp-meter-pulse {
+  0%, 100% { transform: scaleY(var(--lp-meter-scale, .5)); }
+  50% { transform: scaleY(calc(var(--lp-meter-scale, .5) * 0.6)); }
+}

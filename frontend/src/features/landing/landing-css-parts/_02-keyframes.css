@@ -1,0 +1,40 @@
+
+/* ── Aurora keyframes ─────────────────────────────── */
+@keyframes lp-aurora-drift-a {
+  0%   { transform: translate(0, 0) scale(1);    opacity: .9; }
+  33%  { transform: translate(6%, 4%) scale(1.08); opacity: 1; }
+  66%  { transform: translate(-4%, 7%) scale(.96); opacity: .85; }
+  100% { transform: translate(0, 0) scale(1);    opacity: .9; }
+}
+@keyframes lp-aurora-drift-b {
+  0%   { transform: translate(0, 0) scale(1);    opacity: .8; }
+  40%  { transform: translate(-7%, -3%) scale(1.06); opacity: .95; }
+  70%  { transform: translate(5%, -6%) scale(.98); opacity: .75; }
+  100% { transform: translate(0, 0) scale(1);    opacity: .8; }
+}
+@keyframes lp-aurora-drift-c {
+  0%   { transform: translate(0, 0) scale(1);    opacity: .7; }
+  50%  { transform: translate(4%, -5%) scale(1.1); opacity: .9; }
+  100% { transform: translate(0, 0) scale(1);    opacity: .7; }
+}
+@keyframes lp-grid-fade {
+  0%, 100% { opacity: .55; }
+  50%       { opacity: .3; }
+}
+@keyframes lp-orb-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%       { transform: translateY(-18px) scale(1.04); }
+}
+@keyframes lp-orb-float-b {
+  0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+  50%       { transform: translateY(-12px) scale(.96) rotate(5deg); }
+}
+@keyframes lp-shimmer-sweep {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+@keyframes lp-border-glow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(71,214,202,.12), 0 0 20px rgba(71,214,202,.04); }
+  50%       { box-shadow: 0 0 0 1px rgba(71,214,202,.28), 0 0 40px rgba(71,214,202,.12); }
+}
+

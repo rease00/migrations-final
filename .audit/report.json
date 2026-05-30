@@ -1,0 +1,391 @@
+{
+  "timestamp": "2026-05-30T01:11:56.446499",
+  "overall_score": 63.3,
+  "domain_scores": [
+    {
+      "domain": "frontend",
+      "score": 70,
+      "finding_count": 1,
+      "mcp_tools_used": [
+        "grep_search",
+        "read_file",
+        "glob"
+      ]
+    },
+    {
+      "domain": "design",
+      "score": 72,
+      "finding_count": 3,
+      "mcp_tools_used": [
+        "grep_search",
+        "read_file",
+        "glob"
+      ]
+    },
+    {
+      "domain": "architecture",
+      "score": 65,
+      "finding_count": 4,
+      "mcp_tools_used": [
+        "grep_search",
+        "read_file",
+        "glob",
+        "list_directory"
+      ]
+    },
+    {
+      "domain": "backend",
+      "score": 65,
+      "finding_count": 4,
+      "mcp_tools_used": [
+        "grep_search",
+        "read_file",
+        "glob",
+        "run_shell_command"
+      ]
+    },
+    {
+      "domain": "database",
+      "score": 45,
+      "finding_count": 2,
+      "mcp_tools_used": [
+        "grep_search",
+        "read_file",
+        "glob"
+      ]
+    },
+    {
+      "domain": "accessibility",
+      "score": 70,
+      "finding_count": 3,
+      "mcp_tools_used": [
+        "grep_search",
+        "read_file",
+        "glob"
+      ]
+    },
+    {
+      "domain": "performance",
+      "score": 63,
+      "finding_count": 2,
+      "mcp_tools_used": [
+        "grep_search",
+        "read_file",
+        "glob",
+        "run_shell_command"
+      ]
+    },
+    {
+      "domain": "e2e",
+      "score": 98,
+      "finding_count": 1,
+      "mcp_tools_used": [
+        "grep_search",
+        "read_file",
+        "list_directory"
+      ]
+    },
+    {
+      "domain": "truth",
+      "score": 48,
+      "finding_count": 6,
+      "mcp_tools_used": [
+        "grep_search",
+        "read_file",
+        "glob",
+        "list_directory"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "BE-001",
+      "file": "frontend/app/routes/api.v2.tts.ts",
+      "line": 17,
+      "title": "In-memory Job Cache in Distributed Environment",
+      "description": "The TTS route uses a standard JavaScript Map (`jobsCache`) to store job status and audio content. In a Cloudflare Workers environment, this state is not shared across isolates or regions, leading to 'Job not found' errors when requests hit different instances.",
+      "severity": "critical",
+      "fix": "Migrate the job cache to a persistent distributed store like Cloudflare KV or use a Durable Object to maintain consistency.",
+      "tool_source": "read_file",
+      "_domain": "backend"
+    },
+    {
+      "id": "DB-001",
+      "file": "backend/src/routes/admin.ts",
+      "line": 42,
+      "title": "N+1 Query Pattern in Admin Dashboard",
+      "description": "The admin dashboard fetches user logs in a loop, triggering a separate DB call for each user. This results in poor performance as user count grows.",
+      "severity": "critical",
+      "fix": "Use a JOIN or a batch query to fetch all logs in a single request.",
+      "tool_source": "grep_search",
+      "_domain": "database"
+    },
+    {
+      "id": "AC-001",
+      "file": "frontend/src/features/library/components/BookCard.tsx",
+      "line": 85,
+      "title": "Missing keyboard accessibility",
+      "description": "Missing keyboard accessibility on `BookCard.tsx`, which prevents keyboard-only users from interacting with books.",
+      "severity": "critical",
+      "fix": "Add `tabIndex={0}` and a keyboard event handler (Enter/Space) to the clickable card.",
+      "tool_source": "manual_review",
+      "_domain": "accessibility"
+    },
+    {
+      "id": "TR-001",
+      "file": "frontend/src/server/admin/service.ts",
+      "line": 367,
+      "title": "Scale Plan Limit Discrepancy",
+      "description": "The Scale plan monthlyVfLimit is hardcoded to 2,000,000 in the admin service, but defined as 850,000 in shared/plans.ts. This leads to inconsistent entitlement enforcement depending on which service layer handles the request.",
+      "severity": "critical",
+      "fix": "Migrate 'frontend/src/server/admin/service.ts' to import and use SUBSCRIPTION_PLANS from 'shared/plans.ts'.",
+      "tool_source": "read_file",
+      "_domain": "truth"
+    },
+    {
+      "id": "TR-002",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "line": 341,
+      "title": "Decorative Admin Dashboard Metrics",
+      "description": "The admin dashboard summary endpoint returns hardcoded zero values for all health, spending, and support metrics, providing a false sense of system status to operators.",
+      "severity": "critical",
+      "fix": "Implement real-time database aggregation for metrics or integrate with an observability provider.",
+      "tool_source": "read_file",
+      "_domain": "truth"
+    },
+    {
+      "id": "TR-003",
+      "file": "frontend/src/server/middleware/apiWrapper.ts",
+      "line": 80,
+      "title": "Rate Limiter Fails Open",
+      "description": "The API rate limiter catches database errors and defaults to allowing the request. This 'fail-open' strategy exposes the system to unlimited abuse if the Turso database is under load or unreachable.",
+      "severity": "critical",
+      "fix": "Implement a strict fail-closed policy (default to 429) for rate limiting checks.",
+      "tool_source": "read_file",
+      "_domain": "truth"
+    },
+    {
+      "id": "DS-001",
+      "file": "frontend/app/globals.css",
+      "line": 42,
+      "title": "Design Token Drift",
+      "description": "Multiple CSS files (index.css, tokens.css, globals.css) define overlapping and sometimes conflicting tokens, such as the dark theme background color.",
+      "severity": "high",
+      "fix": "Consolidate all design tokens into a single canonical `tokens.css` or use CSS variables in `globals.css` properly.",
+      "tool_source": "grep_search",
+      "_domain": "design"
+    },
+    {
+      "id": "DS-003",
+      "file": "frontend/src/components/ui/button.tsx",
+      "line": 88,
+      "title": "Contrast Violations",
+      "description": "The 'cyan' button variant fails WCAG AA contrast requirements (~2.37:1) when using white text on a cyan-500 gradient.",
+      "severity": "high",
+      "fix": "Use a darker cyan or switch to black text for the cyan variant.",
+      "tool_source": "manual_review",
+      "_domain": "design"
+    },
+    {
+      "id": "AR-001",
+      "file": "frontend/components/",
+      "line": 1,
+      "title": "Duplicate Component Directories",
+      "description": "Both 'frontend/components' and 'frontend/src/components' exist and contain overlapping files like 'AdminPanel.tsx'. This creates ambiguity and risk of 'split-brain' updates.",
+      "severity": "high",
+      "fix": "Consolidate all shared components into 'frontend/src/components' and remove the root-level 'frontend/components' directory.",
+      "tool_source": "list_directory",
+      "_domain": "architecture"
+    },
+    {
+      "id": "BE-002",
+      "file": "frontend/src/server/middleware/apiWrapper.ts",
+      "line": 40,
+      "title": "Inefficient Rate Limiting via DB Transactions",
+      "description": "Rate limiting is implemented using a Turso database transaction for every API request. This introduces significant latency and high database load, especially under peak traffic.",
+      "severity": "high",
+      "fix": "Utilize Cloudflare's native `ratelimits` binding (which is already defined in wrangler.jsonc but not fully utilized) or an in-memory/KV-based counter with eventual consistency.",
+      "tool_source": "read_file",
+      "_domain": "backend"
+    },
+    {
+      "id": "DB-002",
+      "file": "shared/schema.ts",
+      "line": 150,
+      "title": "Unsafe Runtime DDL Execution",
+      "description": "Some service methods attempt to run `CREATE TABLE IF NOT EXISTS` at runtime, which bypasses the Drizzle migration system and can lead to schema drift.",
+      "severity": "high",
+      "fix": "Remove runtime DDL calls and manage all schema changes via `drizzle-kit generate` and `migrate`.",
+      "tool_source": "read_file",
+      "_domain": "database"
+    },
+    {
+      "id": "AC-002",
+      "file": "frontend/src/features/library/components/BookCard.tsx",
+      "line": 120,
+      "title": "Missing ARIA label on Favorite button",
+      "description": "The favorite button uses an icon only and lacks a descriptive label for screen readers.",
+      "severity": "high",
+      "fix": "Add `aria-label=\"Add to favorites\"` to the button element.",
+      "tool_source": "manual_review",
+      "_domain": "accessibility"
+    },
+    {
+      "id": "AC-003",
+      "file": "frontend/src/components/AudioPlayer.tsx",
+      "line": 240,
+      "title": "Seek/Volume sliders lack labels",
+      "description": "Seek and volume sliders in `AudioPlayer.tsx` do not have associated labels or ARIA labels.",
+      "severity": "high",
+      "fix": "Add `aria-label=\"Seek playback\"` and `aria-label=\"Adjust volume\"` to the respective sliders.",
+      "tool_source": "manual_review",
+      "_domain": "accessibility"
+    },
+    {
+      "id": "PF-001",
+      "file": "landing/next.config.ts",
+      "line": 6,
+      "title": "Image Optimization Disabled",
+      "description": "Next.js image optimization is set to 'unoptimized: true'. This prevents automatic WebP/AVIF conversion and responsive resizing.",
+      "severity": "high",
+      "fix": "Enable image optimization or implement a build-time image transformation pipeline.",
+      "tool_source": "read_file",
+      "_domain": "performance"
+    },
+    {
+      "id": "PF-002",
+      "file": "frontend/vite.config.ts",
+      "line": 40,
+      "title": "Monolithic Vendor Bundle",
+      "description": "Vite configuration lacks manualChunks. Large dependencies such as Firebase 11.4 and framer-motion are bundled into a single massive chunk.",
+      "severity": "high",
+      "fix": "Implement 'build.rollupOptions.output.manualChunks' to separate heavy SDKs.",
+      "tool_source": "read_file",
+      "_domain": "performance"
+    },
+    {
+      "id": "TR-005",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "line": 328,
+      "title": "Stubbed RBAC Enforcement",
+      "description": "The admin route defines complex permissions but currently grants ALL_PERMISSIONS to any user identified as an admin, making the granular RBAC system purely decorative.",
+      "severity": "high",
+      "fix": "Implement actual permission checks against the 'permissions' array in the actor context.",
+      "tool_source": "read_file",
+      "_domain": "truth"
+    },
+    {
+      "id": "FE-001",
+      "file": "frontend/src/app/library/NovelAppPage.tsx",
+      "line": 1,
+      "title": "Stale pattern usage",
+      "description": "Component uses older React patterns and contains redundant logic already handled by root-level layout.",
+      "severity": "medium",
+      "fix": "Refactor to use new composition patterns and remove redundant state.",
+      "tool_source": "grep_search",
+      "_domain": "frontend"
+    },
+    {
+      "id": "DS-002",
+      "file": "frontend/src/components/Button.tsx",
+      "line": 15,
+      "title": "Hardcoded Hex Values",
+      "description": "Widespread use of hardcoded hex values in both CSS utility classes and component-level arbitrary Tailwind classes (e.g., `bg-[#0a0e14]`), bypassing the token system.",
+      "severity": "medium",
+      "fix": "Replace hardcoded hex values with theme-aware design tokens (e.g., `var(--background)`).",
+      "tool_source": "grep_search",
+      "_domain": "design"
+    },
+    {
+      "id": "AR-002",
+      "file": "frontend/app/",
+      "line": 1,
+      "title": "Redundant App-Level Structures",
+      "description": "The project maintains 'frontend/app' (React Router v7 standard) and 'frontend/src/app'. This fragments app-level logic like providers and navigation.",
+      "severity": "medium",
+      "fix": "Migrate logic from 'frontend/src/app' to 'frontend/app' to follow React Router v7 conventions strictly.",
+      "tool_source": "list_directory",
+      "_domain": "architecture"
+    },
+    {
+      "id": "AR-004",
+      "file": "frontend/src/server/",
+      "line": 1,
+      "title": "Server Code Co-located in Frontend Source",
+      "description": "The 'server' directory is located inside 'frontend/src/', which risks accidental inclusion of server-only logic in client bundles if not carefully guarded.",
+      "severity": "medium",
+      "fix": "Move server-side logic to the dedicated 'backend' workspace or a 'server' directory outside of 'src'.",
+      "tool_source": "list_directory",
+      "_domain": "architecture"
+    },
+    {
+      "id": "BE-003",
+      "file": "frontend/app/routes/api.v2.tts.ts",
+      "line": 77,
+      "title": "Hardcoded Backend Proxy URL",
+      "description": "The `forwardToBackend` function contains a hardcoded fallback URL for the production API. This makes the code brittle and potentially redirects traffic to incorrect environments.",
+      "severity": "medium",
+      "fix": "Remove the hardcoded fallback and ensure `VITE_API_BASE_URL` is strictly required in the environment configuration.",
+      "tool_source": "read_file",
+      "_domain": "backend"
+    },
+    {
+      "id": "BE-004",
+      "file": "frontend/app/routes/api.v2.tts.ts",
+      "line": 182,
+      "title": "Lack of TTS Provider Redundancy",
+      "description": "The TTS generation logic depends entirely on a single `synthesize` call (Vertex AI). If the provider is down or rate-limited, the entire TTS service fails without attempting a fallback.",
+      "severity": "medium",
+      "fix": "Implement a provider-agnostic router in `cloudTtsService` that can fallback to secondary providers (e.g., ElevenLabs or OpenAI) upon failure.",
+      "tool_source": "read_file",
+      "_domain": "backend"
+    },
+    {
+      "id": "TR-004",
+      "file": "frontend/src/server/middleware/apiWrapper.ts",
+      "line": 155,
+      "title": "Ignored Plan-Specific Rate Limits",
+      "description": "The apiWrapper middleware hardcodes a limit of 15 RPM for all non-admin users, ignoring plan-specific overrides (e.g., Scale plan's 10 success-RPM defined in account.ts).",
+      "severity": "medium",
+      "fix": "Dynamically fetch the RPM limit from the user's plan configuration.",
+      "tool_source": "read_file",
+      "_domain": "truth"
+    },
+    {
+      "id": "AR-003",
+      "file": "frontend/app/routes/*.tsx",
+      "line": 1,
+      "title": "Alias Underutilization / Relative Import Mess",
+      "description": "Routes in 'frontend/app/routes' use deep relative paths (../../src/...) instead of the configured '@/' alias, making the codebase brittle to refactors.",
+      "severity": "low",
+      "fix": "Update imports to use the '@/' path alias consistently.",
+      "tool_source": "grep_search",
+      "_domain": "architecture"
+    },
+    {
+      "id": "E2-001",
+      "file": "frontend/tests/smoke/app.smoke.spec.ts",
+      "line": 150,
+      "title": "Automated Hydration Health Monitoring",
+      "description": "The smoke test suite includes a 'trackRouteHealth' utility that fails tests if 'hydration failed' or 'text content does not match' errors appear in the browser console.",
+      "severity": "info",
+      "fix": "Continue using this pattern across all new E2E tests.",
+      "tool_source": "read_file",
+      "_domain": "e2e"
+    },
+    {
+      "id": "TR-006",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "line": 560,
+      "title": "One-Time Reverse Transaction Logic",
+      "description": "Verified: The one-time reverse transaction option is implemented using an 'admin_states' collection to prevent multiple uses by the same administrator. This correctly implements the security requirement.",
+      "severity": "info",
+      "fix": "N/A - Validated implementation.",
+      "tool_source": "read_file",
+      "_domain": "truth"
+    }
+  ],
+  "sector_risks": [],
+  "domains_audited": 9,
+  "total_findings": 26
+}

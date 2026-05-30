@@ -1,0 +1,1 @@
+import{r as e,C as n}from"./chunk-4N6VE7H7-D5Rkzt67.js";function t(){return e.jsx("div",{className:"flex min-h-screen items-center justify-center",children:e.jsx("h1",{children:"You are offline"})})}const o=n(function(){return e.jsx(t,{})});export{o as default};

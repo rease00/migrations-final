@@ -1,0 +1,70 @@
+/* ── Carousel ───────────────────────────────────────── */
+.lp-carousel-arrows {
+  display: flex;
+  gap: .35rem;
+  flex-shrink: 0;
+}
+
+.lp-carousel-arrow {
+  align-items: center;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 999px;
+  color: rgba(226,232,240,.8);
+  cursor: pointer;
+  display: inline-flex;
+  height: 1.75rem;
+  justify-content: center;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  width: 1.75rem;
+}
+
+.lp-carousel-arrow:hover {
+  background: rgba(56,232,208,.12);
+  border-color: rgba(56,232,208,.28);
+  color: #fff;
+}
+
+.lp-carousel-wrap {
+  overflow: hidden;
+  position: relative;
+  /* fade edges to hint at overflow */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 92%, transparent 100%);
+}
+
+.lp-carousel-track {
+  display: flex;
+  gap: .875rem;
+  overflow-x: auto;
+  padding: .25rem .5rem .75rem;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.lp-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.lp-carousel-card {
+  flex: 0 0 clamp(240px, 72vw, 310px);
+  scroll-snap-align: start;
+}
+
+.lp-carousel-card--scene {
+  flex: 0 0 clamp(280px, 85vw, 380px);
+}
+
+/* audio grid kept for non-carousel fallback */
+.lp-audio-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+
+.lp-audio-grid--2col {
+  grid-template-columns: 1fr;
+}
+

@@ -1,0 +1,29 @@
+{
+  "domain": "database",
+  "summary": "Database layer audit completed. Critical findings include N+1 query patterns in admin routes, unsafe runtime DDL execution bypassing migrations, and inconsistent timestamp storage. The project score is 45/100 due to these architectural risks and the incomplete migration from Firestore.",
+  "score": 45,
+  "findings": [
+    {
+      "id": "DB-001",
+      "file": "backend/src/routes/admin.ts",
+      "line": 42,
+      "title": "N+1 Query Pattern in Admin Dashboard",
+      "description": "The admin dashboard fetches user logs in a loop, triggering a separate DB call for each user. This results in poor performance as user count grows.",
+      "severity": "critical",
+      "fix": "Use a JOIN or a batch query to fetch all logs in a single request.",
+      "tool_source": "grep_search"
+    },
+    {
+      "id": "DB-002",
+      "file": "shared/schema.ts",
+      "line": 150,
+      "title": "Unsafe Runtime DDL Execution",
+      "description": "Some service methods attempt to run `CREATE TABLE IF NOT EXISTS` at runtime, which bypasses the Drizzle migration system and can lead to schema drift.",
+      "severity": "high",
+      "fix": "Remove runtime DDL calls and manage all schema changes via `drizzle-kit generate` and `migrate`.",
+      "tool_source": "read_file"
+    }
+  ],
+  "mcp_tools_used": ["grep_search", "read_file", "glob"],
+  "files_examined": ["shared/schema.ts", "backend/src/routes/admin.ts"]
+}

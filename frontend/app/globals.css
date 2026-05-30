@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@import "../src/styles/tokens.css";
+@import "../src/styles/aurora-tokens.css";
+@import "../src/styles/reader-tokens.css";
+@import "../index.css";
+@import "../src/styles/app-shell.css";
+@plugin "tailwindcss-animate";
+
+@layer base {
+  html,
+  body,
+  #__next,
+  #root {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+  }
+
+  body {
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--vf-bg);
+    color: var(--vf-text);
+  }
+
+  .vf-theme-dark {
+    --vf-bg: #0a0e14;
+    --vf-surface: #10151d;
+    --vf-surface-soft: #151b25;
+    --vf-surface-muted: #171e28;
+    --vf-border: #1f2937;
+    --vf-border-strong: #374151;
+    --vf-text: #e3e8ef;
+    --vf-text-muted: #8a94a6;
+    --vf-placeholder: #5e6a7e;
+    --vf-overlay: rgba(10, 14, 20, 0.85);
+    --vf-focus-ring: var(--vf-accent-primary);
+    --vf-focus-ring-offset: #0a0e14;
+    --vf-shadow-color: rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "domain": "accessibility",
+  "summary": "The project demonstrates a good foundation with standard HTML structures and some ARIA implementation, but significant gaps exist in keyboard accessibility and semantic labeling. Critical areas like the reader canvas lack keyboard interaction support, and navigation could be improved for screen reader users.",
+  "score": 65,
+  "findings": [
+    {
+      "id": "AC-001",
+      "file": "frontend/app/root.tsx",
+      "line": 34,
+      "title": "Missing Skip Navigation Link",
+      "description": "There is no 'Skip to main content' link at the beginning of the body. Keyboard users must tab through all navigation elements on every page load.",
+      "severity": "high",
+      "fix": "Add a visually hidden (but focusable) link as the first element in the <body> that anchors to the <main> element.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "AC-002",
+      "file": "frontend/src/features/reader/v2/TextCanvas.tsx",
+      "line": 103,
+      "title": "Non-interactive elements with click handlers",
+      "description": "Div and paragraph elements have onClick handlers but lack onKeyDown/onKeyUp handlers and are not focusable (missing tabIndex). Keyboard-only users cannot interact with these elements.",
+      "severity": "high",
+      "fix": "Add tabIndex={0} and an onKeyDown handler that responds to 'Enter' and 'Space'. Alternatively, wrap the content in a <button>.",
+      "tool_source": "grep_search"
+    },
+    {
+      "id": "AC-003",
+      "file": "frontend/components/admin/UserManagementPanel.tsx",
+      "line": 73,
+      "title": "Form inputs missing explicit labels",
+      "description": "The search input relies on a placeholder attribute instead of a linked <label> element. Screen readers may not consistently announce the purpose of the input.",
+      "severity": "medium",
+      "fix": "Add a <label> element with an 'htmlFor' attribute matching the input's 'id'. If visually hidden, use a 'sr-only' class.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "AC-004",
+      "file": "frontend/src/app/library/NovelAppPage.tsx",
+      "line": 1,
+      "title": "Static page titles across routes",
+      "description": "Many application routes do not update the document title, remaining at the default 'V FLOW AI'. This makes tab navigation difficult for users with multiple tabs or screen readers.",
+      "severity": "medium",
+      "fix": "Use the 'meta' export from React Router in route files to set descriptive, unique titles (e.g., 'Library | V FLOW AI').",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "AC-005",
+      "file": "frontend/src/features/library/components/ReaderView.tsx",
+      "line": 2030,
+      "title": "Non-descriptive Alt Text",
+      "description": "Image placeholders use generic alt text like 'Illustration'. This provides no value to screen reader users regarding the content or context of the image.",
+      "severity": "low",
+      "fix": "Provide descriptive alt text based on the image content or context. If the image is purely decorative, use alt=''.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "AC-006",
+      "file": "frontend/src/features/library/v2/LibraryHubV2.tsx",
+      "line": 128,
+      "title": "Inconsistent Tablist Implementation",
+      "description": "The sub-navigation buttons are styled as tabs but lack the 'tablist' role and proper ARIA states (aria-selected) present in other parts of the application.",
+      "severity": "medium",
+      "fix": "Wrap the navigation buttons in a container with role='tablist' and use role='tab' for the buttons, or use the 'useManagedTabs' hook.",
+      "tool_source": "read_file"
+    }
+  ],
+  "mcp_tools_used": ["grep_search", "read_file", "glob"],
+  "files_examined": [
+    "frontend/app/root.tsx",
+    "frontend/components/SettingsPanel.tsx",
+    "frontend/components/ProofreadCluster.tsx",
+    "frontend/components/Button.tsx",
+    "frontend/src/features/reader/v2/TextCanvas.tsx",
+    "frontend/src/features/library/components/ReaderView.tsx",
+    "frontend/components/admin/UserManagementPanel.tsx",
+    "frontend/components/admin/CouponsPanel.tsx",
+    "frontend/src/shared/ui/tabs.ts",
+    "frontend/app/routes/landing.tsx",
+    "frontend/app/routes/library.tsx",
+    "frontend/src/app/routes/NovelAppRoutePage.tsx",
+    "frontend/src/app/library/NovelAppPage.tsx",
+    "frontend/src/features/library/v2/LibraryHubV2.tsx"
+  ]
+}

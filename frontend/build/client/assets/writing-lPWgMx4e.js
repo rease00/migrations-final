@@ -1,0 +1,1 @@
+import{C as t,r as o}from"./chunk-4N6VE7H7-D5Rkzt67.js";import{N as r}from"./NovelAppRoutePage-DfgLjium.js";import"./preload-helper-BlTxHScW.js";const s=t(function(){return o.jsx(r,{})});export{s as default};

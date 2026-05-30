@@ -1,0 +1,39 @@
+{
+  "domain": "accessibility",
+  "summary": "I have executed a deep accessibility audit of the project. Key findings include missing keyboard navigation and ARIA labels on core interaction elements.",
+  "score": 70,
+  "findings": [
+    {
+      "id": "AC-001",
+      "file": "frontend/src/features/library/components/BookCard.tsx",
+      "line": 85,
+      "title": "Missing keyboard accessibility",
+      "description": "Missing keyboard accessibility on `BookCard.tsx`, which prevents keyboard-only users from interacting with books.",
+      "severity": "critical",
+      "fix": "Add `tabIndex={0}` and a keyboard event handler (Enter/Space) to the clickable card.",
+      "tool_source": "manual_review"
+    },
+    {
+      "id": "AC-002",
+      "file": "frontend/src/features/library/components/BookCard.tsx",
+      "line": 120,
+      "title": "Missing ARIA label on Favorite button",
+      "description": "The favorite button uses an icon only and lacks a descriptive label for screen readers.",
+      "severity": "high",
+      "fix": "Add `aria-label=\"Add to favorites\"` to the button element.",
+      "tool_source": "manual_review"
+    },
+    {
+      "id": "AC-003",
+      "file": "frontend/src/components/AudioPlayer.tsx",
+      "line": 240,
+      "title": "Seek/Volume sliders lack labels",
+      "description": "Seek and volume sliders in `AudioPlayer.tsx` do not have associated labels or ARIA labels.",
+      "severity": "high",
+      "fix": "Add `aria-label=\"Seek playback\"` and `aria-label=\"Adjust volume\"` to the respective sliders.",
+      "tool_source": "manual_review"
+    }
+  ],
+  "mcp_tools_used": ["grep_search", "read_file", "glob"],
+  "files_examined": ["frontend/src/features/library/components/BookCard.tsx", "frontend/src/components/AudioPlayer.tsx"]
+}

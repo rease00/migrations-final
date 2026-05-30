@@ -1,0 +1,69 @@
+/* ═══════════════════════════════════════════════════
+   FINAL CTA
+   ═══════════════════════════════════════════════════ */
+.lp-final-cta {
+  padding-top: var(--lp-section-gap);
+  padding-bottom: var(--lp-section-gap);
+  position: relative;
+  z-index: 1;
+}
+
+.lp-final-cta__panel {
+  text-align: center;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 2.25rem 1.75rem;
+  background: var(--lp-bg-surface);
+  border: 1px solid var(--lp-border);
+  border-radius: var(--lp-radius);
+  position: relative;
+  overflow: hidden;
+  animation: lp-border-glow 4s ease-in-out infinite;
+}
+.lp-final-cta__panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(71,214,202,.04) 0%, rgba(79,124,255,.03) 100%);
+  pointer-events: none;
+}
+
+.lp-final-cta__kicker {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--lp-accent);
+  margin-bottom: .75rem;
+}
+
+.lp-final-cta__title {
+  font-family: var(--lp-font-serif);
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.25;
+  margin-bottom: .6rem;
+}
+
+.lp-final-cta__body {
+  font-size: .875rem;
+  color: var(--lp-text-sub);
+  line-height: 1.55;
+  margin-bottom: 1.25rem;
+}
+
+.lp-final-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  justify-content: center;
+}
+
+.lp-final-cta__note {
+  margin-top: 1.25rem;
+  font-size: .75rem;
+  color: var(--lp-text-muted);
+  font-style: italic;
+}
+

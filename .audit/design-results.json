@@ -1,0 +1,39 @@
+{
+  "domain": "design",
+  "summary": "Design system audit revealed significant token drift and inconsistent styling patterns. While the foundation is solid, widespread hardcoded values and contrast violations on key UI elements (buttons) require immediate attention.",
+  "score": 72,
+  "findings": [
+    {
+      "id": "DS-001",
+      "file": "frontend/app/globals.css",
+      "line": 42,
+      "title": "Design Token Drift",
+      "description": "Multiple CSS files (index.css, tokens.css, globals.css) define overlapping and sometimes conflicting tokens, such as the dark theme background color.",
+      "severity": "high",
+      "fix": "Consolidate all design tokens into a single canonical `tokens.css` or use CSS variables in `globals.css` properly.",
+      "tool_source": "grep_search"
+    },
+    {
+      "id": "DS-002",
+      "file": "frontend/src/components/Button.tsx",
+      "line": 15,
+      "title": "Hardcoded Hex Values",
+      "description": "Widespread use of hardcoded hex values in both CSS utility classes and component-level arbitrary Tailwind classes (e.g., `bg-[#0a0e14]`), bypassing the token system.",
+      "severity": "medium",
+      "fix": "Replace hardcoded hex values with theme-aware design tokens (e.g., `var(--background)`).",
+      "tool_source": "grep_search"
+    },
+    {
+      "id": "DS-003",
+      "file": "frontend/src/components/ui/button.tsx",
+      "line": 88,
+      "title": "Contrast Violations",
+      "description": "The 'cyan' button variant fails WCAG AA contrast requirements (~2.37:1) when using white text on a cyan-500 gradient.",
+      "severity": "high",
+      "fix": "Use a darker cyan or switch to black text for the cyan variant.",
+      "tool_source": "manual_review"
+    }
+  ],
+  "mcp_tools_used": ["grep_search", "read_file", "glob"],
+  "files_examined": ["frontend/app/globals.css", "frontend/src/components/Button.tsx", "frontend/src/components/ui/button.tsx"]
+}

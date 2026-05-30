@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-05-18T04:38:38.939Z",
+  "targetUrl": "http://127.0.0.1:3000/app/studio",
+  "enforce": true,
+  "ran": true,
+  "passed": false,
+  "note": "One or more Lighthouse targets failed.",
+  "targets": [
+    {
+      "route": "studio",
+      "url": "http://127.0.0.1:3000/app/studio",
+      "reportPath": "artifacts/lighthouse-studio.json",
+      "passed": false,
+      "status": 1,
+      "cleanupWarning": "",
+      "metrics": null
+    },
+    {
+      "route": "voices",
+      "url": "http://127.0.0.1:3000/app/voices",
+      "reportPath": "artifacts/lighthouse-voices.json",
+      "passed": false,
+      "status": 1,
+      "cleanupWarning": "",
+      "metrics": null
+    },
+    {
+      "route": "writing",
+      "url": "http://127.0.0.1:3000/app/writing",
+      "reportPath": "artifacts/lighthouse-writing.json",
+      "passed": false,
+      "status": 1,
+      "cleanupWarning": "",
+      "metrics": null
+    }
+  ]
+}

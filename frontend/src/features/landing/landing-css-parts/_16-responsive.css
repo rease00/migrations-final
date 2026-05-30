@@ -1,0 +1,100 @@
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════════════ */
+@media (min-width: 640px) {
+  :root {
+    --lp-gutter: 1.75rem;
+  }
+
+  .lp-features__grid { grid-template-columns: repeat(2, 1fr); }
+  .lp-audio-grid { grid-template-columns: repeat(2, 1fr); }
+  .lp-audio-grid--2col { grid-template-columns: repeat(2, 1fr); }
+  .lp-carousel-card { flex: 0 0 240px; }
+  .lp-carousel-card--scene { flex: 0 0 290px; }
+  .lp-before-after { grid-template-columns: 1fr 1fr; }
+  .lp-pricing-grid { grid-template-columns: repeat(2, 1fr); }
+
+  .lp-footer__inner { grid-template-columns: 2fr 1fr 1fr; }
+  .lp-footer__bottom { flex-direction: row; justify-content: space-between; align-items: center; }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --lp-gutter: 2rem;
+    --lp-section-gap: 5rem;
+  }
+
+  .lp-hero__inner { grid-template-columns: 1fr 1fr; align-items: center; gap: 2.25rem; }
+  .lp-hero { padding-top: 3.5rem; }
+
+  .lp-faq-grid { grid-template-columns: 1fr 1fr; }
+  .lp-steps { grid-template-columns: repeat(3, 1fr); }
+
+  .lp-header__nav { display: flex; }
+  .lp-header__secondary { display: inline; }
+  .lp-mobile-menu-btn { display: none; }
+}
+
+@media (min-width: 900px) {
+  .lp-pricing-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --lp-gutter: 2.5rem;
+    --lp-section-gap: 5.5rem;
+  }
+
+  .lp-features__grid { grid-template-columns: repeat(4, 1fr); }
+  .lp-audio-grid { grid-template-columns: repeat(4, 1fr); }
+  .lp-audio-grid--2col { grid-template-columns: repeat(2, 1fr); }
+  .lp-carousel-card { flex: 0 0 260px; }
+  .lp-carousel-card--scene { flex: 0 0 320px; }
+  .lp-direction-panel { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── Reduced motion ───────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .lp-marquee-track { animation: none !important; }
+  .lp-hero__badge-dot { animation: none !important; opacity: 1 !important; }
+  .lp-stage__live-dot { animation: none !important; opacity: 1 !important; }
+  .lp-stage__meter-bar { animation: none !important; }
+  .vf-marketing-audio-card__wave-bar { animation: none !important; }
+  .vf-marketing-audio-card__wave::after { animation: none !important; }
+  .lp-spotlight--a, .lp-spotlight--b, .lp-spotlight--c, .lp-spotlight--d { animation: none !important; }
+  .lp-bg-grid { animation: none !important; opacity: .45; }
+  .lp-hero__title-gradient { animation: none !important; background-position: 0 center; }
+  .lp-hero__badge { animation: none !important; }
+  .lp-price-card--featured { animation: none !important; }
+  .lp-final-cta__panel { animation: none !important; }
+  .lp-btn-primary { animation: none !important; background-size: 100% auto; }
+  [data-vf-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
+
+/* ── Tiny screens (<400px) ─────────────────────────── */
+@media (max-width: 399px) {
+  :root { --lp-gutter: 1rem; }
+  .lp-hero__title { font-size: 1.9rem; }
+  .lp-btn-primary, .lp-btn-secondary { font-size: .82rem; padding: .6rem 1.1rem; }
+  .lp-price-card { padding: 1.1rem .9rem; }
+  .lp-faq-item__q { font-size: .88rem; padding: .85rem 1rem; }
+  .lp-faq-item__a { padding: 0 1rem .85rem; }
+  .lp-final-cta__panel { padding: 1.75rem 1rem; }
+  .lp-carousel-card { flex: 0 0 clamp(220px, 80vw, 280px); }
+  .lp-carousel-card--scene { flex: 0 0 clamp(240px, 88vw, 300px); }
+}
+
+/* ── Print ─────────────────────────────────────────── */
+@media print {
+  .lp-bg-grid,
+  .lp-spotlight,
+  .lp-marquee-wrap,
+  .lp-mobile-menu-btn,
+  .lp-mobile-nav,
+  .lp-audio-transport { display: none !important; }
+  .lp-shell { background: #fff; color: #1a1a1a; }
+  .lp-header { position: static; background: transparent; }
+  .lp-faq details[open] summary ~ * { display: block; }
+  .lp-faq details { border-color: #ccc; }
+  .lp-faq summary::after { display: none; }
+}

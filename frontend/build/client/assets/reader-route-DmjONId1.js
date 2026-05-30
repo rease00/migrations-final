@@ -1,0 +1,1 @@
+import{C as o,r}from"./chunk-4N6VE7H7-D5Rkzt67.js";import{R as t}from"./ReaderRoutePage-B_01eTWH.js";import"./preload-helper-BlTxHScW.js";import"./loader-circle-CoWskCIg.js";import"./createLucideIcon-B7RFJyf_.js";const n=o(function(){return r.jsx(t,{})});export{n as default};

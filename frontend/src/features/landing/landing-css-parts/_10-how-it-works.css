@@ -1,0 +1,60 @@
+/* ═══════════════════════════════════════════════════
+   HOW IT WORKS
+   ═══════════════════════════════════════════════════ */
+.lp-how {
+  padding-top: var(--lp-section-gap);
+  padding-bottom: var(--lp-section-gap);
+  position: relative;
+  z-index: 1;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 500px;
+}
+
+.lp-steps {
+  display: grid;
+  gap: .875rem;
+  grid-template-columns: 1fr;
+}
+
+.lp-step {
+  background: var(--lp-bg-card);
+  border: 1px solid var(--lp-border);
+  border-radius: var(--lp-radius);
+  padding: 1.2rem 1.15rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.lp-step__num {
+  font-family: var(--lp-font-mono);
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--lp-accent);
+  letter-spacing: .08em;
+}
+
+.lp-step__icon {
+  width: 36px; height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(71,214,202,.08);
+  border-radius: 8px;
+  color: var(--lp-accent);
+}
+
+.lp-step__title {
+  font-family: var(--lp-font-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.lp-step__body {
+  font-size: .84rem;
+  color: var(--lp-text-sub);
+  line-height: 1.55;
+}
+

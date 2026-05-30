@@ -1,0 +1,137 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Mic, Coins, Mic2, Lock, BookOpen, ArrowLeftRight, Settings, User } from 'lucide-react';
+import { WorkspaceTab as Tab } from '@/features/workspace/model/tabs';
+
+interface SidebarRailProps {
+  activeTab: Tab;
+  setActiveTab: (tab: Tab) => void;
+  hasAdminConsoleAccess: boolean;
+  router: {
+    push: (url: string) => void;
+    replace: (url: string) => void;
+  };
+  setShowSettings: (show: boolean) => void;
+}
+
+export const SidebarRail: React.FC<SidebarRailProps> = ({
+  activeTab,
+  setActiveTab,
+  hasAdminConsoleAccess,
+  router,
+  setShowSettings,
+}) => {
+  return (
+    <aside className="hidden md:flex w-16 shrink-0 h-full bg-gradient-to-b from-[#020b16]/95 to-[#051322]/98 border-r border-[#3bd6c6]/15 flex flex-col items-center pt-4 pb-3 z-20 backdrop-blur-2xl shadow-[8px_0_32px_rgba(0,0,0,0.4)]">
+      <div className="flex flex-col items-center gap-3 flex-1">
+        {([
+          { id: Tab.STUDIO, icon: Mic, label: "Studio", route: "/app/studio" },
+          { id: Tab.BILLING, icon: Coins, label: "Billing", route: "/app/billing" },
+          { id: Tab.VOICE_CLONING, icon: Mic2, label: "Voices", route: "/app/voices" },
+        ] as const).map((item) => {
+          const isCurrent = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                if (!isCurrent) {
+                  setActiveTab(item.id);
+                  void router.push(item.route);
+                }
+              }}
+              className={`relative flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer ${
+                isCurrent
+                  ? "vf-sidebar-btn-active text-[#3bd6c6]"
+                  : "text-slate-400 hover:bg-white/[0.04] hover:text-white hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
+              }`}
+              title={item.label}
+            >
+              <item.icon className={`h-5 w-5 transition-transform duration-300 ${isCurrent ? 'scale-110 drop-shadow-[0_0_6px_rgba(59,214,198,0.4)]' : ''}`} />
+              <span className="text-[9.5px] mt-0.5 font-bold tracking-wide">{item.label}</span>
+              {isCurrent && (
+                <motion.div
+                  layoutId="v1WsRailActive"
+                  className="absolute left-0 w-1.5 h-6 bg-[#3bd6c6] rounded-r-lg shadow-[0_0_10px_rgba(59,214,198,0.8)]"
+                  transition={{ type: "spring", stiffness: 320, damping: 25 }}
+                />
+              )}
+            </button>
+          );
+        })}
+
+        {/* Admin console button if allowed */}
+        {hasAdminConsoleAccess && (
+          <button
+            type="button"
+            onClick={() => {
+              if (activeTab !== Tab.ADMIN) {
+                setActiveTab(Tab.ADMIN);
+                void router.push('/app/admin');
+              }
+            }}
+            className={`relative flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all cursor-pointer ${
+              activeTab === Tab.ADMIN
+                ? "bg-gradient-to-b from-purple-500/20 to-indigo-500/10 text-purple-400 border border-purple-500/25 shadow-[0_0_12px_rgba(168,85,247,0.08)]"
+                : "text-slate-400 hover:bg-white/5 hover:text-white"
+            }`}
+            title="Admin"
+          >
+            <Lock className="h-5 w-5" />
+            <span className="text-[9px] mt-0.5 font-medium">Admin</span>
+            {activeTab === Tab.ADMIN && (
+              <motion.div
+                layoutId="v1WsRailActive"
+                className="absolute left-0 w-0.5 h-6 bg-purple-400 rounded-r"
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              />
+            )}
+          </button>
+        )}
+      </div>
+
+      {/* Dedicated Novels Widget Section near bottom */}
+      <div className="w-full flex flex-col items-center gap-2.5 my-4 py-3 border-t border-b border-white/5 bg-white/[0.01]">
+        <span className="text-[8px] font-bold tracking-wider text-slate-500 uppercase">Switch App</span>
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              void router.push("/app/library");
+            }}
+            className="group relative flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all duration-300 bg-gradient-to-b from-violet-600/20 to-indigo-600/10 text-violet-300 border border-violet-500/20 hover:border-violet-400/40 hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(139,92,246,0.15)] cursor-pointer"
+            title="Switch to Novels Platform"
+          >
+            <BookOpen size={16} className="transition-transform duration-300 group-hover:scale-110 group-hover:translate-y-[-2px]" />
+            <ArrowLeftRight size={10} className="absolute bottom-1 text-violet-400 animate-pulse group-hover:rotate-180 transition-transform duration-500" />
+            <span className="text-[8px] mt-0.5 font-black uppercase tracking-wider text-violet-300/80">Novels</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom actions (Settings + Profile) */}
+      <div className="flex flex-col items-center gap-2 mt-auto">
+        <button
+          type="button"
+          onClick={() => {
+            setShowSettings(true);
+          }}
+          className="flex flex-col items-center justify-center h-10 w-10 rounded-xl text-slate-400 hover:bg-white/5 hover:text-white transition-all cursor-pointer"
+          title="Workspace Settings"
+        >
+          <Settings className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            void router.push("/app/profile");
+          }}
+          className="flex flex-col items-center justify-center h-10 w-10 rounded-xl text-slate-400 hover:bg-white/5 hover:text-white transition-all cursor-pointer"
+          title="Account Profile"
+        >
+          <User className="h-5 w-5" />
+        </button>
+      </div>
+    </aside>
+  );
+};

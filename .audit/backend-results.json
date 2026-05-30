@@ -1,0 +1,55 @@
+{
+  "domain": "backend",
+  "summary": "The backend layer has been migrated into the frontend as React Router v7 API routes and server-side services. While functional, the implementation suffers from significant architectural issues related to its deployment on Cloudflare Workers, specifically regarding state management and performance bottlenecks in middleware.",
+  "score": 65,
+  "findings": [
+    {
+      "id": "BE-001",
+      "file": "frontend/app/routes/api.v2.tts.ts",
+      "line": 17,
+      "title": "In-memory Job Cache in Distributed Environment",
+      "description": "The TTS route uses a standard JavaScript Map (`jobsCache`) to store job status and audio content. In a Cloudflare Workers environment, this state is not shared across isolates or regions, leading to 'Job not found' errors when requests hit different instances.",
+      "severity": "critical",
+      "fix": "Migrate the job cache to a persistent distributed store like Cloudflare KV or use a Durable Object to maintain consistency.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "BE-002",
+      "file": "frontend/src/server/middleware/apiWrapper.ts",
+      "line": 40,
+      "title": "Inefficient Rate Limiting via DB Transactions",
+      "description": "Rate limiting is implemented using a Turso database transaction for every API request. This introduces significant latency and high database load, especially under peak traffic.",
+      "severity": "high",
+      "fix": "Utilize Cloudflare's native `ratelimits` binding (which is already defined in wrangler.jsonc but not fully utilized) or an in-memory/KV-based counter with eventual consistency.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "BE-003",
+      "file": "frontend/app/routes/api.v2.tts.ts",
+      "line": 77,
+      "title": "Hardcoded Backend Proxy URL",
+      "description": "The `forwardToBackend` function contains a hardcoded fallback URL for the production API. This makes the code brittle and potentially redirects traffic to incorrect environments.",
+      "severity": "medium",
+      "fix": "Remove the hardcoded fallback and ensure `VITE_API_BASE_URL` is strictly required in the environment configuration.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "BE-004",
+      "file": "frontend/app/routes/api.v2.tts.ts",
+      "line": 182,
+      "title": "Lack of TTS Provider Redundancy",
+      "description": "The TTS generation logic depends entirely on a single `synthesize` call (Vertex AI). If the provider is down or rate-limited, the entire TTS service fails without attempting a fallback.",
+      "severity": "medium",
+      "fix": "Implement a provider-agnostic router in `cloudTtsService` that can fallback to secondary providers (e.g., ElevenLabs or OpenAI) upon failure.",
+      "tool_source": "read_file"
+    }
+  ],
+  "mcp_tools_used": ["grep_search", "read_file", "glob", "run_shell_command"],
+  "files_examined": [
+    "frontend/app/routes.ts",
+    "frontend/app/routes/api.v2.tts.ts",
+    "frontend/src/server/middleware/apiWrapper.ts",
+    "frontend/wrangler.jsonc",
+    "package.json"
+  ]
+}

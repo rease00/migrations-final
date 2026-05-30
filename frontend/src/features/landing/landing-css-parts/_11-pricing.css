@@ -1,0 +1,125 @@
+/* ═══════════════════════════════════════════════════
+   PRICING
+   ═══════════════════════════════════════════════════ */
+.lp-pricing {
+  padding-top: var(--lp-section-gap);
+  padding-bottom: var(--lp-section-gap);
+  position: relative;
+  z-index: 1;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 500px;
+}
+
+.lp-pricing-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.lp-price-card {
+  background: var(--lp-bg-card);
+  border: 1px solid var(--lp-border);
+  border-radius: var(--lp-radius);
+  padding: 1.4rem;
+  position: relative;
+  text-align: center;
+  transition: border-color .25s, transform .25s, box-shadow .25s;
+}
+.lp-price-card:hover {
+  border-color: rgba(71,214,202,.2);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 32px rgba(0,0,0,.25);
+}
+
+.lp-price-card--featured {
+  border-color: var(--lp-accent);
+  background: linear-gradient(to bottom, rgba(71,214,202,.04), var(--lp-bg-card));
+  animation: lp-border-glow 3.5s ease-in-out infinite;
+}
+.lp-price-card--featured::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--lp-radius);
+  background: linear-gradient(135deg, rgba(71,214,202,.2), rgba(79,124,255,.1));
+  z-index: -1;
+}
+
+.lp-price-card__badge {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #0a0e14;
+  background: var(--lp-accent);
+  padding: .25rem .75rem;
+  border-radius: 999px;
+}
+
+.lp-price-card__name {
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--lp-text-sub);
+  margin-bottom: .6rem;
+}
+
+.lp-price-card__amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: .2rem;
+  margin-bottom: .5rem;
+}
+
+.lp-price-card__price {
+  font-family: var(--lp-font-serif);
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.lp-price-card__period {
+  font-size: .85rem;
+  color: var(--lp-text-muted);
+}
+
+.lp-price-card__credits {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--lp-accent);
+  margin-bottom: .4rem;
+}
+
+.lp-price-card__note {
+  font-size: .75rem;
+  color: var(--lp-text-muted);
+  margin-bottom: 1rem;
+}
+
+.lp-price-card__cta {
+  width: 100%;
+  justify-content: center;
+}
+
+.lp-pricing-footnote {
+  text-align: center;
+  font-size: .82rem;
+  color: var(--lp-text-muted);
+  margin-top: 1.5rem;
+}
+
+.lp-pricing-footnote__link {
+  color: var(--lp-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+.lp-pricing-footnote__link:hover {
+  text-decoration: underline;
+}
+

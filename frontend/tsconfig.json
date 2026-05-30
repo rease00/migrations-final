@@ -1,0 +1,78 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "types": [
+      "node"
+    ],
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": false,
+    "jsx": "preserve",
+    "strict": true,
+    "noImplicitAny": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+    "useUnknownInCatchVariables": true,
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@services/*": [
+        "./src/services/*",
+        "./src/features/account/services/*",
+        "./src/features/library/services/*",
+        "./src/features/novel/services/*",
+        "./src/features/publishing/services/*"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "incremental": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true
+  },
+  "include": [
+    "src",
+    "app",
+    "types.ts",
+    "constants.ts",
+    "audio.dom.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "build",
+    "src/features/landing/landingMetadata.ts",
+    "src/server/account",
+    "src/server/admin",
+    "src/server/ai",
+    "src/server/audioNovel",
+    "src/server/billing",
+    "src/server/jobs",
+    "src/server/library",
+    "src/server/ops",
+    "src/server/publishing",
+    "src/server/replatform",
+    "src/server/studio",
+    "src/server/support",
+    "src/server/tts",
+    "src/server/voiceClone",
+    "src/server/workers",
+    "src/server/bookDiscovery.ts",
+    "src/server/firebaseAdmin.ts",
+    "src/server/googleCredentials.ts",
+    "src/server/vertexTextService.ts",
+    "src/shared/api/proxyBackendRequest.ts",
+    "src/shared/auth/apiAuthMiddleware.ts"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "domain": "performance",
+  "summary": "The project demonstrates a solid React 19 / React Router v7 foundation but initial load performance is hampered by monolithic vendor bundles and disabled image optimization in the landing app.",
+  "score": 63,
+  "findings": [
+    {
+      "id": "PF-001",
+      "file": "landing/next.config.ts",
+      "line": 6,
+      "title": "Image Optimization Disabled",
+      "description": "Next.js image optimization is set to 'unoptimized: true'. This prevents automatic WebP/AVIF conversion and responsive resizing.",
+      "severity": "high",
+      "fix": "Enable image optimization or implement a build-time image transformation pipeline.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "PF-002",
+      "file": "frontend/vite.config.ts",
+      "line": 40,
+      "title": "Monolithic Vendor Bundle",
+      "description": "Vite configuration lacks manualChunks. Large dependencies such as Firebase 11.4 and framer-motion are bundled into a single massive chunk.",
+      "severity": "high",
+      "fix": "Implement 'build.rollupOptions.output.manualChunks' to separate heavy SDKs.",
+      "tool_source": "read_file"
+    }
+  ],
+  "mcp_tools_used": ["grep_search", "read_file", "glob", "run_shell_command"],
+  "files_examined": ["frontend/vite.config.ts", "landing/next.config.ts"]
+}

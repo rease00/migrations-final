@@ -1,0 +1,55 @@
+{
+  "domain": "architecture",
+  "summary": "The project exhibits significant architectural technical debt resulting from a likely migration to React Router v7. This has led to duplicate directory structures and inconsistent import patterns across the frontend workspace.",
+  "score": 65,
+  "findings": [
+    {
+      "id": "AR-001",
+      "file": "frontend/components/",
+      "line": 1,
+      "title": "Duplicate Component Directories",
+      "description": "Both 'frontend/components' and 'frontend/src/components' exist and contain overlapping files like 'AdminPanel.tsx'. This creates ambiguity and risk of 'split-brain' updates.",
+      "severity": "high",
+      "fix": "Consolidate all shared components into 'frontend/src/components' and remove the root-level 'frontend/components' directory.",
+      "tool_source": "list_directory"
+    },
+    {
+      "id": "AR-002",
+      "file": "frontend/app/",
+      "line": 1,
+      "title": "Redundant App-Level Structures",
+      "description": "The project maintains 'frontend/app' (React Router v7 standard) and 'frontend/src/app'. This fragments app-level logic like providers and navigation.",
+      "severity": "medium",
+      "fix": "Migrate logic from 'frontend/src/app' to 'frontend/app' to follow React Router v7 conventions strictly.",
+      "tool_source": "list_directory"
+    },
+    {
+      "id": "AR-003",
+      "file": "frontend/app/routes/*.tsx",
+      "line": 1,
+      "title": "Alias Underutilization / Relative Import Mess",
+      "description": "Routes in 'frontend/app/routes' use deep relative paths (../../src/...) instead of the configured '@/' alias, making the codebase brittle to refactors.",
+      "severity": "low",
+      "fix": "Update imports to use the '@/' path alias consistently.",
+      "tool_source": "grep_search"
+    },
+    {
+      "id": "AR-004",
+      "file": "frontend/src/server/",
+      "line": 1,
+      "title": "Server Code Co-located in Frontend Source",
+      "description": "The 'server' directory is located inside 'frontend/src/', which risks accidental inclusion of server-only logic in client bundles if not carefully guarded.",
+      "severity": "medium",
+      "fix": "Move server-side logic to the dedicated 'backend' workspace or a 'server' directory outside of 'src'.",
+      "tool_source": "list_directory"
+    }
+  ],
+  "mcp_tools_used": ["grep_search", "read_file", "glob", "list_directory"],
+  "files_examined": [
+    "frontend/package.json",
+    "frontend/tsconfig.json",
+    "frontend/app/routes.ts",
+    "frontend/src/app/library/NovelAppPage.tsx",
+    "frontend/app/routes/landing.tsx"
+  ]
+}

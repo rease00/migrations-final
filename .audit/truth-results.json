@@ -1,0 +1,81 @@
+{
+  "domain": "truth",
+  "summary": "The application exhibits a high degree of 'split-brain' technical debt where core business logic (billing plans, rate limits, RBAC) is duplicated across multiple files with conflicting values. While recent remediations have addressed some hardcoded values in the primary admin route, significant discrepancies remain in underlying service layers and metadata definitions.",
+  "score": 48,
+  "findings": [
+    {
+      "id": "TR-001",
+      "file": "frontend/src/server/admin/service.ts",
+      "line": 367,
+      "title": "Scale Plan Limit Discrepancy",
+      "description": "The Scale plan monthlyVfLimit is hardcoded to 2,000,000 in the admin service, but defined as 850,000 in shared/plans.ts. This leads to inconsistent entitlement enforcement depending on which service layer handles the request.",
+      "severity": "critical",
+      "fix": "Migrate 'frontend/src/server/admin/service.ts' to import and use SUBSCRIPTION_PLANS from 'shared/plans.ts'.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "TR-002",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "line": 341,
+      "title": "Decorative Admin Dashboard Metrics",
+      "description": "The admin dashboard summary endpoint returns hardcoded zero values for all health, spending, and support metrics, providing a false sense of system status to operators.",
+      "severity": "critical",
+      "fix": "Implement real-time database aggregation for metrics or integrate with an observability provider.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "TR-003",
+      "file": "frontend/src/server/middleware/apiWrapper.ts",
+      "line": 80,
+      "title": "Rate Limiter Fails Open",
+      "description": "The API rate limiter catches database errors and defaults to allowing the request. This 'fail-open' strategy exposes the system to unlimited abuse if the Turso database is under load or unreachable.",
+      "severity": "critical",
+      "fix": "Implement a strict fail-closed policy (default to 429) for rate limiting checks.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "TR-004",
+      "file": "frontend/src/server/middleware/apiWrapper.ts",
+      "line": 155,
+      "title": "Ignored Plan-Specific Rate Limits",
+      "description": "The apiWrapper middleware hardcodes a limit of 15 RPM for all non-admin users, ignoring plan-specific overrides (e.g., Scale plan's 10 success-RPM defined in account.ts).",
+      "severity": "medium",
+      "fix": "Dynamically fetch the RPM limit from the user's plan configuration.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "TR-005",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "line": 328,
+      "title": "Stubbed RBAC Enforcement",
+      "description": "The admin route defines complex permissions but currently grants ALL_PERMISSIONS to any user identified as an admin, making the granular RBAC system purely decorative.",
+      "severity": "high",
+      "fix": "Implement actual permission checks against the 'permissions' array in the actor context.",
+      "tool_source": "read_file"
+    },
+    {
+      "id": "TR-006",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "line": 560,
+      "title": "One-Time Reverse Transaction Logic",
+      "description": "Verified: The one-time reverse transaction option is implemented using an 'admin_states' collection to prevent multiple uses by the same administrator. This correctly implements the security requirement.",
+      "severity": "info",
+      "fix": "N/A - Validated implementation.",
+      "tool_source": "read_file"
+    }
+  ],
+  "mcp_tools_used": [
+    "grep_search",
+    "read_file",
+    "glob",
+    "list_directory"
+  ],
+  "files_examined": [
+    "shared/plans.ts",
+    "frontend/app/routes/api.v2.admin.ts",
+    "frontend/src/server/admin/service.ts",
+    "frontend/src/server/middleware/apiWrapper.ts",
+    "scripts/reset-admins.ts",
+    "frontend/app/routes/api.v2.account.ts"
+  ]
+}

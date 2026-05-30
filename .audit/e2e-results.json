@@ -1,0 +1,19 @@
+{
+  "domain": "e2e",
+  "summary": "The E2E layer is exceptionally robust, featuring a comprehensive Playwright smoke suite that covers all major application pillars (Studio, Writing, Library, Reader) and public surfaces.",
+  "score": 98,
+  "findings": [
+    {
+      "id": "E2-001",
+      "file": "frontend/tests/smoke/app.smoke.spec.ts",
+      "line": 150,
+      "title": "Automated Hydration Health Monitoring",
+      "description": "The smoke test suite includes a 'trackRouteHealth' utility that fails tests if 'hydration failed' or 'text content does not match' errors appear in the browser console.",
+      "severity": "info",
+      "fix": "Continue using this pattern across all new E2E tests.",
+      "tool_source": "read_file"
+    }
+  ],
+  "mcp_tools_used": ["grep_search", "read_file", "list_directory"],
+  "files_examined": ["frontend/playwright.config.ts", "frontend/tests/smoke/app.smoke.spec.ts"]
+}

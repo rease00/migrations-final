@@ -1,0 +1,306 @@
+/* ── Audio card ─────────────────────────────────────── */
+@keyframes lp-audio-wave-live {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scaleY(calc(var(--vf-wave-scale, 0.6) * 0.58));
+  }
+  18% {
+    opacity: 0.98;
+    transform: scaleY(calc(var(--vf-wave-scale, 0.6) * 1.18));
+  }
+  40% {
+    opacity: 1;
+    transform: scaleY(calc(var(--vf-wave-scale, 0.6) * 0.84));
+  }
+  68% {
+    opacity: 0.94;
+    transform: scaleY(calc(var(--vf-wave-scale, 0.6) * 1.08));
+  }
+}
+
+@keyframes lp-sheen {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+/* ── Card base ─────────────────────────────────────── */
+.vf-marketing-audio-card {
+  background: linear-gradient(160deg, rgba(14,20,36,.94), rgba(9,14,26,.82));
+  border: 1px solid rgba(56,232,208,.13);
+  border-radius: .9rem;
+  box-shadow: 0 4px 18px rgba(0,0,0,.28);
+  contain: layout paint style;
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  overflow: hidden;
+  padding: .75rem;
+  position: relative;
+  transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+
+.vf-marketing-audio-card::before {
+  background: linear-gradient(135deg, rgba(255,255,255,.04), transparent 55%);
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  border-radius: inherit;
+}
+
+.vf-marketing-audio-card:hover {
+  border-color: rgba(56,232,208,.26);
+  box-shadow: 0 8px 28px rgba(56,232,208,.1);
+  transform: translateY(-2px);
+}
+
+.vf-marketing-audio-card--hero {
+  gap: .6rem;
+  padding: .85rem;
+}
+
+/* scene variant: stack head vertically */
+.vf-marketing-audio-card--scene .vf-marketing-audio-card__head {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: .4rem;
+}
+
+/* clamp text in scene cards */
+.vf-marketing-audio-card--scene .vf-marketing-audio-card__summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.vf-marketing-audio-card--scene .vf-marketing-audio-card__note {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+/* clamp summary in list cards too */
+.vf-marketing-audio-card--list .vf-marketing-audio-card__summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.vf-marketing-audio-card__head,
+.vf-marketing-audio-card__badges,
+.vf-marketing-audio-card__cast,
+.vf-marketing-audio-card__transport,
+.vf-marketing-audio-card__timeline,
+.vf-marketing-audio-card__times {
+  position: relative;
+  z-index: 1;
+}
+
+.vf-marketing-audio-card__head {
+  align-items: flex-start;
+  display: flex;
+  gap: .6rem;
+  justify-content: space-between;
+}
+
+.vf-marketing-audio-card__eyebrow {
+  color: var(--lp-accent);
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  margin: 0;
+  text-transform: uppercase;
+  opacity: .85;
+}
+
+.vf-marketing-audio-card__title {
+  color: white;
+  font-size: .88rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.22;
+  margin: .18rem 0 0;
+}
+
+.vf-marketing-audio-card__summary,
+.vf-marketing-audio-card__note,
+.vf-marketing-audio-card__fallback {
+  color: rgba(226,232,240,.72);
+  font-size: .76rem;
+  line-height: 1.5;
+  margin: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.vf-marketing-audio-card__note {
+  font-size: .7rem;
+  color: rgba(148,163,184,1);
+  font-style: italic;
+}
+
+.vf-marketing-audio-card__badges,
+.vf-marketing-audio-card__cast {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+
+.vf-marketing-audio-card__badge,
+.vf-marketing-audio-card__cast-chip {
+  align-items: center;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 999px;
+  color: rgba(226,232,240,.85);
+  display: inline-flex;
+  font-size: .62rem;
+  font-weight: 600;
+  padding: .18rem .5rem;
+  line-height: 1.4;
+}
+
+.vf-marketing-audio-card__badge--accent {
+  background: rgba(79,124,255,.12);
+  border-color: rgba(79,124,255,.22);
+  color: #c7d8ff;
+}
+
+.vf-marketing-audio-card__badge--warm {
+  background: rgba(255,183,107,.1);
+  border-color: rgba(255,183,107,.2);
+  color: #ffd9a8;
+}
+
+/* ── Waveform ──────────────────────────────────────── */
+.vf-marketing-audio-card__wave {
+  align-items: flex-end;
+  display: flex;
+  gap: .2rem;
+  height: 1.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+.vf-marketing-audio-card__wave::after {
+  background: linear-gradient(90deg, rgba(125,211,252,.18), transparent var(--vf-audio-progress));
+  content: '';
+  inset: 0;
+  opacity: .25;
+  position: absolute;
+  transition: opacity 220ms ease;
+}
+
+.vf-marketing-audio-card__wave-bar {
+  background: linear-gradient(180deg, rgba(125,211,252,.8), rgba(192,132,252,.65));
+  border-radius: 999px;
+  flex: 1;
+  min-height: .25rem;
+  opacity: .55;
+  transform: scaleY(var(--vf-wave-scale, 0.6));
+  transform-origin: bottom;
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.vf-marketing-audio-card__wave-bar:nth-child(4n + 1) { animation-duration: 4.2s; }
+.vf-marketing-audio-card__wave-bar:nth-child(4n + 2) { animation-duration: 4.9s; }
+.vf-marketing-audio-card__wave-bar:nth-child(4n + 3) { animation-duration: 3.8s; }
+
+.vf-marketing-audio-card__wave[data-wave-state='active'] .vf-marketing-audio-card__wave-bar,
+.vf-marketing-audio-card[data-audio-state='playing'] .vf-marketing-audio-card__wave-bar {
+  animation-name: lp-audio-wave-live;
+  animation-duration: 3.6s;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+  opacity: 1;
+}
+
+.vf-marketing-audio-card__wave[data-wave-state='active']::after,
+.vf-marketing-audio-card[data-audio-state='playing'] .vf-marketing-audio-card__wave::after {
+  animation: lp-sheen 12s linear infinite;
+  opacity: .6;
+}
+
+/* ── Transport ─────────────────────────────────────── */
+.vf-marketing-audio-card__transport {
+  align-items: center;
+  display: flex;
+  gap: .55rem;
+  margin-top: auto;
+}
+
+.vf-marketing-audio-card__play {
+  align-items: center;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 999px;
+  color: white;
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 2rem;
+  justify-content: center;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  width: 2rem;
+}
+
+.vf-marketing-audio-card__play:hover {
+  background: rgba(56,232,208,.16);
+  border-color: rgba(56,232,208,.3);
+}
+
+.vf-marketing-audio-card[data-audio-state='playing'] .vf-marketing-audio-card__play {
+  background: linear-gradient(135deg, rgba(80,240,214,.22), rgba(131,165,255,.2));
+  box-shadow: 0 0 14px rgba(79,124,255,.22);
+}
+
+.vf-marketing-audio-card__timeline {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: .3rem;
+}
+
+.vf-marketing-audio-card__progress {
+  appearance: none;
+  background: linear-gradient(
+    90deg,
+    rgba(125,211,252,.9) 0%,
+    rgba(192,132,252,.8) var(--vf-audio-progress),
+    rgba(255,255,255,.1) var(--vf-audio-progress),
+    rgba(255,255,255,.1) 100%
+  );
+  border-radius: 999px;
+  cursor: pointer;
+  height: .22rem;
+  outline: none;
+  width: 100%;
+}
+
+.vf-marketing-audio-card__progress::-webkit-slider-thumb {
+  appearance: none;
+  background: white;
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.12);
+  height: .75rem;
+  width: .75rem;
+}
+
+.vf-marketing-audio-card__progress::-moz-range-thumb {
+  background: white;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.12);
+  height: .75rem;
+  width: .75rem;
+}
+
+.vf-marketing-audio-card__times {
+  color: rgba(148,163,184,.7);
+  display: flex;
+  font-size: .62rem;
+  justify-content: space-between;
+}

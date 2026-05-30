@@ -1,0 +1,19 @@
+{
+  "domain": "frontend",
+  "summary": "The frontend layer exhibits significant technical debt from the RRv7 migration. Duplicate components and redundant logic were found, specifically around app-level structures.",
+  "score": 70,
+  "findings": [
+    {
+      "id": "FE-001",
+      "file": "frontend/src/app/library/NovelAppPage.tsx",
+      "line": 1,
+      "title": "Stale pattern usage",
+      "description": "Component uses older React patterns and contains redundant logic already handled by root-level layout.",
+      "severity": "medium",
+      "fix": "Refactor to use new composition patterns and remove redundant state.",
+      "tool_source": "grep_search"
+    }
+  ],
+  "mcp_tools_used": ["grep_search", "read_file", "glob"],
+  "files_examined": ["frontend/src/app/library/NovelAppPage.tsx"]
+}

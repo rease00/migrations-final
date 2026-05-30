@@ -1,0 +1,46 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["vite/client"]
+  },
+  "include": [
+    "src",
+    "app",
+    "types.ts",
+    "constants.ts",
+    "audio.dom.d.ts",
+    "index.css",
+    "app/globals.css",
+    "app/(app)/app/app-shell.css",
+    "src/styles/tokens.css",
+    "src/styles/aurora-tokens.css",
+    "src/styles/reader-tokens.css"
+  ],
+  "exclude": [
+    "node_modules",
+    "app/api",
+    "src/server/account",
+    "src/server/admin",
+    "src/server/ai",
+    "src/server/audioNovel",
+    "src/server/billing",
+    "src/server/jobs",
+    "src/server/library",
+    "src/server/ops",
+    "src/server/publishing",
+    "src/server/replatform",
+    "src/server/studio",
+    "src/server/support",
+    "src/server/tts",
+    "src/server/voiceClone",
+    "src/server/workers",
+    "src/server/bookDiscovery.ts",
+    "src/server/firebaseAdmin.ts",
+    "src/server/googleCredentials.ts",
+    "src/server/vertexTextService.ts",
+    "src/shared/api/proxyBackendRequest.ts",
+    "src/shared/auth/apiAuthMiddleware.ts",
+    "src/features/landing/landingMetadata.ts"
+  ]
+}
