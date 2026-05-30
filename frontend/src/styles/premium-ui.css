@@ -358,6 +358,20 @@ body.vf-motion-balanced .vf-live-viz-sweep {
   border-color: rgba(128, 128, 128, 0.15);
 }
 
+.theme-preview-card.theme-system-preview .mockup-bar {
+  background: linear-gradient(135deg, #e2e8f0 50%, #070c1e 50%);
+  border-bottom: 1px solid rgba(128, 128, 128, 0.12);
+}
+
+.theme-preview-card.theme-system-preview .mockup-sidebar {
+  background: linear-gradient(135deg, #f1f5f9 50%, #090f23 50%);
+  border-right: 1px solid rgba(128, 128, 128, 0.12);
+}
+
+.theme-preview-card.theme-system-preview .mockup-line {
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.15) 50%, rgba(255, 255, 255, 0.25) 50%);
+}
+
 /* 4. Brand Palette Segmented Cards Glows */
 .vf-brand-chip {
   position: relative;
@@ -366,15 +380,33 @@ body.vf-motion-balanced .vf-live-viz-sweep {
 }
 
 .vf-brand-chip:hover {
-  transform: scale(1.02);
+  transform: scale(1.02) translateY(-1px);
   border-color: var(--vf-brand-accent-primary);
-  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.2);
+  box-shadow: 0 6px 16px rgba(2, 6, 23, 0.25);
 }
 
 .vf-brand-chip[data-active='true'] {
+  transform: scale(1.025);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--vf-brand-accent-primary) 10%, transparent) 0%, rgba(15, 23, 42, 0.65) 100%) !important;
   box-shadow: 
     0 0 0 1.5px var(--vf-brand-accent-primary),
-    0 0 16px color-mix(in srgb, var(--vf-brand-accent-primary) 35%, transparent) !important;
+    0 8px 24px color-mix(in srgb, var(--vf-brand-accent-primary) 35%, transparent) !important;
+}
+
+/* Swatch pulsing animation for active theme option */
+@keyframes vf-swatch-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.4), 0 0 6px var(--vf-brand-accent-primary);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 2.5px rgba(255, 255, 255, 0.6), 0 0 12px var(--vf-brand-accent-primary);
+    transform: scale(1.08);
+  }
+}
+
+.vf-brand-chip[data-active='true'] .vf-brand-swatch {
+  animation: vf-swatch-pulse 2s ease-in-out infinite;
 }
 
 /* 5. Server Instance layout for Engines */
@@ -384,10 +416,10 @@ body.vf-motion-balanced .vf-live-viz-sweep {
 }
 
 .engine-server-card:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   box-shadow: 
-    0 8px 20px rgba(2, 6, 23, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    0 12px 24px rgba(2, 6, 23, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .engine-server-card.active-instance {
@@ -395,7 +427,7 @@ body.vf-motion-balanced .vf-live-viz-sweep {
   background: linear-gradient(145deg, color-mix(in srgb, var(--vf-brand-accent-primary) 12%, transparent) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
   box-shadow: 
     0 0 0 1.5px var(--vf-brand-accent-primary),
-    0 8px 24px color-mix(in srgb, var(--vf-brand-accent-primary) 18%, transparent) !important;
+    0 8px 24px color-mix(in srgb, var(--vf-brand-accent-primary) 22%, transparent) !important;
 }
 
 .engine-led-status {

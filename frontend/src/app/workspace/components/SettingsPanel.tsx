@@ -148,7 +148,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                           key={themeMode}
                           type="button"
                           onClick={() => setUiTheme(themeMode)}
-                          className={`theme-preview-card relative flex flex-col justify-between p-0 ${
+                          className={`theme-preview-card relative flex flex-col justify-between p-0 active:scale-95 transition-transform duration-200 ${
                             active ? 'active' : ''
                           } ${
                             themeMode === 'dark'
@@ -169,9 +169,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                           <div className="absolute inset-0 flex items-center justify-center bg-black/45 dark:bg-black/65 opacity-0 hover:opacity-100 transition-opacity duration-200 rounded-[8px]">
                             <span className="text-[10px] font-bold text-white capitalize">{themeMode}</span>
                           </div>
-                          <div className={`absolute bottom-1 right-1 px-1 rounded text-[8px] font-black tracking-wide uppercase ${
+                          <div className={`absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded text-[8px] font-black tracking-wide uppercase transition-all duration-300 ${
                             active 
-                              ? 'bg-indigo-500 text-white' 
+                              ? 'bg-[color:var(--vf-brand-accent-primary)] text-slate-950 font-black shadow-sm scale-[1.05]' 
                               : 'bg-black/35 text-slate-300'
                           }`}>
                             {themeMode}
@@ -243,15 +243,15 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                             setUiMotionLevel(level);
                             showToast(`Switched performance mode to ${label}`, 'success');
                           }}
-                          className={`py-1.5 text-xs font-bold rounded-lg capitalize transition-all duration-200 cursor-pointer ${
+                          className={`py-1.5 text-xs font-bold rounded-lg capitalize transition-all duration-300 cursor-pointer border active:scale-95 ${
                             active
-                              ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/25 shadow-sm font-black'
+                              ? 'bg-[color:color-mix(in_srgb,var(--vf-brand-accent-primary)_12%,transparent)] text-[color:var(--vf-brand-accent-primary)] border-[color:color-mix(in_srgb,var(--vf-brand-accent-primary)_35%,transparent)] font-black scale-[1.02]'
                               : isDarkUi
-                              ? 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
-                              : 'text-slate-600 hover:bg-black/5 hover:text-slate-800'
+                              ? 'text-slate-400 border-transparent hover:bg-white/5 hover:text-slate-200'
+                              : 'text-slate-600 border-transparent hover:bg-black/5 hover:text-slate-800'
                           }`}
                         >
-                          {label}
+                          {label === 'Eco' ? '⚡ Eco' : label === 'Balanced' ? '⚖️ Balanced' : '✨ Studio'}
                         </button>
                       );
                     })}
@@ -272,7 +272,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <div className="mt-4 space-y-2 border-t border-slate-800/10 dark:border-white/5 pt-3">
                 <div className={`flex justify-between text-[10px] font-bold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
                   <span className="flex items-center gap-1"><Type size={11}/> UI Scale</span>
-                  <span className="bg-indigo-500/15 text-indigo-400 px-2 py-0.5 rounded text-[10px] font-bold">{Math.round(uiFontScale * 100)}%</span>
+                  <span className="bg-[color:color-mix(in_srgb,var(--vf-brand-accent-primary)_15%,transparent)] text-[color:var(--vf-brand-accent-primary)] px-2 py-0.5 rounded text-[10px] font-bold">{Math.round(uiFontScale * 100)}%</span>
                 </div>
                 <div className="grid grid-cols-5 gap-1 bg-black/10 dark:bg-white/5 p-1 rounded-xl">
                   {([0.8, 0.9, 1.0, 1.1, 1.2] as const).map((scale) => {
@@ -283,12 +283,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         key={scale}
                         type="button"
                         onClick={() => setUiFontScale(scale)}
-                        className={`py-1 text-[10px] font-bold rounded-lg transition-all duration-200 cursor-pointer ${
+                        className={`py-1 text-[10px] font-bold rounded-lg transition-all duration-300 cursor-pointer border active:scale-95 ${
                           active
-                            ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/25 shadow-sm'
+                            ? 'bg-[color:color-mix(in_srgb,var(--vf-brand-accent-primary)_12%,transparent)] text-[color:var(--vf-brand-accent-primary)] border-[color:color-mix(in_srgb,var(--vf-brand-accent-primary)_35%,transparent)] font-black scale-[1.04]'
                             : isDarkUi
-                            ? 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
-                            : 'text-slate-600 hover:bg-black/5 hover:text-slate-800'
+                            ? 'text-slate-400 border-transparent hover:bg-white/5 hover:text-slate-200'
+                            : 'text-slate-600 border-transparent hover:bg-black/5 hover:text-slate-800'
                         }`}
                       >
                         {label}
