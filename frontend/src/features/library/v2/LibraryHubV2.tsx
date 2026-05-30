@@ -185,6 +185,8 @@ export function LibraryHubV2() {
             <button
               key={key}
               onClick={() => setTab(key as TabState)}
+              title={label}
+              aria-label={label}
               className={cn(
                 "pb-1 text-[11px] font-black uppercase tracking-widest transition-all flex items-center gap-2",
                 tab === key

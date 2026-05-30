@@ -40,10 +40,10 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
                   void router.push(item.route);
                 }
               }}
-              className={`relative flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer ${
+              className={`relative vf-glow-card vf-glow-border flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer ${
                 isCurrent
                   ? "vf-sidebar-btn-active text-[color:var(--vf-accent-primary)]"
-                  : "text-slate-400 hover:bg-white/[0.04] hover:text-white hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
+                  : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
               }`}
               title={item.label}
             >

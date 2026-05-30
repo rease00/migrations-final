@@ -36,6 +36,7 @@ const TAB_CONFIG: Array<{ key: AccountTabKey; label: string; icon: React.ReactNo
   { key: 'billing', label: 'Billing', icon: <CreditCard size={16} /> },
   { key: 'usage', label: 'Usage', icon: <Activity size={16} /> },
   { key: 'security', label: 'Security', icon: <ShieldCheck size={16} /> },
+  { key: 'preferences', label: 'Preferences', icon: <Settings2 size={16} /> },
   { key: 'support', label: 'Support', icon: <LifeBuoy size={16} /> },
 ];
 

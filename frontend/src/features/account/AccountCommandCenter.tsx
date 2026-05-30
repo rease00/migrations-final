@@ -7,6 +7,7 @@ import { AccountSection } from './components/sections/AccountSection';
 import { BillingSection } from './components/sections/BillingSection';
 import { UsageSection } from './components/sections/UsageSection';
 import { SecurityHub } from './components/sections/SecuritySection';
+import { PreferencesSection } from './components/sections/PreferencesSection';
 import { SupportSection } from './components/sections/SupportSection';
 import { ActivitySection } from './components/sections/ActivitySection';
 import { AppScreen } from '@/types';
@@ -113,6 +114,16 @@ export const RedesignedAccountView: React.FC<{
           />
         );
 
+      case 'preferences':
+        return (
+          <PreferencesSection
+            isDarkUi={isDarkUi}
+            themeChoice={data.themeChoice}
+            setThemeChoice={data.setThemeChoice}
+            brandThemeChoice={data.brandThemeChoice}
+            setBrandThemeChoice={data.setBrandThemeChoice}
+          />
+        );
       case 'support':
         return (
           <SupportSection 

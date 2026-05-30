@@ -60,15 +60,17 @@ import {
   getRuntimeStateLabel,
   getRuntimeStateClasses
 } from './studioRuntimeLogic';
-import { applyBrandThemeToDocument, applyThemeModeToDocument } from '@/shared/theme/themeDom';
+import { applyBrandThemeToDocument, applyThemeModeToDocument, applyMotionLevelToDocument } from '@/shared/theme/themeDom';
+import { LiveWallpaper } from '@/components/LiveWallpaper';
+import { SkeletonShimmer } from '@/components/SkeletonShimmer';
+
+
 
 // Lazy loaded components
 const BillingCenter = lazy(() => import('@/features/billing/AppBillingPage').then(m => ({ default: m.BillingCenter })));
-const BillingModal = lazy(() => import('@/features/billing/components/BillingModal').then(m => ({ default: m.BillingModal })));
-const WorkspaceTour = lazy(() => import('./components/WorkspaceTour').then(m => ({ default: m.WorkspaceTour })));
 const AdminTabContent = lazy(() => import('@/features/admin/components/AdminTabContent').then(m => ({ default: m.AdminTabContent })));
 const VoicesWorkspace = lazy(() => import('@/features/voices/VoicesWorkspace').then(m => ({ default: m.VoicesWorkspace })));
-const VoiceCloneModal = lazy(() => import('@/features/voice-cloning/VoiceCloneModal').then(m => ({ default: m.VoiceCloneModal })));
+const WorkspaceModals = lazy(() => import('./components/WorkspaceModals').then(m => ({ default: m.WorkspaceModals })));
 
 export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void }) {
   const navigate = useNavigate();
@@ -110,7 +112,6 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
   const customMusicTrackInputRef = useRef<HTMLInputElement>(null);
   const seenLiveChunkKeysRef = useRef<Set<string>>(new Set());
   const voiceCloneTargetRef = useRef<any>(null);
-  const settingsPanelRef = useRef<HTMLDivElement>(null);
 
   const [playerState, setPlayerState] = useState({
     isPlaying: false,
@@ -131,7 +132,7 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
   // Context & Stores
   const { user, clonedVoices, characterLibrary, stats, signOutUser, refreshEntitlements, history, hasUnlimitedAccess, isAdmin, setShowSubscriptionModal } = useUser();
   const { emit, unreadCount, setCenterOpen, prefs, setPrefs } = useNotifications();
-  const { activeTab, setActiveTab, isMobileMenuOpen, setIsMobileMenuOpen, setShowSettings, initialAdminOpsTab, resolvedTheme, uiTheme, setUiTheme, uiBrandTheme, setUiBrandTheme, uiFontScale, setUiFontScale, showSettings, setResolvedTheme } = useUiStore();
+  const { activeTab, setActiveTab, isMobileMenuOpen, setIsMobileMenuOpen, setShowSettings, initialAdminOpsTab, resolvedTheme, uiTheme, setUiTheme, uiBrandTheme, setUiBrandTheme, uiFontScale, setUiFontScale, showSettings, setResolvedTheme, uiMotionLevel, setUiMotionLevel } = useUiStore();
   const { settings, setSettings, isGenerating, progress, text, setText, setStudioRailTab, isStudioEditorFullscreen, setIsStudioEditorFullscreen, studioEditorMode, setStudioEditorMode, studioDirectorPreview, setStudioDirectorPreview, customMusicTrackUpload, setCustomMusicTrackUpload, targetLang, setTargetLang, isAiWriting, setIsAiWriting, isStudioImporting, detectedLang, detectedSpeakers, previewState, setPreviewState, ttsRuntimeStatus, engineSwitchInProgress, managedActiveEngine, ttsAccessState } = useStudioStore();
   const { generatedAudioUrl, audioPlayerAutoplayNonce, audioPlayerSessionKey, liveAudioChunks, setLiveAudioChunks, studioQueueState } = useAudioStore();
   const { speakerVcReferenceMap, setSpeakerVcReferenceMap, isVoiceCloneModalOpen, setIsVoiceCloneModalOpen, voiceCloneTarget, setVoiceCloneTarget, isAutoAssigningCast } = useCharacterStore();
@@ -263,9 +264,44 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    applyMotionLevelToDocument(document, uiMotionLevel);
+  }, [uiMotionLevel]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
     // Handle font scale scaling on HTML document element
     document.documentElement.style.fontSize = `${uiFontScale * 100}%`;
   }, [uiFontScale]);
+
+  // Delegated cursor glow handler for premium SaaS hover effects
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let rafId: number | null = null;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        const targets = document.querySelectorAll('.vf-glow-card, .vf-glow-border');
+        targets.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          // Performance safeguard: only compute custom style updates if the cursor is relatively close to the component box
+          if (x >= -100 && x <= rect.width + 100 && y >= -100 && y <= rect.height + 100) {
+            (el as HTMLElement).style.setProperty('--mouse-x', `${x}px`);
+            (el as HTMLElement).style.setProperty('--mouse-y', `${y}px`);
+          }
+        });
+        rafId = null;
+      });
+    };
+
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   // Sync URL pathname with active tab in UI store
   useEffect(() => {
@@ -425,8 +461,11 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
     }
   };
 
+  const liveWallpaperMode = uiMotionLevel === 'off' ? 'saver' : uiMotionLevel === 'balanced' ? 'balanced' : 'quality';
+
   return (
     <div data-studio-v2="true" className="fixed inset-0 h-screen w-screen bg-[image:var(--vf-brand-backdrop)] text-[color:var(--vf-text)] flex flex-col overflow-hidden select-none">
+      <LiveWallpaper mode={liveWallpaperMode} />
       <MobileNavDrawer
         isPhone={helpers.isPhone}
         isMobileMenuOpen={isMobileMenuOpen}
@@ -469,7 +508,7 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
           router={router}
           setShowSettings={setShowSettings}
         />
-        <div className="flex-1 h-full overflow-y-auto flex flex-col z-10 relative bg-transparent studio-scrollbar">
+        <div key={activeTab} className="flex-1 h-full overflow-y-auto flex flex-col z-10 relative bg-transparent studio-scrollbar vf-workspace-panel">
           {activeTab === Tab.STUDIO && (
             <StudioWorkspaceView
               studioImportInputRef={studioImportInputRef}
@@ -530,7 +569,7 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
             />
           )}
           {activeTab === Tab.VOICE_CLONING && (
-            <Suspense fallback={null}>
+            <Suspense fallback={<SkeletonShimmer type="voice-card" count={6} />}>
               <VoicesWorkspace
                 layoutMode={helpers.viewportMode}
                 backendBaseUrl="/api/v2"
@@ -556,12 +595,12 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
             </Suspense>
           )}
           {activeTab === Tab.BILLING && (
-            <Suspense fallback={null}>
+            <Suspense fallback={<SkeletonShimmer type="card" count={3} />}>
               <BillingCenter />
             </Suspense>
           )}
           {activeTab === Tab.ADMIN && helpers.hasAdminConsoleAccess && (
-            <Suspense fallback={null}>
+            <Suspense fallback={<SkeletonShimmer type="list" count={5} />}>
               <AdminTabContent
                 adminApiBaseUrl="/api/v2/admin"
                 onToast={helpers.showToast}
@@ -615,54 +654,14 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
         )}
       </div>
       <Suspense fallback={null}>
-        <WorkspaceTour
-          isOpen={showTour}
-          onClose={() => setShowTour(false)}
+        <WorkspaceModals
+          showTour={showTour}
+          setShowTour={setShowTour}
+          isBillingModalOpen={isBillingModalOpen}
+          setIsBillingModalOpen={setIsBillingModalOpen}
+          handleVoiceCloneCreated={handleVoiceCloneCreated}
+          helpers={helpers}
         />
-        <BillingModal
-          isOpen={isBillingModalOpen}
-          onClose={() => setIsBillingModalOpen(false)}
-        />
-        {showSettings && (
-          <SettingsPanel
-            isDarkUi={resolvedTheme === 'dark'}
-            setShowSettings={setShowSettings}
-            settingsPanelRef={settingsPanelRef}
-            uiBrandTheme={uiBrandTheme}
-            setUiBrandTheme={setUiBrandTheme}
-            uiTheme={uiTheme}
-            setUiTheme={setUiTheme}
-            resolvedTheme={resolvedTheme}
-            uiFontScale={uiFontScale}
-            setUiFontScale={setUiFontScale}
-            managedActiveEngine={managedActiveEngine}
-            engine={settings.engine}
-            ttsRuntimeStatus={ttsRuntimeStatus}
-            engineSwitchInProgress={engineSwitchInProgress}
-            isPrimeEngineAllowed={helpers.isPrimeEngineAllowed}
-            ttsAccessState={ttsAccessState || { blocked: false }}
-            setShowSubscriptionModal={setShowSubscriptionModal}
-            showToast={helpers.showToast}
-            activateTtsEngine={helpers.activateTtsEngine}
-            getEngineLabel={getEngineLabel}
-            getEngineDescription={getEngineDescription}
-            getEngineRateLabel={(eng) => getEngineRateLabel(eng, stats.vfUsage)}
-            getEngineCharsPerVfLabel={(eng) => getEngineCharsPerVfLabel(eng, stats.vfUsage)}
-            getRuntimeStateLabel={getRuntimeStateLabel}
-            getRuntimeStateClasses={(state) => getRuntimeStateClasses(state, resolvedTheme)}
-          />
-        )}
-        {isVoiceCloneModalOpen && (
-          <VoiceCloneModal
-            isOpen={isVoiceCloneModalOpen}
-            onClose={() => setIsVoiceCloneModalOpen(false)}
-            onCloneCreated={handleVoiceCloneCreated}
-            sourceVoiceId={voiceCloneTarget?.voiceId || ''}
-            sourceVoiceLabel={voiceCloneTarget?.sourceVoiceLabel || ''}
-            sourceVoiceEngine={voiceCloneTarget?.sourceVoiceEngine || ''}
-            sourceVoiceUrl={voiceCloneTarget?.sourceVoiceUrl || ''}
-          />
-        )}
       </Suspense>
     </div>
   );

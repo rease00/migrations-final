@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 interface VisualizerProps {
   audioElement: HTMLAudioElement | null;
@@ -7,21 +7,108 @@ interface VisualizerProps {
 }
 
 export const Visualizer: React.FC<VisualizerProps> = ({ isPlaying, height }) => {
-  return (
-    <div className="flex items-center justify-center w-full h-full relative px-4 sm:px-6 select-none overflow-hidden rounded-2xl bg-[color:var(--vf-surface-soft)]/45">
-      {/* Oscilloscope Grid Gridlines */}
-      <div 
-        className="absolute inset-0 opacity-40 pointer-events-none mix-blend-overlay z-0" 
-        style={{
-          backgroundImage: `
-            linear-gradient(to right, var(--vf-border) 1px, transparent 1px),
-            linear-gradient(to bottom, var(--vf-border) 1px, transparent 1px)
-          `,
-          backgroundSize: '14px 14px',
-        }}
-      />
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-      {/* Futuristic Radial Glowing Halo behind bars */}
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let width = canvas.width = canvas.offsetWidth || 400;
+    let localHeight = canvas.height = height || 112;
+    let rafId: number | null = null;
+    let phase = 0;
+
+    // Define 4 waves with different configurations
+    const waves = [
+      { amplitude: 22, frequency: 0.015, speed: 0.08, color: 'rgba(56, 232, 208, 0.45)' }, // Aurora / Prime accent (Teal)
+      { amplitude: 15, frequency: 0.025, speed: -0.12, color: 'rgba(79, 124, 255, 0.35)' }, // Secondary (Indigo)
+      { amplitude: 10, frequency: 0.035, speed: 0.05, color: 'rgba(255, 183, 107, 0.25)' }, // Tertiary (Orange)
+      { amplitude: 5,  frequency: 0.05,  speed: -0.18, color: 'rgba(236, 72, 153, 0.2)' }   // Pink splash
+    ];
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, localHeight);
+
+      // Draw background grid lines (from the original look)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.lineWidth = 1;
+      const gridSize = 14;
+      for (let x = 0; x < width; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, localHeight);
+        ctx.stroke();
+      }
+      for (let y = 0; y < localHeight; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      // Draw waves
+      waves.forEach((wave) => {
+        ctx.beginPath();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = wave.color;
+
+        // Custom linear gradient for each ribbon stroke
+        const grad = ctx.createLinearGradient(0, 0, width, 0);
+        grad.addColorStop(0, 'rgba(79, 124, 255, 0.05)');
+        grad.addColorStop(0.5, wave.color);
+        grad.addColorStop(1, 'rgba(56, 232, 208, 0.05)');
+        ctx.strokeStyle = grad;
+
+        // Draw bezier sine curve across width
+        for (let x = 0; x < width; x++) {
+          // Amplify or damp based on isPlaying status
+          const ampMod = isPlaying ? 1.0 : 0.06;
+          // Apply horizontal falloff so waves taper near edges
+          const falloff = Math.sin((x / width) * Math.PI);
+          
+          const y = (localHeight / 2) + 
+            Math.sin(x * wave.frequency + phase * wave.speed) * wave.amplitude * ampMod * falloff;
+          
+          if (x === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+      });
+
+      // Update phase
+      if (isPlaying) {
+        phase += 1;
+      } else {
+        phase += 0.08; // slow drift when idle
+      }
+
+      rafId = requestAnimationFrame(draw);
+    };
+
+    draw();
+
+    const handleResize = () => {
+      width = canvas.width = canvas.offsetWidth || 400;
+      localHeight = canvas.height = height || 112;
+    };
+
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isPlaying, height]);
+
+  return (
+    <div className="flex items-center justify-center w-full h-full relative select-none overflow-hidden rounded-2xl bg-[color:var(--vf-surface-soft)]/45">
+      {/* Dynamic Halo Backdrop */}
       <div 
         className="absolute inset-0 transition-all duration-1000 ease-in-out pointer-events-none z-0"
         style={{
@@ -31,61 +118,11 @@ export const Visualizer: React.FC<VisualizerProps> = ({ isPlaying, height }) => 
         }}
       />
 
-      <style>{`
-        @keyframes vf-bar-bounce {
-          0% {
-            transform: scaleY(0.08);
-          }
-          100% {
-            transform: scaleY(1.0);
-          }
-        }
-        .vf-visualizer-bar {
-          transform-origin: bottom;
-          transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s ease, box-shadow 0.28s ease;
-        }
-        .vf-visualizer-bar-active {
-          animation: vf-bar-bounce var(--vf-bar-duration) cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
-          animation-delay: var(--vf-bar-delay);
-        }
-      `}</style>
-
-      {/* Bars Container */}
-      <div
-        className="flex items-end gap-[2.5px] w-full max-w-[400px] mx-auto z-10"
-        style={{ height: `${Math.max(48, height - 20)}px` }}
-      >
-        {Array.from({ length: 38 }).map((_, i) => {
-          // Organic, responsive resting wave using sinusoidal pattern
-          const restingHeight = 10 + Math.sin(i * 0.25) * 16 + Math.cos(i * 0.5) * 10;
-          
-          // Micro-animation delays and duration offsets
-          const delay = `${-(i * 0.085) % 1.5}s`;
-          const duration = `${0.45 + (Math.sin(i * 0.55) + 1.25) * 0.3}s`;
-
-          // Dynamic multi-accent gradient sweep
-          const gradient = `linear-gradient(to top, var(--vf-brand-accent-secondary, #4f7cff) 0%, var(--vf-brand-accent-primary, #38e8d0) 50%, var(--vf-brand-accent-tertiary, #ffb76b) 100%)`;
-
-          return (
-            <div
-              key={i}
-              className={`flex-1 min-w-[2.5px] max-w-[5px] rounded-full vf-visualizer-bar ${
-                isPlaying ? 'vf-visualizer-bar-active' : ''
-              }`}
-              style={{
-                height: isPlaying ? '100%' : `${restingHeight}%`,
-                background: gradient,
-                opacity: isPlaying ? 0.9 : 0.25,
-                boxShadow: isPlaying
-                  ? '0 0 6px var(--vf-accent-primary-glow), 0 0 12px var(--vf-accent-secondary-glow)'
-                  : 'none',
-                '--vf-bar-delay': delay,
-                '--vf-bar-duration': duration,
-              } as React.CSSProperties}
-            />
-          );
-        })}
-      </div>
+      <canvas 
+        ref={canvasRef} 
+        className="w-full h-full block z-10" 
+        style={{ height: `${height}px` }}
+      />
 
       {/* Symmetrical Reflective Floor Gradient Overlay */}
       <div

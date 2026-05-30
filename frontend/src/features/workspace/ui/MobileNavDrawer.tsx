@@ -47,7 +47,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
           >
             <div className="flex items-center justify-between mb-8">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-cyan-400 animate-pulse" />
+                <img src="/brand-logo.svg" alt="VFlow Studio Logo" className="h-5 w-5 object-contain" />
                 <span className="font-bold text-sm tracking-wider bg-gradient-to-r from-cyan-400 to-indigo-300 bg-clip-text text-transparent">VFlow Studio</span>
               </div>
               <button

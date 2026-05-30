@@ -49,6 +49,11 @@ export function AppThemeBootstrap() {
     const cleanupBrand = applyBrandThemeToDocument(document, brandTheme);
     const cleanupMotion = applyMotionLevelToDocument(document, motionLevel);
 
+    // Apply UI font scale
+    const storedFontScale = Number(readStorageString(STORAGE_KEYS.uiFontScale));
+    const fontScale = Number.isFinite(storedFontScale) && storedFontScale >= 0.7 && storedFontScale <= 1.5 ? storedFontScale : 1.0;
+    document.documentElement.style.fontSize = `${fontScale * 100}%`;
+
     if (themeMode !== 'system') {
       return () => {
         cleanupMotion();

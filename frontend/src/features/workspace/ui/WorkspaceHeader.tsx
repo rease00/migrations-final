@@ -65,8 +65,8 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             <Menu size={20} />
           </button>
         ) : (
-          <div className="h-7 w-7 rounded-lg bg-gradient-to-tr from-[color:var(--vf-accent-primary)] via-indigo-500 to-[color:var(--vf-accent-secondary)] flex items-center justify-center shadow">
-            <Sparkles className="h-4 w-4 text-white" />
+          <div className="h-8 w-8 rounded-lg overflow-hidden flex items-center justify-center transition-transform hover:scale-105 duration-250 active:scale-95 cursor-pointer shadow">
+            <img src="/brand-logo.svg" alt="VFlow Studio Logo" className="h-full w-full object-contain" />
           </div>
         )}
         <div>

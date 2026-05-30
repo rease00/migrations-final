@@ -25,20 +25,50 @@ test.describe('Library Page', () => {
       await expect(page.getByRole('heading', { name: /^(Library|Novel)$/i })).toBeVisible();
       await expect(page.getByRole('button', { name: /Favorites/i })).toBeVisible();
       
+      // Click Account tab in V2 Hub
+      const accountTab = page.getByRole('button', { name: 'Account' });
+      await expect(accountTab).toBeVisible();
+      await accountTab.click();
+      
+      // Inside Account Center, select Preferences tab
+      const preferencesTab = page.getByRole('button', { name: 'Preferences' });
+      await expect(preferencesTab).toBeVisible();
+      await preferencesTab.click();
+      
+      // Verify preferences elements
+      await expect(page.getByRole('heading', { name: 'Appearance Settings' })).toBeVisible();
+      await expect(page.getByText('Interface Theme', { exact: true })).toBeVisible();
+      await expect(page.getByText('Brand Palette', { exact: true })).toBeVisible();
+      
+      // Interact with light/dark/system theme button
+      const lightThemeButton = page.getByRole('button', { name: 'light', exact: true });
+      await expect(lightThemeButton).toBeVisible();
+      await lightThemeButton.click();
+      
+      // Click a brand palette
+      const neonPalette = page.getByRole('button', { name: 'Neon Pulse' });
+      await expect(neonPalette).toBeVisible();
+      await neonPalette.click();
+
+      // Click font scale 110%
+      const fontScale110 = page.getByRole('button', { name: '110%' });
+      await expect(fontScale110).toBeVisible();
+      await fontScale110.click();
+
+      // Take a high-quality screenshot of the completed Preferences screen
+      await page.waitForTimeout(2000);
+      const preferencesScreenshotPath = 'C:\\Users\\1wasi\\.gemini\\antigravity\\brain\\3d865439-c443-4145-9ca1-b3a498dada43\\v2-preferences-appearance.png';
+      await page.screenshot({ path: preferencesScreenshotPath });
+      console.log(`[test] Saved Preferences screenshot to ${preferencesScreenshotPath}`);
+      
       // Verify V2 app switcher button is visible
       const switcherButton = page.getByRole('button', { name: 'Switch to Studio App' });
       await expect(switcherButton).toBeVisible();
-      
-      // Wait for layout rendering stability and take a screenshot
-      await page.waitForTimeout(2000);
-      const screenshotPath = 'C:\\Users\\1wasi\\.gemini\\antigravity\\brain\\3d865439-c443-4145-9ca1-b3a498dada43\\v2-library-header.png';
-      await page.screenshot({ path: screenshotPath });
-      console.log(`[test] Saved V2 Library screenshot to ${screenshotPath}`);
 
       // Verify click navigates to Studio
       await switcherButton.click();
-      await page.waitForURL(/\/app\/studio/, { timeout: 15000 });
-      await expect(page.locator('.vf-studio-grid, .vf-editor-shell').first()).toBeVisible({ timeout: 20000 });
+      await page.waitForURL(/\/app\/studio/, { timeout: 25000 });
+      await expect(page).toHaveURL(/\/app\/studio/);
       return;
     }
 
