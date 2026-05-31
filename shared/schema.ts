@@ -46,11 +46,12 @@ export const users = sqliteTable('user_profiles', {
   favoriteBooks: text('favorite_books').default('[]'),
   
   // Agreement / Bank (For Authors)
+  // CRITICAL: These fields MUST be encrypted at rest using encryptPII before storage.
   agreementSigned: integer('agreement_signed', { mode: 'boolean' }).default(false),
   agreementVersion: text('agreement_version'),
-  bankAccountNumber: text('bank_account_number'),
-  bankIfsc: text('bank_ifsc'),
-  bankBeneficiaryName: text('bank_beneficiary_name'),
+  bankAccountNumber: text('bank_account_number'), // Encrypted: [iv]:[ciphertext]
+  bankIfsc: text('bank_ifsc'), // Encrypted: [iv]:[ciphertext]
+  bankBeneficiaryName: text('bank_beneficiary_name'), // Encrypted: [iv]:[ciphertext]
 
   introOfferClaimed: integer('intro_offer_claimed').notNull().default(0),
 
@@ -166,7 +167,17 @@ export const libraryReaderProgress = sqliteTable('library_reader_progress', {
   bookIdx: index('idx_library_reader_progress_book_id').on(t.bookId),
 }));
 export const libraryReaderSessions = jsonTable('library_reader_sessions', 'session_id', true);
-export const audioNovelJobs = jsonTable('audio_novel_jobs', 'id', true);
+export const audioNovelJobs = sqliteTable('audio_novel_jobs', {
+  id: text('id').primaryKey().notNull(),
+  uid: text('uid'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  status: text('status').notNull().default('queued'),
+  batchJobId: text('batch_job_id'),
+  createdAt: text('created_at'),
+  updatedAt: text('updated_at').notNull(),
+}, (t) => ({
+  uidIdx: index('idx_audio_novel_jobs_uid').on(t.uid),
+}));
 
 export const studioGenerations = jsonTable('studio_generations', 'id', true);
 export const studioSessions = jsonTable('studio_sessions', 'id', true);
@@ -370,15 +381,6 @@ export const transactions = sqliteTable('transactions', {
   userIdx: index('idx_transactions_user_id').on(t.userId),
 }));
 
-export const rateCounters = sqliteTable('rate_counters', {
-  key: text('key').primaryKey(),
-  value: integer('value').notNull().default(0),
-  expiresAt: timestamp('expires_at'),
-}, (table) => ({
-  expiresIdx: index('idx_rate_counters_expires').on(table.expiresAt),
-  keyPrefixIdx: index('idx_rate_counters_key').on(table.key),
-}));
-
 export const monthlyTokens = sqliteTable('monthly_tokens', {
   uid: text('uid').notNull(),
   month: text('month').notNull(),
@@ -394,6 +396,15 @@ export const kvStore = sqliteTable('kv_store', {
   updatedAt: timestamp('updated_at').notNull(),
 }, (table) => ({
   expiresIdx: index('idx_kv_store_expires').on(table.expiresAt),
+}));
+
+export const rateCounters = sqliteTable('rate_counters', {
+  key: text('key').primaryKey(),
+  value: integer('value').notNull().default(0),
+  expiresAt: timestamp('expires_at'),
+}, (table) => ({
+  expiresIdx: index('idx_rate_counters_expires').on(table.expiresAt),
+  keyIdx: index('idx_rate_counters_key').on(table.key),
 }));
 
 export const readerLegalAckTable = readerLegalAck;

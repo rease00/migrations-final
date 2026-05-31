@@ -43,7 +43,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               className={`relative vf-glow-card vf-glow-border flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer ${
                 isCurrent
                   ? "vf-sidebar-btn-active text-[color:var(--vf-accent-primary)]"
-                  : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
+                  : "text-[color:var(--vf-text-muted)] hover:bg-white/[0.04] hover:text-[color:var(--vf-text)]"
               }`}
               title={item.label}
             >
@@ -73,7 +73,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             className={`relative flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all cursor-pointer ${
               activeTab === Tab.ADMIN
                 ? "bg-gradient-to-b from-purple-500/20 to-indigo-500/10 text-purple-400 border border-purple-500/25 shadow-[0_0_12px_rgba(168,85,247,0.08)]"
-                : "text-slate-400 hover:bg-white/5 hover:text-white"
+                : "text-[color:var(--vf-text-muted)] hover:bg-white/5 hover:text-[color:var(--vf-text)]"
             }`}
             title="Admin"
           >
@@ -92,7 +92,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
 
       {/* Dedicated Novels Widget Section near bottom */}
       <div className="w-full flex flex-col items-center gap-2.5 my-4 py-3 border-t border-b border-white/5 bg-white/[0.01]">
-        <span className="text-[8px] font-bold tracking-wider text-slate-500 uppercase">Switch App</span>
+        <span className="text-[8px] font-bold tracking-wider text-[color:var(--vf-text-muted)] uppercase">Switch App</span>
         <div className="flex flex-col gap-2">
           <button
             type="button"
@@ -116,7 +116,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
           onClick={() => {
             setShowSettings(true);
           }}
-          className="flex flex-col items-center justify-center h-10 w-10 rounded-xl text-slate-400 hover:bg-white/5 hover:text-white transition-all cursor-pointer"
+          className="flex flex-col items-center justify-center h-10 w-10 rounded-xl text-[color:var(--vf-text-muted)] hover:bg-white/5 hover:text-[color:var(--vf-text)] transition-all cursor-pointer"
           title="Workspace Settings"
         >
           <Settings className="h-5 w-5" />
@@ -126,7 +126,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
           onClick={() => {
             void router.push("/app/profile");
           }}
-          className="flex flex-col items-center justify-center h-10 w-10 rounded-xl text-slate-400 hover:bg-white/5 hover:text-white transition-all cursor-pointer"
+          className="flex flex-col items-center justify-center h-10 w-10 rounded-xl text-[color:var(--vf-text-muted)] hover:bg-white/5 hover:text-[color:var(--vf-text)] transition-all cursor-pointer"
           title="Account Profile"
         >
           <User className="h-5 w-5" />

@@ -56,6 +56,21 @@
   --vf-motion-fast: 140ms;
   --vf-motion-base: 220ms;
   --vf-motion-slow: 360ms;
+  /* Short-name aliases used across the codebase */
+  --vf-bg: var(--vf-color-bg);
+  --vf-surface: var(--vf-color-surface);
+  --vf-surface-soft: var(--vf-glass-panel-soft);
+  --vf-surface-muted: rgba(148, 163, 184, 0.08);
+  --vf-border: var(--vf-color-border);
+  --vf-text: var(--vf-color-text);
+  --vf-text-muted: var(--vf-color-text-muted);
+  --vf-placeholder: var(--vf-color-text-muted);
+  --vf-focus-ring: var(--vf-accent-primary);
+  --vf-shadow-color: rgba(15, 35, 55, 0.18);
+  --vf-brand-surface: var(--vf-brand-surface-light, rgba(255, 255, 255, 0.92));
+  --vf-brand-surface-strong: var(--vf-brand-surface-strong-light, rgba(248, 250, 252, 0.98));
+  --vf-brand-glow: var(--vf-brand-glow-light, rgba(56, 232, 208, 0.24));
+  --vf-brand-backdrop: var(--vf-brand-backdrop-light, linear-gradient(180deg, #f0fdfa 0%, #e0f2fe 42%, #eef2ff 72%, #fff7ed 100%));
 }
 
 body.theme-dark {
@@ -100,4 +115,19 @@ body.theme-dark {
   --vf-scrollbar-track: rgba(15, 23, 42, 0.42);
   --vf-scrollbar-thumb: color-mix(in srgb, var(--vf-accent-secondary) 56%, rgba(71, 85, 105, 0.6));
   --vf-scrollbar-thumb-hover: color-mix(in srgb, var(--vf-accent-primary) 62%, rgba(100, 116, 139, 0.72));
+  /* Short-name aliases — dark mode */
+  --vf-bg: var(--vf-color-bg);
+  --vf-surface: var(--vf-color-surface);
+  --vf-surface-soft: var(--vf-glass-panel-soft);
+  --vf-surface-muted: rgba(130, 150, 180, 0.08);
+  --vf-border: var(--vf-color-border);
+  --vf-text: var(--vf-color-text);
+  --vf-text-muted: var(--vf-color-text-muted);
+  --vf-placeholder: var(--vf-color-text-muted);
+  --vf-focus-ring: var(--vf-accent-primary);
+  --vf-shadow-color: rgba(2, 6, 23, 0.4);
+  --vf-brand-surface: var(--vf-brand-surface-dark, rgba(17, 19, 24, 0.95));
+  --vf-brand-surface-strong: var(--vf-brand-surface-strong-dark, rgba(12, 15, 20, 0.96));
+  --vf-brand-glow: var(--vf-brand-glow-dark, rgba(56, 232, 208, 0.28));
+  --vf-brand-backdrop: var(--vf-brand-backdrop-dark, linear-gradient(180deg, #0a0e14 0%, #10151d 48%, #0a0e14 100%));
 }

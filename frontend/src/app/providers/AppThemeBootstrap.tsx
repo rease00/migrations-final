@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useUiStore } from '../../features/workspace/stores/useUiStore';
 import { STORAGE_KEYS } from '../../shared/storage/keys';
 import { readStorageString } from '../../shared/storage/localStore';
 import {
@@ -14,18 +15,16 @@ import {
 } from '../../shared/theme/themeDom';
 
 export function AppThemeBootstrap() {
+  const { uiTheme, uiBrandTheme, uiMotionLevel, uiFontScale, setResolvedTheme } = useUiStore();
+
+  // One-time boot initialization & migration logic
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
+    if (typeof window === 'undefined') return;
 
-    const themeMode = readUiThemeModeFromStorage(readStorageString(STORAGE_KEYS.uiTheme));
-    const brandTheme = readUiBrandThemeFromStorage(readStorageString(STORAGE_KEYS.uiBrandTheme));
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
     const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
-
     const storedMotionRaw = readStorageString(STORAGE_KEYS.uiMotionLevel);
     const hasStoredMotion = typeof storedMotionRaw === 'string' && storedMotionRaw.trim().length > 0;
     const resolvedStoredMotion = readUiMotionLevelFromStorage(storedMotionRaw);
-    // Migration: if legacy default "off" and user has not explicitly chosen it, upgrade to rich when OS is not reduced.
     const shouldUpgradeLegacyOff = (!hasStoredMotion || resolvedStoredMotion === 'off') && !motionMedia.matches;
     const motionLevel = hasStoredMotion
       ? resolvedStoredMotion
@@ -39,51 +38,55 @@ export function AppThemeBootstrap() {
         // ignore storage failures
       }
     }
+  }, []);
 
-    const applyResolvedTheme = (resolvedTheme: ResolvedUiThemeMode) =>
-      applyThemeModeToDocument(document, themeMode, resolvedTheme);
+  // Reactive updates to document theme
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    
+    const themeMode = readUiThemeModeFromStorage(uiTheme);
+    const updateTheme = () => {
+      const resolved = themeMode === 'system' ? (media.matches ? 'dark' : 'light') : themeMode;
+      setResolvedTheme(resolved);
+      return applyThemeModeToDocument(document, themeMode, resolved);
+    };
 
-    let cleanupTheme = applyResolvedTheme(
-      themeMode === 'system' ? (media.matches ? 'dark' : 'light') : themeMode,
-    );
-    const cleanupBrand = applyBrandThemeToDocument(document, brandTheme);
-    const cleanupMotion = applyMotionLevelToDocument(document, motionLevel);
+    let cleanupTheme = updateTheme();
+    const handleSystemThemeChange = () => {
+      cleanupTheme();
+      cleanupTheme = updateTheme();
+    };
 
-    // Apply UI font scale
-    const storedFontScale = Number(readStorageString(STORAGE_KEYS.uiFontScale));
-    const fontScale = Number.isFinite(storedFontScale) && storedFontScale >= 0.7 && storedFontScale <= 1.5 ? storedFontScale : 1.0;
-    document.documentElement.style.fontSize = `${fontScale * 100}%`;
-
-    if (themeMode !== 'system') {
+    if (themeMode === 'system') {
+      media.addEventListener('change', handleSystemThemeChange);
       return () => {
-        cleanupMotion();
-        cleanupBrand();
+        media.removeEventListener('change', handleSystemThemeChange);
         cleanupTheme();
       };
     }
+    return () => cleanupTheme();
+  }, [uiTheme, setResolvedTheme]);
 
-    const handleSystemThemeChange = () => {
-      cleanupTheme();
-      cleanupTheme = applyResolvedTheme(media.matches ? 'dark' : 'light');
-    };
+  // Reactive updates to brand theme
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const brandTheme = readUiBrandThemeFromStorage(uiBrandTheme);
+    return applyBrandThemeToDocument(document, brandTheme);
+  }, [uiBrandTheme]);
 
-    if (typeof media.addEventListener === 'function') {
-      media.addEventListener('change', handleSystemThemeChange);
-    } else {
-      media.addListener(handleSystemThemeChange);
-    }
+  // Reactive updates to motion level
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const motionLevel = readUiMotionLevelFromStorage(uiMotionLevel);
+    return applyMotionLevelToDocument(document, motionLevel);
+  }, [uiMotionLevel]);
 
-    return () => {
-      if (typeof media.removeEventListener === 'function') {
-        media.removeEventListener('change', handleSystemThemeChange);
-      } else {
-        media.removeListener(handleSystemThemeChange);
-      }
-      cleanupMotion();
-      cleanupBrand();
-      cleanupTheme();
-    };
-  }, []);
+  // Reactive updates to font scale
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    document.documentElement.style.fontSize = `${uiFontScale * 100}%`;
+  }, [uiFontScale]);
 
   return null;
 }

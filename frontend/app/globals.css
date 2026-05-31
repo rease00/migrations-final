@@ -1,34 +1,67 @@
 @import "tailwindcss";
-@import "../src/styles/tokens.css";
-@import "../src/styles/aurora-tokens.css";
-@import "../src/styles/reader-tokens.css";
+
+/* Tokens and base styles */
+@import "../src/styles/tokens.css" layer(base);
+@import "../src/styles/aurora-tokens.css" layer(base);
+@import "../src/styles/reader-tokens.css" layer(base);
 @import "../index.css";
-@import "../src/styles/app-shell.css";
-@import "../src/styles/brand-bridge.css";
-@import "../src/styles/billing.css";
-@import "../src/styles/auth-onboarding.css";
-@import "../src/styles/audio-player.css";
-@import "../src/styles/premium-ui.css";
+
+/* Component styles */
+@import "../src/styles/app-shell.css" layer(components);
+@import "../src/styles/brand-bridge.css" layer(components);
+@import "../src/styles/billing.css" layer(components);
+@import "../src/styles/auth-onboarding.css" layer(components);
+@import "../src/styles/audio-player.css" layer(components);
+@import "../src/styles/premium-ui.css" layer(components);
+
+@theme {
+  --font-sans: "VFSora", "Sora", "Segoe UI", sans-serif;
+  --font-serif: "VFFraunces", "Fraunces", "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", monospace;
+
+  --color-vf-bg: var(--vf-bg);
+  --color-vf-surface: var(--vf-surface);
+  --color-vf-text: var(--vf-text);
+  --color-vf-text-muted: var(--vf-text-muted);
+  --color-vf-border: var(--vf-border);
+  --color-vf-accent: var(--vf-accent-primary);
+
+  /* Redefine theme accent colors to adapt to active brand themes dynamically */
+  --color-cyan-50: var(--vf-accent-primary-soft);
+  --color-cyan-100: color-mix(in srgb, var(--vf-accent-primary) 18%, transparent);
+  --color-cyan-200: color-mix(in srgb, var(--vf-accent-primary) 28%, transparent);
+  --color-cyan-300: color-mix(in srgb, var(--vf-accent-primary) 45%, transparent);
+  --color-cyan-400: var(--vf-accent-primary);
+  --color-cyan-500: var(--vf-accent-primary);
+  --color-cyan-600: var(--vf-accent-secondary);
+  --color-cyan-700: var(--vf-accent-secondary);
+  --color-cyan-800: var(--vf-accent-tertiary);
+  --color-cyan-900: var(--vf-accent-tertiary);
+}
+
 @plugin "tailwindcss-animate";
 
 @layer base {
-  html,
-  body,
-  #__next,
-  #root {
-    width: 100%;
-    min-height: 100%;
-    margin: 0;
+  :root {
+    --vf-bg: var(--vf-color-bg);
+    --vf-surface: var(--vf-color-surface);
+    --vf-surface-soft: var(--vf-color-surface);
+    --vf-surface-muted: var(--vf-color-surface-2);
+    --vf-border: var(--vf-color-border);
+    --vf-text: var(--vf-color-text);
+    --vf-text-muted: var(--vf-color-text-muted);
+    --vf-placeholder: #94a3b8;
+    --vf-overlay: rgba(10, 17, 34, 0.45);
+    --vf-focus-ring: var(--vf-accent-primary);
+    --vf-focus-ring-offset: #e2e8f0;
+    --vf-shadow-color: var(--vf-accent-primary-glow);
   }
 
-  body {
-    overflow-x: hidden;
-    overflow-y: auto;
-    background: var(--vf-bg);
-    color: var(--vf-text);
-  }
-
-  .vf-theme-dark {
+  body.theme-dark,
+  body.vf-theme-dark,
+  html.theme-dark,
+  html.vf-theme-dark,
+  [data-vf-resolved-theme='dark'] {
     --vf-bg: #0a0e14;
     --vf-surface: #10151d;
     --vf-surface-soft: #151b25;
@@ -43,5 +76,30 @@
     --vf-focus-ring-offset: #0a0e14;
     --vf-shadow-color: rgba(0, 0, 0, 0.5);
     color-scheme: dark;
+  }
+
+  html,
+  body {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    background: var(--vf-bg);
+    color: var(--vf-text);
+    font-family: var(--font-sans);
+    letter-spacing: 0.01em;
+  }
+
+  body {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  /* Root layout containers */
+  #__next,
+  #root {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
   }
 }

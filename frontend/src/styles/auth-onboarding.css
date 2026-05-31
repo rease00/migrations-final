@@ -762,7 +762,8 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 /* ── Auth Login Page Overrides from app-shell.css ── */
-@layer base {
+/* NOTE: These styles are intentionally unlayered so they have higher
+   specificity than Tailwind's @layer base reset. Do NOT wrap in @layer. */
 /* =========================================================
    AUTH LOGIN PAGE (from live site CSS bundle)
    ========================================================= */
@@ -1574,8 +1575,4 @@ select option {
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--vf-accent-primary) 35%, transparent) !important;
-}
-
-
-
 }

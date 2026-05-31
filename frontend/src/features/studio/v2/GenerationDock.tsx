@@ -318,7 +318,7 @@ export function GenerationDock({
                 {isExpanded ? (
                   <ChevronDown className="h-3.5 w-3.5 shrink-0 text-current" />
                 ) : (
-                  <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[color:var(--vf-text-muted)]" />
                 )}
               </button>
             )}

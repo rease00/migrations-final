@@ -80,64 +80,90 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
 
+  // Terminate worker ONLY on component unmount (when canvas is removed from DOM)
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    return () => {
+      if (canvas && !document.body.contains(canvas)) {
+        const worker = (canvas as any).__worker;
+        if (worker) {
+          worker.terminate();
+          (canvas as any).__worker = null;
+        }
+      }
+    };
+  }, []);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const isDarkTheme = () => document.body.classList.contains('theme-dark');
+    let useWorker = false;
     
     // Attempt to use Web Worker with OffscreenCanvas
     if (typeof canvas.transferControlToOffscreen === 'function') {
-      if (!workerRef.current) {
-        const worker = new Worker(new URL('../shared/workers/wallpaperWorker.ts', import.meta.url), { type: 'module' });
-        const offscreen = canvas.transferControlToOffscreen();
-        worker.postMessage({ type: 'init', payload: { canvas: offscreen } }, [offscreen]);
-        workerRef.current = worker;
+      let worker = (canvas as any).__worker;
+      if (!worker && !(canvas as any).__transferred) {
+        try {
+          worker = new Worker(new URL('../shared/workers/wallpaperWorker.ts', import.meta.url), { type: 'module' });
+          const offscreen = canvas.transferControlToOffscreen();
+          (canvas as any).__transferred = true;
+          worker.postMessage({ type: 'init', payload: { canvas: offscreen } }, [offscreen]);
+          (canvas as any).__worker = worker;
+        } catch (err) {
+          console.error('Failed to transfer control to offscreen canvas:', err);
+        }
       }
 
-      const worker = workerRef.current;
+      if (worker) {
+        workerRef.current = worker;
+        useWorker = true;
 
-      const syncSize = () => {
-        const dpr = Math.min(MODE_CONFIG[mode].maxDpr, window.devicePixelRatio || 1);
-        worker.postMessage({
-          type: 'resize',
-          payload: {
-            width: window.innerWidth,
-            height: window.innerHeight,
-            dpr,
-          }
-        });
-      };
+        const syncSize = () => {
+          const dpr = Math.min(MODE_CONFIG[mode].maxDpr, window.devicePixelRatio || 1);
+          worker.postMessage({
+            type: 'resize',
+            payload: {
+              width: window.innerWidth,
+              height: window.innerHeight,
+              dpr,
+            }
+          });
+        };
 
-      const updateState = () => {
-        worker.postMessage({
-          type: 'update',
-          payload: {
-            mode,
-            active,
-            isDark: isDarkTheme(),
-          }
-        });
-      };
+        const updateState = () => {
+          worker.postMessage({
+            type: 'update',
+            payload: {
+              mode,
+              active,
+              isDark: isDarkTheme(),
+            }
+          });
+        };
 
-      syncSize();
-      updateState();
+        syncSize();
+        updateState();
 
-      const onResize = () => syncSize();
-      const onVisibilityChange = () => updateState();
-      
-      const bodyClassObserver = new MutationObserver(() => updateState());
-      bodyClassObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        const onResize = () => syncSize();
+        const onVisibilityChange = () => updateState();
+        
+        const bodyClassObserver = new MutationObserver(() => updateState());
+        bodyClassObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
-      window.addEventListener('resize', onResize, { passive: true });
-      document.addEventListener('visibilitychange', onVisibilityChange);
+        window.addEventListener('resize', onResize, { passive: true });
+        document.addEventListener('visibilitychange', onVisibilityChange);
 
-      return () => {
-        window.removeEventListener('resize', onResize);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
-        bodyClassObserver.disconnect();
-      };
+        return () => {
+          window.removeEventListener('resize', onResize);
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+          bodyClassObserver.disconnect();
+        };
+      }
     }
+
+    if (!useWorker) {
 
     // Fallback: Main thread rendering (Original Logic)
     const ctx = canvas.getContext('2d');
@@ -335,7 +361,8 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [mode, active]);
+  }
+}, [mode, active]);
 
   return (
     <div className="vf-live-wallpaper vf-live-canvas-wallpaper" aria-hidden="true">

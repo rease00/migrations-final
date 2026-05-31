@@ -48,15 +48,15 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
   } ${
     isActive
       ? isDarkUi
-        ? 'border border-cyan-500/35 bg-cyan-500/15 text-cyan-100 shadow-[0_6px_18px_rgba(6,182,212,0.16)]'
-        : 'border border-cyan-100 bg-cyan-50 text-cyan-700 shadow-sm'
+        ? 'border border-[color:var(--vf-accent-primary)]/35 bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)] shadow-[0_6px_18px_var(--vf-accent-primary-glow)]'
+        : 'border border-cyan-100 bg-cyan-50 text-[color:var(--vf-accent-primary)] shadow-sm'
       : isDarkUi
-        ? 'text-slate-300 hover:bg-slate-900 hover:text-slate-100'
+        ? 'text-[color:var(--vf-text-muted)] hover:bg-[color:var(--vf-color-surface)] hover:text-[color:var(--vf-text)]'
         : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
   } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2`;
   
   const sectionHeaderClassName = `px-3 pb-1 text-[10px] font-black uppercase tracking-[0.16em] ${
-    isDarkUi ? 'text-slate-500' : 'text-gray-400'
+    isDarkUi ? 'text-[color:var(--vf-text-muted)]' : 'text-gray-400'
   }`;
 
   return (
@@ -67,17 +67,17 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
       } ${
         isDarkUi
-          ? 'border-r border-slate-800 bg-slate-950/92 shadow-[0_24px_56px_rgba(2,6,23,0.72)]'
+          ? 'border-r border-[color:var(--vf-border)] bg-[color:var(--vf-brand-surface-strong-dark)] shadow-[0_24px_56px_rgba(2,6,23,0.72)]'
           : 'border-r border-gray-200 bg-white/95 shadow-2xl md:shadow-xl'
       } flex h-full flex-col overflow-hidden backdrop-blur-lg`}
     >
       <div
-        className={`vf-sidebar-brand flex items-center border-b ${isDesktopCompact ? 'justify-center px-2 py-4' : 'gap-3 px-5 py-5'} ${isDarkUi ? 'border-slate-800' : 'border-gray-100'}`}
+        className={`vf-sidebar-brand flex items-center border-b ${isDesktopCompact ? 'justify-center px-2 py-4' : 'gap-3 px-5 py-5'} ${isDarkUi ? 'border-[color:var(--vf-border)]' : 'border-gray-100'}`}
       >
         <BrandLogo size={isDesktopCompact ? 'sm' : 'md'} tone={isDarkUi ? 'light' : 'dark'} showWordmark={!isDesktopCompact} />
       </div>
 
-      <nav className={`vf-sidebar-nav space-y-1 border-b ${isDesktopCompact ? 'px-2 py-3' : 'px-3 py-3'} ${isDarkUi ? 'border-slate-800' : 'border-gray-100'}`}>
+      <nav className={`vf-sidebar-nav space-y-1 border-b ${isDesktopCompact ? 'px-2 py-3' : 'px-3 py-3'} ${isDarkUi ? 'border-[color:var(--vf-border)]' : 'border-gray-100'}`}>
         <div className={isDesktopCompact ? 'space-y-2' : 'space-y-3'}>
           {createWorkspaceTabs.length > 0 ? (
             <div className="space-y-1">
@@ -169,14 +169,14 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
 
       <div className="vf-sidebar-scroll custom-scrollbar flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div className="flex min-h-full flex-col">
-          <div className={`vf-sidebar-footer sticky bottom-0 z-10 mt-auto shrink-0 border-t p-3 backdrop-blur-sm ${isDarkUi ? 'border-slate-800 bg-slate-950/88' : 'border-gray-200 bg-white/90'}`}>
+          <div className={`vf-sidebar-footer sticky bottom-0 z-10 mt-auto shrink-0 border-t p-3 backdrop-blur-sm ${isDarkUi ? 'border-[color:var(--vf-border)] bg-[color:var(--vf-brand-surface-strong-dark)]' : 'border-gray-200 bg-white/90'}`}>
             {isDesktopCompact ? (
               <div className="space-y-2">
                 {isGuestSession ? (
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       onClick={() => openAuthScreen('login')}
-                      className={`inline-flex items-center justify-center rounded-lg border py-2 ${isDarkUi ? 'border-slate-700 bg-slate-900 text-slate-200' : 'border-gray-200 bg-white text-gray-700'}`}
+                      className={`inline-flex items-center justify-center rounded-lg border py-2 ${isDarkUi ? 'border-[color:var(--vf-border)] bg-[color:var(--vf-color-surface)] text-[color:var(--vf-text)]' : 'border-gray-200 bg-white text-gray-700'}`}
                       title="Login"
                       aria-label="Login"
                     >
@@ -184,7 +184,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                     </button>
                     <button
                       onClick={() => { if (typeof window !== 'undefined') window.location.assign('/landing'); }}
-                      className={`inline-flex items-center justify-center rounded-lg border py-2 ${isDarkUi ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-100' : 'border-cyan-300 bg-cyan-50 text-cyan-700'}`}
+                      className={`inline-flex items-center justify-center rounded-lg border py-2 ${isDarkUi ? 'border-[color:var(--vf-accent-primary)]/40 bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)]' : 'border-cyan-300 bg-cyan-50 text-[color:var(--vf-accent-primary)]'}`}
                       title="Launch soon"
                       aria-label="Launch soon"
                     >
@@ -205,7 +205,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                   type="button"
                   className={`vf-sidebar-profile flex w-full items-center justify-center rounded-xl border p-2 text-left transition-colors ${
                     isDarkUi
-                      ? 'border-slate-700 bg-slate-900/70 hover:bg-slate-900'
+                      ? 'border-[color:var(--vf-border)] bg-[color:var(--vf-color-surface)]/70 hover:bg-[color:var(--vf-color-surface)]'
                       : 'border-gray-200 bg-white hover:bg-gray-50'
                   }`}
                   onClick={() => (isGuestSession ? openAuthScreen('login') : setScreen(AppScreen.PROFILE))}
@@ -214,8 +214,8 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                 >
                   <div className={`flex h-8 w-8 items-center justify-center rounded-full font-bold shadow-sm ${
                     isDarkUi
-                      ? 'border border-slate-600 bg-cyan-500/20 text-cyan-100'
-                      : 'border border-white bg-cyan-100 text-cyan-700'
+                      ? 'border border-slate-600 bg-[color:var(--vf-accent-primary)]/20 text-[color:var(--vf-accent-primary)]'
+                      : 'border border-white bg-cyan-100 text-[color:var(--vf-accent-primary)]'
                   }`}>
                     <OptimizedAvatar
                       src={user.avatarUrl}
@@ -239,8 +239,8 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                       onClick={() => openAuthScreen('login')}
                       className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-bold transition-colors ${
                         isDarkUi
-                          ? 'border-slate-600 bg-slate-900 text-slate-200 hover:bg-slate-800'
-                          : 'border-cyan-200 bg-white text-cyan-700 hover:bg-cyan-50'
+                          ? 'border-slate-600 bg-[color:var(--vf-color-surface)] text-[color:var(--vf-text)] hover:bg-slate-800'
+                          : 'border-cyan-200 bg-white text-[color:var(--vf-accent-primary)] hover:bg-cyan-50'
                       }`}
                     >
                       <LogIn size={12} /> Login
@@ -249,7 +249,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                       onClick={() => { if (typeof window !== 'undefined') window.location.assign('/landing'); }}
                       className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-bold transition-colors ${
                         isDarkUi
-                          ? 'border-cyan-400/40 bg-cyan-500 text-slate-950 hover:bg-cyan-400'
+                          ? 'border-[color:var(--vf-accent-primary)]/40 bg-[color:var(--vf-accent-primary)] text-[color:var(--vf-bg)] hover:bg-[color:var(--vf-accent-primary)]/90'
                           : 'border-cyan-600 bg-cyan-600 text-white hover:bg-cyan-700'
                       }`}
                     >
@@ -273,7 +273,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                   type="button"
                   className={`vf-sidebar-profile flex w-full items-center gap-3 rounded-xl border p-2 text-left transition-colors ${
                     isDarkUi
-                      ? 'border-slate-700 bg-slate-900/70 hover:bg-slate-900'
+                      ? 'border-[color:var(--vf-border)] bg-[color:var(--vf-color-surface)]/70 hover:bg-[color:var(--vf-color-surface)]'
                       : 'border-gray-200 bg-white hover:bg-gray-50'
                   }`}
                   onClick={() => (isGuestSession ? openAuthScreen('login') : setScreen(AppScreen.PROFILE))}
@@ -281,8 +281,8 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                 >
                   <div className={`flex h-9 w-9 items-center justify-center rounded-full font-bold shadow-sm ${
                     isDarkUi
-                      ? 'border border-slate-600 bg-cyan-500/20 text-cyan-100'
-                      : 'border border-white bg-cyan-100 text-cyan-700'
+                      ? 'border border-slate-600 bg-[color:var(--vf-accent-primary)]/20 text-[color:var(--vf-accent-primary)]'
+                      : 'border border-white bg-cyan-100 text-[color:var(--vf-accent-primary)]'
                   }`}>
                     <OptimizedAvatar
                       src={user.avatarUrl}
@@ -297,10 +297,10 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                     />
                   </div>
                   <div className="flex-1 overflow-hidden">
-                    <div className={`truncate text-sm font-bold ${isDarkUi ? 'text-slate-100' : 'text-gray-900'}`}>{user.name}</div>
-                    <div className={`truncate text-[10px] ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>{user.email}</div>
+                    <div className={`truncate text-sm font-bold ${isDarkUi ? 'text-[color:var(--vf-text)]' : 'text-gray-900'}`}>{user.name}</div>
+                    <div className={`truncate text-[10px] ${isDarkUi ? 'text-[color:var(--vf-text-muted)]' : 'text-gray-500'}`}>{user.email}</div>
                   </div>
-                  <Settings size={16} className={isDarkUi ? 'text-slate-400' : 'text-gray-400'} />
+                  <Settings size={16} className={isDarkUi ? 'text-[color:var(--vf-text-muted)]' : 'text-gray-400'} />
                 </button>
               </>
             )}

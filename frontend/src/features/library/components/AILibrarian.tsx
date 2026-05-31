@@ -96,8 +96,8 @@ export function AILibrarian() {
   };
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-140px)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#2f4f83] bg-[#0d1c3f] shadow-xl md:h-[600px]">
-      <div className="flex items-center gap-3 bg-[#10244c] p-4 text-white">
+    <div className="mx-auto flex h-[calc(100vh-140px)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--vf-text-muted)] bg-[var(--vf-surface)] shadow-xl md:h-[600px]">
+      <div className="flex items-center gap-3 bg-[var(--vf-surface-soft)] p-4 text-white">
         <div className="rounded-full bg-blue-300/20 p-2">
           <Sparkles className="w-5 h-5" />
         </div>
@@ -107,7 +107,7 @@ export function AILibrarian() {
         </div>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto bg-[#09162f] p-4">
+      <div className="flex-1 space-y-4 overflow-y-auto bg-[var(--vf-bg)] p-4">
         {messages.map((msg) => (
           <div 
             key={msg.id} 
@@ -121,7 +121,7 @@ export function AILibrarian() {
             <div className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
               msg.role === 'user' 
                 ? 'rounded-tr-none bg-[#1d3768] text-slate-100' 
-                : 'rounded-tl-none border border-[#35588f] bg-[#0f2148] text-slate-200 shadow-sm'
+                : 'rounded-tl-none border border-[var(--vf-text)] bg-[#0f2148] text-slate-200 shadow-sm'
             }`}>
               <div>{renderMessageContent(msg.text)}</div>
             </div>
@@ -132,7 +132,7 @@ export function AILibrarian() {
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600/20 text-blue-200">
               <BookOpen className="w-4 h-4" />
             </div>
-            <div className="flex items-center gap-2 rounded-2xl rounded-tl-none border border-[#35588f] bg-[#0f2148] px-4 py-3 shadow-sm">
+            <div className="flex items-center gap-2 rounded-2xl rounded-tl-none border border-[var(--vf-text)] bg-[#0f2148] px-4 py-3 shadow-sm">
               <Loader2 className="h-4 w-4 animate-spin text-blue-300" />
               <span className="text-xs text-slate-400">Thinking...</span>
             </div>
@@ -141,7 +141,7 @@ export function AILibrarian() {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="border-t border-[#2f4f83] bg-[#0f2148] p-4">
+      <div className="border-t border-[var(--vf-text-muted)] bg-[#0f2148] p-4">
         {messages.length <= 1 && !isLoading && (
           <div className="mb-3 flex flex-wrap gap-2">
             {[
@@ -155,7 +155,7 @@ export function AILibrarian() {
               <button
                 key={mood.label}
                 onClick={() => { setInput(mood.prompt); }}
-                className="rounded-full border border-[#35588f] bg-[#10244c] px-3 py-1.5 text-xs text-slate-200 transition hover:bg-[#1d3768] hover:border-blue-400/50"
+                className="rounded-full border border-[var(--vf-text)] bg-[var(--vf-surface-soft)] px-3 py-1.5 text-xs text-slate-200 transition hover:bg-[#1d3768] hover:border-blue-400/50"
               >
                 {mood.emoji} {mood.label}
               </button>
@@ -168,7 +168,7 @@ export function AILibrarian() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask for recommendations or literary analysis..."
-            className="flex-1 rounded-xl border border-[#35588f] bg-[#10244c] px-4 py-3 text-slate-100 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 rounded-xl border border-[var(--vf-text)] bg-[var(--vf-surface-soft)] px-4 py-3 text-slate-100 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button 
             type="submit"

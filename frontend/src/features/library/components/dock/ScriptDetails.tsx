@@ -184,7 +184,7 @@ export function ScriptDetails({
     return (
       <button
         onClick={() => setShowPanel(true)}
-        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-slate-200 hover:bg-[#1a366d]"
+        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-slate-200 hover:bg-[var(--vf-border)]"
       >
         <BookOpen size={14} />
         Script
@@ -238,21 +238,21 @@ export function ScriptDetails({
 
   return (
     <>
-      <div className="space-y-2 rounded-xl border border-[#2f4f83] bg-[#0d1c3f] p-3">
+      <div className="space-y-2 rounded-xl border border-[var(--vf-text-muted)] bg-[var(--vf-surface)] p-3">
         <h3 className="text-sm font-semibold text-slate-100">Script</h3>
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
           {chapterTitle}
         </p>
 
         {/* Tab bar */}
-        <div className="flex gap-1 rounded-lg bg-[#0a1530] p-0.5">
+        <div className="flex gap-1 rounded-lg bg-[var(--vf-bg)] p-0.5">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-[#1a366d] text-white shadow-sm'
+                  ? 'bg-[var(--vf-border)] text-white shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -267,7 +267,7 @@ export function ScriptDetails({
           {activeTab === 'raw' && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1a366d]/60 px-2 py-0.5 text-[10px] font-medium text-blue-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--vf-border)]/60 px-2 py-0.5 text-[10px] font-medium text-blue-300">
                   <Layers size={10} />
                   {detectedLanguage}
                 </span>
@@ -280,7 +280,7 @@ export function ScriptDetails({
               </p>
               <button
                 onClick={() => setShowPanel(true)}
-                className="w-full rounded-md bg-[#10244c] px-2 py-1.5 text-xs font-medium text-slate-200 hover:bg-[#1a366d]"
+                className="w-full rounded-md bg-[var(--vf-surface-soft)] px-2 py-1.5 text-xs font-medium text-slate-200 hover:bg-[var(--vf-border)]"
               >
                 Open full script
               </button>
@@ -356,7 +356,7 @@ export function ScriptDetails({
                               }
                               setIsEditingAi(!isEditingAi);
                             }}
-                            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-slate-400 hover:bg-[#1a366d] hover:text-slate-200"
+                            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-slate-400 hover:bg-[var(--vf-border)] hover:text-slate-200"
                             title={isEditingAi ? 'Save edits' : 'Edit script'}
                           >
                             {isEditingAi ? <Check size={10} /> : <Pencil size={10} />}
@@ -364,7 +364,7 @@ export function ScriptDetails({
                           </button>
                           <button
                             onClick={generateAiScript}
-                            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-slate-400 hover:bg-[#1a366d] hover:text-slate-200"
+                            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-slate-400 hover:bg-[var(--vf-border)] hover:text-slate-200"
                             title="Regenerate"
                           >
                             <RefreshCw size={10} />
@@ -375,7 +375,7 @@ export function ScriptDetails({
                         <textarea
                           value={editedAiScript}
                           onChange={(e) => setEditedAiScript(e.target.value)}
-                          className="no-scrollbar w-full rounded-md border border-[#2f4f83] bg-[#0a1530] p-2 text-xs leading-relaxed text-slate-300 focus:border-purple-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2"
+                          className="no-scrollbar w-full rounded-md border border-[var(--vf-text-muted)] bg-[var(--vf-bg)] p-2 text-xs leading-relaxed text-slate-300 focus:border-purple-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2"
                           rows={8}
                           title="Edit AI script"
                         />
@@ -386,7 +386,7 @@ export function ScriptDetails({
                       )}
                       <button
                         onClick={() => setShowPanel(true)}
-                        className="w-full rounded-md bg-[#10244c] px-2 py-1.5 text-xs font-medium text-slate-200 hover:bg-[#1a366d]"
+                        className="w-full rounded-md bg-[var(--vf-surface-soft)] px-2 py-1.5 text-xs font-medium text-slate-200 hover:bg-[var(--vf-border)]"
                       >
                         <Eye size={12} className="mr-1 inline" />
                         View full AI script
@@ -406,7 +406,7 @@ export function ScriptDetails({
                     value={directorNotes}
                     onChange={(e) => setDirectorNotes(e.target.value)}
                     placeholder="e.g. The narrator should sound warm and grandfatherly…"
-                    className="no-scrollbar w-full rounded-md border border-[#2f4f83] bg-[#0a1530] p-2 text-xs leading-relaxed text-slate-300 placeholder:text-slate-600 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
+                    className="no-scrollbar w-full rounded-md border border-[var(--vf-text-muted)] bg-[var(--vf-bg)] p-2 text-xs leading-relaxed text-slate-300 placeholder:text-slate-600 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
                     rows={4}
                   />
                   <button
@@ -427,7 +427,7 @@ export function ScriptDetails({
 
           {activeTab === 'play' && (
             <div className="space-y-2">
-              <div className="rounded-md border border-[#2f4f83]/50 bg-[#0a1530] p-2">
+              <div className="rounded-md border border-[var(--vf-text-muted)]/50 bg-[var(--vf-bg)] p-2">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
                     Playback Source
@@ -443,8 +443,8 @@ export function ScriptDetails({
                       onClick={() => onPreferredPlaybackSourceChange?.(option.id)}
                       className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                         preferredPlaybackSource === option.id
-                          ? 'bg-[#1a366d] text-white'
-                          : 'text-slate-400 hover:bg-[#10244c] hover:text-slate-200'
+                          ? 'bg-[var(--vf-border)] text-white'
+                          : 'text-slate-400 hover:bg-[var(--vf-surface-soft)] hover:text-slate-200'
                       }`}
                     >
                       {option.icon}
@@ -459,7 +459,7 @@ export function ScriptDetails({
 
               <button
                 onClick={() => setShowChunkConfig(!showChunkConfig)}
-                className="flex w-full items-center justify-between rounded-md bg-[#0a1530] px-2 py-1.5 text-xs text-slate-300 hover:bg-[#10244c]"
+                className="flex w-full items-center justify-between rounded-md bg-[var(--vf-bg)] px-2 py-1.5 text-xs text-slate-300 hover:bg-[var(--vf-surface-soft)]"
               >
                 <span className="flex items-center gap-1.5">
                   <SlidersHorizontal size={12} />
@@ -469,7 +469,7 @@ export function ScriptDetails({
               </button>
 
               {showChunkConfig && (
-                <div className="space-y-3 rounded-md border border-[#2f4f83]/50 bg-[#0a1530] p-2">
+                <div className="space-y-3 rounded-md border border-[var(--vf-text-muted)]/50 bg-[var(--vf-bg)] p-2">
                   <div>
                     <div className="mb-1 flex items-center justify-between">
                       <label htmlFor="chunk-size-slider" className="text-[10px] font-medium text-slate-400">
@@ -539,7 +539,7 @@ export function ScriptDetails({
                 {chunks.slice(0, Math.min(pregenCount, chunks.length)).map((chunk, i) => (
                   <div
                     key={i}
-                    className="group rounded-md border border-[#2f4f83]/40 bg-[#0a1530] p-2 transition-colors hover:border-[#2f4f83]"
+                    className="group rounded-md border border-[var(--vf-text-muted)]/40 bg-[var(--vf-bg)] p-2 transition-colors hover:border-[var(--vf-text-muted)]"
                   >
                     <div className="mb-1 flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
@@ -570,7 +570,7 @@ export function ScriptDetails({
                 ))}
 
                 {chunks.length > pregenCount && (
-                  <div className="flex items-center justify-center gap-1 rounded-md border border-dashed border-[#2f4f83]/30 p-2 text-[10px] text-slate-500">
+                  <div className="flex items-center justify-center gap-1 rounded-md border border-dashed border-[var(--vf-text-muted)]/30 p-2 text-[10px] text-slate-500">
                     <Layers size={10} />
                     +{chunks.length - pregenCount} more chunk
                     {chunks.length - pregenCount !== 1 ? 's' : ''} queued
@@ -585,32 +585,32 @@ export function ScriptDetails({
       {/* Full-screen modal */}
       {showPanel && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4">
-          <div className="flex h-[80vh] w-full max-w-3xl flex-col rounded-xl border border-[#2f4f83] bg-[#0d1c3f] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#35588f] px-4 py-3">
+          <div className="flex h-[80vh] w-full max-w-3xl flex-col rounded-xl border border-[var(--vf-text-muted)] bg-[var(--vf-surface)] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[var(--vf-text)] px-4 py-3">
               <div className="flex items-center gap-3">
                 <h2 className="text-sm font-semibold text-slate-100">{chapterTitle}</h2>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#1a366d]/60 px-2 py-0.5 text-[10px] font-medium text-blue-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--vf-border)]/60 px-2 py-0.5 text-[10px] font-medium text-blue-300">
                   <Layers size={10} />
                   {detectedLanguage}
                 </span>
               </div>
               <button
                 onClick={() => setShowPanel(false)}
-                className="rounded-md p-1 text-slate-400 hover:bg-[#1a366d]"
+                className="rounded-md p-1 text-slate-400 hover:bg-[var(--vf-border)]"
                 aria-label="Close script panel"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div className="flex gap-1 border-b border-[#35588f]/50 px-4 py-2">
+            <div className="flex gap-1 border-b border-[var(--vf-text)]/50 px-4 py-2">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     activeTab === tab.id
-                      ? 'bg-[#1a366d] text-white'
+                      ? 'bg-[var(--vf-border)] text-white'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -698,14 +698,14 @@ export function ScriptDetails({
                                   }
                                   setIsEditingAi(!isEditingAi);
                                 }}
-                                className="flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-400 hover:bg-[#1a366d] hover:text-slate-200"
+                                className="flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-400 hover:bg-[var(--vf-border)] hover:text-slate-200"
                               >
                                 {isEditingAi ? <Check size={12} /> : <Pencil size={12} />}
                                 {isEditingAi ? 'Save' : 'Edit'}
                               </button>
                               <button
                                 onClick={generateAiScript}
-                                className="flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-400 hover:bg-[#1a366d] hover:text-slate-200"
+                                className="flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-400 hover:bg-[var(--vf-border)] hover:text-slate-200"
                                 title="Regenerate"
                               >
                                 <RefreshCw size={12} />
@@ -717,7 +717,7 @@ export function ScriptDetails({
                             <textarea
                               value={editedAiScript}
                               onChange={(e) => setEditedAiScript(e.target.value)}
-                              className="no-scrollbar w-full rounded-md border border-[#2f4f83] bg-[#0a1530] p-3 text-sm leading-7 text-slate-300 focus:border-purple-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2"
+                              className="no-scrollbar w-full rounded-md border border-[var(--vf-text-muted)] bg-[var(--vf-bg)] p-3 text-sm leading-7 text-slate-300 focus:border-purple-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2"
                               rows={20}
                               title="Edit AI script"
                             />
@@ -741,7 +741,7 @@ export function ScriptDetails({
                         value={directorNotes}
                         onChange={(e) => setDirectorNotes(e.target.value)}
                         placeholder="e.g. Make the narrator sound ominous. Add dramatic pauses before plot twists. The villain speaks slowly and deliberately…"
-                        className="no-scrollbar w-full rounded-md border border-[#2f4f83] bg-[#0a1530] p-3 text-sm leading-relaxed text-slate-300 placeholder:text-slate-600 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
+                        className="no-scrollbar w-full rounded-md border border-[var(--vf-text-muted)] bg-[var(--vf-bg)] p-3 text-sm leading-relaxed text-slate-300 placeholder:text-slate-600 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
                         rows={6}
                       />
                       <button
@@ -762,7 +762,7 @@ export function ScriptDetails({
 
           {activeTab === 'play' && (
                 <div className="space-y-3">
-                  <div className="rounded-lg border border-[#2f4f83]/50 bg-[#0a1530] p-3">
+                  <div className="rounded-lg border border-[var(--vf-text-muted)]/50 bg-[var(--vf-bg)] p-3">
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
                         Playback Source
@@ -778,8 +778,8 @@ export function ScriptDetails({
                           onClick={() => onPreferredPlaybackSourceChange?.(option.id)}
                           className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                             preferredPlaybackSource === option.id
-                              ? 'bg-[#1a366d] text-white'
-                              : 'text-slate-400 hover:bg-[#10244c] hover:text-slate-200'
+                              ? 'bg-[var(--vf-border)] text-white'
+                              : 'text-slate-400 hover:bg-[var(--vf-surface-soft)] hover:text-slate-200'
                           }`}
                         >
                           {option.icon}
@@ -792,7 +792,7 @@ export function ScriptDetails({
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-[#2f4f83]/50 bg-[#0a1530] p-3">
+                  <div className="rounded-lg border border-[var(--vf-text-muted)]/50 bg-[var(--vf-bg)] p-3">
                     <button
                       onClick={() => setShowChunkConfig(!showChunkConfig)}
                       className="flex w-full items-center justify-between text-xs font-medium text-slate-300"
@@ -852,7 +852,7 @@ export function ScriptDetails({
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between rounded-md bg-[#0a1530] px-3 py-2">
+                  <div className="flex items-center justify-between rounded-md bg-[var(--vf-bg)] px-3 py-2">
                     <span className="text-xs font-medium text-slate-300">
                       {chunks.length} chunk{chunks.length !== 1 ? 's' : ''} total
                     </span>
@@ -871,8 +871,8 @@ export function ScriptDetails({
                           key={i}
                           className={`group rounded-lg border p-3 transition-colors ${
                             isQueued
-                              ? 'border-[#2f4f83]/60 bg-[#0a1530]'
-                              : 'border-[#2f4f83]/20 bg-[#0a1530]/50'
+                              ? 'border-[var(--vf-text-muted)]/60 bg-[var(--vf-bg)]'
+                              : 'border-[var(--vf-text-muted)]/20 bg-[var(--vf-bg)]/50'
                           }`}
                         >
                           <div className="mb-1.5 flex items-center justify-between">

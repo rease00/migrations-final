@@ -60,7 +60,6 @@ import {
   getRuntimeStateLabel,
   getRuntimeStateClasses
 } from './studioRuntimeLogic';
-import { applyBrandThemeToDocument, applyThemeModeToDocument, applyMotionLevelToDocument } from '@/shared/theme/themeDom';
 import { LiveWallpaper } from '@/components/LiveWallpaper';
 import { SkeletonShimmer } from '@/components/SkeletonShimmer';
 
@@ -241,37 +240,6 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
     }
   }, [user.uid, settings]);
 
-  // Synchronize workspace appearance choices to document DOM
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    
-    const updateTheme = () => {
-      const resolved = uiTheme === 'system' ? (media.matches ? 'dark' : 'light') : uiTheme as 'light' | 'dark';
-      setResolvedTheme(resolved);
-      applyThemeModeToDocument(document, uiTheme, resolved);
-    };
-
-    updateTheme();
-    media.addEventListener('change', updateTheme);
-    return () => media.removeEventListener('change', updateTheme);
-  }, [uiTheme, setResolvedTheme]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    applyBrandThemeToDocument(document, uiBrandTheme);
-  }, [uiBrandTheme]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    applyMotionLevelToDocument(document, uiMotionLevel);
-  }, [uiMotionLevel]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    // Handle font scale scaling on HTML document element
-    document.documentElement.style.fontSize = `${uiFontScale * 100}%`;
-  }, [uiFontScale]);
 
   // Delegated cursor glow handler for premium SaaS hover effects
   useEffect(() => {

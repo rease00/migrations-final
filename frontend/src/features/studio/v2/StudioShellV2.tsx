@@ -338,7 +338,7 @@ export function StudioShellV2() {
                 </div>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="p-1 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition"
+                  className="p-1 rounded-lg hover:bg-white/5 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition"
                 >
                   <X size={18} />
                 </button>
@@ -363,7 +363,7 @@ export function StudioShellV2() {
                       className={`flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
                         isCurrent
                           ? "bg-gradient-to-r from-[color:var(--vf-accent-primary)]/20 to-[color:var(--vf-accent-secondary)]/10 text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/25 shadow-md"
-                          : "text-slate-300 hover:bg-white/5 hover:text-white"
+                          : "text-[color:var(--vf-text-muted)] hover:bg-white/5 hover:text-[color:var(--vf-text)]"
                       }`}
                     >
                       <item.icon className="h-5 w-5" />
@@ -380,7 +380,7 @@ export function StudioShellV2() {
                     setIsMobileMenuOpen(false);
                     navigate("/app/billing");
                   }}
-                  className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 transition-all"
+                  className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-[color:var(--vf-text-muted)] hover:bg-white/5 transition-all"
                 >
                   <User className="h-5 w-5" />
                   <span>Account Profile</span>
@@ -397,7 +397,7 @@ export function StudioShellV2() {
           {isPhone ? (
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-1.5 rounded-lg hover:bg-white/5 text-slate-300 hover:text-white transition"
+              className="p-1.5 rounded-lg hover:bg-white/5 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition"
               title="Open Navigation"
             >
               <Menu size={20} />
@@ -434,7 +434,7 @@ export function StudioShellV2() {
                 <span>
                   {engine === "PRIME" ? "Prime v2 (HQ)" : "Vector (Fast)"}
                 </span>
-                <ChevronDown className={`h-3 w-3 text-slate-400 transition-transform duration-200 ${v2HeaderEngineDropdownOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`h-3 w-3 text-[color:var(--vf-text-muted)] transition-transform duration-200 ${v2HeaderEngineDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
               <AnimatePresence>
@@ -483,14 +483,14 @@ export function StudioShellV2() {
                           <opt.icon className={`h-4 w-4 mt-0.5 shrink-0 ${opt.color}`} />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-100">{opt.label}</span>
+                              <span className="text-xs font-bold text-[color:var(--vf-text)]">{opt.label}</span>
                               <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
                                 opt.id === "PRIME" ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)]" : "bg-[color:var(--vf-accent-tertiary)]/15 text-[color:var(--vf-accent-tertiary)]"
                               }`}>
                                 {opt.badge}
                               </span>
                             </div>
-                            <span className="block text-[10px] text-slate-400 leading-normal mt-0.5">{opt.desc}</span>
+                            <span className="block text-[10px] text-[color:var(--vf-text-muted)] leading-normal mt-0.5">{opt.desc}</span>
                           </div>
                         </button>
                       );
@@ -504,7 +504,7 @@ export function StudioShellV2() {
           {isPhone ? (
             <button
               onClick={handleSaveDraft}
-              className="p-1.5 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-all flex items-center justify-center"
+              className="p-1.5 rounded-lg hover:bg-white/5 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition-all flex items-center justify-center"
               title={draftSaved ? "Saved" : "Saving draft..."}
             >
               {status === "generating" ? (
@@ -562,7 +562,7 @@ export function StudioShellV2() {
                   className={`relative flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all ${
                     isCurrent
                       ? "bg-gradient-to-b from-[var(--aurora-1)]/20 to-[var(--aurora-3)]/10 text-[var(--aurora-2)] border border-[var(--aurora-2)]/25 shadow-[0_0_12px_rgba(71,214,202,0.08)]"
-                      : "text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-white"
+                      : "text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-[color:var(--vf-text)]"
                   }`}
                   title={item.label}
                 >
@@ -585,7 +585,7 @@ export function StudioShellV2() {
             <button
               type="button"
               onClick={() => navigate("/app/billing")}
-              className="flex flex-col items-center justify-center h-10 w-10 rounded-xl text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-white transition-all"
+              className="flex flex-col items-center justify-center h-10 w-10 rounded-xl text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-[color:var(--vf-text)] transition-all"
               title="Account"
             >
               <User className="h-4.5 w-4.5" />
@@ -596,7 +596,7 @@ export function StudioShellV2() {
                 setActiveTab("settings");
                 setRightPanelOpen(true);
               }}
-              className="flex flex-col items-center justify-center h-10 w-10 rounded-xl text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-white transition-all"
+              className="flex flex-col items-center justify-center h-10 w-10 rounded-xl text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-[color:var(--vf-text)] transition-all"
               title="Settings"
             >
               <SettingsIcon className="h-4.5 w-4.5" />
@@ -639,7 +639,7 @@ export function StudioShellV2() {
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all border ${
                       isActive && rightPanelOpen
                         ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/25 shadow-[0_0_8px_var(--vf-accent-primary-glow)]"
-                        : "text-slate-400 hover:text-white bg-white/5 border-transparent"
+                        : "text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] bg-white/5 border-transparent"
                     }`}
                   >
                     <tab.icon className="h-3.5 w-3.5" />
@@ -669,13 +669,13 @@ export function StudioShellV2() {
                   <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-white/5">
                     <div className="flex items-center gap-2">
                       <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--vf-text-muted)]">
                         {activeTab === "voices" ? "VOICES PANEL" : `${activeTab.toUpperCase()} PANEL`}
                       </span>
                     </div>
                     <button
                       onClick={() => setRightPanelOpen(false)}
-                      className="p-1 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white cursor-pointer"
+                      className="p-1 rounded-lg hover:bg-white/5 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] cursor-pointer"
                     >
                       <X size={16} />
                     </button>
@@ -769,7 +769,7 @@ export function StudioShellV2() {
                   className={`relative flex flex-col items-center justify-center h-11 w-11 rounded-xl transition-all ${
                     isActive && rightPanelOpen
                       ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/20"
-                      : "text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-white"
+                      : "text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-[color:var(--vf-text)]"
                   }`}
                   title={tab.label}
                 >
@@ -813,14 +813,14 @@ export function StudioShellV2() {
                     <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-white/5 relative">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--vf-text-muted)]">
                           {activeTab === "voices" ? "VOICES PANEL" : `${activeTab.toUpperCase()} PANEL`}
                         </span>
                       </div>
                       <button
                         id="close-right-panel"
                         onClick={() => setRightPanelOpen(false)}
-                        className="p-1 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white"
+                        className="p-1 rounded-lg hover:bg-white/5 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)]"
                       >
                         <X size={16} />
                       </button>

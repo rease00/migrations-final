@@ -155,7 +155,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                   />
                 </Suspense>
               ) : (
-                <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-slate-400">Loading editor...</div>}>
+                <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-[color:var(--vf-text-muted)]">Loading editor...</div>}>
                   <BlockScriptEditor
                     value={text}
                     mode={studioEditorMode}
@@ -273,7 +273,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                           : "bg-[color:var(--vf-surface-soft)]/20 text-[color:var(--vf-text-muted)] border-[color:var(--vf-border)]/30 hover:bg-[color:var(--vf-surface-soft)]/40 hover:text-[color:var(--vf-text)]"
                       }`}
                     >
-                      <tab.icon size={13} className={isActive ? "text-[color:var(--vf-accent-primary)] animate-pulse" : "text-slate-400"} />
+                      <tab.icon size={13} className={isActive ? "text-[color:var(--vf-accent-primary)] animate-pulse" : "text-[color:var(--vf-text-muted)]"} />
                       <span>{tab.label}</span>
                     </button>
                   );

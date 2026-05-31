@@ -94,7 +94,7 @@ const NovelBookPlatformInner: React.FC<NovelBookPlatformInnerProps> = ({
               onClick={() => setPlatformView('studio')}
               className={`flex items-center gap-2 px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all duration-300 ${
                 platformView === 'studio'
-                  ? 'bg-[#4f7cff] text-white shadow-lg shadow-[#4f7cff]/20'
+                  ? 'bg-[[color:var(--vf-accent-secondary)]] text-white shadow-lg shadow-[[color:var(--vf-accent-secondary)]]/20'
                   : 'text-white/40 hover:text-white/80 hover:bg-white/5'
               }`}
             >
@@ -115,7 +115,7 @@ const NovelBookPlatformInner: React.FC<NovelBookPlatformInnerProps> = ({
           )}
 
           {platformView === 'studio' && (
-            <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-[#4f7cff] bg-[#4f7cff]/10 px-3 py-1.5 rounded-lg border border-[#4f7cff]/20">
+            <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-[[color:var(--vf-accent-secondary)]] bg-[[color:var(--vf-accent-secondary)]]/10 px-3 py-1.5 rounded-lg border border-[[color:var(--vf-accent-secondary)]]/20">
               <Sparkles size={11} />
               <span className="hidden sm:inline">Audio Synthesis Ready</span>
             </div>
@@ -164,9 +164,9 @@ const StudioPlaceholder: React.FC<{
   return (
     <div className="flex flex-col items-center justify-center h-full px-6 py-12 gap-8 bg-black/10">
       <div className="relative">
-         <div className="absolute inset-0 bg-[#4f7cff]/20 blur-[30px] rounded-full" />
-         <div className="relative w-20 h-20 rounded-2xl bg-gradient-to-br from-[#4f7cff]/30 to-blue-600/30 border border-[#4f7cff]/30 flex items-center justify-center shadow-2xl">
-           <Mic size={32} className="text-[#4f7cff]" />
+         <div className="absolute inset-0 bg-[[color:var(--vf-accent-secondary)]]/20 blur-[30px] rounded-full" />
+         <div className="relative w-20 h-20 rounded-2xl bg-gradient-to-br from-[[color:var(--vf-accent-secondary)]]/30 to-blue-600/30 border border-[[color:var(--vf-accent-secondary)]]/30 flex items-center justify-center shadow-2xl">
+           <Mic size={32} className="text-[[color:var(--vf-accent-secondary)]]" />
          </div>
       </div>
 
@@ -187,7 +187,7 @@ const StudioPlaceholder: React.FC<{
                 onClick={() => setSelectedChapterId(ch.id)}
                 className={`w-full flex items-center gap-4 px-5 py-4 text-left transition-all ${
                   selectedChapterId === ch.id
-                    ? 'bg-[#4f7cff]/10 border-l-2 border-l-[#4f7cff]'
+                    ? 'bg-[[color:var(--vf-accent-secondary)]]/10 border-l-2 border-l-[[color:var(--vf-accent-secondary)]]'
                     : 'hover:bg-white/5'
                 }`}
               >
@@ -199,7 +199,7 @@ const StudioPlaceholder: React.FC<{
                   </p>
                 </div>
                 {selectedChapterId === ch.id && (
-                  <ChevronRight size={14} className="text-[#4f7cff] shrink-0" />
+                  <ChevronRight size={14} className="text-[[color:var(--vf-accent-secondary)]] shrink-0" />
                 )}
               </button>
             ))}
@@ -212,7 +212,7 @@ const StudioPlaceholder: React.FC<{
               }
             }}
             disabled={!chapterToSend?.text?.trim() || !onSendToStudio}
-            className="w-full flex items-center justify-center gap-3 py-4 rounded-xl bg-gradient-to-r from-[#4f7cff] to-blue-600 hover:from-[#5e8aff] hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 shadow-xl shadow-[#4f7cff]/20 active:scale-[0.98]"
+            className="w-full flex items-center justify-center gap-3 py-4 rounded-xl bg-gradient-to-r from-[[color:var(--vf-accent-secondary)]] to-blue-600 hover:from-[#5e8aff] hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 shadow-xl shadow-[[color:var(--vf-accent-secondary)]]/20 active:scale-[0.98]"
           >
             <Mic size={16} />
             Initialize Synthesis

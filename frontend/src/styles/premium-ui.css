@@ -463,3 +463,18 @@ body.vf-motion-balanced .vf-live-viz-sweep {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/* Workspace shell → flat brand surfaces */
+body.vf-static-mode [data-studio-v2="true"] {
+  background: var(--vf-brand-surface-dark) !important;
+}
+
+body.vf-static-mode [data-studio-v2="true"] > header {
+  background: var(--vf-brand-surface-strong-dark) !important;
+  border-color: color-mix(in srgb, var(--vf-brand-accent-primary) 10%, var(--vf-border)) !important;
+}
+
+body.vf-static-mode [data-studio-v2="true"] aside {
+  background: var(--vf-brand-surface-strong-dark) !important;
+  border-color: color-mix(in srgb, var(--vf-brand-accent-primary) 8%, var(--vf-border)) !important;
+}

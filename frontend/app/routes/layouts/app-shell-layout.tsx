@@ -16,7 +16,7 @@ export default function AppShellLayout() {
   const { uiBrandTheme, uiTheme, resolvedTheme } = useUiStore();
   return (
     <div
-      className={`vf-app-layout relative isolate min-h-screen overflow-hidden bg-[color:var(--vf-bg)] text-[color:var(--vf-text)] ${resolvedTheme === 'light' ? 'vf-hybrid-light' : 'vf-hybrid-aod'}`}
+      className={`vf-app-layout relative isolate min-h-screen overflow-hidden bg-vf-bg text-vf-text ${resolvedTheme === 'light' ? 'vf-hybrid-light' : 'vf-hybrid-aod'}`}
       data-vf-app-shell
       data-vf-visual-ready="false"
       data-vf-brand-theme={uiBrandTheme}

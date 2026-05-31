@@ -1,0 +1,88 @@
+{
+  "domain": "database",
+  "summary": "The database layer relies on LibSQL/Turso and Drizzle ORM. While the connection management is sound, there are significant issues with missing indexes on frequently filtered columns, inefficient query patterns (in-memory filtering instead of SQL WHERE clauses), N+1 write patterns during chapter upserts, and missing cascade constraints on foreign keys.",
+  "score": 65,
+  "findings": [
+    {
+      "id": "DB-001",
+      "file": "shared/schema.ts",
+      "line": 279,
+      "title": "Missing Index on frequently queried status field",
+      "description": "The `published_books_store` table lacks an index on the `status` column. Given that `listPublishedBooksForLibrary` heavily filters on `status = 'published'`, this will result in full table scans as the dataset grows.",
+      "severity": "high",
+      "fix": "Add an index for status: `statusIdx: index('idx_published_books_store_status').on(t.status)`.",
+      "tool_source": "read_file (shared/schema.ts)"
+    },
+    {
+      "id": "DB-002",
+      "file": "frontend/src/server/publishing/service.ts",
+      "line": 97,
+      "title": "In-memory filtering anti-pattern (Fetch all and filter)",
+      "description": "`listPublishedBooksForLibrary` fetches 100 books from the database and then applies search, topic, and language filters in JavaScript memory. This means if the matching books exist beyond the first 100, they will be missed entirely, leading to broken search functionality.",
+      "severity": "critical",
+      "fix": "Move the filtering logic into the Drizzle SQL query using `.where()` with `like()` or similar string matching, and apply the limit only after filtering.",
+      "tool_source": "read_file (frontend/src/server/publishing/service.ts)"
+    },
+    {
+      "id": "DB-003",
+      "file": "frontend/src/server/publishing/service.ts",
+      "line": 341,
+      "title": "N+1 Write Pattern on Chapter Upserts",
+      "description": "Inside `handlePublishingBookChaptersRoute`, chapters are upserted one by one within a `for...of` loop (up to 200 times per request). This creates an N+1 query scenario for database writes, significantly impacting performance and exhausting connection pools.",
+      "severity": "high",
+      "fix": "Refactor to perform a single batch `db.insert(schema.publishedChapters).values(chapterPayloadsArray).onConflictDoUpdate(...)` instead of iterating sequentially.",
+      "tool_source": "read_file (frontend/src/server/publishing/service.ts)"
+    },
+    {
+      "id": "DB-004",
+      "file": "shared/schema.ts",
+      "line": 269,
+      "title": "Missing Cascade Deletes on Foreign Keys",
+      "description": "Foreign keys in tables such as `chapters.bookId`, `voices.userId`, and `books.userId` use `.references()` but lack `.onDelete('cascade')`. If a user or a book is deleted, it will result in orphaned rows or constraint violation errors.",
+      "severity": "medium",
+      "fix": "Append `.onDelete('cascade')` to the `references()` chain for child tables that should be strictly bound to their parent's lifecycle.",
+      "tool_source": "read_file (shared/schema.ts)"
+    },
+    {
+      "id": "DB-005",
+      "file": "shared/schema.ts",
+      "line": 215,
+      "title": "Missing Indexes on Audit Log Table",
+      "description": "The `admin_audit_events` table completely lacks indexes on filtering columns like `actorUid`, `subjectUid`, `action`, and `resourceType`. Audit tables grow extremely large, making queries without indexes unacceptably slow.",
+      "severity": "medium",
+      "fix": "Add appropriate indexes in the table's configuration callback for `actorUid` and `action`.",
+      "tool_source": "read_file (shared/schema.ts)"
+    },
+    {
+      "id": "DB-006",
+      "file": "shared/schema.ts",
+      "line": 291,
+      "title": "Missing Composite Index for Ordering",
+      "description": "`published_chapters` is frequently queried by `bookId` and ordered by `index` (e.g., `readCanonicalOrLegacyBookChapters`). While it has an index on `bookId`, lacking a composite index means SQLite must perform an in-memory sort after fetching.",
+      "severity": "low",
+      "fix": "Update the index on `published_chapters` to be a composite index: `bookIndexIdx: index('idx_pub_chap_book_idx').on(t.bookId, t.index)`.",
+      "tool_source": "grep_search / read_file"
+    },
+    {
+      "id": "DB-007",
+      "file": "shared/schema.ts",
+      "line": 86,
+      "title": "Inconsistent Date/Time Column Types",
+      "description": "The schema mixes implementations for tracking time. Tables like `users` use `integer({ mode: 'timestamp_ms' })` for `createdAt`, whereas `jsonTable` helper outputs `createdAt` and `updatedAt` as `text()`. This causes inconsistencies in sorting and application logic.",
+      "severity": "low",
+      "fix": "Standardize all `createdAt` and `updatedAt` fields across the schema to use the same type, preferably Drizzle's `timestamp_ms` integer mode for numeric comparisons.",
+      "tool_source": "read_file (shared/schema.ts)"
+    }
+  ],
+  "mcp_tools_used": [
+    "grep_search",
+    "list_directory",
+    "read_file"
+  ],
+  "files_examined": [
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\shared\\schema.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\drizzle.config.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\src\\server\\publishing\\service.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\src\\server\\db\\drizzleClient.ts"
+  ]
+}

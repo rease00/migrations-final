@@ -44,7 +44,7 @@ export default function Root() {
           }}
         />
       </head>
-      <body className="min-h-screen bg-[color:var(--vf-bg)] text-[color:var(--vf-text)] antialiased">
+      <body className="vf-theme-dark min-h-screen bg-vf-bg text-vf-text antialiased">
         <DevCanonicalHostRedirect />
         <ServiceWorkerRegistrar />
         <FullAppProviders>

@@ -1,29 +1,59 @@
 {
   "domain": "performance",
-  "summary": "The project demonstrates a solid React 19 / React Router v7 foundation but initial load performance is hampered by monolithic vendor bundles and disabled image optimization in the landing app.",
-  "score": 63,
+  "summary": "The performance audit reveals a critical configuration mismatch in the Service Worker preventing asset caching, alongside a significantly bloated CSS bundle (663KB) that delays the first meaningful paint. While the application uses modern React Router v7 patterns, these infrastructure and asset delivery issues undermine its runtime efficiency.",
+  "score": 62,
   "findings": [
     {
       "id": "PF-001",
-      "file": "landing/next.config.ts",
-      "line": 6,
-      "title": "Image Optimization Disabled",
-      "description": "Next.js image optimization is set to 'unoptimized: true'. This prevents automatic WebP/AVIF conversion and responsive resizing.",
-      "severity": "high",
-      "fix": "Enable image optimization or implement a build-time image transformation pipeline.",
-      "tool_source": "read_file"
+      "file": "frontend/public/sw.js",
+      "line": 56,
+      "title": "Service Worker Path Mismatch (Legacy Next.js Path)",
+      "description": "The Service Worker is configured to cache assets from '/_next/static/', but the project has migrated to a Vite-based build (React Router v7) where assets are served from '/assets/'. This prevents the SW from caching any JavaScript or CSS chunks, breaking offline support and stale-while-revalidate benefits.",
+      "severity": "critical",
+      "fix": "Update the Service Worker fetch listener to match '/assets/' instead of '/_next/static/'.",
+      "tool_source": "Manual file inspection of sw.js vs build output structure"
     },
     {
       "id": "PF-002",
-      "file": "frontend/vite.config.ts",
-      "line": 40,
-      "title": "Monolithic Vendor Bundle",
-      "description": "Vite configuration lacks manualChunks. Large dependencies such as Firebase 11.4 and framer-motion are bundled into a single massive chunk.",
+      "file": "frontend/build/client/assets/root-*.css",
+      "line": 1,
+      "title": "Bloated CSS Bundle (663KB)",
+      "description": "The main bundled CSS file is 663KB, which is extremely large for a web application and will block rendering for a significant duration on slow connections. This is caused by massive custom utility layers in app-shell.css (2300+ lines) and numerous complex gradients and color-mix operations.",
       "severity": "high",
-      "fix": "Implement 'build.rollupOptions.output.manualChunks' to separate heavy SDKs.",
-      "tool_source": "read_file"
+      "fix": "Audit app-shell.css for redundant styles, extract route-specific CSS into separate modules, and leverage Tailwind v4's dynamic utility generation to reduce the base layer size.",
+      "tool_source": "Build artifact analysis (ls -R)"
+    },
+    {
+      "id": "PF-003",
+      "file": "frontend/index.css",
+      "line": 1,
+      "title": "Missing Web Font Sources",
+      "description": "The @font-face declarations only specify local() sources for 'Sora' and 'Fraunces'. If these fonts are not installed on the user's system, the browser will fall back to generic system fonts, leading to layout shifts and brand inconsistency. No remote URL or bundled font files are provided.",
+      "severity": "medium",
+      "fix": "Provide WOFF2 sources in the @font-face declarations and bundle the font files in the public directory.",
+      "tool_source": "Manual file inspection of index.css"
+    },
+    {
+      "id": "PF-004",
+      "file": "frontend/src/styles/app-shell.css",
+      "line": 150,
+      "title": "GPU Overdraw from Complex Gradients",
+      "description": "While some filters were removed, the 'vf-live-wallpaper' and 'vf-app-shell' classes still use multiple layered radial-gradients and linear-gradients that cover the full viewport. On lower-end mobile devices, this can lead to high overdraw and reduced frame rates during scrolling or animations.",
+      "severity": "low",
+      "fix": "Simplify the wallpaper to a single composite image or use a lower resolution canvas background to reduce GPU load.",
+      "tool_source": "Manual CSS logic analysis"
     }
   ],
-  "mcp_tools_used": ["grep_search", "read_file", "glob", "run_shell_command"],
-  "files_examined": ["frontend/vite.config.ts", "landing/next.config.ts"]
+  "mcp_tools_used": ["run_shell_command", "read_file"],
+  "files_examined": [
+    "frontend/package.json",
+    "frontend/vite.config.ts",
+    "frontend/app/root.tsx",
+    "frontend/app/routes.ts",
+    "frontend/public/sw.js",
+    "frontend/index.css",
+    "frontend/src/styles/app-shell.css",
+    "frontend/wrangler.jsonc",
+    "frontend/artifacts/lighthouse-summary.json"
+  ]
 }
