@@ -328,7 +328,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                           setV2RightPanelOpen(true);
                         }
                       }}
-                      className={`flex items-center gap-2 px-4.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all duration-300 transform active:scale-95 border cursor-pointer ${
+                      className={`flex items-center justify-center shrink-0 w-[5.5rem] gap-1.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all duration-300 transform active:scale-95 border cursor-pointer ${
                         isActive
                           ? "bg-gradient-to-r from-[color:var(--vf-accent-primary)]/20 to-[color:var(--vf-accent-secondary)]/10 text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/45 shadow-[0_0_16px_var(--vf-accent-primary-glow)] backdrop-blur-lg"
                           : "bg-[color:var(--vf-surface-soft)]/20 text-[color:var(--vf-text-muted)] border-[color:var(--vf-border)]/30 hover:bg-[color:var(--vf-surface-soft)]/40 hover:text-[color:var(--vf-text)]"
