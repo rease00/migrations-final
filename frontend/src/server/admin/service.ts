@@ -20,6 +20,7 @@ import { verifyFirebaseRequest } from '../auth/requestAuth.ts';
 import { getFirebaseAdminAuth, getFirebaseAdminFirestore } from '../firebaseAdmin';
 import { getReplatformRuntimeSummary } from '../replatform/runtime';
 import { readEnvBoolean, readEnvValue } from '../../shared/runtime/env';
+import { SUBSCRIPTION_PLANS } from '../../../../shared/plans';
 import { isAdminOpsProxyMode } from './mode';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 
@@ -359,12 +360,48 @@ const DEFAULT_FINANCE_CASH_ACCOUNTS = Object.freeze([
 ]);
 
 const PLAN_META = {
-  Free: { plan: 'Free', monthlyVfLimit: 10_000, maxCharsPerGeneration: 8_000, earlyAccess: false, status: 'free_active' },
-  Launcher: { plan: 'Launcher', monthlyVfLimit: 25_000, maxCharsPerGeneration: 9_000, earlyAccess: false, status: 'active' },
-  Starter: { plan: 'Starter', monthlyVfLimit: 75_000, maxCharsPerGeneration: 10_000, earlyAccess: false, status: 'active' },
-  Creator: { plan: 'Creator', monthlyVfLimit: 150_000, maxCharsPerGeneration: 10_000, earlyAccess: false, status: 'active' },
-  Pro: { plan: 'Pro', monthlyVfLimit: 500_000, maxCharsPerGeneration: 10_000, earlyAccess: false, status: 'active' },
-  Scale: { plan: 'Scale', monthlyVfLimit: 2_000_000, maxCharsPerGeneration: 15_000, earlyAccess: true, status: 'active' },
+  Free: { 
+    plan: 'Free', 
+    monthlyVfLimit: SUBSCRIPTION_PLANS.free.monthlyVfLimit || 10_000, 
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.free.maxCharsPerGen, 
+    earlyAccess: SUBSCRIPTION_PLANS.free.earlyAccess, 
+    status: 'free_active' 
+  },
+  Launcher: { 
+    plan: 'Launcher', 
+    monthlyVfLimit: 25_000, 
+    maxCharsPerGeneration: 9_000, 
+    earlyAccess: false, 
+    status: 'active' 
+  },
+  Starter: { 
+    plan: 'Starter', 
+    monthlyVfLimit: SUBSCRIPTION_PLANS.starter.monthlyVfLimit, 
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.starter.maxCharsPerGen, 
+    earlyAccess: SUBSCRIPTION_PLANS.starter.earlyAccess, 
+    status: 'active' 
+  },
+  Creator: { 
+    plan: 'Creator', 
+    monthlyVfLimit: SUBSCRIPTION_PLANS.creator.monthlyVfLimit, 
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.creator.maxCharsPerGen, 
+    earlyAccess: SUBSCRIPTION_PLANS.creator.earlyAccess, 
+    status: 'active' 
+  },
+  Pro: { 
+    plan: 'Pro', 
+    monthlyVfLimit: SUBSCRIPTION_PLANS.pro.monthlyVfLimit, 
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.pro.maxCharsPerGen, 
+    earlyAccess: SUBSCRIPTION_PLANS.pro.earlyAccess, 
+    status: 'active' 
+  },
+  Scale: { 
+    plan: 'Scale', 
+    monthlyVfLimit: SUBSCRIPTION_PLANS.scale.monthlyVfLimit, 
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.scale.maxCharsPerGen, 
+    earlyAccess: SUBSCRIPTION_PLANS.scale.earlyAccess, 
+    status: 'active' 
+  },
 } as const;
 
 const DEFAULT_UNLOCK_KEY_TTL_MS = 10 * 60_000;

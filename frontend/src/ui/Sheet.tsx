@@ -38,14 +38,14 @@ export function Sheet({
     >
       {trigger && <Drawer.Trigger asChild>{trigger}</Drawer.Trigger>}
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-[var(--z-modal)] bg-black/40 backdrop-blur-sm" />
+        <Drawer.Overlay className="fixed inset-0 z-[var(--z-modal)] bg-black/60 backdrop-blur-sm" />
         <Drawer.Content
           className={cn(
             "fixed z-[var(--z-modal)] outline-none",
             isRight
               ? "right-0 top-0 bottom-0 w-[min(90vw,420px)] rounded-l-2xl"
               : "bottom-0 left-0 right-0 max-h-[85vh] rounded-t-2xl",
-            "glass-3 shadow-2xl",
+            "border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-2xl",
             className,
           )}
         >

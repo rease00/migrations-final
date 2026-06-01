@@ -35,8 +35,17 @@ export const BookCard: React.FC<BookCardProps> = ({
                  border border-white/5 bg-slate-900/40
                  transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 hover:border-violet-500/30"
       onClick={() => onClick(book)}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick(book);
+        }
+      }}
+      role="button"
+      aria-label={`Read ${book.title}`}
     >
-      <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#0a0e14]">
+      <div className="relative aspect-[2/3] w-full overflow-hidden bg-[color:var(--vf-bg)]">
         <img
           src={coverUrl}
           alt={book.title}
@@ -57,6 +66,7 @@ export const BookCard: React.FC<BookCardProps> = ({
 
         <button
           onClick={(e) => onToggleFavorite(e, book)}
+          aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
           className={cn(
             "absolute top-2 right-2 p-1.5 rounded-lg backdrop-blur-xl border transition-all duration-300",
             isFavorite

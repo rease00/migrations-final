@@ -1080,8 +1080,8 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
 
       {/* Auth Modal */}
       {authPrompt && (
-        <div role="dialog" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-3xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-8 shadow-2xl text-[color:var(--vf-text)]">
+        <div role="dialog" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 py-6" onClick={() => setAuthPrompt(null)}>
+          <div className="w-full max-w-md rounded-3xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm p-8 shadow-2xl text-[color:var(--vf-text)]" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-2xl font-semibold text-[color:var(--vf-text)]">Continue with sign-in</h2>
             <p className="mt-3 text-sm text-slate-400">{authPrompt.message}</p>
             <div className="mt-8 flex flex-col gap-3">

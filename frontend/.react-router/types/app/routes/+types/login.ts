@@ -13,10 +13,7 @@ type Matches = [{
   id: "root";
   module: typeof import("../../root.js");
 }, {
-  id: "app-shell";
-  module: typeof import("../layouts/app-shell-layout.js");
-}, {
-  id: "app-login";
+  id: "ssr-login";
   module: typeof import("../login.js");
 }];
 

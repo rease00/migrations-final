@@ -29,7 +29,7 @@ export const Button: React.FC<ButtonProps> = ({
     primary:
       'border border-white/10 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 text-white shadow-[0_0_20px_rgba(99,102,241,0.3)] hover:shadow-[0_0_30px_rgba(99,102,241,0.5)] focus:ring-indigo-500/40',
     cyan:
-      'border border-white/10 bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_30px_rgba(6,182,212,0.5)] focus:ring-cyan-500/40',
+      'border border-white/10 bg-gradient-to-r from-cyan-600 to-blue-700 text-white shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_30px_rgba(6,182,212,0.5)] focus:ring-cyan-500/40',
     purple:
       'border border-white/10 bg-gradient-to-r from-purple-500 to-fuchsia-600 text-white shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:shadow-[0_0_30px_rgba(168,85,247,0.5)] focus:ring-purple-500/40',
     secondary:

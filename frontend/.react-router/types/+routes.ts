@@ -105,33 +105,10 @@ type Pages = {
   "/login": {
     params: {};
   };
-  "/onboarding": {
-    params: {};
-  };
-  "/user-id-setup": {
-    params: {};
-  };
-  "/profile": {
-    params: {};
-  };
-  "/account": {
-    params: {};
-  };
   "/library": {
     params: {};
   };
-  "/writing": {
-    params: {};
-  };
-  "/library/:bookId/read": {
-    params: {
-      "bookId": string;
-    };
-  };
   "/app": {
-    params: {};
-  };
-  "/app/login": {
     params: {};
   };
   "/app/onboarding": {
@@ -156,9 +133,6 @@ type Pages = {
       "*": string;
     };
   };
-  "/app/library": {
-    params: {};
-  };
   "/app/writing": {
     params: {};
   };
@@ -177,7 +151,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/landing" | "/landing/:tab" | "/billing" | "/legal" | "/legal/:slug" | "/offline" | "/api/v2/billing/*" | "/api/v2/tts/*" | "/api/v2/publishing/*" | "/api/v2/ai/*" | "/api/v2/ops/*" | "/api/v2/admin/*" | "/api/v2/voiceClone/*" | "/api/v2/voice-clone/*" | "/api/v2/library/*" | "/api/auth/*" | "/api/dev/*" | "/reader/*" | "/robots.txt" | "/sitemap.xml" | "/login" | "/onboarding" | "/user-id-setup" | "/profile" | "/account" | "/library" | "/writing" | "/library/:bookId/read" | "/app" | "/app/login" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/library/:bookId/read" | "/app/reader/*" | "/app/library" | "/app/writing" | "/app/*" | "/*";
+    page: "/" | "/landing" | "/landing/:tab" | "/billing" | "/legal" | "/legal/:slug" | "/offline" | "/api/v2/billing/*" | "/api/v2/tts/*" | "/api/v2/publishing/*" | "/api/v2/ai/*" | "/api/v2/ops/*" | "/api/v2/admin/*" | "/api/v2/voiceClone/*" | "/api/v2/voice-clone/*" | "/api/v2/library/*" | "/api/auth/*" | "/api/dev/*" | "/reader/*" | "/robots.txt" | "/sitemap.xml" | "/login" | "/library" | "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/library/:bookId/read" | "/app/reader/*" | "/app/writing" | "/app/*" | "/*";
   };
   "routes/landing.tsx": {
     id: "landing-index";
@@ -259,37 +233,17 @@ type RouteFiles = {
     id: "sitemap";
     page: "/sitemap.xml";
   };
-  "routes/legacy-redirect.tsx": {
-    id: "legacy-login";
+  "routes/login.tsx": {
+    id: "ssr-login";
     page: "/login";
-  } | {
-    id: "legacy-onboarding";
-    page: "/onboarding";
-  } | {
-    id: "legacy-user-id-setup";
-    page: "/user-id-setup";
-  } | {
-    id: "legacy-profile";
-    page: "/profile";
-  } | {
-    id: "legacy-account";
-    page: "/account";
-  } | {
-    id: "legacy-library";
+  };
+  "routes/library.tsx": {
+    id: "ssr-library";
     page: "/library";
-  } | {
-    id: "legacy-writing";
-    page: "/writing";
-  } | {
-    id: "legacy-reader";
-    page: "/library/:bookId/read";
-  } | {
-    id: "wildcard-redirect";
-    page: "/*";
   };
   "routes/layouts/app-shell-layout.tsx": {
     id: "app-shell";
-    page: "/app" | "/app/login" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/library/:bookId/read" | "/app/reader/*" | "/app/library" | "/app/writing" | "/app/*";
+    page: "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/library/:bookId/read" | "/app/reader/*" | "/app/writing" | "/app/*";
   };
   "routes/account.tsx": {
     id: "app-index";
@@ -298,13 +252,9 @@ type RouteFiles = {
     id: "app-account";
     page: "/app/account";
   };
-  "routes/login.tsx": {
-    id: "app-login";
-    page: "/app/login";
-  };
   "routes/layouts/auth-guard.tsx": {
     id: "app-auth-guard";
-    page: "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/library/:bookId/read" | "/app/reader/*" | "/app/library" | "/app/writing" | "/app/*";
+    page: "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/library/:bookId/read" | "/app/reader/*" | "/app/writing" | "/app/*";
   };
   "routes/onboarding.tsx": {
     id: "app-onboarding";
@@ -326,10 +276,6 @@ type RouteFiles = {
     id: "app-reader-redirect";
     page: "/app/reader/*";
   };
-  "routes/library.tsx": {
-    id: "app-library";
-    page: "/app/library";
-  };
   "routes/novel-writing.tsx": {
     id: "app-writing";
     page: "/app/writing";
@@ -337,6 +283,10 @@ type RouteFiles = {
   "routes/workspace-catchall.tsx": {
     id: "app-workspace-catchall";
     page: "/app/*";
+  };
+  "routes/legacy-redirect.tsx": {
+    id: "wildcard-redirect";
+    page: "/*";
   };
 };
 
@@ -363,17 +313,10 @@ type RouteModules = {
   "reader-page": typeof import("./app/routes/reader.tsx");
   "robots": typeof import("./app/routes/robots[.]txt.ts");
   "sitemap": typeof import("./app/routes/sitemap[.]xml.ts");
-  "legacy-login": typeof import("./app/routes/legacy-redirect.tsx");
-  "legacy-onboarding": typeof import("./app/routes/legacy-redirect.tsx");
-  "legacy-user-id-setup": typeof import("./app/routes/legacy-redirect.tsx");
-  "legacy-profile": typeof import("./app/routes/legacy-redirect.tsx");
-  "legacy-account": typeof import("./app/routes/legacy-redirect.tsx");
-  "legacy-library": typeof import("./app/routes/legacy-redirect.tsx");
-  "legacy-writing": typeof import("./app/routes/legacy-redirect.tsx");
-  "legacy-reader": typeof import("./app/routes/legacy-redirect.tsx");
+  "ssr-login": typeof import("./app/routes/login.tsx");
+  "ssr-library": typeof import("./app/routes/library.tsx");
   "app-shell": typeof import("./app/routes/layouts/app-shell-layout.tsx");
   "app-index": typeof import("./app/routes/account.tsx");
-  "app-login": typeof import("./app/routes/login.tsx");
   "app-auth-guard": typeof import("./app/routes/layouts/auth-guard.tsx");
   "app-onboarding": typeof import("./app/routes/onboarding.tsx");
   "app-user-id-setup": typeof import("./app/routes/user-id-setup.tsx");
@@ -381,7 +324,6 @@ type RouteModules = {
   "app-account": typeof import("./app/routes/account.tsx");
   "app-reader-route": typeof import("./app/routes/reader-route.tsx");
   "app-reader-redirect": typeof import("./app/routes/reader-redirect.tsx");
-  "app-library": typeof import("./app/routes/library.tsx");
   "app-writing": typeof import("./app/routes/novel-writing.tsx");
   "app-workspace-catchall": typeof import("./app/routes/workspace-catchall.tsx");
   "wildcard-redirect": typeof import("./app/routes/legacy-redirect.tsx");

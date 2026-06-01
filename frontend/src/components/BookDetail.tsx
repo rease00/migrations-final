@@ -87,16 +87,16 @@ export const BookDetail: React.FC<BookDetailProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 md:p-8 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 md:p-8 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div
         className="w-full max-w-5xl h-[90vh] rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row relative
-                   bg-[color:var(--vf-color-bg)] border border-[color:var(--vf-color-border)]"
+                   bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-color-border)]"
       >
         <button
           onClick={onClose}
           className="absolute top-4 right-4 z-10 p-2 rounded-full
-                     bg-[color:var(--vf-color-surface)]/80 hover:bg-[color:var(--vf-color-surface-2)]
-                     text-[color:var(--vf-color-text-muted)] transition-colors shadow-sm backdrop-blur-sm"
+                      bg-slate-800 hover:bg-slate-700
+                     text-slate-400 transition-colors shadow-sm"
         >
           <X className="w-6 h-6" />
         </button>

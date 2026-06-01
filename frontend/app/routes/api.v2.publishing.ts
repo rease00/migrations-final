@@ -293,6 +293,17 @@ export const action = apiHandler(async (request, user) => {
       if (typeof raw.price !== 'number' || raw.price < 0) return Response.json({ error: 'Invalid chapter: price must be >= 0' }, { status: 400 });
 
       const chapterId = asString(raw.id) || `${bookId}_ch_${asString(raw.index)}`;
+      
+      if (asString(raw.id)) {
+        const existingChapter = await db.select({ bookId: publishedChapters.bookId })
+          .from(publishedChapters)
+          .where(eq(publishedChapters.id, chapterId))
+          .get();
+        if (existingChapter && existingChapter.bookId !== bookId) {
+          return Response.json({ error: `Chapter ${chapterId} does not belong to book ${bookId}` }, { status: 403 });
+        }
+      }
+
       const data = {
         bookId,
         title: sanitize(asString(raw.title)),

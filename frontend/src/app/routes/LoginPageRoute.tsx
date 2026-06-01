@@ -1,9 +1,7 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-const RouteLoginScreen = React.lazy(() =>
-  import('./RouteLoginScreen').then((m) => ({ default: m.RouteLoginScreen }))
-);
+import { RouteLoginScreen } from './RouteLoginScreen';
 
 export function LoginPageRoute() {
   const [searchParams] = useSearchParams();
@@ -11,8 +9,6 @@ export function LoginPageRoute() {
   const next = searchParams.get('next');
 
   return (
-    <React.Suspense fallback={null}>
-      <RouteLoginScreen initialMode={mode || 'login'} nextPath={next} />
-    </React.Suspense>
+    <RouteLoginScreen initialMode={mode || 'login'} nextPath={next} />
   );
 }

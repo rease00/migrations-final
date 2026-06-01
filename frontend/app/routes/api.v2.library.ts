@@ -191,10 +191,10 @@ const ensureLibrarySchema = async (dbInstance: any): Promise<void> => {
   librarySchemaEnsured = true;
 };
 
-const readAudioNovelJob = async (dbInstance: any, jobId: string): Promise<Record<string, unknown> | null> => {
+const readAudioNovelJob = async (dbInstance: any, jobId: string, uid: string): Promise<Record<string, unknown> | null> => {
   const row = await dbInstance.select({ payloadJson: audioNovelJobs.payloadJson })
     .from(audioNovelJobs)
-    .where(eq(audioNovelJobs.id, jobId))
+    .where(and(eq(audioNovelJobs.id, jobId), eq(audioNovelJobs.uid, uid)))
     .get();
   if (!row?.payloadJson) return null;
   try { return JSON.parse(row.payloadJson); } catch { return null; }
@@ -689,7 +689,7 @@ export const loader = apiHandler(async (request, userContext, params) => {
       const user = await getRequiredUser(request);
       const jobId = segments[5]!;
       await ensureLibrarySchema(db);
-      const record = await readAudioNovelJob(db, jobId);
+      const record = await readAudioNovelJob(db, jobId, user.uid);
       if (!record || record.ownerUid !== user.uid) return Response.json({ error: 'Audio novel job not found.' }, { status: 404 });
       return Response.json({
         jobId,
@@ -1043,6 +1043,7 @@ export const action = apiHandler(async (request, user, params) => {
       if (!bookId || !text) return Response.json({ error: 'Invalid audio novel request.' }, { status: 400 });
 
       const fingerprint = createHash('sha256').update([
+        uid,
         bookId,
         String((payload as Record<string, unknown>).chapterId || ''),
         String((payload as Record<string, unknown>).targetLanguage || ''),
@@ -1052,7 +1053,7 @@ export const action = apiHandler(async (request, user, params) => {
       const jobId = `audio-novel_${fingerprint.slice(0, 24)}`;
 
       await ensureLibrarySchema(db);
-      const existing = await readAudioNovelJob(db, jobId);
+      const existing = await readAudioNovelJob(db, jobId, uid);
       if (existing) {
         return Response.json({
           jobId,

@@ -34,7 +34,7 @@ export function Dialog({
           className={cn(
             "fixed left-1/2 top-1/2 z-[var(--z-modal)] -translate-x-1/2 -translate-y-1/2",
             "w-[min(90vw,480px)] rounded-2xl p-6",
-            "glass-3 shadow-2xl",
+            "border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-2xl",
             "animate-in fade-in-0 zoom-in-95",
             "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
             "outline-none",

@@ -190,11 +190,19 @@ export const action = apiHandler(async (request, user) => {
     const saJson = getVertexSaJson(process.env as Record<string, string | undefined>);
     if (!saJson) return Response.json({ error: "Vertex AI service account not configured." }, { status: 503 });
 
-    const { prompt, systemPrompt, temperature } = await request.json().catch(() => ({}));
+    const body = await request.json().catch(() => ({}));
+    const { prompt, context, temperature } = body;
     if (!prompt) return Response.json({ error: "Prompt is required" }, { status: 400 });
 
+    // Enforce safety and policy via a mandatory base system prompt
+    const BASE_SYSTEM_PROMPT = "You are a helpful assistant for V FLOW AI. Adhere to safety guidelines. Do not generate harmful content.";
+    const effectiveSystemPrompt = context ? `${BASE_SYSTEM_PROMPT}\n\nContext:\n${context}` : BASE_SYSTEM_PROMPT;
+    
+    // Restrict temperature to a safe range [0, 1]
+    const safeTemp = Math.min(1.0, Math.max(0, asNumber(temperature, 0.7)));
+
     try {
-      const text = await callVertexAiText(saJson, systemPrompt || "", prompt, asNumber(temperature, 0.7));
+      const text = await callVertexAiText(saJson, effectiveSystemPrompt, prompt, safeTemp);
       return Response.json({ ok: true, text });
     } catch (err) {
       return Response.json({ error: "AI text generation failed", detail: (err as Error).message }, { status: 502 });

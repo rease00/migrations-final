@@ -55,7 +55,7 @@ const getNoticeStyles = (item: AppNotification, isDarkUi: boolean) => {
   
   if (isErr) {
     return {
-      bg: isDarkUi ? 'bg-rose-950/15 hover:bg-rose-950/25' : 'bg-red-50/50 hover:bg-red-50',
+      bg: isDarkUi ? 'bg-rose-950 hover:bg-rose-900' : 'bg-red-50 hover:bg-red-100',
       border: isDarkUi ? 'border-rose-900/40 hover:border-rose-900/60' : 'border-red-150',
       text: isDarkUi ? 'text-rose-200' : 'text-red-900',
       badgeBg: isDarkUi ? 'bg-rose-500/5 text-rose-300 border-rose-500/10' : 'bg-red-100/60 text-red-800 border-red-200',
@@ -67,7 +67,7 @@ const getNoticeStyles = (item: AppNotification, isDarkUi: boolean) => {
 
   if (isWarn) {
     return {
-      bg: isDarkUi ? 'bg-amber-950/10 hover:bg-amber-950/20' : 'bg-amber-50/40 hover:bg-amber-50',
+      bg: isDarkUi ? 'bg-amber-950 hover:bg-amber-900' : 'bg-amber-50 hover:bg-amber-100',
       border: isDarkUi ? 'border-amber-900/30 hover:border-amber-900/50' : 'border-amber-150',
       text: isDarkUi ? 'text-amber-200' : 'text-amber-900',
       badgeBg: isDarkUi ? 'bg-amber-500/5 text-amber-300 border-amber-500/10' : 'bg-amber-100/60 text-amber-800 border-amber-200',
@@ -78,7 +78,7 @@ const getNoticeStyles = (item: AppNotification, isDarkUi: boolean) => {
   }
 
   return {
-    bg: isDarkUi ? 'bg-slate-900/40 hover:bg-slate-900/60' : 'bg-slate-50/40 hover:bg-slate-50',
+    bg: isDarkUi ? 'bg-slate-900 hover:bg-slate-800' : 'bg-slate-50 hover:bg-slate-100',
     border: isDarkUi ? 'border-slate-800/60 hover:border-slate-800' : 'border-slate-200',
     text: isDarkUi ? 'text-slate-200' : 'text-slate-900',
     badgeBg: isDarkUi ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-800',
@@ -155,7 +155,7 @@ const ToastItem: React.FC<{ item: AppNotification; isDarkUi: boolean }> = ({ ite
   return (
     <div
       data-testid="notification-toast"
-      className={`pointer-events-auto w-full max-w-[22rem] rounded-2xl border p-3.5 shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-md transition-all duration-300 ${styles.bg} ${styles.border} ${styles.text} ${styles.glow} animate-in slide-in-from-right-10 duration-200`}
+      className={`pointer-events-auto w-full max-w-[22rem] rounded-2xl border p-3.5 shadow-[0_8px_32px_rgba(0,0,0,0.4)] transition-all duration-300 ${styles.bg} ${styles.border} ${styles.text} ${styles.glow} animate-in slide-in-from-right-10 duration-200`}
       role="status"
       aria-live={item.severity === 'critical' || item.severity === 'error' ? 'assertive' : 'polite'}
     >
@@ -503,7 +503,7 @@ export const NotificationUI: React.FC = () => {
 
       {/* Persistent Slider overlay */}
       {isCenterOpen && (
-        <div className="fixed inset-0 z-[116] flex justify-end bg-black/40 backdrop-blur-[4px] animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[116] flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
           <button
             type="button"
             onClick={() => setCenterOpen(false)}
@@ -513,7 +513,7 @@ export const NotificationUI: React.FC = () => {
           <div
             ref={panelRef}
             data-testid="notification-center"
-            className={`h-full w-full max-w-md border-l shadow-[0_0_60px_rgba(0,0,0,0.85)] backdrop-blur-2xl transition-all duration-300 bg-[#030914]/90 border-white/5 text-slate-100 flex flex-col`}
+            className={`h-full w-full max-w-md border-l shadow-[0_0_60px_rgba(0,0,0,0.85)] transition-all duration-300 bg-[color:var(--vf-surface)] backdrop-blur-sm border-[color:var(--vf-border)]/40 text-slate-100 flex flex-col`}
             role="dialog"
             aria-modal="true"
             aria-label="Notification center"

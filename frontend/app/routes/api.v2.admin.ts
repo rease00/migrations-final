@@ -83,6 +83,18 @@ const ALL_PERMISSIONS = [
   "support.read", "support.reply", "support.ai.review", "support.ai.config",
 ] as const;
 
+type Permission = typeof ALL_PERMISSIONS[number];
+
+const ROLE_PERMISSIONS: Record<string, Permission[]> = {
+  super_admin: [...ALL_PERMISSIONS],
+  support: ["users.read", "support.read", "support.reply", "audit.read"],
+  billing_admin: ["billing.read", "billing.write", "coupons.read", "coupons.write", "users.read"],
+};
+
+function hasPermission(actor: AnyRecord, permission: Permission): boolean {
+  return actor.permissions?.includes(permission) || actor.role === "super_admin";
+}
+
 import { SUBSCRIPTION_PLANS, normalizePlanKey, getPlanConfig } from "../../../shared/plans";
 
 const PLAN_META: Record<string, { plan: string; monthlyVfLimit: number; maxCharsPerGeneration: number; earlyAccess: boolean; status: string }> & {
@@ -342,17 +354,23 @@ export const loader = apiHandler(async (request, user) => {
     return Response.json({ error: "Admin access is not available for this account." }, { status: 403 });
   }
 
-  const actor: AnyRecord = { uid: user.uid, role: "super_admin", permissions: [...ALL_PERMISSIONS], source: "native_admin" };
+  const role = asLower(userData?.role || (user.isAdmin ? "super_admin" : ""));
+  const permissions = ROLE_PERMISSIONS[role] || [];
+  const actor: AnyRecord = { uid: user.uid, role, permissions, source: "native_admin" };
 
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api\/v2\/admin\/?/, "").split("/").filter(Boolean);
 
   if (path.length === 0) {
     return Response.json({ ok: true, domain: "admin" });
-  }
-
   // 1. GET /api/v2/admin/dashboard/summary
   if (path.length === 2 && path[0] === "dashboard" && path[1] === "summary") {
+    const [userCount, couponCount, auditCount] = await Promise.all([
+      db.select({ count: sql<number>`count(*)` }).from(adminRecords).where(eq(adminRecords.collection, "users")).get(),
+      db.select({ count: sql<number>`count(*)` }).from(adminRecords).where(eq(adminRecords.collection, "coupons")).get(),
+      db.select({ count: sql<number>`count(*)` }).from(adminAuditEvents).get(),
+    ]);
+
     return Response.json({
       summary: {
         generatedAt: nowIso(),
@@ -360,7 +378,11 @@ export const loader = apiHandler(async (request, user) => {
         failuresByDomain: { studio: 0, reader: 0, publishing: 0, voiceClone: 0, media: 0 },
         support: { critical: 0, blocked: 0, incidentLinked: 0, backlog: 0, autoHandled: 0 },
         spending: { todayInr: 0, last7dInr: 0, monthInr: 0, topCostSurface: "wallet" },
-        anomalies: [],
+        metrics: {
+          totalUsers: asPositiveInt(userCount?.count),
+          activeCoupons: asPositiveInt(couponCount?.count),
+          auditEvents: asPositiveInt(auditCount?.count),
+        },
         incidents: [],
         featureFlags: [],
         recentRiskyActions: [],
@@ -409,6 +431,7 @@ export const loader = apiHandler(async (request, user) => {
 
   // 5. GET /api/v2/admin/audit/events
   if (path.length === 2 && path[0] === "audit" && path[1] === "events") {
+    if (!hasPermission(actor, "audit.read")) return Response.json({ error: "Access denied: audit.read permission required." }, { status: 403 });
     const limit = asPositiveInt(url.searchParams.get("limit"), 200);
     const rows = await db.select({ eventId: adminAuditEvents.eventId, payloadJson: adminAuditEvents.payloadJson })
       .from(adminAuditEvents)
@@ -421,6 +444,7 @@ export const loader = apiHandler(async (request, user) => {
 
   // 6. GET /api/v2/admin/audit/events/:eventId
   if (path.length === 3 && path[0] === "audit" && path[1] === "events") {
+    if (!hasPermission(actor, "audit.read")) return Response.json({ error: "Access denied: audit.read permission required." }, { status: 403 });
     const eventId = path[2];
     const eventRow = await db.select({ payloadJson: adminAuditEvents.payloadJson })
       .from(adminAuditEvents)
@@ -433,6 +457,7 @@ export const loader = apiHandler(async (request, user) => {
 
   // 7. GET /api/v2/admin/audit/verify-chain
   if (path.length === 2 && path[0] === "audit" && path[1] === "verify-chain") {
+    if (!hasPermission(actor, "audit.read")) return Response.json({ error: "Access denied: audit.read permission required." }, { status: 403 });
     return Response.json({ ok: true, checked: 0 });
   }
 
@@ -457,7 +482,9 @@ export const action = apiHandler(async (request, user) => {
     return Response.json({ error: "Admin access is not available for this account." }, { status: 403 });
   }
 
-  const actor: AnyRecord = { uid: user.uid, role: "super_admin", permissions: [...ALL_PERMISSIONS], source: "native_admin" };
+  const role = asLower(userData?.role || (user.isAdmin ? "super_admin" : ""));
+  const permissions = ROLE_PERMISSIONS[role] || [];
+  const actor: AnyRecord = { uid: user.uid, role, permissions, source: "native_admin" };
 
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api\/v2\/admin\/?/, "").split("/").filter(Boolean);
@@ -625,6 +652,7 @@ export const action = apiHandler(async (request, user) => {
 
   // 7. POST /api/v2/admin/actions/reverse-transaction
   if (method === "POST" && path.length === 2 && path[0] === "actions" && path[1] === "reverse-transaction") {
+    if (!hasPermission(actor, "billing.write")) return Response.json({ error: "Access denied: billing.write permission required." }, { status: 403 });
     const input = await readJsonBody(request);
     const txId = asString(input.transactionId);
     if (!txId) return Response.json({ error: "Transaction ID is required." }, { status: 400 });

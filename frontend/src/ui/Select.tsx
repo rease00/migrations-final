@@ -62,7 +62,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
             sideOffset={6}
             className={cn(
               "z-[var(--z-popover)] max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-y-auto rounded-xl p-1",
-              "glass-3 shadow-2xl",
+              "bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-border)]/40 shadow-2xl",
               "animate-in fade-in-0 zoom-in-95",
             )}
           >

@@ -584,8 +584,8 @@ export function ScriptDetails({
 
       {/* Full-screen modal */}
       {showPanel && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4">
-          <div className="flex h-[80vh] w-full max-w-3xl flex-col rounded-xl border border-[var(--vf-text-muted)] bg-[var(--vf-surface)] shadow-2xl">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setShowPanel(false)}>
+          <div className="flex h-[80vh] w-full max-w-3xl flex-col rounded-xl border border-[var(--vf-text-muted)] bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-2xl">
             <div className="flex items-center justify-between border-b border-[var(--vf-text)] px-4 py-3">
               <div className="flex items-center gap-3">
                 <h2 className="text-sm font-semibold text-slate-100">{chapterTitle}</h2>

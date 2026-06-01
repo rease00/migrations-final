@@ -7,6 +7,7 @@ import { readStorageString } from '../../shared/storage/localStore';
 import {
   applyBrandThemeToDocument,
   applyMotionLevelToDocument,
+  applyStaticModeToDocument,
   applyThemeModeToDocument,
   readUiBrandThemeFromStorage,
   readUiMotionLevelFromStorage,
@@ -15,7 +16,7 @@ import {
 } from '../../shared/theme/themeDom';
 
 export function AppThemeBootstrap() {
-  const { uiTheme, uiBrandTheme, uiMotionLevel, uiFontScale, setResolvedTheme } = useUiStore();
+  const { uiTheme, uiBrandTheme, uiMotionLevel, uiStaticMode, uiFontScale, setResolvedTheme } = useUiStore();
 
   // One-time boot initialization & migration logic
   useEffect(() => {
@@ -81,6 +82,12 @@ export function AppThemeBootstrap() {
     const motionLevel = readUiMotionLevelFromStorage(uiMotionLevel);
     return applyMotionLevelToDocument(document, motionLevel);
   }, [uiMotionLevel]);
+
+  // Reactive updates to static mode
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    applyStaticModeToDocument(document, uiStaticMode);
+  }, [uiStaticMode]);
 
   // Reactive updates to font scale
   useEffect(() => {

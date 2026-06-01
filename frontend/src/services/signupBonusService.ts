@@ -5,7 +5,7 @@
 
 import { db } from '../server/db/drizzleClient';
 import { users as userProfiles, transactions } from '../server/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 
 const SIGNUP_BONUS_VF = 1000;
 
@@ -44,7 +44,7 @@ export async function creditSignupBonus(uid: string): Promise<{ credited: boolea
       // Update balance
       await tx.update(userProfiles)
         .set({
-          vffBalance: profile.vffBalance + SIGNUP_BONUS_VF,
+          vffBalance: sql`${userProfiles.vffBalance} + ${SIGNUP_BONUS_VF}`,
           updatedAt: now,
         })
         .where(eq(userProfiles.uid, uid))

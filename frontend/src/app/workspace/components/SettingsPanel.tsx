@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Settings, X, Sparkles, Type, Zap, Cpu, RefreshCw } from 'lucide-react';
+import { Settings, X, Sparkles, Type, Zap, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/Button';
 import { UI_BRAND_THEME_CONFIGS, UI_BRAND_THEME_ORDER } from '@/shared/theme/brandThemes';
 import { ENGINE_ORDER } from '../studioTypes';
@@ -74,8 +74,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   getRuntimeStateClasses,
 }) => {
   const settingsCardClass = isDarkUi
-    ? 'space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/40 p-3.5 backdrop-blur-md'
-    : 'space-y-2.5 rounded-xl border border-slate-200/80 bg-white/70 p-3.5 backdrop-blur-md';
+    ? 'space-y-2.5 rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-3.5'
+    : 'space-y-2.5 rounded-xl border border-slate-200/80 bg-white/70 p-3.5';
   const settingsLabelClass = isDarkUi
     ? 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400'
     : 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500';
@@ -100,15 +100,15 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       <div
         className={`h-full w-full max-w-[26.5rem] shadow-2xl animate-in slide-in-from-right duration-250 flex flex-col overflow-hidden ${
           isDarkUi
-            ? 'bg-slate-950/60 border-l border-slate-800/40 backdrop-blur-3xl'
-            : 'bg-slate-50/65 border-l border-slate-200/40 backdrop-blur-3xl'
+            ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]'
+            : 'border-l border-slate-200/40 bg-slate-50/80'
         }`}
         onClick={(event) => event.stopPropagation()}
         ref={settingsPanelRef}
         tabIndex={-1}
       >
         <div className={`p-4 border-b z-10 ${
-          isDarkUi ? 'border-slate-800/20 bg-slate-950/20' : 'border-slate-200/20 bg-slate-50/20'
+          isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/20' : 'border-slate-200/20 bg-slate-50/20'
         }`}>
           <div className="flex items-center justify-between gap-2.5">
             <div>
@@ -226,43 +226,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   </div>
                 </div>
 
-                {/* Resource Performance Mode Switcher */}
-                <div className="mt-3 border-t border-slate-800/10 dark:border-white/5 pt-3">
-                  <div className={`mb-2 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
-                    <Cpu size={12} className="text-emerald-500" /> Performance & Energy Mode
-                  </div>
-                  <div className="grid grid-cols-3 gap-1 bg-black/10 dark:bg-white/5 p-1 rounded-xl">
-                    {(['off', 'balanced', 'rich'] as const).map((level) => {
-                      const active = uiMotionLevel === level;
-                      const label = level === 'off' ? 'Eco' : level === 'balanced' ? 'Balanced' : 'Studio';
-                      return (
-                        <button
-                          key={level}
-                          type="button"
-                          onClick={() => {
-                            setUiMotionLevel(level);
-                            showToast(`Switched performance mode to ${label}`, 'success');
-                          }}
-                          className={`py-1.5 text-xs font-bold rounded-lg capitalize transition-all duration-300 cursor-pointer border active:scale-95 ${
-                            active
-                              ? 'bg-[color:color-mix(in_srgb,var(--vf-brand-accent-primary)_12%,transparent)] text-[color:var(--vf-brand-accent-primary)] border-[color:color-mix(in_srgb,var(--vf-brand-accent-primary)_35%,transparent)] font-black scale-[1.02]'
-                              : isDarkUi
-                              ? 'text-slate-400 border-transparent hover:bg-white/5 hover:text-slate-200'
-                              : 'text-slate-600 border-transparent hover:bg-black/5 hover:text-slate-800'
-                          }`}
-                        >
-                          {label === 'Eco' ? '⚡ Eco' : label === 'Balanced' ? '⚖️ Balanced' : '✨ Studio'}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className={`mt-1.5 text-[9px] ${isDarkUi ? 'text-slate-400' : 'text-slate-500'} leading-[1.3]`}>
-                    {uiMotionLevel === 'off' && '⚡ Eco Mode: Heavy UI blurs, transitions, shadows, and backdrop gradient movement disabled for ultimate hardware acceleration.'}
-                    {uiMotionLevel === 'balanced' && '⚖️ Balanced Mode: Optimized transitions active, wallpaper panning static.'}
-                    {uiMotionLevel === 'rich' && '✨ Studio Mode: Full liquidity grids, blur-saturates, and premium floating micro-animations unlocked.'}
-                  </div>
-                </div>
-
                 <div className="mt-1.5 text-[9px] text-[color:var(--vf-text-muted)] italic text-right">
                   Active: {uiTheme === 'system' ? `System (${resolvedTheme === 'dark' ? 'Dark' : 'Light'})` : uiTheme === 'dark' ? 'Dark' : 'Light'} · {UI_BRAND_THEME_CONFIGS[uiBrandTheme].label}
                 </div>
@@ -340,7 +303,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         isActive 
                           ? 'active-instance' 
                           : isDarkUi
-                          ? 'border-slate-800 bg-slate-950/65 hover:bg-slate-900/60'
+                          ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/65 hover:bg-[color:var(--vf-surface-soft)]/60'
                           : 'border-gray-200 bg-white hover:border-indigo-200'
                       } ${(switchLocked || pending || planLockedEngine) ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
                     >
@@ -410,7 +373,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           </section>
         </div>
 
-        <div className={`p-4 border-t flex justify-end gap-2 ${isDarkUi ? 'border-slate-900 bg-slate-950/90' : 'border-slate-200 bg-slate-50/95'}`}>
+        <div className={`p-4 border-t flex justify-end gap-2 ${isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/90' : 'border-slate-200 bg-slate-50/95'}`}>
           <Button className="px-5 shadow-lg shadow-indigo-500/10 font-bold" size="sm" onClick={() => {
             showToast('Appearance settings saved.', 'success');
             setShowSettings(false);

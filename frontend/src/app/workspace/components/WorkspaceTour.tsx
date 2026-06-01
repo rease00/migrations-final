@@ -204,9 +204,10 @@ export const WorkspaceTour: React.FC<WorkspaceTourProps> = ({ isOpen, onClose })
         <rect
           width="100%"
           height="100%"
-          fill="rgba(2, 6, 12, 0.75)"
+          fill="rgba(2, 6, 12, 0.92)"
           mask="url(#tour-mask-cutout)"
           className="pointer-events-auto"
+          onClick={handleSkip}
         />
       </svg>
 
@@ -235,7 +236,7 @@ export const WorkspaceTour: React.FC<WorkspaceTourProps> = ({ isOpen, onClose })
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -12, scale: 0.96 }}
           transition={{ duration: 0.25, ease: "easeInOut" }}
-          className="absolute z-[9995] w-[340px] max-w-[calc(100vw-32px)] rounded-2xl border border-cyan-500/20 bg-slate-950/85 backdrop-blur-xl p-5 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65),_inset_0_1px_1px_rgba(255,255,255,0.1)] flex flex-col pointer-events-auto"
+          className="absolute z-[9995] w-[340px] max-w-[calc(100vw-32px)] rounded-2xl border border-cyan-500/20 bg-[color:var(--vf-surface)] backdrop-blur-sm p-5 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65),_inset_0_1px_1px_rgba(255,255,255,0.1)] flex flex-col pointer-events-auto"
           style={isPhone || !targetRect ? {
             bottom: '24px',
             left: '50%',

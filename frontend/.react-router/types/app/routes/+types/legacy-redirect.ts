@@ -13,54 +13,6 @@ type Matches = [{
   id: "root";
   module: typeof import("../../root.js");
 }, {
-  id: "legacy-login";
-  module: typeof import("../legacy-redirect.js");
-}] | [{
-  id: "root";
-  module: typeof import("../../root.js");
-}, {
-  id: "legacy-onboarding";
-  module: typeof import("../legacy-redirect.js");
-}] | [{
-  id: "root";
-  module: typeof import("../../root.js");
-}, {
-  id: "legacy-user-id-setup";
-  module: typeof import("../legacy-redirect.js");
-}] | [{
-  id: "root";
-  module: typeof import("../../root.js");
-}, {
-  id: "legacy-profile";
-  module: typeof import("../legacy-redirect.js");
-}] | [{
-  id: "root";
-  module: typeof import("../../root.js");
-}, {
-  id: "legacy-account";
-  module: typeof import("../legacy-redirect.js");
-}] | [{
-  id: "root";
-  module: typeof import("../../root.js");
-}, {
-  id: "legacy-library";
-  module: typeof import("../legacy-redirect.js");
-}] | [{
-  id: "root";
-  module: typeof import("../../root.js");
-}, {
-  id: "legacy-writing";
-  module: typeof import("../legacy-redirect.js");
-}] | [{
-  id: "root";
-  module: typeof import("../../root.js");
-}, {
-  id: "legacy-reader";
-  module: typeof import("../legacy-redirect.js");
-}] | [{
-  id: "root";
-  module: typeof import("../../root.js");
-}, {
   id: "wildcard-redirect";
   module: typeof import("../legacy-redirect.js");
 }];

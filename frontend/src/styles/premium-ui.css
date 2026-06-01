@@ -464,17 +464,32 @@ body.vf-motion-balanced .vf-live-viz-sweep {
   text-transform: uppercase;
 }
 
-/* Workspace shell → flat brand surfaces */
+/* Workspace shell -> flat brand surfaces (static mode = no live wallpaper) */
 body.vf-static-mode [data-studio-v2="true"] {
-  background: var(--vf-brand-surface-dark) !important;
+  background: var(--vf-brand-surface) !important;
 }
 
 body.vf-static-mode [data-studio-v2="true"] > header {
-  background: var(--vf-brand-surface-strong-dark) !important;
+  background: var(--vf-brand-surface-strong) !important;
   border-color: color-mix(in srgb, var(--vf-brand-accent-primary) 10%, var(--vf-border)) !important;
 }
 
 body.vf-static-mode [data-studio-v2="true"] aside {
-  background: var(--vf-brand-surface-strong-dark) !important;
+  background: var(--vf-brand-surface-strong) !important;
   border-color: color-mix(in srgb, var(--vf-brand-accent-primary) 8%, var(--vf-border)) !important;
+}
+
+/* When static mode is on, also show flat surfaces at the app-shell level */
+body.vf-static-mode {
+  --vf-brand-backdrop: var(--vf-brand-surface) !important;
+}
+
+body.vf-static-mode .vf-app-layout {
+  background: var(--vf-brand-surface) !important;
+}
+
+/* If wallpaper is somehow rendered in static mode, hide it */
+body.vf-static-mode .vf-live-wallpaper,
+body.vf-static-mode .vf-live-canvas-wallpaper {
+  display: none !important;
 }

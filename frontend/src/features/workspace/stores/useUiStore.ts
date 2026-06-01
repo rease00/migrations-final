@@ -23,6 +23,7 @@ export interface UiState {
   resolvedTheme: 'light' | 'dark';
   uiBrandTheme: UiBrandThemeId;
   uiMotionLevel: UiMotionLevel;
+  uiStaticMode: boolean;
   uiFontScale: number;
 
   // Actions
@@ -40,6 +41,7 @@ export interface UiState {
   setResolvedTheme: (theme: 'light' | 'dark' | ((prev: 'light' | 'dark') => 'light' | 'dark')) => void;
   setUiBrandTheme: (theme: UiBrandThemeId | ((prev: UiBrandThemeId) => UiBrandThemeId)) => void;
   setUiMotionLevel: (level: UiMotionLevel | ((prev: UiMotionLevel) => UiMotionLevel)) => void;
+  setUiStaticMode: (staticMode: boolean | ((prev: boolean) => boolean)) => void;
   setUiFontScale: (scale: number | ((prev: number) => number)) => void;
 }
 
@@ -68,6 +70,10 @@ export const useUiStore = create<UiState>((set) => ({
     const saved = readStorageString(STORAGE_KEYS.uiMotionLevel);
     if (saved === 'off' || saved === 'rich' || saved === 'balanced') return saved;
     return 'rich'; // Basic fallback, MainApp handles settings override
+  })(),
+  uiStaticMode: typeof window === 'undefined' ? false : (() => {
+    const saved = readStorageString(STORAGE_KEYS.uiStaticMode);
+    return saved === 'true';
   })(),
   uiFontScale: typeof window === 'undefined' ? 1.0 : (() => {
     const saved = Number(readStorageString(STORAGE_KEYS.uiFontScale));
@@ -114,6 +120,11 @@ export const useUiStore = create<UiState>((set) => ({
     const newLevel = typeof level === 'function' ? level(state.uiMotionLevel) : level;
     writeStorageString(STORAGE_KEYS.uiMotionLevel, newLevel);
     return { uiMotionLevel: newLevel };
+  }),
+  setUiStaticMode: (staticMode) => set((state) => {
+    const newMode = typeof staticMode === 'function' ? staticMode(state.uiStaticMode) : staticMode;
+    writeStorageString(STORAGE_KEYS.uiStaticMode, String(newMode));
+    return { uiStaticMode: newMode };
   }),
   setUiFontScale: (scale) => set((state) => {
     const newScale = typeof scale === 'function' ? scale(state.uiFontScale) : scale;

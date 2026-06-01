@@ -50,6 +50,8 @@ export function WorkspaceModals({
     setUiTheme,
     uiMotionLevel,
     setUiMotionLevel,
+    uiStaticMode,
+    setUiStaticMode,
     resolvedTheme,
     uiFontScale,
     setUiFontScale

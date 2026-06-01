@@ -3,7 +3,7 @@
  * Strategy:
  *   - precache the app shell on install
  *   - network-first for HTML (always show fresh app)
- *   - stale-while-revalidate for /_next/static/* (cheap, fast)
+ *   - stale-while-revalidate for /assets/* (cheap, fast)
  *   - cache-first for /audio/* + /icons/*
  *   - offline fallback to cached `/offline`
  *
@@ -67,8 +67,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static Next.js chunks — stale-while-revalidate.
-  if (url.pathname.startsWith("/_next/static/")) {
+  // Static Vite assets — stale-while-revalidate.
+  if (url.pathname.startsWith("/assets/")) {
     event.respondWith(
       caches.open(STATIC_CACHE).then((cache) =>
         cache.match(req).then((hit) => {

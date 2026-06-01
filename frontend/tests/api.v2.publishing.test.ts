@@ -7,16 +7,18 @@ const mockDb = {
   where: vi.fn().mockReturnThis(),
   orderBy: vi.fn().mockReturnThis(),
   limit: vi.fn().mockReturnThis(),
-  get: vi.fn(),
-  all: vi.fn(),
+  get: vi.fn().mockImplementation(() => Promise.resolve(null)),
+  all: vi.fn().mockImplementation(() => Promise.resolve([])),
   insert: vi.fn().mockReturnThis(),
   values: vi.fn().mockReturnThis(),
   update: vi.fn().mockReturnThis(),
   set: vi.fn().mockReturnThis(),
-  run: vi.fn(),
+  run: vi.fn().mockImplementation(() => Promise.resolve({ success: true })),
   onConflictDoUpdate: vi.fn().mockReturnThis(),
   onConflictDoNothing: vi.fn().mockReturnThis(),
   transaction: vi.fn(),
+  // Make it thenable for await
+  then: (onFullfilled: any) => Promise.resolve(mockDb).then(onFullfilled),
 };
 
 vi.mock('../src/server/db/drizzleClient', () => ({
@@ -206,5 +208,49 @@ describe('/api/v2/publishing route handlers', () => {
     expect(body.ok).toBe(true);
     expect(body.rawText).toBe('Hello World TXT import');
     expect(body.diagnostics.mode).toBe('txt');
+  });
+
+  it('POST /api/v2/publishing/books/:bookId/chapters prevents overwriting chapters from another book', async () => {
+    // 0. Rate limit check (consumed by apiHandler)
+    mockDb.get.mockResolvedValueOnce(null);
+
+    // 1. Mock the book lookup
+    mockDb.get.mockResolvedValueOnce({
+      id: 'target-book-id',
+      authorId: 'test-user-id',
+      dataJson: JSON.stringify({ title: 'Target Book' }),
+    });
+
+    // 2. Mock the chapter lookup (returning a chapter that belongs to a different book)
+    mockDb.get.mockResolvedValueOnce({
+      bookId: 'other-book-id',
+    });
+
+    const { action } = await import('../app/routes/api.v2.publishing');
+    const response = await action({
+      request: new Request('http://localhost/api/v2/publishing/books/target-book-id/chapters', {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer valid-token',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          chapters: [
+            {
+              id: 'stolen-chapter-id',
+              title: 'Chapter 1',
+              index: 1,
+              characterCount: 1000,
+              price: 0,
+            }
+          ],
+        }),
+      }),
+      params: { bookId: 'target-book-id' },
+    });
+
+    expect(response.status).toBe(403);
+    const body = await response.json();
+    expect(body.error).toContain('does not belong to book');
   });
 });

@@ -207,6 +207,13 @@ export const applyMotionLevelToDocument = (
   };
 };
 
+export const applyStaticModeToDocument = (
+  doc: Pick<Document, 'body'>,
+  staticMode: boolean,
+): void => {
+  doc.body.classList.toggle('vf-static-mode', staticMode);
+};
+
 export const readUiThemeModeFromStorage = (value: string | null | undefined): UiThemeMode => resolveUiThemeMode(value);
 
 export const readUiMotionLevelFromStorage = (value: string | null | undefined): UiMotionLevel => resolveUiMotionLevel(value);

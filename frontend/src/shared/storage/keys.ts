@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   uiBrandTheme: 'vf_ui_brand_theme',
   uiFontScale: 'vf_ui_font_scale',
   uiMotionLevel: 'vf_ui_motion_level',
+  uiStaticMode: 'vf_ui_static_mode',
   studioSidebarMode: 'vf_studio_sidebar_mode',
   studioEditorMode: 'vf_studio_editor_mode',
   studioDraftText: 'vf_studio_draft_text',

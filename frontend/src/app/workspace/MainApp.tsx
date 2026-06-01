@@ -131,7 +131,7 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
   // Context & Stores
   const { user, clonedVoices, characterLibrary, stats, signOutUser, refreshEntitlements, history, hasUnlimitedAccess, isAdmin, setShowSubscriptionModal } = useUser();
   const { emit, unreadCount, setCenterOpen, prefs, setPrefs } = useNotifications();
-  const { activeTab, setActiveTab, isMobileMenuOpen, setIsMobileMenuOpen, setShowSettings, initialAdminOpsTab, resolvedTheme, uiTheme, setUiTheme, uiBrandTheme, setUiBrandTheme, uiFontScale, setUiFontScale, showSettings, setResolvedTheme, uiMotionLevel, setUiMotionLevel } = useUiStore();
+  const { activeTab, setActiveTab, isMobileMenuOpen, setIsMobileMenuOpen, setShowSettings, initialAdminOpsTab, resolvedTheme, uiTheme, setUiTheme, uiBrandTheme, setUiBrandTheme, uiFontScale, setUiFontScale, showSettings, setResolvedTheme, uiMotionLevel, setUiMotionLevel, uiStaticMode, setUiStaticMode } = useUiStore();
   const { settings, setSettings, isGenerating, progress, text, setText, setStudioRailTab, isStudioEditorFullscreen, setIsStudioEditorFullscreen, studioEditorMode, setStudioEditorMode, studioDirectorPreview, setStudioDirectorPreview, customMusicTrackUpload, setCustomMusicTrackUpload, targetLang, setTargetLang, isAiWriting, setIsAiWriting, isStudioImporting, detectedLang, detectedSpeakers, previewState, setPreviewState, ttsRuntimeStatus, engineSwitchInProgress, managedActiveEngine, ttsAccessState } = useStudioStore();
   const { generatedAudioUrl, audioPlayerAutoplayNonce, audioPlayerSessionKey, liveAudioChunks, setLiveAudioChunks, studioQueueState } = useAudioStore();
   const { speakerVcReferenceMap, setSpeakerVcReferenceMap, isVoiceCloneModalOpen, setIsVoiceCloneModalOpen, voiceCloneTarget, setVoiceCloneTarget, isAutoAssigningCast } = useCharacterStore();
@@ -430,7 +430,7 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
   };
 
   const liveWallpaperMode = uiMotionLevel === 'off' ? 'saver' : uiMotionLevel === 'balanced' ? 'balanced' : 'quality';
-  const showLiveWallpaper = uiBrandTheme === 'vflow' || activeTab === Tab.STUDIO;
+  const showLiveWallpaper = !uiStaticMode && (uiBrandTheme === 'vflow' || activeTab === Tab.STUDIO);
 
   return (
     <div data-studio-v2="true" className="fixed inset-0 h-screen w-screen bg-[image:var(--vf-brand-backdrop)] text-[color:var(--vf-text)] flex flex-col overflow-hidden select-none">
@@ -468,6 +468,8 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
         v2HeaderEngineDropdownRef={v2HeaderEngineDropdownRef}
         showToast={helpers.showToast}
         activeGenerationEngine={settings.engine}
+        setShowSettings={setShowSettings}
+        v2RightPanelOpen={v2RightPanelOpen}
       />
       <div className="flex-1 flex flex-row w-full h-[calc(100vh-52px)] overflow-hidden relative">
         <SidebarRail
@@ -477,7 +479,8 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
           router={router}
           setShowSettings={setShowSettings}
         />
-        <div key={activeTab} className="flex-1 h-full overflow-y-auto flex flex-col z-10 relative bg-transparent studio-scrollbar vf-workspace-panel">
+        <div key={activeTab} className="flex-1 h-full overflow-y-auto flex flex-col z-10 relative bg-transparent studio-scrollbar vf-workspace-panel"
+          style={activeTab === Tab.STUDIO ? { paddingRight: isPhone ? '0rem' : v2RightPanelOpen ? '26rem' : '4rem' } : undefined}>
           {activeTab === Tab.STUDIO && (
             <StudioWorkspaceView
               studioImportInputRef={studioImportInputRef}
@@ -579,49 +582,49 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
             </Suspense>
           )}
         </div>
-        {activeTab === Tab.STUDIO && (
-          <V2RightPanel
-            v2RightPanelOpen={v2RightPanelOpen}
-            setV2RightPanelOpen={setV2RightPanelOpen}
-            v2RightActiveTab={v2RightActiveTab}
-            setV2RightActiveTab={setV2RightActiveTab}
-            settings={settings}
-            setSettings={setSettings}
-            previewState={previewState}
-            galleryVoicePool={helpers.galleryVoicePool}
-            handleVoicePreview={voicePreview.handleVoicePreview}
-            isStudioMultiSpeakerEnabled={settings.multiSpeakerEnabled === true}
-            characterLibrary={characterLibrary}
-            openVoiceConversionForVoiceId={openVoiceConversionForVoiceId}
-            studioVoiceOptions={helpers.studioVoiceOptions}
-            castSpeakers={helpers.castSpeakers}
-            castVoiceOptions={helpers.castVoiceOptions}
-            speakerVcReferenceMap={speakerVcReferenceMap}
-            upsertSpeakerVoiceMapping={helpers.upsertSpeakerVoiceMapping}
-            isAutoAssigningCast={isAutoAssigningCast}
-            autoAssignCastVoices={helpers.autoAssignCastVoices}
-            v2Presets={v2Presets}
-            setV2Presets={setV2Presets}
-            handleApplyPreset={handleApplyPreset}
-            v2Stability={v2Stability}
-            setV2Stability={setV2Stability}
-            v2StyleExaggeration={v2StyleExaggeration}
-            setV2StyleExaggeration={setV2StyleExaggeration}
-            v2BgMusicVolume={v2BgMusicVolume}
-            setV2BgMusicVolume={setV2BgMusicVolume}
-            customMusicTrackUpload={customMusicTrackUpload}
-            setCustomMusicTrackUploadManaged={setCustomMusicTrackUpload}
-            text={text}
-            setText={setText}
-            v2HistoryItems={v2HistoryItems}
-            v2DeletedHistoryIds={v2DeletedHistoryIds}
-            setV2DeletedHistoryIds={setV2DeletedHistoryIds}
-            setGeneratedAudioUrlManaged={ttsRequest.setGeneratedAudioUrlManaged}
-            setV2DockStatus={setV2DockStatus}
-            activateTtsEngine={helpers.activateTtsEngine}
-          />
-        )}
       </div>
+      {activeTab === Tab.STUDIO && (
+        <V2RightPanel
+          v2RightPanelOpen={v2RightPanelOpen}
+          setV2RightPanelOpen={setV2RightPanelOpen}
+          v2RightActiveTab={v2RightActiveTab}
+          setV2RightActiveTab={setV2RightActiveTab}
+          settings={settings}
+          setSettings={setSettings}
+          previewState={previewState}
+          galleryVoicePool={helpers.galleryVoicePool}
+          handleVoicePreview={voicePreview.handleVoicePreview}
+          isStudioMultiSpeakerEnabled={settings.multiSpeakerEnabled === true}
+          characterLibrary={characterLibrary}
+          openVoiceConversionForVoiceId={openVoiceConversionForVoiceId}
+          studioVoiceOptions={helpers.studioVoiceOptions}
+          castSpeakers={helpers.castSpeakers}
+          castVoiceOptions={helpers.castVoiceOptions}
+          speakerVcReferenceMap={speakerVcReferenceMap}
+          upsertSpeakerVoiceMapping={helpers.upsertSpeakerVoiceMapping}
+          isAutoAssigningCast={isAutoAssigningCast}
+          autoAssignCastVoices={helpers.autoAssignCastVoices}
+          v2Presets={v2Presets}
+          setV2Presets={setV2Presets}
+          handleApplyPreset={handleApplyPreset}
+          v2Stability={v2Stability}
+          setV2Stability={setV2Stability}
+          v2StyleExaggeration={v2StyleExaggeration}
+          setV2StyleExaggeration={setV2StyleExaggeration}
+          v2BgMusicVolume={v2BgMusicVolume}
+          setV2BgMusicVolume={setV2BgMusicVolume}
+          customMusicTrackUpload={customMusicTrackUpload}
+          setCustomMusicTrackUploadManaged={setCustomMusicTrackUpload}
+          text={text}
+          setText={setText}
+          v2HistoryItems={v2HistoryItems}
+          v2DeletedHistoryIds={v2DeletedHistoryIds}
+          setV2DeletedHistoryIds={setV2DeletedHistoryIds}
+          setGeneratedAudioUrlManaged={ttsRequest.setGeneratedAudioUrlManaged}
+          setV2DockStatus={setV2DockStatus}
+          activateTtsEngine={helpers.activateTtsEngine}
+        />
+      )}
       <Suspense fallback={null}>
         <WorkspaceModals
           showTour={showTour}

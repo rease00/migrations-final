@@ -80,6 +80,14 @@ let particles: Particle[] = [];
 let lastFrameMs = 0;
 let running = false;
 let rafId: number | null = null;
+let colors = { accent: '#47d6ca', accent2: '#4f7cff', accent3: '#f3b86b' };
+
+const rgbaFromHex = (hex: string, alpha: number): string => {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
 
 const syncParticleCount = () => {
   const config = MODE_CONFIG[mode];
@@ -111,13 +119,13 @@ const drawFrame = (timestampMs: number, animate: boolean, dtSeconds: number = 0)
   // Dynamic Gradients
   baseGradient = ctx.createLinearGradient(0, 0, width, height);
   if (isDark) {
-    baseGradient.addColorStop(0, '#0a0e14');
-    baseGradient.addColorStop(0.5, '#0d1117');
-    baseGradient.addColorStop(1, '#10151d');
+    baseGradient.addColorStop(0, '#070b10');
+    baseGradient.addColorStop(0.48, '#0a0f16');
+    baseGradient.addColorStop(1, '#0d1219');
   } else {
-    baseGradient.addColorStop(0, '#e8f7fb');
-    baseGradient.addColorStop(0.48, '#dbf3ff');
-    baseGradient.addColorStop(1, '#d9ecff');
+    baseGradient.addColorStop(0, '#f0fafa');
+    baseGradient.addColorStop(0.45, '#eaf3fc');
+    baseGradient.addColorStop(1, '#e3ecf5');
   }
 
   auroraA = ctx.createRadialGradient(
@@ -145,21 +153,14 @@ const drawFrame = (timestampMs: number, animate: boolean, dtSeconds: number = 0)
     Math.max(width, height) * 0.75
   );
 
-  if (isDark) {
-    auroraA.addColorStop(0, 'rgba(71, 214, 202, 0.15)');
-    auroraA.addColorStop(1, 'rgba(71, 214, 202, 0.0)');
-    auroraB.addColorStop(0, 'rgba(79, 124, 255, 0.13)');
-    auroraB.addColorStop(1, 'rgba(79, 124, 255, 0.0)');
-    auroraC.addColorStop(0, 'rgba(243, 184, 107, 0.11)');
-    auroraC.addColorStop(1, 'rgba(243, 184, 107, 0.0)');
-  } else {
-    auroraA.addColorStop(0, 'rgba(71, 214, 202, 0.18)');
-    auroraA.addColorStop(1, 'rgba(71, 214, 202, 0.0)');
-    auroraB.addColorStop(0, 'rgba(79, 124, 255, 0.15)');
-    auroraB.addColorStop(1, 'rgba(79, 124, 255, 0.0)');
-    auroraC.addColorStop(0, 'rgba(243, 184, 107, 0.13)');
-    auroraC.addColorStop(1, 'rgba(243, 184, 107, 0.0)');
-  }
+  const darkAlpha = 0.14;
+  const lightAlpha = 0.17;
+  auroraA.addColorStop(0, isDark ? rgbaFromHex(colors.accent, darkAlpha) : rgbaFromHex(colors.accent, lightAlpha));
+  auroraA.addColorStop(1, 'rgba(0,0,0,0)');
+  auroraB.addColorStop(0, isDark ? rgbaFromHex(colors.accent2, darkAlpha * 0.85) : rgbaFromHex(colors.accent2, lightAlpha * 0.85));
+  auroraB.addColorStop(1, 'rgba(0,0,0,0)');
+  auroraC.addColorStop(0, isDark ? rgbaFromHex(colors.accent3, darkAlpha * 0.72) : rgbaFromHex(colors.accent3, lightAlpha * 0.72));
+  auroraC.addColorStop(1, 'rgba(0,0,0,0)');
 
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = baseGradient;
@@ -230,6 +231,9 @@ self.onmessage = (e: MessageEvent) => {
       mode = payload.mode ?? mode;
       active = payload.active ?? active;
       isDark = payload.isDark ?? isDark;
+      if (payload.colors) {
+        colors = payload.colors;
+      }
       if (active && !running && MODE_CONFIG[mode].fps > 0) {
         running = true;
         lastFrameMs = performance.now();

@@ -13,7 +13,7 @@ import { ServiceWorkerRegistrar } from "../../../src/components/ServiceWorkerReg
 import { useUiStore } from "../../../src/features/workspace/stores/useUiStore";
 
 export default function AppShellLayout() {
-  const { uiBrandTheme, uiTheme, resolvedTheme } = useUiStore();
+  const { uiBrandTheme, uiTheme, resolvedTheme, uiStaticMode } = useUiStore();
   return (
     <div
       className={`vf-app-layout relative isolate min-h-screen overflow-hidden bg-vf-bg text-vf-text ${resolvedTheme === 'light' ? 'vf-hybrid-light' : 'vf-hybrid-aod'}`}
@@ -26,7 +26,7 @@ export default function AppShellLayout() {
     >
       <AppThemeBootstrap />
       <AppShellVisualBootstrap />
-      <LiveWallpaper mode="quality" />
+      {!uiStaticMode && <LiveWallpaper mode="quality" />}
       <DevCanonicalHostRedirect />
       <ServiceWorkerRegistrar />
       <div className="relative z-[1]">

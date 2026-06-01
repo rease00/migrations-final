@@ -576,6 +576,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
             step="0.01"
             value={Math.min(currentTime, duration || 0)}
             onChange={handleSeek}
+            aria-label="Seek playback"
             className="vf-audio-seek absolute inset-x-0 w-full h-6 opacity-0 cursor-pointer"
             style={{ zIndex: 12 }}
           />
@@ -661,6 +662,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
                 setVolume(val);
                 if (audioRef.current) audioRef.current.volume = val;
               }}
+              aria-label="Volume"
               className="vf-audio-volume w-18 h-1 rounded-full appearance-none cursor-pointer bg-[color:var(--vf-border)]"
               style={{
                 backgroundImage: `linear-gradient(90deg, var(--vf-brand-accent-primary, #38e8d0) ${volume * 100}%, transparent ${volume * 100}%)`,

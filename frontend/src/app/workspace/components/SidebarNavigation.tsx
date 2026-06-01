@@ -69,7 +69,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
         isDarkUi
           ? 'border-r border-[color:var(--vf-border)] bg-[color:var(--vf-brand-surface-strong-dark)] shadow-[0_24px_56px_rgba(2,6,23,0.72)]'
           : 'border-r border-gray-200 bg-white/95 shadow-2xl md:shadow-xl'
-      } flex h-full flex-col overflow-hidden backdrop-blur-lg`}
+      } flex h-full flex-col overflow-hidden`}
     >
       <div
         className={`vf-sidebar-brand flex items-center border-b ${isDesktopCompact ? 'justify-center px-2 py-4' : 'gap-3 px-5 py-5'} ${isDarkUi ? 'border-[color:var(--vf-border)]' : 'border-gray-100'}`}

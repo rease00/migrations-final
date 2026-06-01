@@ -537,12 +537,14 @@ export default function HistoryPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            onClick={() => setShowClearConfirm(false)}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-[color:var(--vf-color-surface)] border border-[color:var(--vf-color-border)] rounded-xl p-5 max-w-sm w-full shadow-2xl"
+              className="bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-color-border)] rounded-xl p-5 max-w-sm w-full shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-9 h-9 rounded-lg bg-red-500/15 flex items-center justify-center">

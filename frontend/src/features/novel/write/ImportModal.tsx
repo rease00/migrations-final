@@ -87,7 +87,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onToast }) => {
       onClick={(e) => { if (e.target === e.currentTarget) closeImportModal(); }}
     >
       <div
-        className="w-full max-w-lg bg-slate-900 border border-white/10 rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+        className="w-full max-w-lg bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-border)]/40 rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

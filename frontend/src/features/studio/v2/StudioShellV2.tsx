@@ -329,7 +329,7 @@ export function StudioShellV2() {
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", bounce: 0, duration: 0.35 }}
-              className="fixed top-0 left-0 h-full w-64 bg-[#051322]/95 border-r border-white/10 backdrop-blur-md z-50 flex flex-col p-5 text-white shadow-2xl"
+              className="fixed top-0 left-0 h-full w-64 bg-[color:var(--vf-surface)] backdrop-blur-sm border-r border-[color:var(--vf-border)]/40 z-50 flex flex-col p-5 text-white shadow-2xl"
             >
               <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-2">
@@ -373,7 +373,7 @@ export function StudioShellV2() {
                 })}
               </nav>
 
-              <div className="border-t border-white/5 pt-4 flex flex-col gap-2 mt-auto">
+              <div className="border-t border-[color:var(--vf-border)]/40 pt-4 flex flex-col gap-2 mt-auto">
                 <button
                   type="button"
                   onClick={() => {
@@ -392,7 +392,7 @@ export function StudioShellV2() {
       </AnimatePresence>
 
       {/* 1. Slim Header (52px) */}
-      <header className="h-[52px] w-full shrink-0 flex items-center justify-between px-3 md:px-6 border-b border-white/5 bg-[#051322]/40 backdrop-blur-md z-10">
+      <header className="h-[52px] w-full shrink-0 flex items-center justify-between px-3 md:px-6 border-b border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/70 z-10">
         <div className="flex items-center gap-2 md:gap-3">
           {isPhone ? (
             <button
@@ -423,7 +423,7 @@ export function StudioShellV2() {
             <div className="relative" ref={v2HeaderEngineDropdownRef}>
               <button
                 onClick={() => setV2HeaderEngineDropdownOpen(!v2HeaderEngineDropdownOpen)}
-                className="flex items-center gap-2 h-8.5 px-3 rounded-xl bg-slate-900/60 hover:bg-slate-900/80 border border-white/10 hover:border-[var(--aurora-2)]/30 text-xs font-semibold transition-all cursor-pointer select-none text-white animate-fade-in"
+                className="flex items-center gap-2 h-8.5 px-3 rounded-xl bg-[color:var(--vf-surface-soft)]/60 hover:bg-[color:var(--vf-surface-soft)]/80 border border-[color:var(--vf-border)]/40 hover:border-[var(--aurora-2)]/30 text-xs font-semibold transition-all cursor-pointer select-none text-white animate-fade-in"
                 title="Change Voice Synthesis Engine"
               >
                 {engine === "PRIME" ? (
@@ -444,7 +444,7 @@ export function StudioShellV2() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.95 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute right-0 mt-1.5 w-64 bg-[#0a1120]/95 backdrop-blur-xl border border-white/10 rounded-xl p-1 shadow-2xl z-50 overflow-hidden"
+                    className="absolute right-0 mt-1.5 w-64 bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-border)]/40 rounded-xl p-1 shadow-2xl z-50 overflow-hidden"
                   >
                     {([
                       {
@@ -476,7 +476,7 @@ export function StudioShellV2() {
                           }}
                           className={`w-full flex items-start gap-3 p-2.5 rounded-lg text-left transition-all ${
                             isSelected
-                              ? "bg-gradient-to-r from-cyan-500/10 to-indigo-500/10 border border-white/10"
+                              ? "bg-gradient-to-r from-cyan-500/10 to-indigo-500/10 border border-[color:var(--vf-border)]/40"
                               : "hover:bg-white/5 border border-transparent"
                           } cursor-pointer`}
                         >
@@ -517,7 +517,7 @@ export function StudioShellV2() {
             </button>
           ) : (
             <>
-              <div className="flex items-center gap-1.5 text-xs text-[var(--vf-color-text-muted)] bg-white/5 px-2.5 py-1 rounded-lg">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--vf-color-text-muted)] bg-[color:var(--vf-surface-soft)]/40 px-2.5 py-1 rounded-lg">
                 {draftSaved ? (
                   <>
                     <CloudCheck className="h-3.5 w-3.5 text-emerald-400" />
@@ -542,7 +542,7 @@ export function StudioShellV2() {
       <div className="flex-1 flex flex-row w-full h-[calc(100vh-52px-76px)] overflow-hidden relative">
 
         {/* ═══ LEFT RAIL: V1 Workspace Navigation (64px) ═══ */}
-        <aside className="hidden md:flex w-16 shrink-0 h-full bg-[#051322]/60 border-r border-white/5 flex flex-col items-center pt-4 pb-3 z-10">
+        <aside className="hidden md:flex w-16 shrink-0 h-full bg-[color:var(--vf-surface)]/60 backdrop-blur-sm border-r border-[color:var(--vf-border)]/40 flex flex-col items-center pt-4 pb-3 z-10">
           {/* Top: workspace navigation tabs */}
           <div className="flex flex-col items-center gap-3 flex-1">
             {([
@@ -614,7 +614,7 @@ export function StudioShellV2() {
           />
 
           {isPhone && (
-            <div className="w-full flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none shrink-0 border-t border-b border-white/5 py-2.5 bg-[#051322]/40 backdrop-blur px-1">
+            <div className="w-full flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none shrink-0 border-t border-b border-[color:var(--vf-border)]/40 py-2.5 bg-[color:var(--vf-surface)]/40 backdrop-blur-sm px-1">
               {([
                 { id: "voices", icon: Mic2, label: "Voices" },
                 { id: "presets", icon: Bot, label: "Presets" },
@@ -663,10 +663,10 @@ export function StudioShellV2() {
                   animate={{ width: 340, opacity: 1 }}
                   exit={{ width: 0, opacity: 0 }}
                   transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-                  className="h-full border-l border-white/5 bg-[#051322]/40 backdrop-blur-md flex flex-col overflow-hidden"
+                  className="h-full border-l border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/40 backdrop-blur-sm flex flex-col overflow-hidden"
                 >
                   {/* Header */}
-                  <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-white/5">
+                  <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-[color:var(--vf-border)]/40">
                     <div className="flex items-center gap-2">
                       <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
                       <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--vf-text-muted)]">
@@ -744,7 +744,7 @@ export function StudioShellV2() {
           )}
 
           {/* Right Tab Rail */}
-          <aside className="hidden md:flex w-14 shrink-0 h-full bg-[#051322]/30 border-l border-white/5 flex flex-col items-center py-4 gap-3">
+          <aside className="hidden md:flex w-14 shrink-0 h-full bg-[color:var(--vf-surface)]/30 backdrop-blur-sm border-l border-[color:var(--vf-border)]/40 flex flex-col items-center py-4 gap-3">
             {([
               { id: "voices", icon: Mic2, label: "Voices" },
               { id: "presets", icon: Bot, label: "Presets" },
@@ -807,10 +807,10 @@ export function StudioShellV2() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.9, y: 15 }}
                     transition={{ type: "spring", damping: 25, stiffness: 220 }}
-                    className="relative w-[90vw] max-w-[400px] h-[75vh] rounded-2xl border border-white/10 bg-[#051322]/95 backdrop-blur-2xl z-40 flex flex-col overflow-hidden shadow-2xl text-white pointer-events-auto"
+                    className="relative w-[90vw] max-w-[400px] h-[75vh] rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm z-40 flex flex-col overflow-hidden shadow-2xl text-white pointer-events-auto"
                   >
                     {/* Header */}
-                    <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-white/5 relative">
+                    <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-[color:var(--vf-border)]/40 relative">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
                         <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--vf-text-muted)]">

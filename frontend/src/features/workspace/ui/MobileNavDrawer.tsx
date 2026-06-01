@@ -1,5 +1,5 @@
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useEffect } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Sparkles, X, Mic, Mic2, Lock, BookOpen, ArrowLeftRight, Settings, User } from 'lucide-react';
 import { WorkspaceTab as Tab } from '@/features/workspace/model/tabs';
 
@@ -27,6 +27,20 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
   router,
   setShowSettings,
 }) => {
+  const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!isPhone || !isMobileMenuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsMobileMenuOpen(false); };
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [isPhone, isMobileMenuOpen, setIsMobileMenuOpen]);
+
   return (
     <AnimatePresence>
       {isPhone && isMobileMenuOpen && (
@@ -36,14 +50,14 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsMobileMenuOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 pointer-events-auto cursor-pointer"
+            className="fixed inset-0 bg-black/60 z-50 pointer-events-auto cursor-pointer"
           />
           <motion.aside
-            initial={{ x: "-100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "-100%" }}
-            transition={{ type: "spring", bounce: 0, duration: 0.35 }}
-            className="fixed top-0 left-0 h-full w-64 bg-[#051322]/95 border-r border-white/10 backdrop-blur-md z-50 flex flex-col p-5 text-white shadow-2xl"
+            initial={prefersReducedMotion ? { opacity: 0 } : { x: "-100%" }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { x: "-100%" }}
+            transition={prefersReducedMotion ? { duration: 0.1 } : { type: "spring", bounce: 0, duration: 0.35 }}
+            className="fixed top-0 left-0 h-full w-64 bg-[color:var(--vf-surface)] border-r border-[color:var(--vf-border)]/40 z-50 flex flex-col p-5 text-white shadow-2xl"
           >
             <div className="flex items-center justify-between mb-8">
               <div className="flex items-center gap-2">

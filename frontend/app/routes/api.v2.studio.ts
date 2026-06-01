@@ -745,10 +745,10 @@ const ensureAudioNovelSchema = async (dbInstance: any): Promise<void> => {
   audioNovelSchemaEnsured = true;
 };
 
-const readAudioNovelJob = async (dbInstance: any, jobId: string): Promise<Record<string, unknown> | null> => {
+const readAudioNovelJob = async (dbInstance: any, jobId: string, uid: string): Promise<Record<string, unknown> | null> => {
   const row = await dbInstance.select({ payloadJson: audioNovelJobs.payloadJson })
     .from(audioNovelJobs)
-    .where(eq(audioNovelJobs.id, jobId))
+    .where(and(eq(audioNovelJobs.id, jobId), eq(audioNovelJobs.uid, uid)))
     .get();
   if (!row?.payloadJson) return null;
   try { return JSON.parse(row.payloadJson); } catch { return null; }
@@ -849,7 +849,7 @@ export const loader = apiHandler(async (request, user) => {
     const jobId = matchNovelJob[1]!;
     try {
       await ensureAudioNovelSchema(db);
-      const record = await readAudioNovelJob(db, jobId);
+      const record = await readAudioNovelJob(db, jobId, user.uid);
       if (!record || record.ownerUid !== user.uid) return Response.json({ error: 'Audio novel job not found.' }, { status: 404 });
       
       const headers = {
@@ -1163,12 +1163,12 @@ export const action = apiHandler(async (request, user) => {
         ...(Array.isArray(payload.speakerConfigs) ? { speakerConfigs: toSpeakerConfigs(payload.speakerConfigs) } : {}),
       };
 
-      const fingerprint = createHash('sha256').update([normalized.bookId, (normalized as Record<string, unknown>).chapterId || '', (normalized as Record<string, unknown>).targetLanguage || '', (normalized as Record<string, unknown>).voice || '', normalized.text].join('|')).digest('hex');
+      const fingerprint = createHash('sha256').update([user.uid, normalized.bookId, (normalized as Record<string, unknown>).chapterId || '', (normalized as Record<string, unknown>).targetLanguage || '', (normalized as Record<string, unknown>).voice || '', normalized.text].join('|')).digest('hex');
       const jobId = `audio-novel_${fingerprint.slice(0, 24)}`;
 
       await ensureAudioNovelSchema(db);
 
-      const existing = await readAudioNovelJob(db, jobId);
+      const existing = await readAudioNovelJob(db, jobId, user.uid);
       if (existing) {
         return Response.json({
           jobId,

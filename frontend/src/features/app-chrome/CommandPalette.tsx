@@ -162,14 +162,14 @@ export function CommandPalette() {
             >
               <Command
                 className={cn(
-                  "overflow-hidden rounded-2xl border border-white/10",
-                  "bg-[var(--vf-color-bg)]/95 shadow-2xl backdrop-blur-xl",
+                  "overflow-hidden rounded-2xl border border-[color:var(--vf-border)]/40",
+                  "bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-2xl",
                 )}
                 shouldFilter
                 loop
               >
                 {/* Search input */}
-                <div className="flex items-center gap-2 border-b border-white/10 px-4">
+                <div className="flex items-center gap-2 border-b border-[color:var(--vf-border)]/40 px-4">
                   <Search className="h-4 w-4 shrink-0 text-[var(--vf-color-text-muted)]" />
                   <Command.Input
                     placeholder="Search pages, actions…"
@@ -202,7 +202,7 @@ export function CommandPalette() {
                   </CommandGroup>
                 </Command.List>
 
-                <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 text-[10px] text-[var(--vf-color-text-muted)]">
+                <div className="flex items-center justify-between border-t border-[color:var(--vf-border)]/40 px-4 py-2 text-[10px] text-[var(--vf-color-text-muted)]">
                   <span className="flex items-center gap-1">
                     <Kbd>↑↓</Kbd> navigate
                   </span>

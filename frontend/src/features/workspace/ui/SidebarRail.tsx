@@ -22,7 +22,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   setShowSettings,
 }) => {
   return (
-    <aside className="hidden md:flex w-16 shrink-0 h-full bg-gradient-to-b from-[color:var(--vf-bg)]/95 to-[color:var(--vf-surface-soft)]/98 border-r border-[color:var(--vf-accent-primary)]/15 flex flex-col items-center pt-4 pb-3 z-20 backdrop-blur-2xl shadow-[8px_0_32px_rgba(0,0,0,0.4)]">
+    <aside className="hidden md:flex w-16 shrink-0 h-full bg-gradient-to-b from-[color:var(--vf-bg)]/95 to-[color:var(--vf-surface-soft)]/98 border-r border-[color:var(--vf-accent-primary)]/15 flex-col items-center pt-4 pb-3 z-20 shadow-[8px_0_32px_rgba(0,0,0,0.4)]">
       <div className="flex flex-col items-center gap-3 flex-1">
         {([
           { id: Tab.STUDIO, icon: Mic, label: "Studio", route: "/app/studio" },
@@ -45,6 +45,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
                   ? "vf-sidebar-btn-active text-[color:var(--vf-accent-primary)]"
                   : "text-[color:var(--vf-text-muted)] hover:bg-white/[0.04] hover:text-[color:var(--vf-text)]"
               }`}
+              aria-current={isCurrent ? 'page' : undefined}
               title={item.label}
             >
               <item.icon className={`h-5 w-5 transition-transform duration-300 ${isCurrent ? 'scale-110 drop-shadow-[0_0_6px_var(--vf-accent-primary-glow)]' : ''}`} />

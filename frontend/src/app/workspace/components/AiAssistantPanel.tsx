@@ -53,13 +53,15 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
   if (!isChatOpen) return null;
 
   return (
-    <div
-      className={`fixed z-50 flex flex-col gap-3 ${studioAssistantPositionClass} ${studioAssistantBottomClass}`}
-    >
-      <div className={`${assistantPanelSizeClass} rounded-2xl border backdrop-blur-lg flex flex-col overflow-hidden animate-in slide-in-from-bottom-10 fade-in duration-300 relative z-50 ring-1 ${
-        isDarkUi
-          ? 'bg-slate-950/95 border-slate-700/80 ring-slate-700/45 shadow-2xl shadow-black/60'
-          : 'bg-white/95 border-white/70 ring-gray-200/80 shadow-2xl shadow-indigo-200/65'
+    <>
+      <div className="fixed inset-0 z-40" onClick={() => setIsChatOpen(false)} />
+      <div
+        className={`fixed z-50 flex flex-col gap-3 ${studioAssistantPositionClass} ${studioAssistantBottomClass}`}
+      >
+        <div className={`${assistantPanelSizeClass} rounded-2xl border flex flex-col overflow-hidden animate-in slide-in-from-bottom-10 fade-in duration-300 relative z-50 ring-1 ${
+          isDarkUi
+            ? 'bg-[color:var(--vf-surface)] backdrop-blur-sm border-[color:var(--vf-border)]/40 ring-[color:var(--vf-border)]/30 shadow-2xl shadow-black/60'
+            : 'bg-white/95 border-white/70 ring-gray-200/80 shadow-2xl shadow-indigo-200/65'
       }`}>
         <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-3 flex items-center justify-between text-white relative overflow-hidden">
           <div className="flex items-center gap-2 font-bold text-sm relative z-10">
@@ -75,7 +77,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
           </button>
         </div>
 
-        <div className={`px-3 py-2 border-b ${isDarkUi ? 'border-slate-700/70 bg-slate-900/60' : 'border-gray-200 bg-slate-50/70'}`}>
+        <div className={`px-3 py-2 border-b ${isDarkUi ? 'border-slate-700/70 bg-[color:var(--vf-surface-soft)]' : 'border-gray-200 bg-slate-50/70'}`}>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -86,14 +88,14 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
                       ? 'border-cyan-500/45 bg-cyan-500/12 text-cyan-200'
                       : 'border-cyan-300 bg-cyan-50 text-cyan-700'
                   : isDarkUi
-                      ? 'border-slate-700 bg-slate-900 text-slate-300'
+                      ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)]'
                       : 'border-gray-200 bg-white text-gray-600'
               }`}
             >
               {assistantAutoApply ? 'Auto Apply On' : 'Auto Apply Off'}
             </button>
             <div className={`inline-flex rounded-lg border p-0.5 ${
-              isDarkUi ? 'border-slate-700 bg-slate-900' : 'border-gray-200 bg-white'
+              isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]' : 'border-gray-200 bg-white'
             }`}>
               <button
                 type="button"
@@ -123,7 +125,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
               onClick={handleApplyLastAssistantDraft}
               className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition-colors ${
                 isDarkUi
-                  ? 'border-slate-700 bg-slate-900 text-slate-200 hover:border-indigo-500/45 hover:text-indigo-200'
+                  ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text)] hover:border-indigo-500/45 hover:text-indigo-200'
                   : 'border-gray-200 bg-white text-gray-700 hover:border-indigo-200 hover:text-indigo-700'
               }`}
             >
@@ -132,7 +134,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
           </div>
         </div>
 
-        <div className={`px-3 py-2 border-b ${isDarkUi ? 'border-slate-700/70 bg-slate-900/55' : 'border-gray-200 bg-white/70'}`}>
+        <div className={`px-3 py-2 border-b ${isDarkUi ? 'border-slate-700/70 bg-[color:var(--vf-surface-soft)]' : 'border-gray-200 bg-white/70'}`}>
           <div className="flex flex-wrap gap-1.5">
             {assistantQuickActions.map((action) => (
               <button
@@ -142,7 +144,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
                 disabled={isChatLoading}
                 className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition-colors disabled:opacity-55 ${
                   isDarkUi
-                    ? 'border-slate-700 bg-slate-900/80 text-slate-200 hover:border-indigo-500/50 hover:text-indigo-200'
+                    ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/80 text-[color:var(--vf-text)] hover:border-indigo-500/50 hover:text-indigo-200'
                     : 'border-gray-200 bg-white text-gray-700 hover:border-indigo-200 hover:text-indigo-700'
                 }`}
               >
@@ -153,7 +155,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
         </div>
 
         <div className={`flex-1 overflow-y-auto p-3 space-y-3 studio-scrollbar ${
-          isDarkUi ? 'bg-slate-950/70' : 'bg-slate-50/80'
+          isDarkUi ? 'bg-[color:var(--vf-surface)] backdrop-blur-sm' : 'bg-slate-50/80'
         }`}>
           {chatHistory.map((msg, i) => (
             <div key={i} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
@@ -161,7 +163,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
                 msg.role === 'user'
                   ? 'bg-indigo-600 text-white rounded-br-none'
                   : isDarkUi
-                      ? 'bg-slate-900 border border-slate-700 text-slate-100 rounded-bl-none'
+                      ? 'bg-[color:var(--vf-surface-soft)] border border-[color:var(--vf-border)]/40 text-[color:var(--vf-text)] rounded-bl-none'
                       : 'bg-white border border-gray-200 text-gray-700 rounded-bl-none'
               }`}>
                 {msg.text}
@@ -172,7 +174,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
             <div className="flex items-start">
               <div className={`inline-flex items-center gap-2 rounded-2xl border px-3 py-2 text-[11px] ${
                 isDarkUi
-                  ? 'border-slate-700 bg-slate-900 text-slate-300'
+                  ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)]'
                   : 'border-gray-200 bg-white text-gray-500'
               }`}>
                 <Loader2 size={12} className="animate-spin" />
@@ -183,12 +185,12 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
           <div ref={chatEndRef} />
         </div>
         <form onSubmit={handleChatSubmit} className={`p-3 border-t flex gap-2 ${
-          isDarkUi ? 'bg-slate-950 border-slate-700/80' : 'bg-white border-gray-100'
+          isDarkUi ? 'bg-[color:var(--vf-surface)] backdrop-blur-sm border-[color:var(--vf-border)]/40' : 'bg-white border-gray-100'
         }`}>
           <input
             className={`flex-1 rounded-lg px-3 py-2 text-xs outline-none border ${
               isDarkUi
-                ? 'bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500'
+                ? 'bg-[color:var(--vf-surface-soft)] border-[color:var(--vf-border)]/40 text-[color:var(--vf-text)] placeholder:text-[color:var(--vf-text-muted)]'
                 : 'bg-gray-50 border-gray-200 text-gray-800 placeholder:text-gray-400'
             }`}
             placeholder="Ask to write, rewrite, guide, or edit..."
@@ -205,5 +207,6 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
         </form>
       </div>
     </div>
+    </>
   );
 };

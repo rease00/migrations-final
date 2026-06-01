@@ -188,15 +188,16 @@ export const ImportModal: React.FC<ImportModalProps> = ({
 
   return (
     <div
-      className={`vf-scrim vf-scrim--modal fixed inset-0 z-[90] flex ${isPhone ? 'items-stretch justify-stretch p-0' : 'items-center justify-center p-4'} lg:left-64 lg:p-6`}
+      className={`fixed inset-0 z-50 flex bg-black/60 backdrop-blur-sm ${isPhone ? 'items-stretch justify-stretch p-0' : 'items-center justify-center p-4'} lg:left-64 lg:p-6`}
       role="dialog"
       aria-modal="true"
       aria-label="Import novel files"
+      onClick={(e) => { if (e.target === e.currentTarget) { onClose(); resetImportState(); } }}
     >
       <div
         ref={importModalRef}
         tabIndex={-1}
-        className={`w-full border border-gray-200 bg-white shadow-xl ${isPhone ? 'flex h-full max-w-none flex-col rounded-none border-x-0 border-y-0 p-4' : 'max-w-3xl rounded-2xl p-4'}`}
+        className={`w-full border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-xl ${isPhone ? 'flex h-full max-w-none flex-col rounded-none border-x-0 border-y-0 p-4' : 'max-w-3xl rounded-2xl p-4'}`}
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold text-gray-800">Import Novel File(s)</h3>

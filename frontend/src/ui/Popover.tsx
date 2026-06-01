@@ -33,7 +33,7 @@ export function Popover({
           sideOffset={8}
           className={cn(
             "z-[var(--z-popover)] rounded-2xl p-4",
-            "glass-3 shadow-2xl",
+            "bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-border)]/40 shadow-2xl",
             "animate-in fade-in-0 zoom-in-95",
             "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
             "data-[side=top]:slide-in-from-bottom-2",

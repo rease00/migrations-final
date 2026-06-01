@@ -21,7 +21,7 @@ const billingCoupons = baseBillingCoupons as any;
 const billingCouponRedemptions = baseBillingCouponRedemptions as any;
 const billingWalletTransactions = baseBillingWalletTransactions as any;
 const accountEntitlements = baseAccountEntitlements as any;
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import {
   SUBSCRIPTION_PLANS,
   getPlanConfig,
@@ -253,6 +253,30 @@ const writeBillingRecord = async (
         ...(table === "billing_webhook_events" ? {} : { updatedAt: now }),
       },
     })
+    .run();
+};
+
+const atomicUpdateEntitlementsBalance = async (
+  dbInstance: typeof db,
+  uid: string,
+  updates: Record<string, number>
+): Promise<void> => {
+  const now = currentIso();
+  let setClause = accountEntitlements.payloadJson;
+  for (const [field, delta] of Object.entries(updates)) {
+    setClause = sql`json_set(
+      COALESCE(${setClause}, '{}'),
+      '$.${sql.raw(field)}',
+      COALESCE(json_extract(${accountEntitlements.payloadJson}, '$.${sql.raw(field)}'), 0) + ${delta}
+    )`;
+  }
+  await dbInstance
+    .update(accountEntitlements)
+    .set({
+      payloadJson: setClause,
+      updatedAt: now,
+    })
+    .where(eq(accountEntitlements.uid, uid))
     .run();
 };
 
@@ -587,33 +611,15 @@ export const action = async (args: ActionFunctionArgs) => {
               await db.update(userProfiles).set({ introOfferClaimed: 1, updatedAt: new Date() }).where(eq(userProfiles.uid, uid)).run();
             }
           } else if (kind === "vc-token-pack") {
-            const now = currentIso();
-            const current = await readAccountEntitlements(db, uid);
             const credited = asPositiveNumber(metadata.packVc);
-            const nextVcPaid = asPositiveNumber(current?.vcPaidBalance) + credited;
-            const nextVcSpendable = asPositiveNumber(current?.vcSpendableBalance) + credited;
-            await writeAccountEntitlements(
-              db,
-              uid,
-              {
-                ...current,
-                uid,
-                vcPaidBalance: nextVcPaid,
-                vcSpendableBalance: nextVcSpendable,
-                updatedAt: now,
-              },
-              now
-            );
+            await atomicUpdateEntitlementsBalance(db, uid, {
+              vcPaidBalance: credited,
+              vcSpendableBalance: credited,
+            });
           } else if (kind === "vn-token-pack") {
-            const now = currentIso();
-            const current = await readAccountEntitlements(db, uid);
-            const nextVn = asPositiveNumber(current?.vnBalance) + asPositiveNumber(metadata.packVn);
-            await writeAccountEntitlements(
-              db,
-              uid,
-              { ...current, uid, vnBalance: nextVn, updatedAt: now },
-              now
-            );
+            await atomicUpdateEntitlementsBalance(db, uid, {
+              vnBalance: asPositiveNumber(metadata.packVn),
+            });
           }
         }
       } else if (
@@ -888,83 +894,115 @@ export const action = async (args: ActionFunctionArgs) => {
         return Response.json({ error: "Coupon code is required." }, { status: 400 });
       }
 
-      const couponRow = await db
-        .select({ payloadJson: billingCoupons.payloadJson })
-        .from(billingCoupons)
-        .where(eq(billingCoupons.code, code))
-        .get();
-      const coupon = couponRow?.payloadJson
-        ? (JSON.parse(couponRow.payloadJson) as Record<string, unknown>)
-        : null;
-      if (!coupon || Object.keys(coupon).length === 0) {
-        return Response.json({ error: "Coupon not found." }, { status: 404 });
-      }
-
-      const creditedVf = asPositiveInt(coupon.creditVf);
-      if (!creditedVf) {
-        return Response.json({ error: "Coupon has no redeemable value." }, { status: 400 });
-      }
-      if (coupon.active === false) {
-        return Response.json({ error: "Coupon is inactive." }, { status: 400 });
-      }
-
-      const redemptionId = `${code}::${user.uid}::wallet`;
-      const existingRedemptionRow = await db
-        .select({ redemptionId: billingCouponRedemptions.redemptionId })
-        .from(billingCouponRedemptions)
-        .where(eq(billingCouponRedemptions.redemptionId, redemptionId))
-        .get();
-      if (existingRedemptionRow) {
-        return Response.json({ error: "Coupon already redeemed by this user." }, { status: 409 });
-      }
-
       const now = currentIso();
-      const current = await readAccountEntitlements(db, user.uid);
-      const nextPaidVfBalance = asPositiveNumber(current?.paidVfBalance) + creditedVf;
+      let creditedVf = 0;
+      let updatedEntitlements: Record<string, unknown> = {};
 
-      await writeAccountEntitlements(
-        db,
-        user.uid,
-        { ...current, uid: user.uid, paidVfBalance: nextPaidVfBalance, updatedAt: now },
-        now
-      );
-      await writeBillingRecord(
-        db,
-        "billing_coupon_redemptions",
-        "redemption_id",
-        redemptionId,
-        {
-          id: redemptionId,
-          couponId: code,
-          uid: user.uid,
-          code,
-          creditedVf,
-          channel: "wallet",
-          status: "redeemed",
-          createdAt: now,
-        },
-        now
-      );
-      const transactionId = `coupon_wallet_${code}_${user.uid}`;
-      await writeBillingRecord(
-        db,
-        "billing_wallet_transactions",
-        "transaction_id",
-        transactionId,
-        {
-          uid: user.uid,
-          kind: "credit",
-          bucket: "paidVF",
-          amount: creditedVf,
-          reason: "coupon_redeem",
-          metadata: { couponId: code, code, channel: "wallet" },
-          createdAt: now,
-        },
-        now
-      );
+      try {
+        await db.transaction(async (tx) => {
+          const couponRow = await tx
+            .select({ payloadJson: billingCoupons.payloadJson })
+            .from(billingCoupons)
+            .where(eq(billingCoupons.code, code))
+            .get();
+          const coupon = couponRow?.payloadJson
+            ? (JSON.parse(couponRow.payloadJson) as Record<string, unknown>)
+            : null;
+          if (!coupon || Object.keys(coupon).length === 0) {
+            throw new Error("Coupon not found.");
+          }
 
-      const updated = await readAccountEntitlements(db, user.uid);
-      return Response.json({ ok: true, creditedVf, entitlements: updated });
+          creditedVf = asPositiveInt(coupon.creditVf || coupon.creditedVf);
+          if (!creditedVf) {
+            throw new Error("Coupon has no redeemable value.");
+          }
+          if (coupon.active === false) {
+            throw new Error("Coupon is inactive.");
+          }
+
+          const maxUses = asPositiveInt(coupon.maxUses || coupon.max_uses, 0);
+          const usageCount = asPositiveInt(coupon.usageCount || coupon.usage_count, 0);
+          if (maxUses > 0 && usageCount >= maxUses) {
+            throw new Error("Coupon usage limit reached.");
+          }
+
+          const redemptionId = `${code}::${user.uid}::wallet`;
+          const existingRedemptionRow = await tx
+            .select({ redemptionId: billingCouponRedemptions.redemptionId })
+            .from(billingCouponRedemptions)
+            .where(eq(billingCouponRedemptions.redemptionId, redemptionId))
+            .get();
+          if (existingRedemptionRow) {
+            throw new Error("ALREADY_REDEEMED");
+          }
+
+          // Update coupon usage count
+          const updatedCoupon = {
+            ...coupon,
+            usageCount: usageCount + 1,
+            usage_count: usageCount + 1,
+            updatedAt: now,
+          };
+          await tx
+            .update(billingCoupons)
+            .set({
+              payloadJson: JSON.stringify(updatedCoupon),
+              updatedAt: now,
+            })
+            .where(eq(billingCoupons.code, code))
+            .run();
+
+          await atomicUpdateEntitlementsBalance(tx as any, user.uid, {
+            paidVfBalance: creditedVf,
+          });
+          await writeBillingRecord(
+            tx as any,
+            "billing_coupon_redemptions",
+            "redemption_id",
+            redemptionId,
+            {
+              id: redemptionId,
+              couponId: code,
+              uid: user.uid,
+              code,
+              creditedVf,
+              channel: "wallet",
+              status: "redeemed",
+              createdAt: now,
+            },
+            now
+          );
+          const transactionId = `coupon_wallet_${code}_${user.uid}`;
+          await writeBillingRecord(
+            tx as any,
+            "billing_wallet_transactions",
+            "transaction_id",
+            transactionId,
+            {
+              uid: user.uid,
+              kind: "credit",
+              bucket: "paidVF",
+              amount: creditedVf,
+              reason: "coupon_redeem",
+              metadata: { couponId: code, code, channel: "wallet" },
+              createdAt: now,
+            },
+            now
+          );
+
+          updatedEntitlements = await readAccountEntitlements(tx as any, user.uid);
+        });
+      } catch (error: any) {
+        if (error.message === "ALREADY_REDEEMED") {
+          return Response.json({ error: "Coupon already redeemed by this user." }, { status: 409 });
+        }
+        if (error.message === "Coupon not found.") {
+          return Response.json({ error: error.message }, { status: 404 });
+        }
+        return Response.json({ error: error.message || "Redemption failed." }, { status: 400 });
+      }
+
+      return Response.json({ ok: true, creditedVf, entitlements: updatedEntitlements });
     }
 
     // F. /wallet/vc/convert
@@ -985,32 +1023,39 @@ export const action = async (args: ActionFunctionArgs) => {
 
       try {
         await db.transaction(async (tx) => {
-          const entitlements = await readAccountEntitlements(tx as any, user.uid);
-          const currentPaidVf = asPositiveNumber(entitlements.paidVfBalance);
-          if (currentPaidVf < vfAmount) {
-            throw new Error("Insufficient paid VF balance.");
-          }
-
           vcCredited = vfAmount * rate;
           const now = currentIso();
-          const nextPaidVf = currentPaidVf - vfAmount;
-          const nextVcPaid = asPositiveNumber(entitlements.vcPaidBalance) + vcCredited;
-          const nextVcSpendable = asPositiveNumber(entitlements.vcSpendableBalance) + vcCredited;
 
-          const current = await readAccountEntitlements(tx as any, user.uid);
-          await writeAccountEntitlements(
-            tx as any,
-            user.uid,
-            {
-              ...current,
-              uid: user.uid,
-              paidVfBalance: nextPaidVf,
-              vcPaidBalance: nextVcPaid,
-              vcSpendableBalance: nextVcSpendable,
+          // Atomic update with check for sufficient balance
+          const result = await tx
+            .update(accountEntitlements)
+            .set({
+              payloadJson: sql`json_set(
+                json_set(
+                  json_set(
+                    COALESCE(${accountEntitlements.payloadJson}, '{}'),
+                    '$.paidVfBalance',
+                    json_extract(${accountEntitlements.payloadJson}, '$.paidVfBalance') - ${vfAmount}
+                  ),
+                  '$.vcPaidBalance',
+                  COALESCE(json_extract(${accountEntitlements.payloadJson}, '$.vcPaidBalance'), 0) + ${vcCredited}
+                ),
+                '$.vcSpendableBalance',
+                COALESCE(json_extract(${accountEntitlements.payloadJson}, '$.vcSpendableBalance'), 0) + ${vcCredited}
+              )`,
               updatedAt: now,
-            },
-            now
-          );
+            })
+            .where(
+              and(
+                eq(accountEntitlements.uid, user.uid),
+                sql`CAST(COALESCE(json_extract(${accountEntitlements.payloadJson}, '$.paidVfBalance'), 0) AS REAL) >= ${vfAmount}`
+              )
+            )
+            .run();
+
+          if (result.rowsAffected === 0) {
+            throw new Error("Insufficient paid VF balance or account not found.");
+          }
 
           const walletTransactionId = `vf_to_vc_${normalizeOpToken(user.uid)}_${Date.now()}`;
           await writeBillingRecord(
@@ -1106,15 +1151,9 @@ export const action = async (args: ActionFunctionArgs) => {
 
       // In dev mock mode: immediately credit VF balance
       if (IS_DEV_MOCK()) {
-        const now = currentIso();
-        const current = await readAccountEntitlements(db, user.uid);
-        const nextPaidVf = asPositiveNumber(current?.paidVfBalance) + pack.vf;
-        await writeAccountEntitlements(
-          db,
-          user.uid,
-          { ...current, uid: user.uid, paidVfBalance: nextPaidVf, updatedAt: now },
-          now
-        );
+        await atomicUpdateEntitlementsBalance(db, user.uid, {
+          paidVfBalance: pack.vf,
+        });
         if (isIntro) {
           await db.update(userProfiles).set({ introOfferClaimed: 1, updatedAt: new Date() }).where(eq(userProfiles.uid, user.uid)).run();
         }
@@ -1253,6 +1292,15 @@ export const action = async (args: ActionFunctionArgs) => {
         standardAmountInr: pack.priceInr,
         finalAmountInr,
         discountPercent,
+      });
+    }
+
+    return Response.json({ error: "Not Found" }, { status: 404 });
+  });
+
+  return handler(args);
+};
+ntPercent,
       });
     }
 

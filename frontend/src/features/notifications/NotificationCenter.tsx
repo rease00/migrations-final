@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import type { AppNotification } from '../../shared/notifications/types';
 
@@ -25,6 +25,13 @@ export default function NotificationCenter({
     () => notifications.filter((n) => n.readAt === null).length,
     [notifications],
   );
+
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
 
   const handleToggle = useCallback(() => setOpen((v) => !v), []);
 
@@ -57,12 +64,12 @@ export default function NotificationCenter({
         <>
           {/* Backdrop */}
           <div
-            className="fixed inset-0 z-40 bg-black/30 sm:bg-transparent"
+            className="fixed inset-0 z-40 bg-black/60 sm:bg-transparent"
             onClick={handleToggle}
           />
 
           <div className="fixed inset-x-0 top-0 z-50 h-full sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:h-auto sm:w-96 sm:inset-x-auto">
-            <div className="flex h-full flex-col bg-slate-900 sm:max-h-96 sm:rounded-2xl sm:border sm:border-slate-700/60 sm:shadow-2xl">
+            <div className="flex h-full flex-col bg-[color:var(--vf-surface)] sm:max-h-96 sm:rounded-2xl sm:border sm:border-slate-700/60 sm:shadow-2xl">
               {/* Header */}
               <div className="flex items-center justify-between border-b border-slate-700/50 px-4 py-3">
                 <h3 className="text-sm font-semibold text-slate-100">Notifications</h3>

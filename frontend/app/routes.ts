@@ -26,19 +26,11 @@ export default [
   route("robots.txt", "routes/robots[.]txt.ts", { id: "robots" }),
   route("sitemap.xml", "routes/sitemap[.]xml.ts", { id: "sitemap" }),
 
-  // Legacy redirects — maintain backward compat with v6 root-level paths
-  route("login", "routes/legacy-redirect.tsx", { id: "legacy-login" }),
-  route("onboarding", "routes/legacy-redirect.tsx", { id: "legacy-onboarding" }),
-  route("user-id-setup", "routes/legacy-redirect.tsx", { id: "legacy-user-id-setup" }),
-  route("profile", "routes/legacy-redirect.tsx", { id: "legacy-profile" }),
-  route("account", "routes/legacy-redirect.tsx", { id: "legacy-account" }),
-  route("library", "routes/legacy-redirect.tsx", { id: "legacy-library" }),
-  route("writing", "routes/legacy-redirect.tsx", { id: "legacy-writing" }),
-  route("library/:bookId/read", "routes/legacy-redirect.tsx", { id: "legacy-reader" }),
+  route("login", "routes/login.tsx", { id: "ssr-login" }),
+  route("library", "routes/library.tsx", { id: "ssr-library" }),
 
   route("app", "routes/layouts/app-shell-layout.tsx", { id: "app-shell" }, [
     index("routes/account.tsx", { id: "app-index" }),
-    route("login", "routes/login.tsx", { id: "app-login" }),
     route("", "routes/layouts/auth-guard.tsx", { id: "app-auth-guard" }, [
       route("onboarding", "routes/onboarding.tsx", { id: "app-onboarding" }),
       route("user-id-setup", "routes/user-id-setup.tsx", { id: "app-user-id-setup" }),
@@ -46,7 +38,6 @@ export default [
       route("account", "routes/account.tsx", { id: "app-account" }),
       route("library/:bookId/read", "routes/reader-route.tsx", { id: "app-reader-route" }),
       route("reader/*", "routes/reader-redirect.tsx", { id: "app-reader-redirect" }),
-      route("library", "routes/library.tsx", { id: "app-library" }),
       route("writing", "routes/novel-writing.tsx", { id: "app-writing" }),
       route("*", "routes/workspace-catchall.tsx", { id: "app-workspace-catchall" }),
     ]),

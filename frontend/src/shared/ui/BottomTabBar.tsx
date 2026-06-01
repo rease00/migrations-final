@@ -25,14 +25,10 @@ const TABS: { key: BottomTab; label: string; icon: React.ReactNode }[] = [
   { key: 'more', label: 'More', icon: <MoreHorizontal className="h-5 w-5" /> },
 ];
 
-/**
- * Mobile bottom tab bar — visible only below md breakpoint.
- * Fixed to bottom, 56px height, icon + label.
- */
 export default function BottomTabBar({ activeTab, onTabChange, className = '' }: BottomTabBarProps) {
   return (
     <nav
-      className={`fixed inset-x-0 bottom-0 z-40 flex h-14 items-center border-t border-slate-700/60 bg-slate-900/95 backdrop-blur-md md:hidden ${className}`}
+      className={`fixed inset-x-0 bottom-0 z-40 flex h-[68px] items-center border-t border-[color:var(--vf-border)]/40 bg-[color:var(--vf-bg)] shadow-[0_-4px_20px_rgba(0,0,0,0.4)] md:hidden ${className}`}
       role="tablist"
     >
       {TABS.map((tab) => {
@@ -43,15 +39,19 @@ export default function BottomTabBar({ activeTab, onTabChange, className = '' }:
             role="tab"
             aria-selected={isActive}
             onClick={() => onTabChange(tab.key)}
-            className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 py-1 transition ${
-              isActive ? 'text-indigo-400' : 'text-slate-500'
-            }`}
+            className="relative flex flex-1 flex-col items-center justify-center gap-1 py-1 transition-colors duration-200"
           >
-            {tab.icon}
-            <span className="text-[10px] font-medium">{tab.label}</span>
-            {isActive && (
-              <span className="absolute top-0 h-0.5 w-8 rounded-full bg-indigo-400" />
-            )}
+            <span className={`relative transition-colors duration-200 ${isActive ? 'text-cyan-400' : 'text-slate-500'}`}>
+              {tab.icon}
+              {isActive && (
+                <span className="absolute -top-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.6)]" />
+              )}
+            </span>
+            <span className={`text-[10px] font-medium tracking-wide transition-colors duration-200 ${
+              isActive ? 'text-cyan-400' : 'text-slate-500'
+            }`}>
+              {tab.label}
+            </span>
           </button>
         );
       })}
