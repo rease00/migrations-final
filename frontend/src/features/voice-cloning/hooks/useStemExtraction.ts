@@ -238,6 +238,16 @@ export const useStemExtraction = ({
     setVoiceCloneTask(null);
   }, []);
 
+  const cancelStemExtraction = useCallback(() => {
+    const controller = voiceCloneTaskControllerRef.current;
+    if (controller && !controller.signal.aborted) {
+      controller.abort();
+    }
+    voiceCloneTaskControllerRef.current = null;
+    setVoiceCloneTask(null);
+    setIsExtractingStems(false);
+  }, []);
+
   const updateVoiceCloneTask = useCallback((nextStage: Partial<VoiceCloneTaskState>): void => {
     if (!mountedRef.current) return;
     setVoiceCloneTask((current) => {
@@ -671,5 +681,6 @@ export const useStemExtraction = ({
     handleApplyStemTrim,
     clearStemResult,
     clearVoiceCloneTask,
+    cancelStemExtraction,
   };
 };

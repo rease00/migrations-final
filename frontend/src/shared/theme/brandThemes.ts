@@ -1,4 +1,4 @@
-export type UiBrandThemeId = 'vflow' | 'neon' | 'aurora' | 'sunset' | 'emerald';
+export type UiBrandThemeId = 'vflow' | 'neon' | 'aurora' | 'sunset' | 'emerald' | 'midnight';
 
 export interface UiBrandThemeModeConfig {
   glow: string;
@@ -20,7 +20,7 @@ export interface UiBrandThemeConfig {
   };
 }
 
-export const UI_BRAND_THEME_ORDER: readonly UiBrandThemeId[] = ['vflow', 'neon', 'aurora', 'sunset', 'emerald'] as const;
+export const UI_BRAND_THEME_ORDER: readonly UiBrandThemeId[] = ['vflow', 'neon', 'aurora', 'sunset', 'emerald', 'midnight'] as const;
 
 export const UI_BRAND_THEME_CONFIGS: Record<UiBrandThemeId, UiBrandThemeConfig> = {
   vflow: {
@@ -133,13 +133,35 @@ export const UI_BRAND_THEME_CONFIGS: Record<UiBrandThemeId, UiBrandThemeConfig> 
       },
     },
   },
+  midnight: {
+    id: 'midnight',
+    label: 'Midnight Deep',
+    description: 'Obsidian blacks and deep oceanic blues for an intense focus environment.',
+    accent: '#cbd5e1',
+    accent2: '#334155',
+    accent3: '#0f172a',
+    modes: {
+      dark: {
+        glow: 'rgba(203, 213, 225, 0.12)',
+        backdrop: 'linear-gradient(180deg, #020617 0%, #0a0a0a 100%)',
+        surface: 'rgba(2, 6, 23, 0.85)',
+        surfaceStrong: 'rgba(15, 23, 42, 0.95)',
+      },
+      light: {
+        glow: 'rgba(51, 65, 85, 0.08)',
+        backdrop: 'linear-gradient(160deg, #f8fafc 0%, #f1f5f9 100%)',
+        surface: 'rgba(255, 255, 255, 0.92)',
+        surfaceStrong: 'rgba(248, 250, 252, 0.98)',
+      },
+    },
+  },
 };
 
 export const DEFAULT_UI_BRAND_THEME: UiBrandThemeId = 'vflow';
 
 export const resolveUiBrandThemeId = (value: unknown): UiBrandThemeId => {
   const token = String(value || '').trim().toLowerCase();
-  if (token === 'vflow' || token === 'neon' || token === 'aurora' || token === 'sunset' || token === 'emerald') {
+  if (token === 'vflow' || token === 'neon' || token === 'aurora' || token === 'sunset' || token === 'emerald' || token === 'midnight') {
     return token;
   }
   return DEFAULT_UI_BRAND_THEME;

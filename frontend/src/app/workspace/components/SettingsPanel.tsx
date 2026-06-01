@@ -87,6 +87,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     aurora: ['#38e8d0', '#4f7cff', '#ffb76b'],
     sunset: ['#fb7185', '#fb923c', '#a78bfa'],
     emerald: ['#34d399', '#10b981', '#22d3ee'],
+    midnight: ['#cbd5e1', '#334155', '#0f172a'],
   };
 
   return (

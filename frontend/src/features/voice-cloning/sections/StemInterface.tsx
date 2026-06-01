@@ -5,8 +5,7 @@ import { SectionCard } from '@/components/SectionCard';
 import { UnifiedAudioDropzone } from '../UnifiedAudioDropzone';
 import { VoiceCloneTaskProgressCard } from '../VoiceCloneTaskProgressCard';
 import { VoiceClonePreviewPlayer } from '../VoiceClonePreviewPlayer';
-import { useStemExtraction } from '../hooks/useStemExtraction';
-import { formatFileSize, formatDuration, formatTrimSeconds } from '../voiceCloneUtils';
+import { formatFileSize, formatDuration } from '../voiceCloneUtils';
 
 interface StemInterfaceProps {
   backendBaseUrl?: string;
@@ -17,21 +16,40 @@ interface StemInterfaceProps {
   getVoiceCloneAccessBlockMessage: () => string;
   refreshEntitlements: () => Promise<void>;
   voiceUtilityTabs: any;
+  
+  // Hook results passed as props
+  isExtractingStems: boolean;
+  stemErrorMessage: string;
+  stemResult: any;
+  trimmedStemResult: any;
+  stemTrimStartInput: string;
+  stemTrimEndInput: string;
+  isTrimmingStems: boolean;
+  stemTrimErrorMessage: string;
+  sourceMixDurationSec: number;
+  sourceTrimStartInput: string;
+  sourceTrimEndInput: string;
+  sourceTrimErrorMessage: string;
+  isTrimmingSource: boolean;
+  trimmedSourceMix: any;
+  voiceCloneTask: any;
+  setStemTrimStartInput: (val: string) => void;
+  setStemTrimEndInput: (val: string) => void;
+  setSourceTrimStartInput: (val: string) => void;
+  setSourceTrimEndInput: (val: string) => void;
+  handleApplySourceTrim: () => Promise<void>;
+  handleExtractStems: (event: React.FormEvent<HTMLFormElement>) => Promise<void>;
+  handleApplyStemTrim: () => Promise<void>;
+  cancelStemExtraction: () => void;
 }
 
 export const StemInterface: React.FC<StemInterfaceProps> = (props) => {
   const {
-    backendBaseUrl,
     sourceMixAudio,
     handleSourceMixChange,
     sourceMixPreviewUrl,
     isVoiceCloneActionBusy,
-    getVoiceCloneAccessBlockMessage,
-    refreshEntitlements,
     voiceUtilityTabs,
-  } = props;
-
-  const {
     isExtractingStems,
     stemErrorMessage,
     stemResult,
@@ -45,7 +63,6 @@ export const StemInterface: React.FC<StemInterfaceProps> = (props) => {
     sourceTrimEndInput,
     sourceTrimErrorMessage,
     isTrimmingSource,
-    trimmedSourceMix,
     voiceCloneTask,
     setStemTrimStartInput,
     setStemTrimEndInput,
@@ -54,12 +71,8 @@ export const StemInterface: React.FC<StemInterfaceProps> = (props) => {
     handleApplySourceTrim,
     handleExtractStems,
     handleApplyStemTrim,
-  } = useStemExtraction({
-    backendBaseUrl,
-    sourceMixAudio,
-    refreshEntitlements,
-    getVoiceCloneAccessBlockMessage,
-  });
+    cancelStemExtraction,
+  } = props;
 
   const canApplySourceTrim = Boolean(
     sourceMixAudio &&
@@ -162,6 +175,7 @@ export const StemInterface: React.FC<StemInterfaceProps> = (props) => {
             detail={voiceCloneTask.detail}
             progress={voiceCloneTask.progress}
             tone="separate"
+            onCancel={cancelStemExtraction}
           />
         ) : null}
 
@@ -235,6 +249,7 @@ export const StemInterface: React.FC<StemInterfaceProps> = (props) => {
               meta={formatDuration(stemResult.durationSec)}
               previewUrl={activeStemResult?.vocalsPreviewUrl || stemResult.vocalsPreviewUrl}
               tone="stem"
+              fallback="Voice stem was not generated."
               downloadUrl={activeStemResult?.vocalsDownloadUrl || stemResult.vocalsDownloadUrl}
               downloadFileName={activeStemResult?.vocalsFileName || stemResult.vocalsFileName}
             />
@@ -244,6 +259,7 @@ export const StemInterface: React.FC<StemInterfaceProps> = (props) => {
               meta={formatDuration(stemResult.durationSec)}
               previewUrl={activeStemResult?.backgroundPreviewUrl || stemResult.backgroundPreviewUrl}
               tone="stem"
+              fallback="Background stem was not generated."
               downloadUrl={activeStemResult?.backgroundDownloadUrl || stemResult.backgroundDownloadUrl}
               downloadFileName={activeStemResult?.backgroundFileName || stemResult.backgroundFileName}
             />

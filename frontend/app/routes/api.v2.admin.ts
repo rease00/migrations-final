@@ -363,6 +363,7 @@ export const loader = apiHandler(async (request, user) => {
 
   if (path.length === 0) {
     return Response.json({ ok: true, domain: "admin" });
+  }
   // 1. GET /api/v2/admin/dashboard/summary
   if (path.length === 2 && path[0] === "dashboard" && path[1] === "summary") {
     const [userCount, couponCount, auditCount] = await Promise.all([

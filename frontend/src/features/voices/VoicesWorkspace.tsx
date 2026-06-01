@@ -24,7 +24,7 @@ import {
 } from './model/workspace';
 
 const VoiceCloningTabContent = lazy(async () =>
-  import('../voice-cloning/VoiceCloningTabContent').then((module) => ({ default: module.VoiceCloningTabContent }))
+  import('../voice-cloning/VoiceCloningTabContent')
 );
 
 type PreviewState = { id: string; status: 'loading' | 'playing' } | null;

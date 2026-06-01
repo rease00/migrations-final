@@ -1300,12 +1300,3 @@ export const action = async (args: ActionFunctionArgs) => {
 
   return handler(args);
 };
-ntPercent,
-      });
-    }
-
-    return Response.json({ error: "Not Found" }, { status: 404 });
-  });
-
-  return handler(args);
-};

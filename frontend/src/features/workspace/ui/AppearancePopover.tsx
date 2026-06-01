@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { X, Sun, Monitor, Moon, Type } from 'lucide-react';
+import { X, Sun, Monitor, Moon, Type, ZapOff, Zap as ZapOn } from 'lucide-react';
 import { UI_BRAND_THEME_CONFIGS, UI_BRAND_THEME_ORDER, type UiBrandThemeId } from '@/shared/theme/brandThemes';
 import type { UiTheme } from '@/app/workspace/studioTypes';
 import { useWorkspaceViewport } from '@/shared/ui/useWorkspaceViewport';
@@ -14,6 +15,8 @@ interface AppearancePopoverProps {
   setUiTheme: (theme: UiTheme | ((prev: UiTheme) => UiTheme)) => void;
   uiBrandTheme: UiBrandThemeId;
   setUiBrandTheme: (theme: UiBrandThemeId) => void;
+  uiStaticMode: boolean;
+  setUiStaticMode: (staticMode: boolean | ((prev: boolean) => boolean)) => void;
   uiFontScale: number;
   setUiFontScale: (scale: number) => void;
   resolvedTheme: string;
@@ -32,24 +35,28 @@ const brandColors: Record<UiBrandThemeId, string[]> = {
   aurora: ['#38e8d0', '#4f7cff', '#ffb76b'],
   sunset: ['#fb7185', '#fb923c', '#a78bfa'],
   emerald: ['#34d399', '#10b981', '#22d3ee'],
+  midnight: ['#cbd5e1', '#334155', '#0f172a'],
 };
 
-function AppearancePanel({ isDarkUi, uiTheme, setUiTheme, uiBrandTheme, setUiBrandTheme, uiFontScale, setUiFontScale, resolvedTheme, showToast }: AppearancePopoverProps) {
+function AppearancePanel({ 
+  uiTheme, 
+  setUiTheme, 
+  uiBrandTheme, 
+  setUiBrandTheme, 
+  uiStaticMode,
+  setUiStaticMode,
+  uiFontScale, 
+  setUiFontScale, 
+  showToast 
+}: AppearancePopoverProps) {
   return (
-    <div className="p-4 space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--vf-text)]">
-          Appearance
-        </span>
-        <span className="text-[9px] text-[color:var(--vf-text-muted)]">
-          {uiTheme === 'system' ? `System (${resolvedTheme === 'dark' ? 'Dark' : 'Light'})` : uiTheme === 'dark' ? 'Dark' : 'Light'} · {UI_BRAND_THEME_CONFIGS[uiBrandTheme].label}
-        </span>
-      </div>
-
+    <div className="p-3 space-y-4">
       {/* Interface Theme */}
       <div>
-        <div className="flex bg-black/10 dark:bg-white/5 p-1 rounded-xl gap-1">
+        <div className="mb-2 text-[9px] font-bold uppercase tracking-widest text-[color:var(--vf-text-muted)]">
+          Interface Mode
+        </div>
+        <div className="flex bg-black/10 dark:bg-white/5 p-0.5 rounded-lg gap-0.5">
           {(['dark', 'system', 'light'] as const).map((mode) => {
             const active = uiTheme === mode;
             const Icon = themeIcons[mode];
@@ -58,13 +65,13 @@ function AppearancePanel({ isDarkUi, uiTheme, setUiTheme, uiBrandTheme, setUiBra
                 key={mode}
                 type="button"
                 onClick={() => setUiTheme(mode)}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-[10px] font-bold rounded-lg capitalize transition-all cursor-pointer border ${
+                className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-bold rounded-md capitalize transition-all cursor-pointer border ${
                   active
-                    ? 'bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/30'
+                    ? 'bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/30 shadow-sm'
                     : 'text-[color:var(--vf-text-muted)] border-transparent hover:bg-[color:var(--vf-surface-soft)] hover:text-[color:var(--vf-text)]'
                 }`}
               >
-                <Icon size={13} />
+                <Icon size={12} />
                 {mode}
               </button>
             );
@@ -72,12 +79,12 @@ function AppearancePanel({ isDarkUi, uiTheme, setUiTheme, uiBrandTheme, setUiBra
         </div>
       </div>
 
-      {/* Color Palette */}
+      {/* Color Palette (6 items in grid) */}
       <div>
-        <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-[color:var(--vf-text)]">
-          Color Palette
+        <div className="mb-2 text-[9px] font-bold uppercase tracking-widest text-[color:var(--vf-text-muted)]">
+          Brand Style
         </div>
-        <div className="flex gap-3 justify-between">
+        <div className="grid grid-cols-3 gap-2">
           {UI_BRAND_THEME_ORDER.map((brandId) => {
             const theme = UI_BRAND_THEME_CONFIGS[brandId];
             const active = uiBrandTheme === brandId;
@@ -88,26 +95,24 @@ function AppearancePanel({ isDarkUi, uiTheme, setUiTheme, uiBrandTheme, setUiBra
                 type="button"
                 onClick={() => {
                   setUiBrandTheme(brandId);
-                  showToast(`Switched to ${theme.label}`, 'success');
+                  showToast(`Applied ${theme.label}`, 'success');
                 }}
-                className="flex flex-col items-center gap-1.5 cursor-pointer group"
+                className={`flex items-center gap-2 p-1.5 rounded-lg border transition-all cursor-pointer group ${
+                  active 
+                    ? 'bg-[color:var(--vf-accent-primary-soft)] border-[color:var(--vf-accent-primary)]/30' 
+                    : 'bg-black/5 dark:bg-white/5 border-transparent hover:border-white/10'
+                }`}
               >
                 <div
-                  className={`w-10 h-10 rounded-full border-2 transition-all flex items-center justify-center ${
-                    active
-                      ? 'border-[color:var(--vf-accent-primary)] shadow-[0_0_12px_var(--vf-accent-primary-glow)] scale-105'
-                      : 'border-transparent group-hover:border-white/20 group-hover:scale-105'
-                  }`}
+                  className={`w-5 h-5 rounded-full shrink-0 transition-transform flex items-center justify-center ${active ? 'scale-110 shadow-[0_0_8px_var(--vf-accent-primary-glow)]' : 'group-hover:scale-105'}`}
                   style={{
                     background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]})`,
                   }}
                 >
-                  {active && (
-                    <div className="w-2 h-2 rounded-full bg-white shadow-md" />
-                  )}
+                  {active && <div className="w-1 h-1 rounded-full bg-white" />}
                 </div>
-                <span className={`text-[9px] font-semibold ${active ? 'text-[color:var(--vf-accent-primary)]' : 'text-[color:var(--vf-text-muted)] group-hover:text-[color:var(--vf-text)]'}`}>
-                  {theme.label}
+                <span className={`text-[9px] font-bold truncate ${active ? 'text-[color:var(--vf-accent-primary)]' : 'text-[color:var(--vf-text-muted)]'}`}>
+                  {theme.label.split(' ')[0]}
                 </span>
               </button>
             );
@@ -115,13 +120,41 @@ function AppearancePanel({ isDarkUi, uiTheme, setUiTheme, uiBrandTheme, setUiBra
         </div>
       </div>
 
-      {/* UI Scale */}
-      <div>
-        <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-[color:var(--vf-text)]">
-          <span className="flex items-center gap-1.5"><Type size={12} /> Scale</span>
-          <span className="text-[color:var(--vf-accent-primary)]">{Math.round(uiFontScale * 100)}%</span>
+      {/* Effects & Optimization */}
+      <div className="pt-1 border-t border-[color:var(--vf-border)]/20">
+        <div className="flex items-center justify-between">
+          <div className="flex flex-col">
+            <span className="text-[10px] font-bold text-[color:var(--vf-text)] flex items-center gap-1.5">
+              {uiStaticMode ? <ZapOff size={11} className="text-amber-500" /> : <ZapOn size={11} className="text-cyan-400" />}
+              Performance Mode
+            </span>
+            <span className="text-[8px] text-[color:var(--vf-text-muted)]">
+              {uiStaticMode ? 'Static (Lowest GPU)' : 'Live (GPU Intensive)'}
+            </span>
+          </div>
+          <button
+            onClick={() => {
+              setUiStaticMode(!uiStaticMode);
+              showToast(uiStaticMode ? 'Full effects enabled' : 'Static mode enabled', 'success');
+            }}
+            className={`px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-tighter transition-all cursor-pointer border ${
+              uiStaticMode
+                ? 'bg-amber-500/10 text-amber-500 border-amber-500/30'
+                : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+            }`}
+          >
+            {uiStaticMode ? 'OFF' : 'LIVE'}
+          </button>
         </div>
-        <div className="grid grid-cols-5 gap-1 bg-black/10 dark:bg-white/5 p-1 rounded-xl">
+      </div>
+
+      {/* UI Scale */}
+      <div className="pt-3 border-t border-[color:var(--vf-border)]/20">
+        <div className="mb-2 flex items-center justify-between text-[9px] font-bold uppercase tracking-widest text-[color:var(--vf-text-muted)]">
+          <span className="flex items-center gap-1.5"><Type size={11} /> Viewport Scale</span>
+          <span className="text-[color:var(--vf-accent-primary)] font-black">{Math.round(uiFontScale * 100)}%</span>
+        </div>
+        <div className="grid grid-cols-5 gap-0.5 bg-black/10 dark:bg-white/5 p-0.5 rounded-lg">
           {([0.8, 0.9, 1.0, 1.1, 1.2] as const).map((scale) => {
             const active = Math.abs(uiFontScale - scale) < 0.05;
             return (
@@ -129,10 +162,10 @@ function AppearancePanel({ isDarkUi, uiTheme, setUiTheme, uiBrandTheme, setUiBra
                 key={scale}
                 type="button"
                 onClick={() => setUiFontScale(scale)}
-                className={`py-1.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer border ${
+                className={`py-1 text-[9px] font-bold rounded transition-all cursor-pointer border ${
                   active
                     ? 'bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/30'
-                    : 'text-[color:var(--vf-text-muted)] border-transparent hover:bg-[color:var(--vf-surface-soft)] hover:text-[color:var(--vf-text)]'
+                    : 'text-[color:var(--vf-text-muted)] border-transparent hover:text-[color:var(--vf-text)]'
                 }`}
               >
                 {Math.round(scale * 100)}%
@@ -150,7 +183,13 @@ export const AppearancePopover: React.FC<AppearancePopoverProps> = (props) => {
   const { isPhone } = useWorkspaceViewport();
   const panelRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
-  const rightOffset = rightPanelOpen ? 'calc(26rem + 0.5rem)' : '1rem';
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const rightOffset = rightPanelOpen ? 'calc(340px + 1.25rem)' : '1.25rem';
 
   useEffect(() => {
     if (!open || !isPhone) return;
@@ -168,7 +207,9 @@ export const AppearancePopover: React.FC<AppearancePopoverProps> = (props) => {
     return () => document.removeEventListener('keydown', handleKey);
   }, [open, onClose]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <>
@@ -177,55 +218,35 @@ export const AppearancePopover: React.FC<AppearancePopoverProps> = (props) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReducedMotion ? 0.05 : 0.15 }}
-            className="fixed inset-0 z-50 bg-black/60"
+            className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-[0.5px]"
             onClick={onClose}
           />
 
-          {isPhone ? (
-            <motion.div
-              initial={prefersReducedMotion ? { opacity: 0 } : { y: '100%' }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { y: '100%' }}
-              transition={prefersReducedMotion ? { duration: 0.1 } : { type: 'spring', bounce: 0, duration: 0.3 }}
-              className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] shadow-2xl"
-            >
-              <div className="sticky top-0 flex items-center justify-between px-4 pt-3 pb-2 bg-[color:var(--vf-surface)] border-b border-[color:var(--vf-border)]/40">
-                <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--vf-text)]">Appearance</span>
-                <button
-                  onClick={onClose}
-                  className="p-1 rounded-lg hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition cursor-pointer"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-              <AppearancePanel {...props} />
-            </motion.div>
-          ) : (
-            <motion.div
-              ref={panelRef}
-              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.96 }}
-              transition={prefersReducedMotion ? { duration: 0.1 } : { type: 'spring', stiffness: 400, damping: 30 }}
-              style={{ right: rightOffset }}
-              className="fixed top-[60px] z-50 w-[320px] rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] shadow-2xl overflow-hidden"
-            >
-              <div className="flex items-center justify-between px-4 pt-3 pb-0">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--vf-text-muted)]">
-                  Quick Appearance
-                </span>
-                <button
-                  onClick={onClose}
-                  className="p-1 rounded-lg hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition cursor-pointer"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-              <AppearancePanel {...props} />
-            </motion.div>
-          )}
+          <motion.div
+            ref={panelRef}
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+            transition={prefersReducedMotion ? { duration: 0.1 } : { type: 'spring', stiffness: 500, damping: 35 }}
+            style={{ right: rightOffset }}
+            className="fixed top-[58px] z-[101] w-[260px] max-h-[calc(100vh-80px)] overflow-y-auto rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/95 backdrop-blur-md shadow-2xl overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-3 pt-2.5 pb-1 border-b border-[color:var(--vf-border)]/10">
+              <span className="text-[9px] font-black uppercase tracking-[0.15em] text-[color:var(--vf-text-muted)] opacity-80">
+                Settings / UI
+              </span>
+              <button
+                onClick={onClose}
+                className="p-1 rounded-md hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            </div>
+            <AppearancePanel {...props} />
+          </motion.div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };

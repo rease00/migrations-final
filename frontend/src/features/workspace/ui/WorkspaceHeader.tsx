@@ -6,18 +6,9 @@ import { HoloCircle } from '@/app/workspace/components/HoloCircle';
 import { AppearancePopover } from './AppearancePopover';
 import { useUiStore } from '@/features/workspace/stores/useUiStore';
 
-const AppearanceIcon = ({ size = 16 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <defs>
-      <linearGradient id="appearance-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#8b5cf6" />
-        <stop offset="50%" stopColor="#6366f1" />
-        <stop offset="100%" stopColor="#06b6d4" />
-      </linearGradient>
-    </defs>
-    <circle cx="12" cy="12" r="10" fill="url(#appearance-gradient)" />
-    <path d="M12 2a10 10 0 0 1 0 20" fill="rgba(0,0,0,0.15)" />
-  </svg>
+const AppearanceOrb = () => (
+  <div className="w-[18px] h-[18px] rounded-full shadow-sm ring-1 ring-[color:var(--vf-border)]/50" 
+       style={{ background: 'conic-gradient(from 90deg, #06b6d4, #8b5cf6, #ec4899, #f59e0b, #06b6d4)' }} />
 );
 
 interface WorkspaceHeaderProps {
@@ -100,23 +91,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             </span>
           </h1>
         </div>
-
-        {/* Static Mode Toggle */}
-        <button
-          onClick={() => {
-            setUiStaticMode(!uiStaticMode);
-            showToast(uiStaticMode ? 'Full effects enabled' : 'Static mode enabled — lowest GPU usage', 'success');
-          }}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer border ${
-            uiStaticMode
-              ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-              : 'bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/30'
-          }`}
-          title={uiStaticMode ? 'Static Mode — Click to enable full effects' : 'Full effects active — Click for static mode'}
-        >
-          {uiStaticMode ? <ZapOff size={12} /> : <ZapOn size={12} />}
-          {isPhone ? '' : uiStaticMode ? 'Static' : 'Live'}
-        </button>
       </div>
 
       <div className="flex items-center gap-2 md:gap-4">
@@ -243,7 +217,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           aria-expanded={appearanceOpen}
           aria-haspopup="dialog"
         >
-          <AppearanceIcon size={20} />
+          <AppearanceOrb />
           <ChevronDown size={10} className="text-[color:var(--vf-text-muted)]" />
         </button>
         <AppearancePopover
@@ -255,6 +229,8 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           setUiTheme={setUiTheme}
           uiBrandTheme={uiBrandTheme}
           setUiBrandTheme={setUiBrandTheme}
+          uiStaticMode={uiStaticMode}
+          setUiStaticMode={setUiStaticMode}
           uiFontScale={uiFontScale}
           setUiFontScale={setUiFontScale}
           resolvedTheme={resolvedTheme}

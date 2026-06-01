@@ -4,7 +4,6 @@ import { Button } from '@/components/Button';
 import { SectionCard } from '@/components/SectionCard';
 import { UnifiedAudioDropzone } from '../UnifiedAudioDropzone';
 import { VoiceCloneTaskProgressCard } from '../VoiceCloneTaskProgressCard';
-import { useVoiceCloning } from '../hooks/useVoiceCloning';
 
 interface CloningInterfaceProps {
   backendBaseUrl?: string;
@@ -27,11 +26,18 @@ interface CloningInterfaceProps {
   isCloneWorkspaceHydrated: boolean;
   isWorkspaceLayout: boolean;
   voiceUtilityTabs: any;
+
+  // Hook results passed as props
+  isCloning: boolean;
+  voiceCloneTask: any;
+  isVoiceCloneCancelling: boolean;
+  errorMessage: string;
+  handleSubmit: (event: React.FormEvent<HTMLFormElement>) => Promise<void>;
+  cancelVoiceCloneTask: () => void;
 }
 
 export const CloningInterface: React.FC<CloningInterfaceProps> = (props) => {
   const {
-    backendBaseUrl,
     referenceAudio,
     targetAudio,
     handleReferenceChange,
@@ -46,31 +52,14 @@ export const CloningInterface: React.FC<CloningInterfaceProps> = (props) => {
     setCloneSafetyAccepted,
     isCloneConsentPersisted,
     vcSpendableBalance,
-    getVoiceCloneAccessBlockMessage,
-    refreshEntitlements,
-    isCloneWorkspaceHydrated,
-    isWorkspaceLayout,
     voiceUtilityTabs,
-  } = props;
-
-  const {
     isCloning,
     voiceCloneTask,
     isVoiceCloneCancelling,
     errorMessage,
     handleSubmit,
     cancelVoiceCloneTask,
-  } = useVoiceCloning({
-    backendBaseUrl,
-    referenceAudio,
-    targetAudio,
-    cloneConsentAccepted,
-    cloneSafetyAccepted,
-    refreshEntitlements,
-    getVoiceCloneAccessBlockMessage,
-    isVoiceCloneRuntimeReady,
-    isCloneWorkspaceHydrated,
-  });
+  } = props;
 
   const canStartCloning = Boolean(
     referenceAudio &&
