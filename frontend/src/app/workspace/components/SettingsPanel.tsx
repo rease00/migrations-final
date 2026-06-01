@@ -188,7 +188,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   <div className={`mb-2 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
                     <Sparkles size={12} className="text-indigo-400" /> Brand palette
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-3 gap-1.5">
                     {UI_BRAND_THEME_ORDER.map((brandId) => {
                       const theme = UI_BRAND_THEME_CONFIGS[brandId];
                       const active = uiBrandTheme === brandId;
@@ -198,25 +198,25 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                           key={brandId}
                           type="button"
                           onClick={() => setUiBrandTheme(brandId)}
-                          className="vf-brand-chip vf-glow-card vf-glow-border flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold"
+                          className="vf-brand-chip vf-glow-card vf-glow-border flex flex-col items-center justify-center gap-1.5 rounded-lg p-2 text-center text-xs font-semibold"
                           aria-pressed={active}
                           data-active={active}
                           data-brand-theme={brandId}
                         >
-                          <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex items-center gap-1 min-w-0">
                             <span
-                              className="vf-brand-swatch h-3 w-3 shrink-0 rounded-full border border-white/30"
+                              className="vf-brand-swatch h-2.5 w-2.5 shrink-0 rounded-full border border-white/30"
                               data-brand-swatch={brandId}
                               aria-hidden="true"
                             />
-                            <span className="truncate">{theme.label}</span>
+                            <span className="truncate text-[10px]">{theme.label.split(' ')[0]}</span>
                           </div>
                           {/* Colored Swatch Dots representing the palette accents */}
                           <div className="flex gap-0.5 shrink-0">
                             {colors.map((c, idx) => (
                               <span 
                                 key={idx} 
-                                className="h-1.5 w-1.5 rounded-full" 
+                                className="h-1 w-1 rounded-full" 
                                 style={{ backgroundColor: c, boxShadow: `0 0 2px ${c}` }} 
                               />
                             ))}
