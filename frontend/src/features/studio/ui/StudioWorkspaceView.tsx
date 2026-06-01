@@ -1,23 +1,45 @@
-import React, { Suspense, lazy, useState } from 'react';
-import { Clock, Users, Loader2, Mic2, Bot, Sliders, Music, Globe, History } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { GenerationSettings, StudioEditorMode, ActiveTtsEngineKey } from '@/types';
-import { StudioRailTab } from '@/features/studio/model/layout';
-import { GenerationDock } from '@/features/studio/v2/GenerationDock';
-import { EMOTIONS } from '@/constants';
-import { formatGenerationDuration } from '@/app/workspace/studioUtils';
-import { cn } from '@/ui/cn';
+import React, { Suspense, lazy, useState } from "react";
+import {
+  Clock,
+  Users,
+  Loader2,
+  Mic2,
+  Bot,
+  Sliders,
+  Music,
+  Globe,
+  History,
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  GenerationSettings,
+  StudioEditorMode,
+  ActiveTtsEngineKey,
+} from "@/types";
+import { StudioRailTab } from "@/features/studio/model/layout";
+import { GenerationDock } from "@/features/studio/v2/GenerationDock";
+import { EMOTIONS } from "@/constants";
+import { formatGenerationDuration } from "@/app/workspace/studioUtils";
+import { cn } from "@/ui/cn";
 
 const BlockScriptEditor = lazy(async () => {
-  const module = await import('@/components/studio/BlockScriptEditor');
+  const module = await import("@/components/studio/BlockScriptEditor");
   return { default: module.BlockScriptEditor };
 });
-const DirectorPreview = lazy(() => import('@/components/studio/DirectorPreview').then(m => ({ default: m.DirectorPreview })));
-const AudioPlayer = lazy(() => import('@/components/AudioPlayer').then(m => ({ default: m.AudioPlayer })));
+const DirectorPreview = lazy(() =>
+  import("@/components/studio/DirectorPreview").then((m) => ({
+    default: m.DirectorPreview,
+  })),
+);
+const AudioPlayer = lazy(() =>
+  import("@/components/AudioPlayer").then((m) => ({ default: m.AudioPlayer })),
+);
 
 interface StudioWorkspaceViewProps {
   studioImportInputRef: React.RefObject<HTMLInputElement | null>;
-  handleStudioImportInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleStudioImportInputChange: (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => void;
   studioDirectorPreview: any;
   handleApplyStudioDirectorPreview: () => void;
   handleDiscardStudioDirectorPreview: () => void;
@@ -29,7 +51,7 @@ interface StudioWorkspaceViewProps {
   STUDIO_EDITOR_HARD_CAP: number;
   handleDirectorAI: (text: string) => void;
   isAiWriting: boolean;
-  showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  showToast: (msg: string, type?: "success" | "error" | "info") => void;
   setStudioEditorMode: React.Dispatch<React.SetStateAction<StudioEditorMode>>;
   isStudioEditorFullscreen: boolean;
   setIsStudioEditorFullscreen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -137,8 +159,11 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
         <div className="flex-1 min-h-0 flex flex-col relative">
           {/* Subtle ambient core glow backing */}
           <div className="absolute inset-10 vf-holographic-core rounded-3xl" />
-          
-          <div id="studio-editor-area" className="flex-1 min-h-0 rounded-2xl flex flex-col overflow-hidden vf-glass-premium vf-glow-card vf-editor-active-glow shadow-[0_15px_45px_rgba(1,5,12,0.7)] z-10">
+
+          <div
+            id="studio-editor-area"
+            className="flex-1 min-h-0 rounded-2xl flex flex-col overflow-hidden vf-glass-premium vf-glow-card vf-editor-active-glow shadow-[0_15px_45px_rgba(1,5,12,0.7)] z-10"
+          >
             {/* Editor Center Area */}
             <div className="flex-1 min-h-0 relative">
               {studioDirectorPreview ? (
@@ -151,11 +176,19 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                     patchedLineCount={studioDirectorPreview.patchedLineCount}
                     onApply={handleApplyStudioDirectorPreview}
                     onDiscard={handleDiscardStudioDirectorPreview}
-                    {...(studioDirectorPreview.mood ? { mood: studioDirectorPreview.mood } : {})}
+                    {...(studioDirectorPreview.mood
+                      ? { mood: studioDirectorPreview.mood }
+                      : {})}
                   />
                 </Suspense>
               ) : (
-                <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-[color:var(--vf-text-muted)]">Loading editor...</div>}>
+                <Suspense
+                  fallback={
+                    <div className="flex h-full items-center justify-center text-sm text-[color:var(--vf-text-muted)]">
+                      Loading editor...
+                    </div>
+                  }
+                >
                   <BlockScriptEditor
                     value={text}
                     mode={studioEditorMode}
@@ -169,20 +202,30 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                     onDirectorAction={() => handleDirectorAI(text)}
                     directorActionBusy={isAiWriting}
                     onOverflow={({ maxChars }: { maxChars: number }) => {
-                      showToast(`Input is capped at ${maxChars.toLocaleString()} characters.`, 'info');
+                      showToast(
+                        `Input is capped at ${maxChars.toLocaleString()} characters.`,
+                        "info",
+                      );
                     }}
                     onModeChange={setStudioEditorMode}
                     placeholder="Write your script here... Use [Speaker Name]: tags or let AI Director add them."
                     className="h-full bg-transparent text-[color:var(--vf-text)] animate-in fade-in duration-300"
                     isFullscreen={isStudioEditorFullscreen}
-                    onToggleFullscreen={() => setIsStudioEditorFullscreen((current) => !current)}
-                    onProofread={(mode) => { void handleProofread(mode as any); }}
+                    onToggleFullscreen={() =>
+                      setIsStudioEditorFullscreen((current) => !current)
+                    }
+                    onProofread={(mode) => {
+                      void handleProofread(mode as any);
+                    }}
                     isProofreadBusy={isAiWriting}
                     novelLabel="Audio Novel"
                     detectedLang={detectedLang}
                     onImport={() => studioImportInputRef.current?.click()}
                     isImporting={isStudioImporting}
-                    onClearText={() => { setText(''); setGeneratedAudioUrlManaged(null); }}
+                    onClearText={() => {
+                      setText("");
+                      setGeneratedAudioUrlManaged(null);
+                    }}
                   />
                 </Suspense>
               )}
@@ -191,42 +234,53 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
             {/* Snap Controls: single compact row inside card at the very bottom */}
             <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 shrink-0 border-t border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/40 backdrop-blur-md z-20">
               <span className="font-mono text-[10px] text-[color:var(--vf-text-muted)] tabular-nums shrink-0">
-                {text.length.toLocaleString()} / {maxCharsPerGeneration.toLocaleString()} chars
+                {text.length.toLocaleString()} /{" "}
+                {maxCharsPerGeneration.toLocaleString()} chars
               </span>
 
               <div className="flex items-center gap-1.5">
                 {/* Queue Mode */}
                 <button
                   type="button"
-                  onClick={() => setStudioQueueModeEnabled(!isStudioQueueModeEnabled)}
-                  disabled={isGenerating || studioQueueState?.items.some((item: any) => item.status === 'running' || item.status === 'cooldown')}
-                  title={`Queue mode: ${isStudioQueueModeEnabled ? 'ON' : 'OFF'}`}
+                  onClick={() =>
+                    setStudioQueueModeEnabled(!isStudioQueueModeEnabled)
+                  }
+                  disabled={
+                    isGenerating ||
+                    studioQueueState?.items.some(
+                      (item: any) =>
+                        item.status === "running" || item.status === "cooldown",
+                    )
+                  }
+                  title={`Queue mode: ${isStudioQueueModeEnabled ? "ON" : "OFF"}`}
                   className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider transition-all duration-150 disabled:opacity-40 cursor-pointer ${
                     isStudioQueueModeEnabled
-                      ? 'border-[color:var(--vf-accent-primary)]/35 bg-[color:var(--vf-accent-primary-soft)]/10 text-[color:var(--vf-accent-primary)] shadow-[0_0_8px_var(--vf-accent-primary-glow)]'
-                      : 'border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/50 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-border)]'
+                      ? "border-[color:var(--vf-accent-primary)]/35 bg-[color:var(--vf-accent-primary-soft)]/10 text-[color:var(--vf-accent-primary)] shadow-[0_0_8px_var(--vf-accent-primary-glow)]"
+                      : "border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/50 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-border)]"
                   }`}
                 >
                   <Clock size={10} className="shrink-0" />
-                  <span>Queue {isStudioQueueModeEnabled ? 'ON' : 'OFF'}</span>
+                  <span>Queue {isStudioQueueModeEnabled ? "ON" : "OFF"}</span>
                 </button>
 
                 {/* Multi-Speaker */}
                 <button
                   type="button"
                   onClick={() => {
-                    if (!isStudioMultiSpeakerEnabled) setStudioRailTab('cast');
+                    if (!isStudioMultiSpeakerEnabled) setStudioRailTab("cast");
                     toggleStudioMultiSpeaker();
                   }}
-                  title={`Multi-speaker: ${isStudioMultiSpeakerEnabled ? 'ON' : 'OFF'}`}
+                  title={`Multi-speaker: ${isStudioMultiSpeakerEnabled ? "ON" : "OFF"}`}
                   className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer ${
                     isStudioMultiSpeakerEnabled
-                      ? 'border-[color:var(--vf-accent-secondary)]/35 bg-[color:var(--vf-accent-secondary-soft)]/10 text-[color:var(--vf-accent-secondary)] shadow-[0_0_8px_var(--vf-accent-secondary-glow)]'
-                      : 'border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/50 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-border)]'
+                      ? "border-[color:var(--vf-accent-secondary)]/35 bg-[color:var(--vf-accent-secondary-soft)]/10 text-[color:var(--vf-accent-secondary)] shadow-[0_0_8px_var(--vf-accent-secondary-glow)]"
+                      : "border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/50 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-border)]"
                   }`}
                 >
                   <Users size={10} className="shrink-0" />
-                  <span>Multi-Speaker {isStudioMultiSpeakerEnabled ? 'ON' : 'OFF'}</span>
+                  <span>
+                    Multi-Speaker {isStudioMultiSpeakerEnabled ? "ON" : "OFF"}
+                  </span>
                 </button>
               </div>
             </div>
@@ -234,27 +288,34 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
 
           {/* V2 Mobile scrolling controls bar */}
           {isPhone && (
-            <div className="relative w-full my-2.5 shrink-0">
+            <div className="relative w-full my-2.5 shrink-0 bg-slate-950/45 border border-white/[0.06] backdrop-blur-xl rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.05)] overflow-hidden animate-in fade-in duration-350">
               <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-[#020b16] to-transparent pointer-events-none z-10" />
               <div className="absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-[#020b16] to-transparent pointer-events-none z-10" />
 
-              <div 
-                className="flex items-center gap-2 overflow-x-auto py-2.5 px-6 shrink-0 bg-slate-950/45 border border-white/[0.06] backdrop-blur-xl rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.05)] scrollbar-none animate-in fade-in duration-350" 
-                style={{ 
-                  scrollbarWidth: 'none',
-                  maskImage: 'linear-gradient(to right, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%)',
-                  WebkitMaskImage: 'linear-gradient(to right, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%)'
+              <div
+                className="flex items-center gap-2 overflow-x-auto py-2.5 px-6 shrink-0 scrollbar-none"
+                style={{
+                  scrollbarWidth: "none",
+                  maskImage:
+                    "linear-gradient(to right, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%)",
+                  WebkitMaskImage:
+                    "linear-gradient(to right, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%)",
                 }}
               >
-                {([
-                  { id: "voices" as const, icon: Mic2, label: isStudioMultiSpeakerEnabled ? "Cast" : "Voice" },
+                {[
+                  {
+                    id: "voices" as const,
+                    icon: Mic2,
+                    label: isStudioMultiSpeakerEnabled ? "Cast" : "Voice",
+                  },
                   { id: "presets" as const, icon: Bot, label: "Preset" },
                   { id: "settings" as const, icon: Sliders, label: "Tune" },
                   { id: "mix" as const, icon: Music, label: "Mix" },
                   { id: "translate" as const, icon: Globe, label: "Trans" },
                   { id: "history" as const, icon: History, label: "Hist" },
-                ]).map((tab) => {
-                  const isActive = v2RightActiveTab === tab.id && v2RightPanelOpen;
+                ].map((tab) => {
+                  const isActive =
+                    v2RightActiveTab === tab.id && v2RightPanelOpen;
                   return (
                     <button
                       key={tab.id}
@@ -273,7 +334,14 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                           : "bg-[color:var(--vf-surface-soft)]/20 text-[color:var(--vf-text-muted)] border-[color:var(--vf-border)]/30 hover:bg-[color:var(--vf-surface-soft)]/40 hover:text-[color:var(--vf-text)]"
                       }`}
                     >
-                      <tab.icon size={13} className={isActive ? "text-[color:var(--vf-accent-primary)] animate-pulse" : "text-[color:var(--vf-text-muted)]"} />
+                      <tab.icon
+                        size={13}
+                        className={
+                          isActive
+                            ? "text-[color:var(--vf-accent-primary)] animate-pulse"
+                            : "text-[color:var(--vf-text-muted)]"
+                        }
+                      />
                       <span>{tab.label}</span>
                     </button>
                   );
@@ -283,15 +351,19 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
           )}
 
           {/* Inline Premium Generation and Playback Capsule Dock */}
-          <div id="studio-generation-dock" className="shrink-0 flex flex-col items-center w-full gap-2.5">
-            
+          <div
+            id="studio-generation-dock"
+            className="shrink-0 flex flex-col items-center w-full gap-2.5"
+          >
             {/* Collapsible detailed Visual Audio Player (remains mounted to preserve playback stream state) */}
             <div className="w-full relative z-10">
               <Suspense fallback={null}>
-                <div 
+                <div
                   className={cn(
                     "w-full transition-all duration-300 ease-in-out origin-bottom overflow-hidden",
-                    isPlayerExpanded ? "max-h-[350px] opacity-100 mb-2.5" : "max-h-0 opacity-0 pointer-events-none"
+                    isPlayerExpanded
+                      ? "max-h-[350px] opacity-100 mb-2.5"
+                      : "max-h-0 opacity-0 pointer-events-none",
                   )}
                 >
                   <AudioPlayer
@@ -302,15 +374,19 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                     isGenerating={isGenerating}
                     liveChunks={liveAudioChunks}
                     isLiveStreaming={isGenerating || liveAudioChunks.length > 0}
-                    autoPlayOnFirstChunk={settings.autoPlayGeneratedAudio !== false}
-                    autoPlayGeneratedAudio={settings.autoPlayGeneratedAudio !== false}
+                    autoPlayOnFirstChunk={
+                      settings.autoPlayGeneratedAudio !== false
+                    }
+                    autoPlayGeneratedAudio={
+                      settings.autoPlayGeneratedAudio !== false
+                    }
                     autoplayNonce={audioPlayerAutoplayNonce}
                     onStateChange={setPlayerState}
                     onReset={() => {
                       setGeneratedAudioUrlManaged(null);
                       setLiveAudioChunks([]);
                       seenLiveChunkKeysRef.current.clear();
-                      syncActiveGatewayIds('', '');
+                      syncActiveGatewayIds("", "");
                     }}
                     backendBaseUrl="/api/v2"
                     generationEngine={activeGenerationEngine}
@@ -325,12 +401,12 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                 isGenerating
                   ? "generating"
                   : playerState.isBuffering
-                  ? "generating"
-                  : playerState.isPlaying
-                  ? "playing"
-                  : playerState.duration > 0
-                  ? "paused"
-                  : "idle"
+                    ? "generating"
+                    : playerState.isPlaying
+                      ? "playing"
+                      : playerState.duration > 0
+                        ? "paused"
+                        : "idle"
               }
               progress={progress}
               audioUrl={generatedAudioUrl}
@@ -364,11 +440,19 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
               charCount={text.length}
               maxChars={maxCharsPerGeneration}
               isQueueEnabled={isStudioQueueModeEnabled}
-              onToggleQueue={() => setStudioQueueModeEnabled(!isStudioQueueModeEnabled)}
-              queueToggleDisabled={isGenerating || !!(studioQueueState?.items.some((item: any) => item.status === 'running' || item.status === 'cooldown'))}
+              onToggleQueue={() =>
+                setStudioQueueModeEnabled(!isStudioQueueModeEnabled)
+              }
+              queueToggleDisabled={
+                isGenerating ||
+                !!studioQueueState?.items.some(
+                  (item: any) =>
+                    item.status === "running" || item.status === "cooldown",
+                )
+              }
               isMultiSpeakerEnabled={isStudioMultiSpeakerEnabled}
               onToggleMultiSpeaker={() => {
-                if (!isStudioMultiSpeakerEnabled) setStudioRailTab('cast');
+                if (!isStudioMultiSpeakerEnabled) setStudioRailTab("cast");
                 toggleStudioMultiSpeaker();
               }}
               isExpanded={isPlayerExpanded}
@@ -378,13 +462,22 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
             {generationTiming && (
               <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[color:var(--vf-accent-primary)]/90 font-mono mt-1">
                 <span className="font-bold uppercase tracking-wider bg-[color:var(--vf-accent-primary)]/10 px-2 py-0.5 rounded text-[10px]">
-                  {generationTiming.mode === 'queue' ? 'Queue' : 'Run'}
+                  {generationTiming.mode === "queue" ? "Queue" : "Run"}
                 </span>
-                <span>First block: {formatGenerationDuration(generationTiming.timeToFirstAudioMs)}</span>
-                <span>Total: {formatGenerationDuration(generationTiming.totalGenerationMs)}</span>
-                {generationTiming.mode === 'queue' && generationTiming.partCount && (
-                  <span>({generationTiming.partCount} parts)</span>
-                )}
+                <span>
+                  First block:{" "}
+                  {formatGenerationDuration(
+                    generationTiming.timeToFirstAudioMs,
+                  )}
+                </span>
+                <span>
+                  Total:{" "}
+                  {formatGenerationDuration(generationTiming.totalGenerationMs)}
+                </span>
+                {generationTiming.mode === "queue" &&
+                  generationTiming.partCount && (
+                    <span>({generationTiming.partCount} parts)</span>
+                  )}
               </div>
             )}
           </div>
