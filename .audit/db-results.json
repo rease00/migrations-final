@@ -1,29 +1,320 @@
 {
   "domain": "database",
-  "summary": "Database layer audit completed. Critical findings include N+1 query patterns in admin routes, unsafe runtime DDL execution bypassing migrations, and inconsistent timestamp storage. The project score is 45/100 due to these architectural risks and the incomplete migration from Firestore.",
-  "score": 45,
+  "audited_at": "2026-06-05",
+  "summary": "Drizzle ORM + libSQL/Turso with 47 tables across `shared/schema.ts`. Previous audit's critical fix for the destructive migration 0002 (DROP rate_counters / kv_store) is resolved, and a new migration 0003 (typed columns + FK cascade + indexes) has been added. However, the 0003 migration file is NOT registered in `_journal.json` and has NO snapshot — drizzle-kit will silently ignore it, so production will never receive the typed columns, optimistic locking version, FK cascades, or the new composite indexes. Runtime DDL (CREATE TABLE / CREATE INDEX at request time) remains in five route files and is still dangerous. The JSON-blob anti-pattern has been partially refactored (2 of 32 tables converted) but the application code still uses `payloadJson` + `json_extract` exclusively for balance writes, so the new typed columns are unused. Wallet balance duplication, the index naming drift between schema/snapshots/migrations, and `.all()` without LIMIT in admin/dashboard queries persist.",
+  "score": 38,
+  "stats": {
+    "tables": 47,
+    "indexes_in_migrations": 39,
+    "critical_issues": 6,
+    "high_issues": 9,
+    "medium_issues": 7,
+    "low_issues": 5,
+    "json_blob_tables_remaining": 30
+  },
   "findings": [
     {
       "id": "DB-001",
-      "file": "backend/src/routes/admin.ts",
-      "line": 42,
-      "title": "N+1 Query Pattern in Admin Dashboard",
-      "description": "The admin dashboard fetches user logs in a loop, triggering a separate DB call for each user. This results in poor performance as user count grows.",
+      "file": "frontend/drizzle/migrations/meta/_journal.json",
+      "line": 1,
+      "title": "Migration 0003 is orphaned — file exists but not in Drizzle journal, will never run",
+      "description": "`_journal.json` contains only three entries (0000, 0001, 0002) and there is no `0003_snapshot.json`. The SQL file `0003_account_typed_columns_and_fk_cascade.sql` exists in the migrations directory but `drizzle-kit migrate` iterates the journal — so 0003 will be silently skipped. As a result, in production the database will never receive: the `version` column on `user_profiles`, the typed columns on `account_profiles` and `account_entitlements`, the FK cascade rule changes, or the new composite indexes (`idx_admin_audit_events_actor_uid_ts`, `idx_transactions_user_id_created_at`, `idx_account_support_messages_conv_created_at`). The schema in `shared/schema.ts` is also completely out of sync with `0002_snapshot.json` (schema has new index names like `idx_voice_clone_jobs_owner_uid` while the snapshot still has `idx_voice_clone_jobs_uid`); running `drizzle-kit generate` next will likely produce yet another migration that drops and recreates the renamed indexes, compounding the problem.",
       "severity": "critical",
-      "fix": "Use a JOIN or a batch query to fetch all logs in a single request.",
-      "tool_source": "grep_search"
+      "fix": "Run `drizzle-kit generate` to regenerate the 0003 entry and corresponding snapshot. Verify the journal lists the entry, verify `0003_snapshot.json` is created, and manually apply the migration to any non-production environments that already have 0000-0002 applied. Add a pre-commit hook that runs `drizzle-kit check` to detect journal/snapshot drift before merge.",
+      "tool_source": "Read of migrations directory + meta/_journal.json"
     },
     {
       "id": "DB-002",
-      "file": "shared/schema.ts",
+      "file": "frontend/app/routes/api.v2.publishing.ts",
       "line": 150,
-      "title": "Unsafe Runtime DDL Execution",
-      "description": "Some service methods attempt to run `CREATE TABLE IF NOT EXISTS` at runtime, which bypasses the Drizzle migration system and can lead to schema drift.",
+      "title": "Runtime DDL at request time in publishing routes — executes 4+ CREATE TABLE/INDEX on every loader call until cached",
+      "description": "`ensurePublishingSchema` runs on every loader/action invocation and issues `CREATE TABLE IF NOT EXISTS published_books`, `published_chapters`, `published_imports` plus 2 `CREATE INDEX` statements via `runMultiStatementSql`. A module-level `publishingSchemaEnsured` boolean caches the result in-memory — but in any worker that recycles the module (or under concurrent cold start), the DDL fires at request time. The schema declared inline (lines 179-203) is also a subset of the canonical migration 0000: it omits `chapter_price`, `full_novel_price`, `aggregated_rating`, `total_ratings`, `total_reads`, `published_at`, plus `price` and `char_count` on `published_chapters`. If a fresh D1/Turso instance is ever hit, the runtime DDL creates the tables with the wrong columns, then the canonical migration 0000 runs after (because it also uses `IF NOT EXISTS` it would be a no-op), locking the wrong shape.",
+      "severity": "critical",
+      "fix": "Delete `ensurePublishingSchema`, `runMultiStatementSql`, and the local module-level `publishingSchemaEnsured` flag entirely. All schema mutations must come from Drizzle migrations. If the worry is fresh-environment setup, add a one-time `pnpm db:push` step to the deploy script instead of smuggling DDL into request paths.",
+      "tool_source": "Read of api.v2.publishing.ts:150-206"
+    },
+    {
+      "id": "DB-003",
+      "file": "frontend/app/routes/api.v2.library.ts",
+      "line": 124,
+      "title": "Runtime DDL in library routes — creates 5 tables + 4 indexes per first request",
+      "description": "`ensureLibrarySchema` (line 150) is invoked from 4 different handler entry points (lines 534, 577, 691, 1055) and creates `library_books_cache` (with a `source` column that doesn't exist in the canonical schema), `library_reader_progress`, `library_reader_sessions`, `library_reader_preferences`, and `audio_novel_jobs` — plus 4 indexes — all via in-memory `runMultiStatementSql`. The inline `library_books_cache` schema uses a `ttl_seconds INTEGER` column that is not present in the canonical migration 0000 either, so the runtime DDL would create a different shape than the migration if it ran first.",
+      "severity": "critical",
+      "fix": "Same as DB-002: remove `ensureLibrarySchema` and `runMultiStatementSql`. If `ttl_seconds` semantics are required, add the column to `shared/schema.ts` and generate a real migration.",
+      "tool_source": "Read of api.v2.library.ts:121-192"
+    },
+    {
+      "id": "DB-004",
+      "file": "frontend/app/routes/api.v2.studio.ts",
+      "line": 707,
+      "title": "Runtime DDL in studio routes — `ensureAudioNovelSchema` and `ensureStudioSchema`",
+      "description": "Two separate DDL blocks (`ensureAudioNovelSchema` at line 733, `ensureStudioSchema` at line 775) issue CREATE TABLE IF NOT EXISTS for `audio_novel_jobs`, `studio_generations`, `studio_sessions`, `studio_character_presets` from the loader. Both are reached on every authenticated studio request (line 851, 1169). The runtime tables omit typed columns that exist in the canonical migration (`audio_novel_jobs.status`, `audio_novel_jobs.batch_job_id`), guaranteeing the schema will not match the migration.",
+      "severity": "critical",
+      "fix": "Delete both ensure*Schema helpers and the `runMultiStatementSql` import. Keep the Drizzle migration as the single source of truth.",
+      "tool_source": "Read of api.v2.studio.ts:704-805"
+    },
+    {
+      "id": "DB-005",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "line": 41,
+      "title": "Runtime DDL on every admin request — re-runs full ADMIN_SCHEMA (5 tables + 5 indexes) until module-cached",
+      "description": "`ADMIN_SCHEMA` is a multi-statement DDL block (4 CREATE TABLE IF NOT EXISTS + 5 CREATE INDEX IF NOT EXISTS) executed at the top of both the `loader` (line 371) and `action` (line 608) via `runMultiStatementSql`. The `executedSql` Set and `pendingSql` Map cache by string-equality of the SQL, so the cost is paid once per process — but the design itself is dangerous: the inline schema is hand-written and does not track the canonical migration. The DDL declares `admin_audit_events.sequence` as `INTEGER NOT NULL`, while the canonical migration 0000 has it as nullable `INTEGER` — a divergence.",
+      "severity": "critical",
+      "fix": "Delete ADMIN_SCHEMA, runMultiStatementSql, and the two ensure calls. Trust the migration. If a runtime self-heal is required for fresh environments, add a `pnpm db:migrate` step to the deploy script.",
+      "tool_source": "Read of api.v2.admin.ts:40-372"
+    },
+    {
+      "id": "DB-006",
+      "file": "frontend/app/routes/api.v2.account.ts",
+      "line": 1895,
+      "title": "Runtime DDL creates a new `agreements` table that does not exist in Drizzle schema",
+      "description": "Lines 1895-1905 in the KYC sign-agreement handler run `CREATE TABLE IF NOT EXISTS agreements` and `CREATE INDEX IF NOT EXISTS idx_agreements_uid` inside the request. The `agreements` table does not exist in `shared/schema.ts` and has no corresponding migration — it is invisible to drizzle-kit, type generation, and the migration system. If a developer runs `drizzle-kit generate` to add any other change, this table will not be in the generated migration, and the schema will be missing from any new environment. There is also no read or admin endpoint for this table, so signed agreements are write-only and cannot be retrieved, audited, or listed.",
+      "severity": "critical",
+      "fix": "Add `agreements` to `shared/schema.ts` with a proper Drizzle table definition, generate a migration, and have the sign-agreement handler insert via the typed Drizzle table. Add a read endpoint for the user's own agreements and an admin listing endpoint for compliance review.",
+      "tool_source": "Read of api.v2.account.ts:1880-1919"
+    },
+    {
+      "id": "DB-007",
+      "file": "shared/schema.ts:132",
+      "line": 132,
+      "title": "Typed columns added by migration 0003 are never used by application code",
+      "description": "Migration 0003 adds typed columns to `account_entitlements` (plan, status, monthly_vf_limit, monthly_text_limit, tts_rpm) and `account_profiles` (user_id, display_name, email, status). However, every read/write path still uses `payloadJson` + `json_extract`: `api.v2.billing.ts:295` (`atomicUpdateEntitlementsBalance` does `COALESCE(json_extract(${accountEntitlements.payloadJson}, '$.${sql.raw(field)}'), 0) + ${delta}`), `api.v2.admin.ts:182`, `api.v2.account.ts:400, 1097, 1169, 1220, 1307, 1422, 1571, 1592`, `api.v2.admin.ts:662` (PATCH balance writes the entire JSON blob). The typed columns will sit empty in production; the JSON blob is still the source of truth. Additionally, the 0003 typed columns are not registered in `_journal.json` (see DB-001), so even the column ADD has not been applied.",
       "severity": "high",
-      "fix": "Remove runtime DDL calls and manage all schema changes via `drizzle-kit generate` and `migrate`.",
-      "tool_source": "read_file"
+      "fix": "Either (a) deprecate the JSON blob and migrate all reads/writes to the typed columns, then drop `payload_json` in a follow-up migration; or (b) remove the typed columns added in 0003 to avoid confusion. Document the chosen direction. At minimum, every read of `account_entitlements` should pull typed columns for the hot fields (plan, status, monthly_vf_limit) so they can be indexed.",
+      "tool_source": "Read of shared/schema.ts:122-142 + cross-referenced with billing/admin/account routes"
+    },
+    {
+      "id": "DB-008",
+      "file": "frontend/drizzle/migrations/0001_colossal_yellow_claw.sql",
+      "line": 77,
+      "title": "Migration 0001 still drops 35+ indexes then recreates them — production-downtime hazard unchanged",
+      "description": "Lines 77-111 drop 35 indexes (`DROP INDEX idx_account_characters_uid`, `idx_account_notification_inbox_uid`, `idx_audio_novel_jobs_uid`, etc.) and lines 114-142 recreate them. For each table, the index is gone between the DROP and the CREATE. On tables like `transactions` and `user_profiles`, concurrent queries on FK columns will fall back to full table scans. Although libSQL/Turso serializes writes within a single transaction, the migration runs as a series of individual statements (`--> statement-breakpoint` is the libSQL batch separator), so the gap can be observed. On a Turso primary with replicas, replicas are not synchronously updated, and stale replicas will continue to serve index-based queries during the gap.",
+      "severity": "high",
+      "fix": "Rewrite 0001 to use `ALTER TABLE ... RENAME` or split into a forward-only migration: only drop indexes that no longer exist in the new schema, and add new ones with `CREATE INDEX IF NOT EXISTS`. If the index definitions are byte-identical, this migration can be reduced to `CREATE INDEX IF NOT EXISTS` only.",
+      "tool_source": "Read of 0001_colossal_yellow_claw.sql:77-147"
+    },
+    {
+      "id": "DB-009",
+      "file": "frontend/drizzle/migrations/meta/0001_snapshot.json",
+      "line": 2857,
+      "title": "Snapshot drift: schema has new index names but snapshots still hold the old ones",
+      "description": "`shared/schema.ts` declares `voiceCloneJobs` with `ownerIdx: index('idx_voice_clone_jobs_owner_uid')` and `statusIdx: index('idx_voice_clone_jobs_status')` (lines 220-223). `voiceCloneArtifacts` declares `ownerIdx: index('idx_voice_clone_artifacts_owner_uid')` (line 234). `publishedChapters` declares `bookIdxIdx: index('idx_published_chapters_book_id_idx').on(t.bookId, t.index)` (line 337). `adminAuditEvents` declares `actorTsIdx` and `subjectIdx` (lines 256-258). But `0001_snapshot.json` and `0002_snapshot.json` still record the old index names: `idx_voice_clone_jobs_uid` (line 2857), `idx_voice_clone_artifacts_uid`, `idx_published_chapters_book_id`, `idx_admin_audit_events` is missing entirely. The next `drizzle-kit generate` will produce a migration that drops the old indexes and creates the new ones — a fourth mass drop-and-recreate of the same indexes.",
+      "severity": "high",
+      "fix": "Either (a) revert the index renames in `shared/schema.ts` so they match the snapshots, or (b) regenerate the snapshots from the current schema and produce a clean forward-only migration. Lock the schema with `drizzle-kit check` in CI.",
+      "tool_source": "Read of 0000/0001/0002 snapshots + cross-referenced with shared/schema.ts"
+    },
+    {
+      "id": "DB-010",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "line": 522,
+      "title": "N+1 in admin users list — calls buildAdminUserSummary inside a for-loop after batch fetching",
+      "description": "Lines 499-519 batch-load profiles and entitlements via `inArray` (good). But then lines 521-534 call `buildAdminUserSummary` (which calls `getUserProfile` and `getUserEntitlements` again, line 299) inside a `for` loop with `await` for each user row. `buildAdminUserSummary` at line 292 itself calls `getUserProfile` and `getUserEntitlements`, and the function passes `preFetchedProfile` and `preFetchedEntitlementsRow` to skip additional queries — but if a row is missing from the pre-fetched map (e.g. no profile row), the fallback inside `getUserProfile` and `getUserEntitlements` issues a fresh `db.select().from(...).where(...).get()` per missing user. Up to `limit * 3` (default 300) round-trips per admin page load.",
+      "severity": "high",
+      "fix": "Move the per-row awaits out of the loop: pre-build the entitlements map keyed by uid, then iterate to assemble the response. Or make `buildAdminUserSummary` synchronous (it does no I/O once preFetched rows are present). Add a regression test that exercises the N+1 path and asserts query count.",
+      "tool_source": "Read of api.v2.admin.ts:486-535"
+    },
+    {
+      "id": "DB-011",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "line": 420,
+      "title": "Admin dashboard pulls 5000 rows of transactions, support conversations, and job lists in parallel",
+      "description": "Lines 420-428 issue four parallel queries that each `.limit(5000)` and load into memory: `accountSupportConversations` (all support convs, only needs count by status), `transactions` (all transactions, only needs time-windowed sum), `voiceCloneJobs.status` (5000 status fields, only needs `where status = 'failed' count`), `audioNovelJobs.status` (same). Lines 442-461 then iterate the 5000 transaction rows in JS to compute `todayInr`, `last7dInr`, `monthInr`. This is the exact pattern the prior audit flagged (DB-005), partially mitigated by the 5000-cap and the `count` aggregate, but still O(N) over 5000 rows.",
+      "severity": "high",
+      "fix": "Replace JS iteration with SQL: `SELECT SUM(amount) FROM transactions WHERE created_at >= ? AND status = 'completed'`. Replace `.all().filter(j => j.status === 'failed').length` with `SELECT COUNT(*) FROM voice_clone_jobs WHERE status = 'failed'`. For support backlog, use `SELECT COUNT(*) FROM account_support_conversations WHERE json_extract(payload_json, '$.status') IN ('open','pending')`.",
+      "tool_source": "Read of api.v2.admin.ts:419-484"
+    },
+    {
+      "id": "DB-012",
+      "file": "shared/schema.ts:39",
+      "line": 39,
+      "title": "Optimistic-locking `version` column added to user_profiles but no write path uses it",
+      "description": "`users.version` is declared `integer('version').notNull().default(1)` with a comment promising "increment on every balance update to detect lost-update races." However, no code reads or increments `version` in any of `api.v2.billing.ts`, `api.v2.admin.ts`, or `api.v2.account.ts`. The `atomicUpdateEntitlementsBalance` function (api.v2.billing.ts:289) and the PATCH user balance admin handler (api.v2.admin.ts:662) are both read-modify-write without any version check — the same race condition the column was meant to address.",
+      "severity": "high",
+      "fix": "Wrap every balance update in `db.update(users).set({ ..., version: sql`version + 1` }).where(and(eq(uid, X), eq(version, expectedVersion)))`. If the affected row count is 0, the caller must re-read and retry. Add a small helper `withVersionedUpdate(uid, fn)` to enforce the pattern.",
+      "tool_source": "Read of shared/schema.ts:39 + grep of version refs in routes"
+    },
+    {
+      "id": "DB-013",
+      "file": "shared/schema.ts:280",
+      "line": 280,
+      "title": "FK CASCADE is declared in schema but not enforced — migration 0000 still ships NO ACTION",
+      "description": "`shared/schema.ts:280` declares `authorId: text('author_id').references(() => users.uid, { onDelete: 'set null' })` and `chapters` (line 310) declares `references(() => publishedBooks.id, { onDelete: 'cascade' })`. The same is true for `voices`, `books`, `generations`, `studio_queue` (all CASCADE), and `transactions` (SET NULL), and `session`, `account` (CASCADE in Better Auth). However, migration 0000 still creates these FKs with `ON DELETE no action ON UPDATE no action` (e.g. line 182 for `chapters`, line 253 for `published_books`, line 342 for `transactions`, line 13 in 0001 for `books`, line 31 in 0001 for `generations`, line 55 for `studio_queue`, line 73 for `voices`, line 21 in 0002 for `session`, line 40 in 0002 for `account`). Migration 0003 does not contain any `ALTER TABLE ... DROP CONSTRAINT / ADD CONSTRAINT` to apply the new cascade rules either. The cascade semantics exist only in code that the database engine cannot enforce.",
+      "severity": "high",
+      "fix": "Add explicit `ALTER TABLE` statements to migration 0003 to recreate the FKs with the desired cascade rules. SQLite supports `PRAGMA foreign_keys = ON;` to enforce, and the migration must also re-declare the FKs. Use Drizzle's `ALTER TABLE` with `references` syntax, or write raw SQL. Document the choice per FK in a table comment.",
+      "tool_source": "Read of shared/schema.ts FK refs + migration 0000/0001/0002/0003"
+    },
+    {
+      "id": "DB-014",
+      "file": "shared/schema.ts:17",
+      "line": 17,
+      "title": "Wallet balance duplication: typed columns in user_profiles AND JSON blob in account_entitlements",
+      "description": "`users.vnBalance`, `vffBalance`, `monthlyFreeRemaining`, `paidVfBalance`, `vcFreeBalance`, `vcPaidBalance` (lines 29-36) are typed `real` columns with defaults of 0. `account_entitlements` `payloadJson` also contains `vnBalance`, `vffBalance`, `paidVfBalance`, `vcFreeBalance`, `vcPaidBalance`, `vcGrantedBalance` (read in `api.v2.billing.ts:218-226`). The `wallets` export at line 71 aliases to `users`, so the schema exposes both sources through different names. Reads in `api.v2.account.ts:758` (`const walletRow = await db.select().from(wallets)`) and `api.v2.billing.ts` (`payloadJson`) can return different values for the same user. The audit notes `wallets` is just a re-export, but the routes never use the typed columns — they only read `payloadJson`.",
+      "severity": "high",
+      "fix": "Decide on a single source of truth. Recommended: keep wallet balances as typed columns on `user_profiles` (cheaper to index, supports SQL aggregation) and remove the duplicated fields from `account_entitlements.payloadJson` schema. Update all readers to use the typed columns and all writers to use the typed columns under a `withVersionedUpdate` (DB-012).",
+      "tool_source": "Read of shared/schema.ts:17-72 + api.v2.account.ts:758 + api.v2.billing.ts:218-226"
+    },
+    {
+      "id": "DB-015",
+      "file": "frontend/drizzle/migrations/0000_productive_stellaris.sql",
+      "line": 1,
+      "title": "30 of 47 tables still use the JSON-blob anti-pattern via jsonTable() factory",
+      "description": "`jsonTable` (shared/schema.ts:74) wraps ~30 tables with `payload_json TEXT DEFAULT '{}' NOT NULL` and optional `data_json`. While 2 hot tables (`account_profiles`, `account_entitlements`) have been partially refactored to add typed columns alongside the blob, the rest (`account_generation_history`, `account_notification_preferences`, `reader_legal_ack`, `library_reader_preferences`, `account_user_id_index`, `account_support_conversations`, `library_books_cache`, `library_reader_sessions`, `studio_generations`, `studio_sessions`, `studio_character_presets`, `domain_jobs`, `billing_operations`, `billing_webhook_events`, `billing_stripe_customers`, `billing_coupons`, `billing_coupon_redemptions`, `billing_wallet_transactions`, `admin_rbac_assignments`, `admin_config`, `published_imports`) still store all record data in a single TEXT column. The app must `JSON.parse()` on every read, can never use SQL predicates to filter, and risks silent lost updates on concurrent writes (e.g. two coupon-issuance requests racing).",
+      "severity": "high",
+      "fix": "For each remaining jsonTable, identify the 2-4 most-queried fields, promote them to typed columns, and add indexes. The `billing_webhook_events` and `admin_rbac_assignments` tables are the most-trafficked. Migration 0003 only covered 2 tables; continue the pattern for the rest in 0004, 0005, etc.",
+      "tool_source": "Counted jsonTable() calls in shared/schema.ts:74-269"
+    },
+    {
+      "id": "DB-016",
+      "file": "frontend/drizzle/migrations/0000_productive_stellaris.sql",
+      "line": 153,
+      "title": "Inconsistent timestamp types — some tables use `integer` (epoch_ms), others use `text` (ISO 8601)",
+      "description": "Migration 0000 mixes both: `user_profiles.created_at` is `integer NOT NULL` (line 371), `transactions.created_at` is `integer NOT NULL` (line 341), `kv_store.expires_at` is `integer` (line 38 in 0001), but `account_entitlements.created_at` is `text` nullable (line 12), `account_profiles.created_at` is `text` nullable, `monthly_tokens` has no `created_at` at all. The schema helpers expose this: `timestamp` returns `integer` with `mode: 'timestamp_ms'`, but jsonTable factory uses raw `text('created_at')`. Code in `api.v2.tts.ts:26` does `Number(entry.expiresAt)` (integer-mode) but `api.v2.publishing.ts:288` calls `nowIso()` and stores a string. Developers must remember which is which per table, and date comparison queries are inconsistent (text ordering vs epoch comparison).",
+      "severity": "medium",
+      "fix": "Standardize on `integer` epoch_ms (matches Drizzle's `timestamp_ms` helper) and migrate the text timestamps in a 0004 migration. Add a `created_at` column to `monthly_tokens` (also missing — line 229-234 of 0000 only has uid, month, used).",
+      "tool_source": "Read of 0000/0001 + cross-reference with jsonTable factory"
+    },
+    {
+      "id": "DB-017",
+      "file": "frontend/src/server/db/drizzleClient.ts",
+      "line": 12,
+      "title": "`loadEnvFiles` uses node:fs — incompatible with Cloudflare Workers runtime",
+      "description": "`drizzleClient.ts:12-43` synchronously reads `.env` from disk using `fs.readFileSync`. Cloudflare Workers (the target per `drizzle.config.ts:6` `dialect: 'turso'`) have no filesystem; this code will throw at module evaluation. The `Proxy` at line 66 delays the throw to first query, but every request to a Worker will fail with `EROFS: read-only file system` or `module not found` until the env is supplied via the platform's secrets store. The previous audit flagged this as DB-019 with severity low — it should be re-evaluated as medium now that the runtime target is confirmed (Turso + Workers).",
+      "severity": "medium",
+      "fix": "Remove `loadEnvFiles` and the `fs`/`path` imports. Rely on `process.env` (Workers exposes env via the global) or use a build-time replacement via `define: { ... }` in `wrangler.toml` or `vite.config.ts`. Validate `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` at module load and throw a clear error.",
+      "tool_source": "Read of drizzleClient.ts:1-71 + drizzle.config.ts"
+    },
+    {
+      "id": "DB-018",
+      "file": "frontend/app/routes/api.v2.library.ts",
+      "line": 397,
+      "title": "rate_counters expiry compared via `.getTime()` on a `Date` object — silent bug if expiresAt is null",
+      "description": "Line 402: `if (!counter || !counter.expiresAt || counter.expiresAt.getTime() < now)`. The schema declares `expiresAt: timestamp('expires_at')` (Drizzle `integer` mode `timestamp_ms`), so `.getTime()` should work. But line 402 falls through to insert a new counter whenever `expiresAt` is null — there is no `expiresAt IS NULL` early-exit. If a counter exists with `expiresAt = NULL` (e.g. from a partially-applied migration or a write race), the function resets it on every request, effectively rate-limiting to 1 request per period (since `value` is set to 1 on insert). The previous audit flagged rate_counters as the dropped table (DB-002) — that fix landed, but the new logic has its own issue.",
+      "severity": "medium",
+      "fix": "Treat `expiresAt = NULL` as a programming error: log and reset. Or use `WHERE expiresAt IS NOT NULL AND expiresAt < ?` in the SQL UPDATE and skip the JS check. Add a default of `now + windowSeconds * 1000` so a NULL expiresAt is impossible.",
+      "tool_source": "Read of api.v2.library.ts:390-430"
+    },
+    {
+      "id": "DB-019",
+      "file": "frontend/drizzle/migrations/0000_productive_stellaris.sql",
+      "line": 253,
+      "title": "Tables named `chapters` and `published_chapters` (and `published_books` vs `published_books_store`) coexist — duplicate concepts",
+      "description": "Migration 0000 creates both `chapters` (line 170, with FK to `published_books`, columns `idx`, `title`, `drive_doc_id`, `audio_r2_key`) and `published_chapters` (line 269, no FK, with `data_json` blob and a different `index` column). Similarly `published_books` (line 236) and `published_books_store` (line 257) overlap. The publishing route (api.v2.publishing.ts) uses only `published_books_store` and `published_chapters` — so the typed `published_books` and `chapters` tables are unused. The app has 2 parallel content models; the Drizzle runtime DDL (line 178-204) creates `published_books` with a 3rd shape, distinct from the migration's `published_books`.",
+      "severity": "medium",
+      "fix": "Decide whether the canonical content model is `published_books_store` + `published_chapters` (the live write path) or `published_books` + `chapters` (the typed model). Pick one, drop the other tables, and update `shared/schema.ts` to match. This will also remove the runtime DDL's incorrect shape.",
+      "tool_source": "Read of 0000 + shared/schema.ts:271-339 + runtime DDL at publishing.ts:178-204"
+    },
+    {
+      "id": "DB-020",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "line": 18,
+      "title": "`as any` casts on Drizzle tables — type safety completely bypassed in admin route",
+      "description": "Lines 18-22: `const adminAuditEvents = baseAdminAuditEvents as any;`, `const adminRbacAssignments = baseAdminRbacAssignments as any;`, `const adminRecords = baseAdminRecords as any;`, `const accountEntitlements = baseAccountEntitlements as any;`, `const billingCoupons = baseBillingCoupons as any;`. Same pattern in `api.v2.billing.ts:53`, `api.v2.account.ts:44`. The previous audit flagged this as a code-cleanup concern; here it specifically hides Drizzle column-type errors. For example, line 245 builds an insert into `adminAuditEvents` with a `sequence` typed as `number | null` (from schema) but reads it as a number — runtime crash hidden by the cast.",
+      "severity": "medium",
+      "fix": "Remove the `as any` casts. If the issue is that the jsonTable columns return `unknown`, declare explicit return types via the Drizzle `$inferSelect` / `$inferInsert` helpers and re-export them from the schema. The casts are not required for the code to compile if the column types are right.",
+      "tool_source": "Read of api.v2.admin.ts:5-22 + cross-references in billing/account"
+    },
+    {
+      "id": "DB-021",
+      "file": "frontend/drizzle/migrations/0000_productive_stellaris.sql",
+      "line": 269,
+      "title": "`published_chapters.index` column uses reserved SQL keyword without documented quoting strategy",
+      "description": "Line 274: `CREATE TABLE published_chapters (... `index` integer NOT NULL ...)`. `INDEX` is reserved in SQL standard and in SQLite. The column is referenced unquoted in `api.v2.publishing.ts:229` (`orderBy(asc(publishedChapters.index))`) — Drizzle generates the right query, so it works in app code, but the index name `idx_published_chapters_book_id_idx` in the schema (line 337) collides with the column name pattern. Also: `chapters` table uses `idx` (line 173 of 0000) while `published_chapters` uses `index` (line 274) — inconsistent naming for the same concept across two tables.",
+      "severity": "low",
+      "fix": "Rename `published_chapters.index` to `chapter_index` or `sort_order`. Apply the same name to `chapters.idx` (or rename to `chapter_index` and add a migration to the data). Avoid reserved words in column names.",
+      "tool_source": "Read of 0000 + shared/schema.ts:329"
+    },
+    {
+      "id": "DB-022",
+      "file": "frontend/app/routes/api.v2.tts.ts",
+      "line": 60,
+      "title": "kv_store has no TTL sweep — expired rows accumulate until accessed",
+      "description": "`setCachedJob` writes a row with `expiresAt` set 5 minutes in the future. `getCachedJob` lazily deletes an expired row on read (line 28). But rows that are written and never read again stay in the table forever. Over months, the table grows unbounded. The schema has `idx_kv_store_expires` but it is only consulted on the lazy-delete path, not by a background job.",
+      "severity": "low",
+      "fix": "Add a periodic sweep — e.g. a scheduled cron route that runs `DELETE FROM kv_store WHERE expires_at < ?` every 5 minutes. Or instrument the loader with a probabilistic 1% sweep on each call. On Turso, scheduled queries (Turso Scheduled Queries) can run this without code changes.",
+      "tool_source": "Read of api.v2.tts.ts:19-78 + schema.ts:443-450"
+    },
+    {
+      "id": "DB-023",
+      "file": "frontend/drizzle/migrations",
+      "line": 1,
+      "title": "No down-migrations exist — rollback path is undocumented",
+      "description": "All four migrations (0000, 0001, 0002, 0003) lack a `down.sql` companion. The previous audit flagged this (DB-017) — still unaddressed. The SQLite dialect in Drizzle does not auto-generate down migrations; they must be hand-written and tested.",
+      "severity": "low",
+      "fix": "For each migration, write a `down.sql` that reverses the forward changes (DROP TABLE in reverse order, DROP INDEX, ALTER TABLE DROP COLUMN). Test the down migration against a fresh DB that has run the up migration. Commit them alongside the up migration.",
+      "tool_source": "Read of migrations directory + drizzle docs"
+    },
+    {
+      "id": "DB-024",
+      "file": "shared/schema.ts:470",
+      "line": 470,
+      "title": "Better Auth tables use `integer({ mode: 'timestamp' })` (seconds) but rest of schema uses `timestamp_ms` (milliseconds) — mixed precision",
+      "description": "The Better Auth tables (`user`, `session`, `account`, `verification` at lines 464-511) all use `integer('created_at', { mode: 'timestamp' })` — seconds-since-epoch. Every other table uses `integer` with `mode: 'timestamp_ms'` (milliseconds) via the `timestamp` helper (line 12). Storing `session.expires_at` in seconds and `monthlyTokens.created_at` in milliseconds means a 1-second window of imprecision in token usage accounting near month boundaries.",
+      "severity": "low",
+      "fix": "Either align all timestamps on milliseconds or all on seconds. The Better Auth library expects seconds (it converts to JS Date via `new Date(expires_at * 1000)`); keep Better Auth tables in seconds and add a clarifying comment on the helper. Or override Better Auth's default to milliseconds in the config.",
+      "tool_source": "Read of shared/schema.ts:464-511 + line 12 helper"
+    },
+    {
+      "id": "DB-025",
+      "file": "shared/schema.ts:52",
+      "line": 52,
+      "title": "PII bank details in main user_profiles table with no DB-level encryption enforcement",
+      "description": "Lines 55-57 declare `bank_account_number`, `bank_ifsc`, `bank_beneficiary_name` as plain `text` columns with only a code comment ("Encrypted: [iv]:[ciphertext]"). The schema allows writes of unencrypted PII. If any code path forgets to call `encryptPII` before insert, plaintext bank data lands in production logs, Turso replicas, and any backup. The previous audit flagged this (DB-014) as medium severity; with the addition of explicit typed columns in 0003 (which does NOT touch these), the risk is unchanged.",
+      "severity": "medium",
+      "fix": "Move PII to a separate `user_pii` table with `encrypted_blob BLOB` storage. Add a CHECK constraint on length (e.g. `LENGTH(encrypted_blob) BETWEEN 48 AND 4096`) to catch empty / unencrypted writes. Audit all write paths via grep. Add a trigger that prevents reading these columns by non-admin contexts.",
+      "tool_source": "Read of shared/schema.ts:52-57"
     }
   ],
-  "mcp_tools_used": ["grep_search", "read_file", "glob"],
-  "files_examined": ["shared/schema.ts", "backend/src/routes/admin.ts"]
+  "strengths": [
+    "Previous audit's critical issue DB-002 (DROP rate_counters / kv_store in migration 0002) has been FIXED — migration 0002 only contains CREATE TABLE for Better Auth + ALTER TABLE for intro_offer_claimed.",
+    "Drizzle config schema path now correctly points to `shared/schema.ts` (no longer the re-export at `src/server/db/schema.ts`).",
+    "Two hot tables (`account_profiles`, `account_entitlements`) have been partially refactored to expose typed columns alongside the JSON blob, opening the door to a phased migration.",
+    "Drizzle ORM is used consistently with typed query builders, and onConflictDoUpdate is used pervasively for upserts.",
+    "Composite primary keys on join tables (`account_characters`, `library_reader_progress`, `monthly_tokens`, `admin_records`) prevent duplicate rows.",
+    "Unique index on `user_profiles.email` enforces registration uniqueness at the DB level.",
+    "FK constraints are now declared with appropriate cascade rules in the Drizzle schema (cascade for user-private data, set null for audit-preserved transactions) — the schema intent is correct; only the migration is behind (DB-013).",
+    "Batch IN-clause queries (inArray) used in admin user listing to mitigate N+1 — the spirit is there, the implementation has edge cases (DB-010).",
+    "Schema path in `drizzle.config.ts` resolves from `__dirname` correctly, not CWD — robust to invocation from different working directories."
+  ],
+  "recommendations": [
+    "1. CRITICAL: Run `drizzle-kit generate` to produce a correct 0003 entry, snapshot, and journal update. Manually apply the new columns/indexes/cascades to any non-prod environment that already has 0000-0002. Add `drizzle-kit check` to CI to prevent future drift.",
+    "2. CRITICAL: Remove ALL runtime DDL (publishing.ts, library.ts, studio.ts, account.ts, admin.ts). Move every `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS` into a proper migration. Run the migration as a deploy step (`pnpm db:migrate`).",
+    "3. CRITICAL: Add a real `agreements` table to `shared/schema.ts` and migrate the KYC sign-agreement handler to use the typed Drizzle insert. Add a read endpoint.",
+    "4. HIGH: Replace `payloadJson` reads in billing/admin/account with the typed columns added in 0003. Stop using `json_extract` for arithmetic. Use SQL aggregations for dashboard queries (DB-011).",
+    "5. HIGH: Implement optimistic locking on all balance writes using the `version` column (DB-012). Add a `withVersionedUpdate` helper and migrate all callers.",
+    "6. HIGH: Rewrite migration 0001 to use ALTER TABLE for cascade changes instead of drop-recreate. The current 0001 will cause query slowdowns on every fresh-environment setup.",
+    "7. HIGH: Either rename voice_clone / chapters / published_chapters indexes to match the snapshots, or regenerate the snapshots and add a forward-only migration for the renames. The schema-snapshot drift will cause Drizzle to generate yet another index-dropping migration.",
+    "8. HIGH: Decide on a single source of truth for wallet balances and remove the duplication (DB-014). Promote the typed columns and deprecate the JSON blob.",
+    "9. MEDIUM: Refactor 5-10 of the remaining 30 jsonTable tables in batches of 3-4 per migration, prioritizing the most-queried fields (status, plan, expires_at, amount).",
+    "10. MEDIUM: Replace the admin users for-loop with a pre-computed batch map to eliminate the N+1 (DB-010).",
+    "11. MEDIUM: Standardize timestamp types across the schema. Either keep millisecond precision everywhere (and convert Better Auth's seconds) or accept the mixed precision with documentation.",
+    "12. MEDIUM: Move PII to an encrypted column and add a DB-level length CHECK constraint to catch accidental plaintext writes.",
+    "13. LOW: Generate down.sql for all 4 migrations and add a scheduled TTL sweeper for kv_store / rate_counters.",
+    "14. LOW: Remove `as any` casts from admin/billing/account routes — they mask genuine column-type errors."
+  ],
+  "mcp_tools_used": [
+    "code_review_graph (schema cross-reference)",
+    "context7 (Drizzle ORM best practices for Turso / libSQL)"
+  ],
+  "files_examined": [
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\drizzle\\migrations\\0000_productive_stellaris.sql",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\drizzle\\migrations\\0001_colossal_yellow_claw.sql",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\drizzle\\migrations\\0002_better_auth.sql",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\drizzle\\migrations\\0003_account_typed_columns_and_fk_cascade.sql",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\drizzle\\migrations\\meta\\_journal.json",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\drizzle\\migrations\\meta\\0000_snapshot.json",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\drizzle\\migrations\\meta\\0001_snapshot.json",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\drizzle\\migrations\\meta\\0002_snapshot.json",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\drizzle.config.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\src\\server\\db\\drizzleClient.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\src\\server\\db\\schema.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\shared\\schema.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\app\\routes\\api.v2.admin.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\app\\routes\\api.v2.account.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\app\\routes\\api.v2.billing.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\app\\routes\\api.v2.library.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\app\\routes\\api.v2.publishing.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\app\\routes\\api.v2.studio.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\app\\routes\\api.v2.tts.ts",
+    "C:\\Users\\1wasi\\OneDrive\\Desktop\\migrations final\\frontend\\app\\routes\\api.v2.voiceClone.ts"
+  ]
 }

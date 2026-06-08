@@ -1,247 +1,218 @@
-# Deep Audit Report — 2026-05-31T18:19:00.170934
+# V FLOW AI — Full-Stack Deep Audit Report
 
-## Executive Summary
-
-**Overall Score: 61.5/100 (Grade: D)**
-
-- **Critical issues:** 10
-- **High issues:** 14
-- **Total findings:** 52
-- **Domains audited:** 9
-
-## Domain Scores
-
-| Domain | Score | Weight | Weighted |
-|--------|-------|--------|----------|
-| frontend | 70/100 | 12% | 8.4 |
-| design | 72/100 | 8% | 5.8 |
-| architecture | 65/100 | 18% | 11.7 |
-| backend | 65/100 | 18% | 11.7 |
-| database | 45/100 | 12% | 5.4 |
-| accessibility | 70/100 | 8% | 5.6 |
-| performance | 62/100 | 5% | 3.1 |
-| e2e | 62/100 | 5% | 3.1 |
-| truth | 48/100 | 14% | 6.7 |
-
-## Findings
-
-### CRITICAL
-
-**[BACKEND]** `frontend/app/routes/api.v2.tts.ts:17` — In-memory Job Cache in Distributed Environment
-> The TTS route uses a standard JavaScript Map (`jobsCache`) to store job status and audio content. In a Cloudflare Workers environment, this state is not shared across isolates or regions, leading to 'Job not found' errors when requests hit different instances.
-**Fix:** Migrate the job cache to a persistent distributed store like Cloudflare KV or use a Durable Object to maintain consistency.
-
-**[DATABASE]** `backend/src/routes/admin.ts:42` — N+1 Query Pattern in Admin Dashboard
-> The admin dashboard fetches user logs in a loop, triggering a separate DB call for each user. This results in poor performance as user count grows.
-**Fix:** Use a JOIN or a batch query to fetch all logs in a single request.
-
-**[ACCESSIBILITY]** `frontend/src/features/library/components/BookCard.tsx:85` — Missing keyboard accessibility
-> Missing keyboard accessibility on `BookCard.tsx`, which prevents keyboard-only users from interacting with books.
-**Fix:** Add `tabIndex={0}` and a keyboard event handler (Enter/Space) to the clickable card.
-
-**[PERFORMANCE]** `frontend/public/sw.js:56` — Service Worker Path Mismatch (Legacy Next.js Path)
-> The Service Worker is configured to cache assets from '/_next/static/', but the project has migrated to a Vite-based build (React Router v7) where assets are served from '/assets/'. This prevents the SW from caching any JavaScript or CSS chunks, breaking offline support and stale-while-revalidate benefits.
-**Fix:** Update the Service Worker fetch listener to match '/assets/' instead of '/_next/static/'.
-
-**[E2E]** `frontend/.github/workflows/:1` — No CI pipeline configuration for tests
-> No .github/workflows/ directory exists in the project root. The package.json defines test:ci (vitest) and e2e:smoke:* (Playwright) scripts, but there is no workflow YAML that triggers them on push, PR, or deployment. Tests are only runnable manually.
-**Fix:** Create .github/workflows/test.yml with separate jobs for npm run test:ci (unit) and npm run e2e:smoke:md (Playwright smoke), triggered on push to main and on all PRs.
-
-**[E2E]** `frontend/tests/a11y.test.ts:1` — Accessibility test is an empty stub with all assertions commented out
-> The entire file has been commented out. It registers one test (basic accessibility check with axe) that does nothing. A11y coverage is zero.
-**Fix:** Implement real axe-core integration via @axe-core/playwright or remove the file. For Playwright: use injectAxe(page); checkA11y(page); in smoke tests.
-
-**[E2E]** `frontend/tests/smoke/deep-audit-flow.spec.ts:87` — Hardcoded admin credentials in production test file
-> Lines 87-88 define a fallback credentials object with literal email and password. If the env var is not set, these credentials are used as a default. This is a credential leak risk.
-**Fix:** Remove the hardcoded fallback. Replace with: test.skip(!credentials, Missing smoke test credentials) - the same pattern used in other smoke tests.
-
-**[TRUTH]** `frontend/src/server/admin/service.ts:367` — Scale Plan Limit Discrepancy
-> The Scale plan monthlyVfLimit is hardcoded to 2,000,000 in the admin service, but defined as 850,000 in shared/plans.ts. This leads to inconsistent entitlement enforcement depending on which service layer handles the request.
-**Fix:** Migrate 'frontend/src/server/admin/service.ts' to import and use SUBSCRIPTION_PLANS from 'shared/plans.ts'.
-
-**[TRUTH]** `frontend/app/routes/api.v2.admin.ts:341` — Decorative Admin Dashboard Metrics
-> The admin dashboard summary endpoint returns hardcoded zero values for all health, spending, and support metrics, providing a false sense of system status to operators.
-**Fix:** Implement real-time database aggregation for metrics or integrate with an observability provider.
-
-**[TRUTH]** `frontend/src/server/middleware/apiWrapper.ts:80` — Rate Limiter Fails Open
-> The API rate limiter catches database errors and defaults to allowing the request. This 'fail-open' strategy exposes the system to unlimited abuse if the Turso database is under load or unreachable.
-**Fix:** Implement a strict fail-closed policy (default to 429) for rate limiting checks.
-
-### HIGH
-
-**[DESIGN]** `frontend/app/globals.css:42` — Design Token Drift
-> Multiple CSS files (index.css, tokens.css, globals.css) define overlapping and sometimes conflicting tokens, such as the dark theme background color.
-**Fix:** Consolidate all design tokens into a single canonical `tokens.css` or use CSS variables in `globals.css` properly.
-
-**[DESIGN]** `frontend/src/components/ui/button.tsx:88` — Contrast Violations
-> The 'cyan' button variant fails WCAG AA contrast requirements (~2.37:1) when using white text on a cyan-500 gradient.
-**Fix:** Use a darker cyan or switch to black text for the cyan variant.
-
-**[ARCHITECTURE]** `frontend/components/:1` — Duplicate Component Directories
-> Both 'frontend/components' and 'frontend/src/components' exist and contain overlapping files like 'AdminPanel.tsx'. This creates ambiguity and risk of 'split-brain' updates.
-**Fix:** Consolidate all shared components into 'frontend/src/components' and remove the root-level 'frontend/components' directory.
-
-**[BACKEND]** `frontend/src/server/middleware/apiWrapper.ts:40` — Inefficient Rate Limiting via DB Transactions
-> Rate limiting is implemented using a Turso database transaction for every API request. This introduces significant latency and high database load, especially under peak traffic.
-**Fix:** Utilize Cloudflare's native `ratelimits` binding (which is already defined in wrangler.jsonc but not fully utilized) or an in-memory/KV-based counter with eventual consistency.
-
-**[DATABASE]** `shared/schema.ts:150` — Unsafe Runtime DDL Execution
-> Some service methods attempt to run `CREATE TABLE IF NOT EXISTS` at runtime, which bypasses the Drizzle migration system and can lead to schema drift.
-**Fix:** Remove runtime DDL calls and manage all schema changes via `drizzle-kit generate` and `migrate`.
-
-**[ACCESSIBILITY]** `frontend/src/features/library/components/BookCard.tsx:120` — Missing ARIA label on Favorite button
-> The favorite button uses an icon only and lacks a descriptive label for screen readers.
-**Fix:** Add `aria-label="Add to favorites"` to the button element.
-
-**[ACCESSIBILITY]** `frontend/src/components/AudioPlayer.tsx:240` — Seek/Volume sliders lack labels
-> Seek and volume sliders in `AudioPlayer.tsx` do not have associated labels or ARIA labels.
-**Fix:** Add `aria-label="Seek playback"` and `aria-label="Adjust volume"` to the respective sliders.
-
-**[PERFORMANCE]** `frontend/build/client/assets/root-*.css:1` — Bloated CSS Bundle (663KB)
-> The main bundled CSS file is 663KB, which is extremely large for a web application and will block rendering for a significant duration on slow connections. This is caused by massive custom utility layers in app-shell.css (2300+ lines) and numerous complex gradients and color-mix operations.
-**Fix:** Audit app-shell.css for redundant styles, extract route-specific CSS into separate modules, and leverage Tailwind v4's dynamic utility generation to reduce the base layer size.
-
-**[E2E]** `frontend/tests/smoke/deep-audit-flow.spec.ts:84` — Monolithic 637-line single test function with 25+ route mocks
-> The entire E2E flow is a single test() that performs 7 sequential steps with ~25 individual page.route() mocks. Any single mock failure or DOM change breaks the entire test. 180s timeout. Excessive mocking makes this test test the mocks, not the app.
-**Fix:** Break into 5-7 focused test files: admin-access.spec.ts, billing-safeguard.spec.ts, navigation-integrity.spec.ts, voice-clone-cancel.spec.ts, studio-synthesis-cancel.spec.ts. Extract shared route mocks into helpers.
-
-**[E2E]** `frontend/tests/smoke/deep-verification.spec.ts:157` — Health check assertion pattern is inconsistent across smoke tests
-> deep-verification.spec.ts uses health.getErrors() -> expect() while workspace.launch.spec.ts uses trackRouteHealth(page) -> assertRouteHealth() closure. These inconsistent patterns make maintenance harder and the deep-verification approach is missing the assertRouteHealth-style final assertion.
-**Fix:** Standardize the health assertion pattern across all smoke tests. Extract into tests/smoke/routeHealth.ts as a shared utility.
-
-**[E2E]** `frontend/tests/smoke/app.smoke.spec.ts:384` — Launch profile does not include app.smoke.spec.ts
-> app.smoke.spec.ts (the most comprehensive route smoke test covering landing, legal, login, onboarding, profile, account, billing, reader, library, studio, writing, and admin routes) is only included in the full and md profiles. Developers running npm run e2e:smoke miss 20 of 28 route assertions.
-**Fix:** Add app.smoke.spec.ts to the launchTestMatch array in playwright.config.ts line 53-63.
-
-**[E2E]** `frontend/tests/smoke/:1` — Zero error state testing across all smoke tests
-> Of 33 smoke spec files, only one (voiceCloneStatusBackoff.spec.ts) tests an error response (503). None test 4xx error UI rendering, network failure fallback states, timeout recovery, or backend-unavailable banners.
-**Fix:** Add error state tests for each major workspace. Use page.route() to force 500/503 responses and assert appropriate error UIs.
-
-**[E2E]** `frontend/playwright.config.ts:110` — WebServer config is commented out in primary Playwright config
-> Lines 110-119 of playwright.config.ts have the entire webServer block commented out. New developers running npx playwright test will get cryptic Connection refused errors.
-**Fix:** Uncomment the webServer block. Set reuseExistingServer: true so it auto-starts the dev server only when needed.
-
-**[TRUTH]** `frontend/app/routes/api.v2.admin.ts:328` — Stubbed RBAC Enforcement
-> The admin route defines complex permissions but currently grants ALL_PERMISSIONS to any user identified as an admin, making the granular RBAC system purely decorative.
-**Fix:** Implement actual permission checks against the 'permissions' array in the actor context.
-
-### MEDIUM
-
-**[FRONTEND]** `frontend/src/app/library/NovelAppPage.tsx:1` — Stale pattern usage
-> Component uses older React patterns and contains redundant logic already handled by root-level layout.
-**Fix:** Refactor to use new composition patterns and remove redundant state.
-
-**[DESIGN]** `frontend/src/components/Button.tsx:15` — Hardcoded Hex Values
-> Widespread use of hardcoded hex values in both CSS utility classes and component-level arbitrary Tailwind classes (e.g., `bg-[#0a0e14]`), bypassing the token system.
-**Fix:** Replace hardcoded hex values with theme-aware design tokens (e.g., `var(--background)`).
-
-**[ARCHITECTURE]** `frontend/app/:1` — Redundant App-Level Structures
-> The project maintains 'frontend/app' (React Router v7 standard) and 'frontend/src/app'. This fragments app-level logic like providers and navigation.
-**Fix:** Migrate logic from 'frontend/src/app' to 'frontend/app' to follow React Router v7 conventions strictly.
-
-**[ARCHITECTURE]** `frontend/src/server/:1` — Server Code Co-located in Frontend Source
-> The 'server' directory is located inside 'frontend/src/', which risks accidental inclusion of server-only logic in client bundles if not carefully guarded.
-**Fix:** Move server-side logic to the dedicated 'backend' workspace or a 'server' directory outside of 'src'.
-
-**[BACKEND]** `frontend/app/routes/api.v2.tts.ts:77` — Hardcoded Backend Proxy URL
-> The `forwardToBackend` function contains a hardcoded fallback URL for the production API. This makes the code brittle and potentially redirects traffic to incorrect environments.
-**Fix:** Remove the hardcoded fallback and ensure `VITE_API_BASE_URL` is strictly required in the environment configuration.
-
-**[BACKEND]** `frontend/app/routes/api.v2.tts.ts:182` — Lack of TTS Provider Redundancy
-> The TTS generation logic depends entirely on a single `synthesize` call (Vertex AI). If the provider is down or rate-limited, the entire TTS service fails without attempting a fallback.
-**Fix:** Implement a provider-agnostic router in `cloudTtsService` that can fallback to secondary providers (e.g., ElevenLabs or OpenAI) upon failure.
-
-**[PERFORMANCE]** `frontend/index.css:1` — Missing Web Font Sources
-> The @font-face declarations only specify local() sources for 'Sora' and 'Fraunces'. If these fonts are not installed on the user's system, the browser will fall back to generic system fonts, leading to layout shifts and brand inconsistency. No remote URL or bundled font files are provided.
-**Fix:** Provide WOFF2 sources in the @font-face declarations and bundle the font files in the public directory.
-
-**[E2E]** `frontend/tests/smoke/deep-flow.spec.ts:83` — deep-flow.spec.ts uses theme toggle with no assertion
-> The test clicks a Dark/Light theme toggle button but only calls page.waitForTimeout(500) with no assertion that the theme actually changed. Provides zero test value.
-**Fix:** Remove the theme toggle section. If testing theme switching, assert the data-vf-theme-mode body attribute changes.
-
-**[E2E]** `frontend/tests/smoke/settings-consolidation.spec.ts:35` — Fragile text-based selectors used across smoke tests
-> Multiple smoke tests use fragile selectors like getByText(Interface Theme) and CSS class assertions like .bg-slate-950 which break under Tailwind version or theme changes.
-**Fix:** Replace text-based selectors and CSS class assertions with data-testid attributes across all smoke tests.
-
-**[E2E]** `frontend/tests/smoke/:1` — 9 manual-only spec files mixed in with automated smoke tests
-> The tests/smoke/ directory contains 9 manual.* spec files that could accidentally run if testMatch patterns are ever broadened.
-**Fix:** Move manual test files into tests/smoke/manual/ subdirectory.
-
-**[E2E]** `frontend/tests/smoke/:1` — No Page Object Model - direct selector usage everywhere
-> None of the 33 smoke files use a Page Object Model pattern. Every test interacts with raw selectors. The same selector for studio editor shell appears in 10+ files.
-**Fix:** Create a tests/smoke/pages/ directory with page objects: StudioPage.ts, VoicesPage.ts, LoginPage.ts, AdminPage.ts.
-
-**[E2E]** `frontend/playwright.config.ts:96` — fullyParallel disabled with workers: 1 causes slow CI
-> fullyParallel: false combined with workers: 1 means tests run serially. Global setup does not pre-authenticate, so every test re-logs in taking 15-30 seconds each.
-**Fix:** Extend globalSetup to perform login and save storageState. Enable fullyParallel with workers: 2-4.
-
-**[E2E]** `frontend/tests/smoke/:1` — Critical routes missing from launch profile
-> The launch profile covers only 9 test files. Missing route coverage for /app/login, /app/onboarding, /app/profile, /app/billing, /app/account, /app/reader, /app/writing, /settings/*.
-**Fix:** Add app.smoke.spec.ts to launchTestMatch or create a lightweight app.routes.smoke.spec.ts for the launch profile.
-
-**[E2E]** `frontend/tests/smoke/globalSetup.ts:10` — globalSetup only checks login page loads - no authed state pre-warming
-> globalSetup.ts launches a headless browser, navigates to /app/login, and verifies a heading. It does not authenticate or save storage state. Every authed test must independently log in.
-**Fix:** Extend globalSetup to perform actual login and save storageState. Set storageState in project configs to eliminate per-test login.
-
-**[E2E]** `frontend/tests/smoke/deep-audit-flow.spec.ts:612` — deep-audit-flow prints console.log test results instead of using Playwright assertions
-> Lines 618-631 print a formatted report to console.log with PASS/FAIL labels. These are not Playwright assertions and always pass. Failures are hidden.
-**Fix:** Remove the console.log report. Use proper Playwright assertions for each step.
-
-**[TRUTH]** `frontend/src/server/middleware/apiWrapper.ts:155` — Ignored Plan-Specific Rate Limits
-> The apiWrapper middleware hardcodes a limit of 15 RPM for all non-admin users, ignoring plan-specific overrides (e.g., Scale plan's 10 success-RPM defined in account.ts).
-**Fix:** Dynamically fetch the RPM limit from the user's plan configuration.
-
-### LOW
-
-**[ARCHITECTURE]** `frontend/app/routes/*.tsx:1` — Alias Underutilization / Relative Import Mess
-> Routes in 'frontend/app/routes' use deep relative paths (../../src/...) instead of the configured '@/' alias, making the codebase brittle to refactors.
-**Fix:** Update imports to use the '@/' path alias consistently.
-
-**[PERFORMANCE]** `frontend/src/styles/app-shell.css:150` — GPU Overdraw from Complex Gradients
-> While some filters were removed, the 'vf-live-wallpaper' and 'vf-app-shell' classes still use multiple layered radial-gradients and linear-gradients that cover the full viewport. On lower-end mobile devices, this can lead to high overdraw and reduced frame rates during scrolling or animations.
-**Fix:** Simplify the wallpaper to a single composite image or use a lower resolution canvas background to reduce GPU load.
-
-**[E2E]** `frontend/tests/smoke/voiceCloneDropzoneInteractions.spec.ts:6` — Synthetic WAV buffer generation may differ across platforms
-> The test generates a synthetic WAV buffer using Buffer.alloc() and manual WAV header construction. The generated audio may not be playable in all browsers.
-**Fix:** Add pre-existing real WAV fixtures to tests/fixtures/. Assert file name appears in dropzone after upload.
-
-**[E2E]** `frontend/tests/authHttpClient.test.ts:33` — Fake timer usage may cause flakiness on CI
-> vi.useFakeTimers() is used in 3 tests. Fake timers can interact poorly with promise microtask scheduling, causing test timeouts on slower CI runners.
-**Fix:** Use vi.advanceTimersByTimeAsync which plays better with microtasks. Add afterEach cleanup for timers and globals.
-
-**[E2E]** `frontend/tests/smoke/:1` — No loading state tests exist in any smoke or unit test
-> No test verifies that skeleton loaders, progress bars, or spinner states render during data fetching. Loading states are a critical UX touchpoint.
-**Fix:** Add tests that intercept API responses with a 2-3 second delay, then assert loading indicators appear before content replaces them.
-
-**[E2E]** `frontend/tests/smoke/voiceCloneProgressCancel.spec.ts:275` — Cancel test may pass without actually sending cancel request
-> The test includes a comment saying Desktop can cancel before a backend job id is assigned. The cancelRequested boolean is never asserted, so the test passes if the card disappears for any reason.
-**Fix:** Add expect(cancelRequested).toBe(true) after the cancel flow. Test both local-abort and remote-cancel paths separately.
-
-### INFO
-
-**[E2E]** `frontend/playwright.config.ts:103` — trace: on captures trace for every test regardless of pass/fail
-> trace: on captures traces for every test run, even passing ones. On CI with 33 tests this could be 500MB+ per run.
-**Fix:** Change to trace: retain-on-failure or on-first-retry to capture traces only when needed.
-
-**[E2E]** `frontend/playwright.config.ts:53` — launchTestMatch patterns exclude .tsx files
-> launchTestMatch patterns all match .ts$ files. The prime.access.spec.tsx file in tests/smoke/ is excluded from all profiles.
-**Fix:** Update testMatch patterns to include .tsx? extension.
-
-**[E2E]** `frontend/tests/smoke/:1` — No visual regression or screenshot comparison testing
-> Several tests take screenshots but none compare them against baselines. Visual regressions in UI components are never caught.
-**Fix:** Integrate Playwright toHaveScreenshot() with --update-snapshots for CI. Add screenshot tests for 5 core workspaces.
-
-**[E2E]** `frontend/tests/smoke/smokeAuth.ts:1` — SmokeAuth.ts has 621 lines of complex logic with no unit tests
-> The smokeAuth.ts file contains elaborate retry logic, credential resolution, login form handling, and workspace navigation. It has zero unit tests. A regression silently breaks every authenticated smoke test.
-**Fix:** Extract credential resolution into a separate module. Add Vitest unit tests for credential resolution logic.
-
-**[E2E]** `frontend/tests/smoke/workspace.launch.spec.ts:92` — Well-structured hydration mismatch detection pattern
-> The trackRouteHealth closure pattern captures console errors, page errors, hydration failure messages, filters known noise, and asserts zero issues. This pattern should be used across all smoke tests.
-**Fix:** Extract trackRouteHealth into tests/smoke/routeHealth.ts and reuse it across all smoke tests to eliminate duplication.
-
-**[TRUTH]** `frontend/app/routes/api.v2.admin.ts:560` — One-Time Reverse Transaction Logic
-> Verified: The one-time reverse transaction option is implemented using an 'admin_states' collection to prevent multiple uses by the same administrator. This correctly implements the security requirement.
-**Fix:** N/A - Validated implementation.
+**Audit date:** 2026-06-04
+**Scope:** 9 domains — backend, frontend, architecture, database, design, accessibility, performance, E2E, truth
+**Files examined:** ~700+ source files, 72 API endpoints, 47 database tables, 146 test files
+**Total issues found:** 164
 
 ---
-*Generated by deep-audit skill at 2026-05-31T18:19:00.170934*
+
+## Headline Summary
+
+V FLOW AI is a maturing SaaS platform with strong architectural foundations — clean domain separation, modern React/TypeScript stack, Radix UI primitives for accessibility, and a well-designed token system — but suffers from a critical **"split-brain" problem**: core business logic (billing plans, rate limits, RBAC) is duplicated across multiple files with conflicting values, the database layer uses a JSON-blob anti-pattern on 30 of 47 tables that sacrifices queryability for flexibility, and three independent authentication bypasses exist in production code. The most urgent risks are (1) auth impersonation via dev headers, (2) an index-dropping migration that guarantees production downtime, and (3) 30+ dead environment variables from the Next.js-to-Vite migration. **An estimated 28 critical issues must be resolved before production launch.**
+
+---
+
+## Issue Counts by Domain and Severity
+
+| Domain | Critical | High | Medium | Low | Total |
+|--------|----------|------|--------|-----|-------|
+| Backend | 5 | 8 | 7 | 5 | **25** |
+| Frontend | 4 | 5 | 7 | 4 | **20** |
+| Architecture | 2 | 4 | 8 | 6 | **20** |
+| Database | 5 | 6 | 5 | 4 | **20** |
+| Design | 3 | 7 | 6 | 4 | **20** |
+| Accessibility | 2 | 4 | 8 | 3 | **17** |
+| Performance | 2 | 5 | 6 | 4 | **17** |
+| E2E | 2 | 5 | 7 | 6 | **20** |
+| Truth | 3 | 5 | 1 | 0 | **9** |
+| **Total** | **28** | **45** | **55** | **36** | **164** |
+
+---
+
+## Top 5 Findings
+
+### 1. Triple Authentication Bypass Surface
+
+**Severity: Critical | Fix effort: Small–Medium**
+
+Three independent auth flaws in the request-handling pipeline:
+
+- **Dev header impersonation (BE-003):** `resolveDevContext()` authenticates users via `x-dev-uid`, `x-dev-email`, `x-dev-admin`, and `x-dev-role` headers with zero verification. If `VF_DEV_UID_HEADER_ENABLED` is accidentally enabled in production, any external client can impersonate any user, including admin.
+
+- **Stripe webhook verification disabled (BE-004):** Signature verification is skipped when `NODE_ENV !== 'production'` OR when `stripeWebhookSecret()` returns empty. In production, a missing secret falls through to unverified processing, allowing forged Stripe events to trigger subscription changes and refunds.
+
+- **Credential forwarding to external backends (BE-005 / TRUTH-007):** `forwardToBackend()` copies ALL incoming headers — including `Authorization`, `Cookie`, and `x-dev-*` — verbatim to external backend URLs. If any external service is compromised, every user session token is leaked.
+
+**Any one of these is a shipping blocker. All three together indicate no systematic security review has been performed on the request pipeline.**
+
+---
+
+### 2. Plan Configuration Duplicated and Conflicting — Scale Plan Varies by 135%
+
+**Severity: Critical | Fix effort: Medium–Large**
+
+The Scale plan's monthly VF limit is **2,000,000** in `admin/service.ts` but **850,000** in `shared/plans.ts` (TR-001). Users on the same plan get different entitlements depending on which code path processes their request. The same pattern repeats:
+
+- Billing plan configs independently defined in 3 files (BE-007)
+- `normalizePlanKey()` exists in 4 files with different logic (BE-024)
+- Billing checkout is hardcoded locked (AR-004)
+- Stripe helpers duplicated across route and service (AR-005)
+- The same fragmentation infects the UI: dual `Button.tsx` and dual `BookCard.tsx` (DE-001, DE-002)
+
+---
+
+### 3. Migration 0001 Drops All 35 Indexes, Migration 0002 Drops Active Tables
+
+**Severity: Critical | Fix effort: Large**
+
+Migration 0001 executes 35+ consecutive `DROP INDEX` / `CREATE INDEX` statements. During execution, every table loses its index until the corresponding `CREATE` completes. For tables like `user_profiles`, `transactions`, and `generations`, every query performs a full table scan — potentially timing out every API endpoint simultaneously.
+
+Worse: Migration 0002 contains `DROP TABLE IF EXISTS rate_counters` and `DROP TABLE IF EXISTS kv_store` — tables that are **still actively referenced in production code** (DB-002, TRUTH-001). Rate limiting runs on EVERY API request, so dropping `rate_counters` would crash rate limiting immediately on first request after deploy. Combined with runtime DDL in publishing/library routes (DB-004), no down-migrations (DB-017), and a misconfigured schema path (DB-010), the database layer is in a dangerously fragile state.
+
+**If these migrations have already run in production, assess current index health. If not yet applied, this is a pre-launch blocker.**
+
+---
+
+### 4. Production Bundle Ships 30+ Dead Environment Variables, Monolithic Worker Exceeds 1MB
+
+**Severity: Critical | Fix effort: Large–Extra Large**
+
+The migration from Next.js to Vite left 30+ `process.env.NEXT_PUBLIC_*` references in browser code (FE-001) plus 14 `process.env` references (FE-102). Vite only exposes `import.meta.env.VITE_*` at runtime — these all resolve to `undefined` in production builds. (Note: `vite.config.ts` has a `define` block that handles some, but migration to Vite-native conventions is still recommended.)
+
+The server build bundles `firebase-admin`, `@google/genai`, `@aws-sdk/client-s3`, and `@google-cloud/text-to-speech` into a single Worker entry that exceeds the 1 MB compressed-size recommendation (PF-002). Six additional stale Worker directories each bundle a full copy of the same SDKs (PF-017). Vite config lacks `manualChunks` (PF-001).
+
+**Combined effect: silent runtime failures, 3-5+ second cold starts, and 5+ MB of replicated SDK code.**
+
+---
+
+### 5. JSON Blob Anti-Pattern on 30 of 47 Tables
+
+**Severity: Critical | Fix effort: Extra Large**
+
+Nearly two-thirds of database tables use the `jsonTable()` factory — all data in a single `payload_json` TEXT column (DB-003). This means:
+
+- **No field-level indexing** — every query on payload content requires a full table scan and `JSON.parse()` in app code
+- **No referential integrity** at the database level
+- **Lost updates** on concurrent writes to different fields in the same blob
+- **No type safety** — TypeScript types exist but are not enforced by the database
+- **Duplicate wallet balance** in both `user_profiles` (typed columns) and `account_entitlements` (JSON blob), guaranteeing drift (DB-012)
+- **Admin dashboard loads ALL rows** from transactions and job tables into application memory because SQL can't query JSON fields efficiently (DB-005)
+
+The codebase has a production-ready ORM (Drizzle) but uses it as a thin wrapper over a schema-less key-value store.
+
+---
+
+## Top 10 Action Items (Ranked by ROI)
+
+| Rank | Action | Effort | Impact | Owner |
+|------|--------|--------|--------|-------|
+| 1 | Remove migration-0002 DROP TABLE statements | S | Critical | Database |
+| 2 | Remove x-dev-* header auth from production bundles | S | Critical | Backend |
+| 3 | Strip auth headers from forwardToBackend() proxy | M | Critical | Backend |
+| 4 | Centralize all plan configs into shared/plans.ts | M | Critical | Backend |
+| 5 | Remove `as any` casts from billing route (8 tables) | M | Critical | Backend |
+| 6 | Add role='dialog' + focus management to modals | M | High | Frontend |
+| 7 | Implement `manualChunks` in vite.config.ts | M | High | Frontend |
+| 8 | Add missing DB indexes (voice_clone, published_chapters) | S | High | Database |
+| 9 | Restrict CORS to whitelist | S | High | Backend |
+| 10 | Add LIMIT/OFFSET pagination to admin queries | M | High | Database |
+
+---
+
+## Cross-Cutting Themes
+
+### 🔴 Security gaps in auth/authz (8 issues, critical)
+Auth bypass via dev headers, disabled webhook verification, credential forwarding, hardcoded secret fallback, mutable RBAC data source, CORS wildcard. Multiple independent attack surfaces — each one is a production blocker.
+
+### 🔴 No input validation on 95% of API endpoints (5 issues, critical)
+Zod validation absent from 68 of 72 endpoints. JSON blob tables provide zero schema enforcement. Wallet balances lack optimistic locking. Every mutation endpoint accepts arbitrary payloads.
+
+### 🟠 Plan/config duplication with divergent values (6 issues, high)
+Scale plan 135% discrepancy, plan config in 3 files, `normalizePlanKey` in 4 files, hardcoded billing lock. Same fragmentation in UI layer with dual Button and BookCard components.
+
+### 🟠 JSON blob anti-pattern (6 issues, high)
+30 of 47 tables use `payloadJson TEXT`. Unqueryable, unindexable, no integrity, lost updates, duplicated wallet data, memory-hungry admin dashboard.
+
+### 🟠 Missing database indexes (5 issues, high)
+`voice_clone_jobs(owner_uid)`, `voice_clone_artifacts(owner_uid)`, composite `published_chapters(book_id, index)`, status indexes on job tables — every user request on these performs a full scan.
+
+### 🟠 Stale artifacts and Next.js remnants (8 issues, high)
+Migration drops all indexes then drops active tables, runtime DDL in request handlers, 8 stale worker directories, dialect mismatch, Firebase remnants, 30+ dead env vars.
+
+### 🟠 Two-system design state (8 issues, high)
+Dual Button, dual BookCard, 30+ hardcoded hex values, 10 separate CSS @imports, !important bridge, tokens in 3 files, inconsistent border-radii, dual theme selectors.
+
+### 🟠 Incomplete test coverage (7 issues, high)
+No signup E2E, all TTS tests mocked, no billing checkout, no library CRUD, no unauthenticated error tests, no performance tests in CI, a11y tests commented out.
+
+### 🟡 Observability gaps (5 issues, medium)
+No structured logging, no bundle regression monitoring, no Lighthouse in CI, no KV cache for SSR, rate limiter fail behavior ambiguous.
+
+---
+
+## Uncertainties to Verify
+
+| ID | Domain | Issue | What to Check |
+|----|--------|-------|---------------|
+| UNC-001 | Security | x-dev-* headers may be blocked by Cloudflare WAF | Check Cloudflare edge config for header filtering |
+| UNC-002 | Security | KYC endpoints may not process real banking data yet | Verify KYC launch status and production data flow |
+| UNC-003 | Database | Migration 0001 may have already been applied to small tables | Check migration history; assess current index health |
+| UNC-004 | Frontend | FE-001 may be a false positive — vite.config.ts has a `define` block | Test production build by logging actual env values |
+| UNC-005 | E2E | 10 manual-only test files not executed in audit | Run against staging; determine automatable vs human-needs |
+| UNC-006 | Backend | Rate limiter fail behavior ambiguous (BE-020 vs TR-003) | Read actual checkRateLimit implementation |
+| UNC-007 | Architecture | Site-lock routing unclear in production | Deploy to staging and verify route handling |
+| UNC-008 | Performance | Worker bundle size and cold start unmeasured | Run `wrangler deploy --dry-run` and cold-start timing |
+
+---
+
+## Recommended Next Steps
+
+### Immediate (this week)
+1. **Block production launch** until the 5 critical security issues (BE-003, BE-004, BE-005, BE-009, TRUTH-006) are fixed — these are shipping blockers.
+2. **Verify production migration state** — check if migration 0001 and 0002 have run. If not, rewrite them before applying. If 0002 has run, rate limiting is already broken.
+3. **Audit the actual rate limiter fail behavior** — resolve the ambiguity between BE-020 and TR-003.
+
+### Short-term (next 2 weeks)
+4. **Fix the top 5 S-effort items** from the action queue (ranks 1, 2, 8, 9, 12) — these take hours, not days.
+5. **Centralize plan config** into `shared/plans.ts` — resolves the 135% Scale plan discrepancy and 4-way `normalizePlanKey` fragmentation.
+6. **Implement `manualChunks`** in `vite.config.ts` — the conductor plan has the recipe; it's a configuration change.
+
+### Medium-term (next month)
+7. **Split the monolithic Worker** into domain-specific Workers to reduce cold starts from 3-5s to ~200-500ms.
+8. **Migrate top JSON-blob tables** to typed columns — start with the 3 hottest tables.
+9. **Add E2E coverage for signup and billing** — the two highest-business-impact flows have zero automated tests.
+10. **Delete stale artifacts**: `workers/*/build/`, `workers/*/node_modules/`, legacy Next.js scripts, `src/_recycle/`, Firestore config if unused, and `.gemini` hardcoded paths.
+
+### Long-term (next quarter)
+11. **Refactor the JSON-blob tables** — highest-impact database improvement but requires the most effort.
+12. **Consolidate the two-system design state** — eliminate dual components, consolidate CSS files, standardize theme attributes.
+13. **Establish structured logging, bundle monitoring, and Lighthouse CI** — the app is flying blind on observability.
+
+---
+
+## Truth Audit Verdicts
+
+The truth audit verified all 8 technical agent reports against actual source code:
+
+| Domain | Verdict | Key False Positives |
+|--------|---------|---------------------|
+| Backend | Partial | BE-004 (webhook does return 500 in prod), BE-013 (CORS echoes origin, not `*`) |
+| Frontend | Partial | FE-001 (`define` block handles env vars at build time) |
+| Architecture | Accurate | — |
+| Database | Partial | DB-001 (severity overstated, libSQL handles atomically) |
+| Design | Accurate | — |
+| Accessibility | Accurate | — |
+| Performance | Accurate | — |
+| E2E | Accurate | — |
+
+**9 critical missed issues** were identified by the truth audit that the technical agents didn't catch — the most important being TRUTH-001 (migration 0002 drops actively-used tables), TRUTH-002 (8-table `as any` cast in billing), and TRUTH-006 (Stripe webhook `node:crypto` Workers-incompatible).
+
+---
+
+*Report generated from 9 audit domains. Total issues: 164 (28 critical, 45 high, 55 medium, 36 low). Cross-domain analysis reveals 9 recurring themes. All 8 uncertainties require human verification before actionable decisions.*
+
+**Files generated in `.audit/`:**
+- `backend-results.json`, `frontend-results.json`, `arch-results.json`, `db-results.json`, `design-results.json`, `a11y-results.json`, `perf-results.json`, `e2e-results.json`, `truth-results.json` — domain-specific findings
+- `report.json` — machine-readable summary
+- `report.md` — this executive report

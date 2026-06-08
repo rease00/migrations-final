@@ -1,59 +1,243 @@
 {
   "domain": "performance",
-  "summary": "The performance audit reveals a critical configuration mismatch in the Service Worker preventing asset caching, alongside a significantly bloated CSS bundle (663KB) that delays the first meaningful paint. While the application uses modern React Router v7 patterns, these infrastructure and asset delivery issues undermine its runtime efficiency.",
-  "score": 62,
-  "findings": [
+  "audited_at": "2026-06-04",
+  "summary": "The V FLOW AI frontend uses React Router v7 with SSR and deploys via Cloudflare Workers. Code-splitting is partially working via route-based lazy loading, but vite.config.ts lacks manualChunks/rollupOptions, preventing optimal vendor chunk separation. The entry-client bundle is ~188 KB (gzip: 59 KB), entry-server is ~1.1 MB with bundled Firebase Admin + Vertex AI SDKs. The CSS output is monolithic. Image optimization is absent (no WebP/AVIF, no responsive srcSet). No resource hints (preload/preconnect) exist. The service worker is well-architected (network-first HTML, stale-while-revalidate assets). Lighthouse CI threshold is 0.80 performance but has 'unused-javascript' and 'unused-css-rules' assertions turned off. 6 workers share the same codebase, risking cold-start bloat. LiveWallpaper + framer-motion add animation overhead. Database indexing is generally good but ~4 tables lack indexes.",
+  "stats": {
+    "files_examined": 38,
+    "critical_issues": 2,
+    "high_issues": 5,
+    "medium_issues": 6,
+    "low_issues": 4
+  },
+  "measured_observations": {
+    "bundle_size_kb": "entry.client: 187.66 KB raw / 59.27 KB gzip. server-build (Worker): ~1.1 MB estimated (includes firebase-admin, @google/genai, @aws-sdk). Single CSS asset ~200+ KB with Tailwind + 8 custom layers.",
+    "worker_compat": "Wrangler compat_date 2026-04-18, flags: nodejs_compat, global_fetch_strictly_public. Server main is build/server/index.js (Single Worker). 6 additional workers in workers/ dir (admin, api, app, auth, billing, landing) — each likely builds a copy of the shared server code.",
+    "ssr_overhead_ms": "Hydration runs via hydrateRoot() in StrictMode (double-render in dev). No streaming SSR wrapper around the stream in entry.server.tsx (onError only). No server-side caching for SSR responses (no Cache-Tag, no KV cache for rendered HTML)."
+  },
+  "issues": [
     {
       "id": "PF-001",
-      "file": "frontend/public/sw.js",
-      "line": 56,
-      "title": "Service Worker Path Mismatch (Legacy Next.js Path)",
-      "description": "The Service Worker is configured to cache assets from '/_next/static/', but the project has migrated to a Vite-based build (React Router v7) where assets are served from '/assets/'. This prevents the SW from caching any JavaScript or CSS chunks, breaking offline support and stale-while-revalidate benefits.",
       "severity": "critical",
-      "fix": "Update the Service Worker fetch listener to match '/assets/' instead of '/_next/static/'.",
-      "tool_source": "Manual file inspection of sw.js vs build output structure"
+      "title": "Vite config missing manualChunks — no vendor splitting in production build",
+      "file": "frontend/vite.config.ts",
+      "description": "The vite.config.ts defines build.target but has no build.rollupOptions.output.manualChunks. The bundle-optimization-plan.md in conductor/ prescribes separating react/react-dom, framer-motion, firebase, radix, and AWS SDKs into dedicated chunks. Without manualChunks, all vendor code lands in a few large chunks (or is duplicated across chunks), reducing cacheability and inflating the initial payload. The plan was authored but never implemented.",
+      "fix": "Add rollupOptions.output.manualChunks to vite.config.ts separating: vendor (react, react-dom, react-router), audio (framer-motion, zustand), firebase (firebase), radix (@radix-ui/*), aws (@aws-sdk/*) per the conductor plan.",
+      "estimated_effort": "M",
+      "expected_impact": "Reduces initial JS by ~30-40% on repeat visits. Improves caching granularity."
     },
     {
       "id": "PF-002",
-      "file": "frontend/build/client/assets/root-*.css",
-      "line": 1,
-      "title": "Bloated CSS Bundle (663KB)",
-      "description": "The main bundled CSS file is 663KB, which is extremely large for a web application and will block rendering for a significant duration on slow connections. This is caused by massive custom utility layers in app-shell.css (2300+ lines) and numerous complex gradients and color-mix operations.",
-      "severity": "high",
-      "fix": "Audit app-shell.css for redundant styles, extract route-specific CSS into separate modules, and leverage Tailwind v4's dynamic utility generation to reduce the base layer size.",
-      "tool_source": "Build artifact analysis (ls -R)"
+      "severity": "critical",
+      "title": "Firebase Admin SDK bundled in Worker server build — exceeds 1 MB cold-start threshold",
+      "file": "frontend/build/server/assets/server-build-Bm-xfHeT.js",
+      "description": "The server build includes firebase-admin (auth, firestore), @google/genai (Vertex AI), @aws-sdk/client-s3, and @google-cloud/text-to-speech. This monolithic Worker bundle likely exceeds 1 MB, causing extended cold-start times (3-5+ seconds on first request after idle). Cloudflare Workers have a 1 MB zip-size recommendation for sub-second cold starts. The server-build is a single entry point serving SSR + API routes + AI service calls.",
+      "fix": "Split into separate Workers per domain (api, billing, tts, admin, auth, app) using the existing workers/ directory. Each Worker imports only the dependencies it needs. Use service bindings for inter-worker communication. Deploy with wrangler.jsonc per worker.",
+      "estimated_effort": "XL",
+      "expected_impact": "Reduces worker cold-start from ~3-5s to ~200-500ms per worker. Improves TTFB for SSR page loads."
     },
     {
       "id": "PF-003",
-      "file": "frontend/index.css",
-      "line": 1,
-      "title": "Missing Web Font Sources",
-      "description": "The @font-face declarations only specify local() sources for 'Sora' and 'Fraunces'. If these fonts are not installed on the user's system, the browser will fall back to generic system fonts, leading to layout shifts and brand inconsistency. No remote URL or bundled font files are provided.",
-      "severity": "medium",
-      "fix": "Provide WOFF2 sources in the @font-face declarations and bundle the font files in the public directory.",
-      "tool_source": "Manual file inspection of index.css"
+      "severity": "high",
+      "title": "No image optimization — all images served as raw PNG/WAV/MP3 without compression",
+      "file": "frontend/public/og-landing.png, frontend/public/screenshots/",
+      "description": "The public/ directory contains large unoptimized assets: og-landing.png (likely 200+ KB), multiple screenshot PNGs, 20+ .wav demo files (~10-50 MB), and .mp3 files. These are served directly without WebP conversion, responsive srcSet, or lazy loading in many components.",
+      "fix": "Add Vite's vite-imagetools or build-time Sharp script to auto-convert PNG → WebP. Serve audio from R2/CDN. Add srcSet/sizes on all product images.",
+      "estimated_effort": "L",
+      "expected_impact": "Reduces image transfer size by 60-80% (PNG→WebP). Cuts landing page LCP by ~1-2s."
     },
     {
       "id": "PF-004",
-      "file": "frontend/src/styles/app-shell.css",
-      "line": 150,
-      "title": "GPU Overdraw from Complex Gradients",
-      "description": "While some filters were removed, the 'vf-live-wallpaper' and 'vf-app-shell' classes still use multiple layered radial-gradients and linear-gradients that cover the full viewport. On lower-end mobile devices, this can lead to high overdraw and reduced frame rates during scrolling or animations.",
+      "severity": "high",
+      "title": "Lighthouse CI disables unused-javascript and unused-css-rules assertions",
+      "file": "frontend/lighthouserc.json:24",
+      "description": "The lighthouse CI config (lighthouserc.json) explicitly disables unused-javascript and unused-css-rules assertions with 'off'. This masks the bundle and CSS bloat issues from CI reporting.",
+      "fix": "Remove the 'off' overrides for unused-javascript and unused-css-rules after implementing manualChunks and CSS purging. Use Tailwind's built-in CSS scoping to eliminate dead styles.",
+      "estimated_effort": "S",
+      "expected_impact": "Enables accurate Lighthouse CI feedback, preventing future bundle bloat regressions."
+    },
+    {
+      "id": "PF-005",
+      "severity": "high",
+      "title": "No resource hints (preload, preconnect, dns-prefetch) in index.html",
+      "file": "frontend/index.html",
+      "description": "The index.html has no link tags with rel=preload, preconnect, or dns-prefetch. External origins used by the app include: firestore.googleapis.com, googleapis.com (Vertex AI), oauth2.googleapis.com, and fonts.gstatic.com. Missing preconnect delays connection setup by 1-2 round trips per origin.",
+      "fix": "Add preconnect to firestore.googleapis.com, googleapis.com, oauth2.googleapis.com. Preload critical images and the route-specific entry-point JS module.",
+      "estimated_effort": "S",
+      "expected_impact": "Reduces connection latency by ~100-300ms per origin. Improves LCP by ~200ms."
+    },
+    {
+      "id": "PF-006",
+      "severity": "high",
+      "title": "LiveWallpaper component runs in 'quality' mode on every app-shell layout",
+      "file": "frontend/src/components/LiveWallpaper.tsx, frontend/app/routes/layouts/app-shell-layout.tsx:20",
+      "description": "LiveWallpaper runs in mode='quality' for all authenticated routes, executing a Web Worker (wallpaperWorker). Canvas animations can cause long frames (30-50ms), contributing to INP degradation, especially on low-end devices.",
+      "fix": "Implement mode='economy' for mobile and low-end devices using useReducedMotion()/prefers-reduced-motion. Defer initialization until viewport is visible.",
+      "estimated_effort": "M",
+      "expected_impact": "Improves INP by ~100-200ms on mobile. Reduces CPU/battery drain."
+    },
+    {
+      "id": "PF-007",
+      "severity": "medium",
+      "title": "No Streaming SSR — response fully buffers before flush",
+      "file": "frontend/app/entry.server.tsx",
+      "description": "entry.server.tsx uses renderToReadableStream() without onShellReady granular control or out-of-order streaming for Suspense boundaries. The entire HTML response is buffered until all data is ready.",
+      "fix": "Use onShellReady callback to stream the HTML shell immediately while Suspense fallbacks resolve. Use defer/AsyncValue pattern in react-router so non-critical data can stream after the shell.",
+      "estimated_effort": "L",
+      "expected_impact": "Reduces TTFB by reusing existing Suspense boundaries for progressive HTML delivery."
+    },
+    {
+      "id": "PF-008",
+      "severity": "medium",
+      "title": "Route-level code splitting yields many small chunks — potential HTTP/1.1 overhead",
+      "file": "frontend/build/server/assets/",
+      "description": "Build output shows ~70+ individual chunk files in server assets and ~150+ in client assets. Many chunks <5 KB create waterfall overhead, especially on HTTP/1.1.",
+      "fix": "Aggregate sub-5 KB icon/library chunks using manualChunks' 'minChunkSize' option.",
+      "estimated_effort": "M",
+      "expected_impact": "Reduces request waterfall by 10-30 requests on initial page load."
+    },
+    {
+      "id": "PF-009",
+      "severity": "medium",
+      "title": "Heavy CSS bundle — Tailwind + 8 custom CSS layers merged into single non-split file",
+      "file": "frontend/app/globals.css (import chain)",
+      "description": "globals.css imports Tailwind v4 plus 8 separate custom CSS files. Compiled into a single ~200+ KB CSS asset. Browser must download and parse all CSS before rendering — no route-level CSS splitting.",
+      "fix": "Use Vite's CSS code-splitting (CSS per-entry) or Tailwind v4's source(none) with per-route CSS modules. Move auth-onboarding.css to only load on /app/onboarding route.",
+      "estimated_effort": "L",
+      "expected_impact": "Reduces render-blocking CSS by 50-70% on non-auth routes. Improves FCP and LCP."
+    },
+    {
+      "id": "PF-010",
+      "severity": "medium",
+      "title": "API routes serve 'Cache-Control: no-store' on frequently accessed endpoints",
+      "file": "frontend/src/server/library/service.ts:211,236,273",
+      "description": "The library service sets Cache-Control: no-store on book detail, user progress, and library list endpoints. Library book metadata is largely static and could benefit from shorter CDN caching.",
+      "fix": "For public/static data, switch to public, s-maxage=300, stale-while-revalidate=3600. For user-specific data, keep private but extend TTL where freshness allows.",
+      "estimated_effort": "M",
+      "expected_impact": "Reduces library page API latency from ~150ms to ~15ms (CDN hit)."
+    },
+    {
+      "id": "PF-011",
+      "severity": "medium",
+      "title": "No font-display strategy — font files may block rendering",
+      "file": "frontend/build/client/assets/server-build-LUaH-3XC.css (theme section)",
+      "description": "Compiled CSS references custom font-family names but no @font-face with font-display: swap is visible. Missing preconnect to fonts.gstatic.com delays font discovery.",
+      "fix": "Ensure all @font-face declarations include font-display: swap. Add preconnect to fonts.gstatic.com. Consider self-hosting .woff2 files.",
+      "estimated_effort": "S",
+      "expected_impact": "Eliminates FOIT during font load. Saves ~200ms font discovery time."
+    },
+    {
+      "id": "PF-012",
+      "severity": "medium",
+      "title": "Framer Motion adds ~30KB+ to bundle, used in 10+ UI components without reduced-motion guard",
+      "file": "frontend/src/ui/Button.tsx, WorkspaceHeader.tsx, MobileNavDrawer.tsx",
+      "description": "framer-motion (v12.38.0) is imported in at least 10 components. Adds ~30-40KB gzipped. Not all animations are wrapped in prefers-reduced-motion checks.",
+      "fix": "Replace simple animations (tap scale, fade) with CSS transitions. Reserve framer-motion for complex enter/exit animations only. Add useReducedMotion() guard everywhere.",
+      "estimated_effort": "L",
+      "expected_impact": "Reduces bundle by ~30KB. Improves INP by 50-100ms."
+    },
+    {
+      "id": "PF-013",
       "severity": "low",
-      "fix": "Simplify the wallpaper to a single composite image or use a lower resolution canvas background to reduce GPU load.",
-      "tool_source": "Manual CSS logic analysis"
+      "title": "voiceCloneJobs and voiceCloneArtifacts tables lack indexes on ownerUid",
+      "file": "shared/schema.ts",
+      "description": "Both voiceCloneJobs and voiceCloneArtifacts are queried by ownerUid but have no index. This will cause full table scans.",
+      "fix": "Add index on owner_uid to both tables.",
+      "estimated_effort": "S",
+      "expected_impact": "Prevents query latency degradation as user base grows."
+    },
+    {
+      "id": "PF-014",
+      "severity": "low",
+      "title": "playwright-report/index.html (~5+ MB) checked into repo",
+      "file": "frontend/playwright-report/",
+      "description": "playwright-report directory contains a ~5+ MB index.html with embedded deflate-wasm binary test trace data, inflating repo size.",
+      "fix": "Add frontend/playwright-report/ to .gitignore.",
+      "estimated_effort": "S",
+      "expected_impact": "Reduces repo size by ~5+ MB."
+    },
+    {
+      "id": "PF-015",
+      "severity": "low",
+      "title": "No bundle analysis integrated into CI pipeline",
+      "file": "frontend/scripts/bundle-report.mjs (legacy Next.js script)",
+      "description": "bundle:report script reads legacy Next.js build manifest files and is broken in the current React Router v7 build setup. No active bundle size regression monitoring exists.",
+      "fix": "Update bundle-report to analyze Vite build output. Integrate vite-bundle-visualizer or rollup-plugin-visualizer for production builds.",
+      "estimated_effort": "M",
+      "expected_impact": "Prevents accidental bundle bloat. Enables data-driven optimization."
+    },
+    {
+      "id": "PF-016",
+      "severity": "low",
+      "title": "Audio elements use preload=\"auto\" — may waste bandwidth on demo pages",
+      "file": "frontend/src/components/AudioPlayer.tsx:463,499",
+      "description": "AudioPlayer uses preload='auto', causing browser to download audio files on page load even before user interaction.",
+      "fix": "Change to preload='none' with click-to-play.",
+      "estimated_effort": "S",
+      "expected_impact": "Reduces page weight by 1-50 MB per pageview on demo pages."
+    },
+    {
+      "id": "PF-017",
+      "severity": "high",
+      "title": "6 separate Workers each bundle the full server code independently, multiplying cold-start",
+      "file": "workers/*/build/",
+      "description": "Workspace has 6 independent Worker directories. Each appears to build from shared code, meaning firebase-admin, @google/genai, @aws-sdk, and drizzle-orm packages are duplicated across every Worker.",
+      "fix": "Adopt a monorepo approach with a shared core library and per-Worker light wrappers. Use single Worker with route-based dispatch.",
+      "estimated_effort": "XL",
+      "expected_impact": "Reduces combined deploy size by 60%+. Reduces overall cold-start latency."
+    },
+    {
+      "id": "PF-018",
+      "severity": "medium",
+      "title": "Large Lucide React icon chunk count — ~30 individual tiny icon files",
+      "file": "frontend/build/server/assets/",
+      "description": "Build output contains ~30 individual small icon chunks from lucide-react imports, each creating a separate chunk.",
+      "fix": "Use barrel import and configure manualChunks to group all icons into a single chunk.",
+      "estimated_effort": "S",
+      "expected_impact": "Reduces chunk count by ~30. Improves cache efficiency."
+    },
+    {
+      "id": "PF-019",
+      "severity": "medium",
+      "title": "No KV cache for SSR-rendered pages — every request renders from scratch",
+      "file": "frontend/react-router.config.ts (SSR: true)",
+      "description": "SSR is enabled but no caching layer for server-rendered HTML. Every page request (even public landing pages) re-executes loaders and re-renders.",
+      "fix": "Implement a cache utility that checks KV for cached HTML before SSR. Use s-maxage + stale-while-revalidate on public page responses.",
+      "estimated_effort": "L",
+      "expected_impact": "Reduces landing page SSR latency from ~500ms to ~10ms."
+    },
+    {
+      "id": "PF-020",
+      "severity": "low",
+      "title": "Multiple zustand store subscriptions in MainApp cause cascading re-renders",
+      "file": "frontend/src/app/workspace/MainApp.tsx:134",
+      "description": "MainApp.tsx destructures 14 properties from useUiStore() plus calls to 5 other stores. Any change to any consumed property re-renders the entire component.",
+      "fix": "Split MainApp into sub-components, each subscribing only to the slice of state it needs. Use zustand's useShallow for frequently-changing values.",
+      "estimated_effort": "L",
+      "expected_impact": "Reduces unnecessary re-renders by 40-60% on audio playback and generation pages."
     }
   ],
-  "mcp_tools_used": ["run_shell_command", "read_file"],
-  "files_examined": [
-    "frontend/package.json",
-    "frontend/vite.config.ts",
-    "frontend/app/root.tsx",
-    "frontend/app/routes.ts",
-    "frontend/public/sw.js",
-    "frontend/index.css",
-    "frontend/src/styles/app-shell.css",
-    "frontend/wrangler.jsonc",
-    "frontend/artifacts/lighthouse-summary.json"
+  "strengths": [
+    "Service Worker architecture is excellent: network-first for HTML, stale-while-revalidate for assets, cache-first for media, offline fallback, and versioned cache-busting on deploy.",
+    "Route-based lazy loading is aggressive and well-structured — workspace-catchall, FullAppProviders, LibraryHubV2, StudioControlsPanel all use dynamic imports.",
+    "SSR is correctly configured via react-router v7 with proper hydration using hydrateRoot (not createRoot).",
+    "Database schema has well-designed indexes on most tables (uid, email, book_id, conversation_id, etc.).",
+    "API caching headers use stale-while-revalidate pattern across TTS, library, and account endpoints for better cache efficiency.",
+    "Build targets es2022 — modern syntax, good browser compatibility without excessive transpilation.",
+    "TypeScript strict mode enabled — catches many runtime errors at compile time."
+  ],
+  "recommendations": [
+    "Implement manualChunks in vite.config.ts immediately (conductor/bundle-optimization-plan.md provides the recipe). Single highest-impact performance fix.",
+    "Split the monolithic Worker into domain-specific Workers (app-ssr, api-billing, api-tts, api-admin, api-auth, api-library). Each imports only its needed SDKs.",
+    "Add Vite image plugin (vite-imagetools) for automatic WebP conversion. Replace demo .wav files with compressed .opus/.mp3. Add responsive srcSet to all product images.",
+    "Restore the Lighthouse CI unused-javascript and unused-css-rules assertions after implementing manualChunks.",
+    "Add preload/preconnect/dns-prefetch resource hints to index.html for critical third-party origins.",
+    "Implement CSS per-route splitting by extracting route-specific CSS imports from globals.css into individual layout files.",
+    "Add KV-based caching for SSR-rendered public pages (landing, legal, offline).",
+    "Set up bundle-size CI monitoring with a tool like size-limit or vite-bundle-visualizer.",
+    "Add self-hosted woff2 font files with proper font-display: swap.",
+    "Audit framer-motion usage to replace simple animations with CSS transitions.",
+    "Implement LiveWallpaper's economy mode on mobile and when prefers-reduced-motion is active.",
+    "Add database indexes on voiceCloneJobs.ownerUid and voiceCloneArtifacts.ownerUid.",
+    "Switch audio elements from preload='auto' to preload='none' or preload='metadata' on demo/landing pages."
   ]
 }

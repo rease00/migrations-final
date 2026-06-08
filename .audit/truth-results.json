@@ -1,81 +1,213 @@
 {
   "domain": "truth",
-  "summary": "The application exhibits a high degree of 'split-brain' technical debt where core business logic (billing plans, rate limits, RBAC) is duplicated across multiple files with conflicting values. While recent remediations have addressed some hardcoded values in the primary admin route, significant discrepancies remain in underlying service layers and metadata definitions.",
-  "score": 48,
-  "findings": [
+  "audited_at": "2026-06-04",
+  "summary": "Truth audit of 8 technical audit agents (backend, frontend, architecture, database, design, accessibility, performance, e2e) against actual source code. Overall accuracy is good but with notable false positives on env-var handling (FE-001), webhook verification (BE-004), CORS claims (BE-013), and inflated severity on migration index drop risk (DB-001). Several critical cross-cutting issues were missed entirely, especially the active-code-vs-migration conflict where migration 0002 drops rate_counters and kv_store tables that both the rate limiter and TTS job cache depend on at runtime. Plan configuration is duplicated across 4 files with diverging values — the 'launcher' plan only exists in billing/service.ts while shared/plans.ts and api.v2.account.ts don't recognize it. The most impactful 80/20 action is fixing the migration-0002 data-loss risk which would crash rate limiting and TTS caching on deploy.",
+  "verdicts": {
+    "backend": "partial",
+    "frontend": "partial",
+    "architecture": "accurate",
+    "database": "partial",
+    "design": "accurate",
+    "accessibility": "accurate",
+    "performance": "accurate",
+    "e2e": "accurate"
+  },
+  "false_positives": [
     {
-      "id": "TR-001",
-      "file": "frontend/src/server/admin/service.ts",
-      "line": 367,
-      "title": "Scale Plan Limit Discrepancy",
-      "description": "The Scale plan monthlyVfLimit is hardcoded to 2,000,000 in the admin service, but defined as 850,000 in shared/plans.ts. This leads to inconsistent entitlement enforcement depending on which service layer handles the request.",
-      "severity": "critical",
-      "fix": "Migrate 'frontend/src/server/admin/service.ts' to import and use SUBSCRIPTION_PLANS from 'shared/plans.ts'.",
-      "tool_source": "read_file"
+      "audit": "frontend",
+      "issue_id": "FE-001",
+      "claim": "NEXT_PUBLIC_* env vars 'resolve to undefined in production builds unless a build-time shim is in place'",
+      "reality": "FALSE POSITIVE. vite.config.ts lines 15-20 explicitly define a `define` block that replaces ALL process.env.NEXT_PUBLIC_* references with actual values at build time. The shim already exists and is operational. Migration to import.meta.env.VITE_* is still recommended for convention compliance but the claim of undefined resolution is false. Server-side code (src/server/) runs in Cloudflare Workers which natively support process.env, so NEXT_PUBLIC_* works there too."
     },
     {
-      "id": "TR-002",
-      "file": "frontend/app/routes/api.v2.admin.ts",
-      "line": 341,
-      "title": "Decorative Admin Dashboard Metrics",
-      "description": "The admin dashboard summary endpoint returns hardcoded zero values for all health, spending, and support metrics, providing a false sense of system status to operators.",
-      "severity": "critical",
-      "fix": "Implement real-time database aggregation for metrics or integrate with an observability provider.",
-      "tool_source": "read_file"
+      "audit": "backend",
+      "issue_id": "BE-004",
+      "claim": "In production, if the webhook secret is missing, it falls through to unverified processing. This allows attackers to forge Stripe events.",
+      "reality": "PARTIAL FALSE POSITIVE. Actual code at api.v2.billing.ts:499-501: `if (isProd && !secret) { ... return Response.json({ error: 'Webhook secret configuration error.' }, { status: 500 }); }`. In production with missing secret, the endpoint returns HTTP 500 — it does NOT fall through. The real issue only applies to non-production environments. Severity should be 'high' (not critical) because production is protected."
     },
     {
-      "id": "TR-003",
-      "file": "frontend/src/server/middleware/apiWrapper.ts",
-      "line": 80,
-      "title": "Rate Limiter Fails Open",
-      "description": "The API rate limiter catches database errors and defaults to allowing the request. This 'fail-open' strategy exposes the system to unlimited abuse if the Turso database is under load or unreachable.",
-      "severity": "critical",
-      "fix": "Implement a strict fail-closed policy (default to 429) for rate limiting checks.",
-      "tool_source": "read_file"
+      "audit": "backend",
+      "issue_id": "BE-013",
+      "claim": "The apiHandler wrapper sets Access-Control-Allow-Origin: * for ALL responses including error responses.",
+      "reality": "PARTIALLY INACCURATE. The main apiHandler at apiWrapper.ts:109-115 sets `Access-Control-Allow-Origin: origin` where `origin = request.headers.get('origin') || '*'`. This echoes the request origin, not hardcoded `*`. There IS a separate hardcoded `'Access-Control-Allow-Origin': '*'` at line 31 on the rate-limit 429 response only. The echoing pattern is permissive enough to warrant fixing, but the specific mechanism described is inaccurate."
     },
     {
-      "id": "TR-004",
-      "file": "frontend/src/server/middleware/apiWrapper.ts",
-      "line": 155,
-      "title": "Ignored Plan-Specific Rate Limits",
-      "description": "The apiWrapper middleware hardcodes a limit of 15 RPM for all non-admin users, ignoring plan-specific overrides (e.g., Scale plan's 10 success-RPM defined in account.ts).",
-      "severity": "medium",
-      "fix": "Dynamically fetch the RPM limit from the user's plan configuration.",
-      "tool_source": "read_file"
+      "audit": "database",
+      "issue_id": "DB-001",
+      "claim": "Migration 0001 dropping and recreating 35+ indexes is a 'critical' production risk causing 'massive downtime'.",
+      "reality": "SEVERITY OVERSTATED. The migration runs on Turso (libSQL). Each DROP-CREATE pair affects only one table at a time for milliseconds. The 'critical' severity implies application-breaking; it should be 'high' — genuine risk but only during migration execution (maintenance windows). The more serious issue is migration 0002 (DB-002) which actually destroys active tables."
     },
     {
-      "id": "TR-005",
-      "file": "frontend/app/routes/api.v2.admin.ts",
-      "line": 328,
-      "title": "Stubbed RBAC Enforcement",
-      "description": "The admin route defines complex permissions but currently grants ALL_PERMISSIONS to any user identified as an admin, making the granular RBAC system purely decorative.",
-      "severity": "high",
-      "fix": "Implement actual permission checks against the 'permissions' array in the actor context.",
-      "tool_source": "read_file"
-    },
-    {
-      "id": "TR-006",
-      "file": "frontend/app/routes/api.v2.admin.ts",
-      "line": 560,
-      "title": "One-Time Reverse Transaction Logic",
-      "description": "Verified: The one-time reverse transaction option is implemented using an 'admin_states' collection to prevent multiple uses by the same administrator. This correctly implements the security requirement.",
-      "severity": "info",
-      "fix": "N/A - Validated implementation.",
-      "tool_source": "read_file"
+      "audit": "backend",
+      "issue_id": "BE-003",
+      "claim": "x-dev-* header auth bypass has 'no additional verification' and just checks an env var.",
+      "reality": "PARTIALLY ACCURATE. resolveDevContext() does trust x-dev-* headers if VF_DEV_UID_HEADER_ENABLED is true. However, the audit missed that: (a) the env var is NOT set in wrangler.jsonc or any production config, (b) there IS a secondary check via readEnvBoolean requiring explicit opt-in. The risk is real but requires deployment error."
     }
   ],
-  "mcp_tools_used": [
-    "grep_search",
-    "read_file",
-    "glob",
-    "list_directory"
+  "missed_issues": [
+    {
+      "id": "TRUTH-001",
+      "severity": "critical",
+      "title": "Migration 0002 drops rate_counters and kv_store tables that are actively used by production code",
+      "file": "frontend/drizzle/migrations/0002_better_auth.sql:11-12",
+      "description": "Migration 0002 contains `DROP TABLE IF EXISTS rate_counters` and `DROP TABLE IF EXISTS kv_store`. But rateCounters is imported and queried by apiWrapper.ts (rate limiter on EVERY API request), and kvStore is queried by api.v2.tts.ts for TTS job caching. Deploying migration 0002 would immediately break rate limiting (all requests either rate-limited or failing) and TTS job retrieval. DB agent noted this but didn't flag as #1 deployment blocker.",
+      "fix": "Remove the DROP TABLE statements from migration 0002 before any deployment."
+    },
+    {
+      "id": "TRUTH-002",
+      "severity": "critical",
+      "title": "Billing route systematically casts ALL Drizzle table imports to `any`, nullifying type safety",
+      "file": "frontend/app/routes/api.v2.billing.ts:21-28",
+      "description": "Every Drizzle table import in billing route is suffixed with `as any` (8 tables total). This eliminates column-level type checking for billing — the most financially critical code path. Misspelled column names, wrong value types, schema-drift all compile silently. The frontend audit found 29 `as any` sites but missed this systemic 8-table cast.",
+      "fix": "Remove all `as any` casts from billing table imports. Fix type definitions rather than bypassing them."
+    },
+    {
+      "id": "TRUTH-003",
+      "severity": "critical",
+      "title": "'Launcher' plan only exists in billing/service.ts — breaks normalization and checkout",
+      "file": "frontend/src/server/billing/service.ts:163 + shared/plans.ts:95",
+      "description": "billing/service.ts normalizePlanKey returns 'launcher' as valid and getPlanRow handles it. But shared/plans.ts SUBSCRIPTION_PLANS has no 'launcher', api.v2.account.ts PLAN_CONFIGS has no 'launcher', api.v2.billing.ts's normalizePlanKey doesn't map 'launcher'. Result: entitlement computation treats launcher as free, shared catalog doesn't display it, post-checkout entitlements are wrong.",
+      "fix": "Add 'launcher' to shared/plans.ts or remove it from billing/service.ts. Centralize one canonical normalizePlanKey."
+    },
+    {
+      "id": "TRUTH-004",
+      "severity": "high",
+      "title": "Starter plan VF credit limit differs by 15% across plan definitions",
+      "file": "frontend/app/routes/api.v2.account.ts:52 + shared/plans.ts:50",
+      "description": "starter monthlyVfLimit: 65000 in api.v2.account.ts vs 75000 in shared/plans.ts. A 15,000 credit (23%) discrepancy means users charged the same price get different allowances depending on which code path computes their entitlements.",
+      "fix": "Consolidate all plan configs into shared/plans.ts as single source of truth."
+    },
+    {
+      "id": "TRUTH-005",
+      "severity": "high",
+      "title": "Migration 0002 drop of rate_counters will kill rate limiting — fail-closed behavior amplifies impact",
+      "file": "frontend/src/server/middleware/apiWrapper.ts:79-82",
+      "description": "If migration 0002 drops rate_counters, the rate limiter's catch block returns `{ success: false, retryAfter: 60 }` — failing CLOSED. A Turso error would rate-limit ALL users for 60 seconds. This makes the migration doubly destructive: first it breaks the table, then the error handler makes the app unusable for everyone.",
+      "fix": "Remove DROP TABLE from migration 0002. Also consider changing fail-closed to fail-open for rate limiter."
+    },
+    {
+      "id": "TRUTH-006",
+      "severity": "high",
+      "title": "Stripe webhook verification uses node:crypto timingSafeEqual — may not work in Cloudflare Workers",
+      "file": "frontend/app/routes/api.v2.billing.ts:342 + frontend/wrangler.jsonc:5",
+      "description": "verifyStripeSignature imports timingSafeEqual from node:crypto. Cloudflare Workers use a nodejs_compat flag for partial Node.js compatibility. timingSafeEqual may not be available or may behave differently. If it throws, the catch block returns false, rejecting ALL valid Stripe webhooks. No audit agent flagged this Workers-runtime incompatibility risk.",
+      "fix": "Use Web Crypto API (crypto.subtle) which is natively available in Workers, or implement a constant-time comparison without node:crypto."
+    },
+    {
+      "id": "TRUTH-007",
+      "severity": "high",
+      "title": "forwardToBackend forwards ALL request headers including Authorization to external backend",
+      "file": "frontend/app/routes/api.v2.tts.ts:91-100",
+      "description": "forwardToBackend copies ALL headers from incoming request via `new Headers(request.headers)`, only deleting 'host'. This includes Authorization, Cookie, x-dev-* headers. Affects 4 endpoint paths (synthesize, export/drive, novel/jobs, novel/jobs/:jobId). BE-005 flagged this but understated scope.",
+      "fix": "Strip Authorization, Cookie, x-dev-* headers before forwarding. Use signed service-to-service JWT."
+    },
+    {
+      "id": "TRUTH-008",
+      "severity": "high",
+      "title": "Duplicate as* helpers in billing route and billing service — drift risk",
+      "file": "frontend/app/routes/api.v2.billing.ts:27-46 + frontend/src/server/billing/service.ts",
+      "description": "Both files define duplicate asString, asNumber, asPositiveNumber, encodeStripeForm, stripeKey, normalizePlanKey, normalizeOpToken helpers. Any fix must be made in both places or behavior diverges. AR-005 noted this but understated the production impact.",
+      "fix": "Extract shared helpers into a utility module imported by both route and service."
+    },
+    {
+      "id": "TRUTH-009",
+      "severity": "medium",
+      "title": "No audit trail for admin balance mutations via PATCH users/:uid",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "description": "Admin PATCH on users/:uid modifies VF/VC balances and plan key but may not log mutations to admin_audit_events. Unauthorized or mistaken balance changes cannot be traced.",
+      "fix": "Ensure all admin balance/entitlement mutations create audit event with before/after diff and actor UID."
+    }
   ],
-  "files_examined": [
-    "shared/plans.ts",
-    "frontend/app/routes/api.v2.admin.ts",
-    "frontend/src/server/admin/service.ts",
-    "frontend/src/server/middleware/apiWrapper.ts",
-    "scripts/reset-admins.ts",
-    "frontend/app/routes/api.v2.account.ts"
+  "priority_recalibrations": [
+    {
+      "issue_id": "DB-002",
+      "audit": "database",
+      "original_severity": "critical",
+      "suggested_severity": "critical — BLOCKING",
+      "reason": "Migration 0002 drops rate_counters and kv_store which are actively used by the rate limiter (every API request) and TTS job cache. Deploying this migration will immediately crash rate limiting and TTS retrieval. This is a deployment blocker, not just 'critical' — there is no automated guard against it."
+    },
+    {
+      "issue_id": "BE-004",
+      "audit": "backend",
+      "original_severity": "critical",
+      "suggested_severity": "high",
+      "reason": "The code at api.v2.billing.ts:499-501 correctly returns 500 when webhook secret is missing in production. The vulnerability only exists in non-production environments. Still important to fix, but not production-critical as claimed."
+    },
+    {
+      "issue_id": "DB-001",
+      "audit": "database",
+      "original_severity": "critical",
+      "suggested_severity": "high",
+      "reason": "Index drop-recreate in a single migration is risky but SQLite/libSQL handles each DROP-CREATE atomically. During a maintenance window, the window per index is milliseconds. Not the same criticality as DB-002."
+    },
+    {
+      "issue_id": "FE-001",
+      "audit": "frontend",
+      "original_severity": "critical",
+      "suggested_severity": "low",
+      "reason": "NEXT_PUBLIC_* env vars DO work because vite.config.ts has a `define` block. The frontend agent missed this configuration entirely. Worth fixing for conventions but not causing production failures."
+    },
+    {
+      "issue_id": "BE-001",
+      "audit": "backend",
+      "original_severity": "critical",
+      "suggested_severity": "high",
+      "reason": "KYC/banking PII claim is based on schema comments. Not confirmed that actual user data exists in these fields. Compliance risk if real data IS stored, but unconfirmed exploitation path. High (potential) rather than critical (confirmed)."
+    },
+    {
+      "issue_id": "BE-014",
+      "audit": "backend",
+      "original_severity": "medium",
+      "suggested_severity": "high",
+      "reason": "apiWrapper.ts does NOT have a global error catch for the handler function. A thrown Error from any handler propagates as an unhandled promise rejection. In Cloudflare Workers, this can crash the isolate. More serious than 'medium'."
+    },
+    {
+      "issue_id": "DE-003",
+      "audit": "design",
+      "original_severity": "critical",
+      "suggested_severity": "high",
+      "reason": "Hardcoded hex values bypassing CSS tokens is significant design debt, but it's visual inconsistency — not crash/security/data-loss. Critical severity should be reserved for issues like DE-001/DE-002 (dual components causing broken UI state)."
+    }
+  ],
+  "the_8020": [
+    "1. REMOVE migration-0002 DROP TABLE statements — deploying this migration will crash rate limiting (every request) and TTS job cache. #1 deployment blocker.",
+    "2. Strip auth-sensitive headers from forwardToBackend() — 4 TTS proxy endpoints forward user session tokens to external backends.",
+    "3. Centralize all plan configs into shared/plans.ts — 'launcher' drift, starter 15% VF discrepancy, normalizePlanKey fragmentation cause silent entitlement errors.",
+    "4. Remove `as any` casts from billing route table imports — 8 Drizzle tables completely unchecked in the most financially sensitive code path.",
+    "5. Gate x-dev-* header auth bypass behind NODE_ENV — currently only protected by an env var that could be accidentally set in production.",
+    "6. Add global error handler to apiHandler — thrown Errors in handlers propagate as unhandled rejections and can crash the Worker isolate.",
+    "7. Verify Stripe webhook signature verification works in Workers runtime — node:crypto timingSafeEqual compatibility with Workers is unconfirmed.",
+    "8. Consolidate dual Button and BookCard components — deprecate src/components/ versions in favor of src/ui/ equivalents.",
+    "9. Add role='dialog' and focus management to BookDetail and BillingModal — highest-impact a11y fix affecting all modal users.",
+    "10. Replace hardcoded page.waitForTimeout() with targeted DOM selectors in E2E tests — reduces flakiness across 20+ smoke tests."
+  ],
+  "cross_cutting": [
+    "MIGRATION 0002 DATA LOSS (TRUTH-001 / DB-002): rate_counters and kv_store tables dropped by migration but actively used by apiWrapper rate limiter (every request) and api.v2.tts TTS cache. Spans DB, Backend, Performance domains.",
+    "PLAN CONFIG FRAGMENTATION (TRUTH-003 / BE-007 / BE-024): Plan definitions duplicated across shared/plans.ts, api.v2.account.ts, account/service.ts, billing/service.ts with diverging values. 'Launcher' plan only exists in billing/service.ts. Starter VF limit differs by 15%. Spans Backend, Architecture, Billing.",
+    "TYPE ERASURE IN BILLING (TRUTH-002 / BE-006): Systematic `as any` casts on all Drizzle table imports in billing route + all request bodies parsed without zod validation. Billing operations have zero type safety at DB and HTTP layers. Spans Backend, Database.",
+    "DUAL COMPONENT ARCHITECTURE (DE-001 / DE-002 / FE-101): Two Button components, two BookCard components, legacy src/components/ vs new src/ui/. Fragmented imports cause visual inconsistency and accessibility divergence. Spans Design, Frontend, Accessibility.",
+    "NO EDGE CACHING (AR-006 / PF-019): wrangler.jsonc has no Cache-Control headers. Every SSR page and API response hits the Worker runtime. Combined with 1MB+ Worker bundle (PF-002), cold-start + no-cache = poor TTFB. Spans Architecture, Performance.",
+    "AUTH HEADER FORWARDING (BE-005 / TRUTH-007): forwardToBackend copies all request headers to external backend. Combined with x-dev-* header bypass (BE-003), an attacker who enables the dev header could pivot credentials to the external backend. Spans Backend, Security."
+  ],
+  "uncertainties": [
+    "Stripe webhook secret presence in production: may be set via environment variables in actual deployment. If present, the code's behavior is correct.",
+    "KYC/banking PII actual usage: bank fields may be entirely unused. If no code path writes to bank_account_number, this is a dead column, not PII exposure. Could lower BE-001 to 'low'.",
+    "LiveWallpaper performance impact: claimed 30-50ms long frames is estimated without profiling. Actual INP impact may be lower on modern GPUs.",
+    "Worker bundle size: claim of 1MB+ is based on build output observation. Actual deployed zip size after Cloudflare compression may differ. Needs deployment metrics.",
+    "Firebase remnants actual usage: DocumentReference/DecodedIdToken types and Firebase patterns exist but auth uses better-auth. May be dead types from migration. Could be used by unexamined code paths."
+  ],
+  "recommendations": [
+    "1. IMMEDIATE BLOCKER: Delete migration 0002 DROP TABLE statements before any production deployment. Verify all 3 migrations in staging first.",
+    "2. Create single source of truth for plan configs in shared/plans.ts. Add 'launcher' plan or remove from billing/service.ts.",
+    "3. Fix forwardToBackend() credential forwarding — strip sensitive headers before proxying.",
+    "4. Remove all systematic `as any` casts from billing route. Use proper Drizzle table types.",
+    "5. Gate dev header auth bypass behind NODE_ENV so it can never activate in production.",
+    "6. Add global try/catch to apiHandler() to prevent unhandled rejections crashing Worker isolates.",
+    "7. Test Stripe webhook handler end-to-end in Workers runtime — node:crypto compatibility unconfirmed.",
+    "8. Consolidate duplicate components (Button, BookCard, SkeletonShimmer) into src/ui/ equivalents.",
+    "9. Implement modal accessibility fixes (dialog role, focus trap) for BookDetail and BillingModal.",
+    "10. Replace hardcoded waitForTimeout() with targeted DOM wait conditions across E2E smoke tests.",
+    "11. Add pre-migration validation script that checks for active code references to dropped tables.",
+    "12. Final priority: (a) migration 0002 fix, (b) auth header forwarding fix, (c) plan config centralization, (d) type safety in billing, (e) dev header gating, (f) modal a11y, (g) component consolidation."
   ]
 }
