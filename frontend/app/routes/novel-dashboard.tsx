@@ -10,9 +10,9 @@ import { RouteErrorBoundary } from '../../src/ui/RouteErrorBoundary';
 import { RouteLoadingShell } from '../../src/ui/RouteLoadingShell';
 import { cfImage } from '../../src/lib/cfImage';
 import { EmptyState } from '../../src/ui/EmptyState';
-import type { Route } from './+types/novel-dashboard';
+import type { MetaArgs } from "react-router";
 
-export function meta({}: Route.MetaArgs) {
+export function meta({}: MetaArgs) {
   return [
     { title: "Novel Dashboard | V FLOW AI" },
     { name: "description", content: "Your V FLOW AI novel dashboard — continue listening and discover new titles." },

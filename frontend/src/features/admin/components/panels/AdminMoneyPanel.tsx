@@ -285,17 +285,17 @@ export const AdminMoneyPanel: React.FC<AdminMoneyPanelProps> = ({
           <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
             <div className="mb-2 font-semibold text-gray-800">Create budget</div>
             <div className="grid gap-2 md:grid-cols-3 xl:grid-cols-7">
-              <input value={newMoneyBudgetDraft.name} onChange={(event) => onSetNewMoneyBudgetDraft((prev) => ({ ...prev, name: event.target.value }))} placeholder="Budget name" className="h-9 rounded border border-gray-200 px-2 text-xs" />
-              <select value={newMoneyBudgetDraft.scopeType} onChange={(event) => onSetNewMoneyBudgetDraft((prev) => ({ ...prev, scopeType: event.target.value }))} className="h-9 rounded border border-gray-200 px-2 text-xs">
+              <input value={newMoneyBudgetDraft.name} onChange={(event) => onSetNewMoneyBudgetDraft((prev: any) => ({ ...prev, name: event.target.value }))} placeholder="Budget name" title="Budget name" className="h-9 rounded border border-gray-200 px-2 text-xs" />
+              <select value={newMoneyBudgetDraft.scopeType} onChange={(event) => onSetNewMoneyBudgetDraft((prev: any) => ({ ...prev, scopeType: event.target.value }))} title="Scope type" className="h-9 rounded border border-gray-200 px-2 text-xs">
                 <option value="global">global</option>
                 <option value="provider">provider</option>
                 <option value="domain">domain</option>
               </select>
-              <input value={newMoneyBudgetDraft.scopeKey} onChange={(event) => onSetNewMoneyBudgetDraft((prev) => ({ ...prev, scopeKey: event.target.value }))} placeholder="scope key" className="h-9 rounded border border-gray-200 px-2 text-xs" />
-              <input value={newMoneyBudgetDraft.amountInr} onChange={(event) => onSetNewMoneyBudgetDraft((prev) => ({ ...prev, amountInr: event.target.value }))} placeholder="amountInr" className="h-9 rounded border border-gray-200 px-2 text-xs" />
-              <input value={newMoneyBudgetDraft.warningPct} onChange={(event) => onSetNewMoneyBudgetDraft((prev) => ({ ...prev, warningPct: event.target.value }))} placeholder="warning%" className="h-9 rounded border border-gray-200 px-2 text-xs" />
-              <input value={newMoneyBudgetDraft.criticalPct} onChange={(event) => onSetNewMoneyBudgetDraft((prev) => ({ ...prev, criticalPct: event.target.value }))} placeholder="critical%" className="h-9 rounded border border-gray-200 px-2 text-xs" />
-              <select value={newMoneyBudgetDraft.source} onChange={(event) => onSetNewMoneyBudgetDraft((prev) => ({ ...prev, source: event.target.value }))} className="h-9 rounded border border-gray-200 px-2 text-xs">
+              <input value={newMoneyBudgetDraft.scopeKey} onChange={(event) => onSetNewMoneyBudgetDraft((prev: any) => ({ ...prev, scopeKey: event.target.value }))} placeholder="scope key" title="Scope key" className="h-9 rounded border border-gray-200 px-2 text-xs" />
+              <input value={newMoneyBudgetDraft.amountInr} onChange={(event) => onSetNewMoneyBudgetDraft((prev: any) => ({ ...prev, amountInr: event.target.value }))} placeholder="amountInr" title="Amount INR" className="h-9 rounded border border-gray-200 px-2 text-xs" />
+              <input value={newMoneyBudgetDraft.warningPct} onChange={(event) => onSetNewMoneyBudgetDraft((prev: any) => ({ ...prev, warningPct: event.target.value }))} placeholder="warning%" title="Warning %" className="h-9 rounded border border-gray-200 px-2 text-xs" />
+              <input value={newMoneyBudgetDraft.criticalPct} onChange={(event) => onSetNewMoneyBudgetDraft((prev: any) => ({ ...prev, criticalPct: event.target.value }))} placeholder="critical%" title="Critical %" className="h-9 rounded border border-gray-200 px-2 text-xs" />
+              <select value={newMoneyBudgetDraft.source} onChange={(event) => onSetNewMoneyBudgetDraft((prev: any) => ({ ...prev, source: event.target.value }))} title="Source" className="h-9 rounded border border-gray-200 px-2 text-xs">
                 <option value="manual">manual</option>
                 <option value="gcp_budget_api">gcp_budget_api</option>
                 <option value="modal_mirror">modal_mirror</option>
@@ -333,17 +333,17 @@ export const AdminMoneyPanel: React.FC<AdminMoneyPanelProps> = ({
                     </div>
                   </div>
                   <div className="grid gap-2 md:grid-cols-3 xl:grid-cols-7">
-                    <input value={draft.name} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, name: event.target.value } }))} className="h-9 rounded border border-gray-200 px-2 text-xs" />
-                    <select value={draft.scopeType} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, scopeType: event.target.value } }))} className="h-9 rounded border border-gray-200 px-2 text-xs">
+                    <input value={draft.name} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, name: event.target.value } }))} title="Budget name" className="h-9 rounded border border-gray-200 px-2 text-xs" />
+                    <select value={draft.scopeType} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, scopeType: event.target.value } }))} title="Scope type" className="h-9 rounded border border-gray-200 px-2 text-xs">
                       <option value="global">global</option>
                       <option value="provider">provider</option>
                       <option value="domain">domain</option>
                     </select>
-                    <input value={draft.scopeKey} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, scopeKey: event.target.value } }))} className="h-9 rounded border border-gray-200 px-2 text-xs" />
-                    <input value={draft.amountInr} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, amountInr: event.target.value } }))} className="h-9 rounded border border-gray-200 px-2 text-xs" />
-                    <input value={draft.warningPct} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, warningPct: event.target.value } }))} className="h-9 rounded border border-gray-200 px-2 text-xs" />
-                    <input value={draft.criticalPct} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, criticalPct: event.target.value } }))} className="h-9 rounded border border-gray-200 px-2 text-xs" />
-                    <select value={draft.source} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, source: event.target.value } }))} className="h-9 rounded border border-gray-200 px-2 text-xs">
+                    <input value={draft.scopeKey} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, scopeKey: event.target.value } }))} title="Scope key" className="h-9 rounded border border-gray-200 px-2 text-xs" />
+                    <input value={draft.amountInr} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, amountInr: event.target.value } }))} title="Amount INR" className="h-9 rounded border border-gray-200 px-2 text-xs" />
+                    <input value={draft.warningPct} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, warningPct: event.target.value } }))} title="Warning %" className="h-9 rounded border border-gray-200 px-2 text-xs" />
+                    <input value={draft.criticalPct} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, criticalPct: event.target.value } }))} title="Critical %" className="h-9 rounded border border-gray-200 px-2 text-xs" />
+                    <select value={draft.source} onChange={(event) => onSetMoneyBudgetDrafts((prev) => ({ ...prev, [budget.budgetId]: { ...draft, source: event.target.value } }))} title="Source" className="h-9 rounded border border-gray-200 px-2 text-xs">
                       <option value="manual">manual</option>
                       <option value="gcp_budget_api">gcp_budget_api</option>
                       <option value="modal_mirror">modal_mirror</option>

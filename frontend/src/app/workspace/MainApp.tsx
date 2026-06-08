@@ -472,7 +472,6 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
           hasAdminConsoleAccess={helpers.hasAdminConsoleAccess}
           router={router}
           setShowSettings={setShowSettings}
-          setIsMobileMenuOpen={setIsMobileMenuOpen}
         />
         <div key={activeTab} className="flex-1 h-full overflow-y-auto flex flex-col z-10 relative bg-transparent studio-scrollbar vf-workspace-panel pb-16 md:pb-0"
           style={activeTab === Tab.STUDIO ? { paddingRight: isPhone ? '0rem' : v2RightPanelOpen ? '26rem' : '4rem' } : undefined}>

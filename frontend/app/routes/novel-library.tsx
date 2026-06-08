@@ -1,9 +1,9 @@
 import { NovelAppRoutePage } from "../../src/app/routes/NovelAppRoutePage";
 import { RouteErrorBoundary } from "../../src/ui/RouteErrorBoundary";
 import { RouteLoadingShell } from "../../src/ui/RouteLoadingShell";
-import type { Route } from "./+types/novel-library";
+import type { MetaArgs } from "react-router";
 
-export function meta({}: Route.MetaArgs) {
+export function meta({}: MetaArgs) {
   return [
     { title: "Novel Library | V FLOW AI" },
     { name: "description", content: "Browse and discover novels in your V FLOW AI library." },

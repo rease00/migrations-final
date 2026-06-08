@@ -233,6 +233,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                         <select
                           className="h-8 rounded-md border border-gray-200 px-2 text-xs"
                           value={effectivePlan}
+                          title="User plan"
                           onChange={(event) => {
                             const nextPlan = event.target.value;
                             setUserDraft(row.uid, (previous) => {

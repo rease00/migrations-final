@@ -268,6 +268,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                       value={newCouponDiscountType}
                       onChange={(event) => setNewCouponDiscountType(event.target.value as 'percent' | 'fixed_inr')}
                       className="h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                      title="Discount type"
                     >
                       <option value="percent">Percent</option>
                       <option value="fixed_inr">Fixed INR</option>
@@ -356,6 +357,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                     value={newCouponPolicy}
                     onChange={(event) => setNewCouponPolicy(event.target.value as CouponPolicy)}
                     className="h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                    title="Coupon policy"
                   >
                     <option value="single_global">single_global</option>
                     <option value="single_per_user">single_per_user</option>

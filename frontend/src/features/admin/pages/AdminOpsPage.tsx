@@ -48,8 +48,8 @@ import {
   fetchDailyUsageResetStatus,
   resetDailyUsageAll,
   runOpsGuardianAction,
-  type OpsTab,
 } from '@/services/adminService';
+import type { OpsTab } from '@/features/admin/model/loadPlan';
 
 interface AdminOpsPageProps {
   adminApiBaseUrl: string;
@@ -524,7 +524,7 @@ export const AdminOpsPage: React.FC<AdminOpsPageProps> = ({
         ))}
         {opsTab === 'analytics' && (!perms.canAnalyticsRead ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">Missing `analytics.read` permission.</div> : (
           <div className="space-y-2 text-xs">
-            <div className="grid gap-2 md:grid-cols-5"><input type="date" value={analyticsFrom} onChange={(e) => setAnalyticsFrom(e.target.value)} className="h-8 rounded border border-gray-200 px-2 text-xs" /><input type="date" value={analyticsTo} onChange={(e) => setAnalyticsTo(e.target.value)} className="h-8 rounded border border-gray-200 px-2 text-xs" /><select value={analyticsPlan} onChange={(e) => setAnalyticsPlan(e.target.value)} className="h-8 rounded border border-gray-200 px-2 text-xs"><option value="">All plans</option><option value="starter">starter</option><option value="creator">creator</option><option value="pro">pro</option><option value="scale">scale</option></select><select value={analyticsCouponKind} onChange={(e) => setAnalyticsCouponKind(e.target.value)} className="h-8 rounded border border-gray-200 px-2 text-xs"><option value="">All kinds</option><option value="wallet_credit">wallet_credit</option><option value="subscription_discount">subscription_discount</option></select><button onClick={() => { void reloadAnalyticsSafely(); }} className="h-8 rounded border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-700">Apply</button></div>
+            <div className="grid gap-2 md:grid-cols-5"><input type="date" value={analyticsFrom} onChange={(e) => setAnalyticsFrom(e.target.value)} title="Analytics from" className="h-8 rounded border border-gray-200 px-2 text-xs" /><input type="date" value={analyticsTo} onChange={(e) => setAnalyticsTo(e.target.value)} title="Analytics to" className="h-8 rounded border border-gray-200 px-2 text-xs" /><select value={analyticsPlan} onChange={(e) => setAnalyticsPlan(e.target.value)} title="Plan filter" className="h-8 rounded border border-gray-200 px-2 text-xs"><option value="">All plans</option><option value="starter">starter</option><option value="creator">creator</option><option value="pro">pro</option><option value="scale">scale</option></select><select value={analyticsCouponKind} onChange={(e) => setAnalyticsCouponKind(e.target.value)} title="Coupon kind filter" className="h-8 rounded border border-gray-200 px-2 text-xs"><option value="">All kinds</option><option value="wallet_credit">wallet_credit</option><option value="subscription_discount">subscription_discount</option></select><button onClick={() => { void reloadAnalyticsSafely(); }} className="h-8 rounded border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-700">Apply</button></div>
             <div className="grid gap-2 md:grid-cols-4">
               <div className="rounded-xl border border-gray-100 bg-gray-50 p-3"><div className="text-gray-500">Conversion</div><div className="text-lg font-bold text-gray-900">{toPercentLabel(analyticsSummary?.conversionRate)}</div></div>
               <div className="rounded-xl border border-gray-100 bg-gray-50 p-3"><div className="text-gray-500">Completion</div><div className="text-lg font-bold text-gray-900">{toPercentLabel(analyticsSummary?.checkoutCompletionRate)}</div></div>
@@ -537,9 +537,9 @@ export const AdminOpsPage: React.FC<AdminOpsPageProps> = ({
         {opsTab === 'accounting' && (!perms.canBillingRead ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">Missing `billing.read` permission.</div> : (
           <div className="space-y-3 text-xs">
             <div className="grid gap-2 md:grid-cols-7">
-              <input type="date" value={accountingFrom} onChange={(e) => setAccountingFrom(e.target.value)} className="h-8 rounded border border-gray-200 px-2 text-xs" />
-              <input type="date" value={accountingTo} onChange={(e) => setAccountingTo(e.target.value)} className="h-8 rounded border border-gray-200 px-2 text-xs" />
-              <select value={accountingGroupBy} onChange={(e) => setAccountingGroupBy(e.target.value as any)} className="h-8 rounded border border-gray-200 px-2 text-xs"><option value="day">day</option><option value="month">month</option><option value="year">year</option></select>
+              <input type="date" value={accountingFrom} onChange={(e) => setAccountingFrom(e.target.value)} title="Accounting from" className="h-8 rounded border border-gray-200 px-2 text-xs" />
+              <input type="date" value={accountingTo} onChange={(e) => setAccountingTo(e.target.value)} title="Accounting to" className="h-8 rounded border border-gray-200 px-2 text-xs" />
+              <select value={accountingGroupBy} onChange={(e) => setAccountingGroupBy(e.target.value as any)} title="Group by" className="h-8 rounded border border-gray-200 px-2 text-xs"><option value="day">day</option><option value="month">month</option><option value="year">year</option></select>
               <label className="inline-flex h-8 items-center gap-2 rounded border border-gray-200 px-2 text-xs text-gray-700"><input type="checkbox" checked={accountingIncludeUnpaidAccrual} onChange={(e) => setAccountingIncludeUnpaidAccrual(e.target.checked)} />Include unpaid accrual</label>
               <button onClick={() => { void reloadAccountingSafely(); }} className="h-8 rounded border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-700">Apply</button>
               <button onClick={() => { void handleExportAccountingCsv(); }} disabled={isExportingAccounting} className="h-8 rounded border border-gray-200 bg-white text-xs font-semibold text-gray-700 disabled:opacity-60">{isExportingAccounting ? 'Exporting...' : 'Export CSV'}</button>

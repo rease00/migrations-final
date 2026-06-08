@@ -238,7 +238,7 @@ export const AdminSafetyPage: React.FC<AdminSafetyPageProps> = ({
     try {
       setAdminNotices(await fetchAdminBroadcastNotices(adminApiBaseUrl) as any);
       return true;
-    } catch { onToast('Failed to load broadcast notices.', 'error', { showForbidden: true } as any); return false; }
+    } catch { onToast('Failed to load broadcast notices.', 'error'); return false; }
     finally { setIsLoadingAdminNotices(false); }
   }, [adminApiBaseUrl, onToast]);
 

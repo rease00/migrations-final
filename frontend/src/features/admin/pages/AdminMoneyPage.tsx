@@ -10,14 +10,14 @@ import {
   patchAdminFeatureFlag,
   runOpsGuardianAction,
   type AdminMoneySummary,
-  type MoneyView,
 } from '@/services/adminService';
+import type { MoneyView } from '@/features/admin/model/loadPlan';
 
 interface AdminMoneyPageProps {
   adminApiBaseUrl: string;
   onToast: (message: string, kind?: 'success' | 'error' | 'info') => void;
   onRefreshEntitlements: () => Promise<void>;
-  onConfirmAction: (opts: { title: string; description: string; confirmLabel: string; variant: string }) => Promise<boolean>;
+  onConfirmAction: (opts: { title: string; description?: string; confirmLabel?: string; variant?: "danger" | "primary" | "ghost" }) => Promise<boolean>;
 }
 
 type MoneyBudgetDraft = {
