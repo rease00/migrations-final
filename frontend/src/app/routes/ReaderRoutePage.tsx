@@ -1,6 +1,7 @@
 import React from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router';
 import { Loader2 } from 'lucide-react';
+import { RouteLoadingFallback } from '@/ui/RouteLoadingFallback';
 
 const ReaderView = React.lazy(() =>
   import('../../features/library/components/ReaderView').then((m) => ({ default: m.ReaderView }))
@@ -52,7 +53,7 @@ export function ReaderRoutePage() {
   if (!book) {
     return (
       <div
-        className="flex min-h-screen items-center justify-center"
+        className="flex min-h-[100dvh] items-center justify-center"
         style={{ background: 'var(--vf-bg)' }}
       >
         <Loader2 className="h-8 w-8 animate-spin text-blue-400" />
@@ -61,7 +62,7 @@ export function ReaderRoutePage() {
   }
 
   return (
-    <React.Suspense fallback={null}>
+    <React.Suspense fallback={<RouteLoadingFallback label="Loading reader…" />}>
       <ReaderView book={book} onClose={() => navigate('/app/library')} />
     </React.Suspense>
   );

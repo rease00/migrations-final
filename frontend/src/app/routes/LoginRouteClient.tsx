@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import type { AuthRouteMode } from '../navigation';
 import { RouteLoginScreen } from './RouteLoginScreen';

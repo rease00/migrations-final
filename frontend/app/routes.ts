@@ -26,7 +26,7 @@ export default [
   route("robots.txt", "routes/robots[.]txt.ts", { id: "robots" }),
   route("sitemap.xml", "routes/sitemap[.]xml.ts", { id: "sitemap" }),
 
-  route("login", "routes/login.tsx", { id: "ssr-login" }),
+  route("app/login", "routes/login.tsx", { id: "ssr-login" }),
   route("library", "routes/library.tsx", { id: "ssr-library" }),
 
   route("app", "routes/layouts/app-shell-layout.tsx", { id: "app-shell" }, [
@@ -38,6 +38,7 @@ export default [
       route("account", "routes/account.tsx", { id: "app-account" }),
       route("library/:bookId/read", "routes/reader-route.tsx", { id: "app-reader-route" }),
       route("reader/*", "routes/reader-redirect.tsx", { id: "app-reader-redirect" }),
+      route("reader-v2", "routes/reader-v2.tsx", { id: "app-reader-v2" }),
       route("writing", "routes/novel-writing.tsx", { id: "app-writing" }),
       route("*", "routes/workspace-catchall.tsx", { id: "app-workspace-catchall" }),
     ]),

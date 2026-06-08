@@ -717,7 +717,6 @@ async function runMultiStatementSql(dbInstance: any, sqlString: string): Promise
       .split(';')
       .map(stmt => stmt.trim())
       .filter(stmt => stmt.length > 0);
-    console.log(`[runMultiStatementSql] Executing ${statements.length} statements...`);
     for (const stmt of statements) {
       await dbInstance.run(sql.raw(stmt));
     }
@@ -1303,7 +1302,7 @@ export const action = apiHandler(async (request, user) => {
       // Apply audible brand tone
       let processed: ArrayBuffer = applyAudibleBrandTone(audioBuf.buffer.slice(audioBuf.byteOffset, audioBuf.byteOffset + audioBuf.byteLength));
       // Apply metadata watermark with forensic fingerprint
-      processed = applyMetadataWatermark(processed, {
+      processed = await applyMetadataWatermark(processed, {
         uid: user.uid,
         gen: requestId,
         ts: Date.now(),

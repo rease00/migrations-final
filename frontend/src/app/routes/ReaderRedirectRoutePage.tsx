@@ -1,5 +1,5 @@
 import React from 'react';
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate } from 'react-router';
 
 export function ReaderRedirectRoutePage() {
   const params = useParams();

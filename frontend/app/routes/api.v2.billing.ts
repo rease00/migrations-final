@@ -1,5 +1,34 @@
 import { type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
-import { createHmac, timingSafeEqual } from "node:crypto";
+// Use Web Crypto API (available natively in Cloudflare Workers) instead of
+// node:crypto, which may not work reliably in the Workers runtime under
+// nodejs_compat. The web crypto subtle API is always present.
+
+/**
+ * Constant-time comparison using Web Crypto SubtleCrypto. Available in
+ * Cloudflare Workers without the nodejs_compat flag.
+ */
+const constantTimeEqual = async (a: string, b: string): Promise<boolean> => {
+  if (a.length !== b.length) return false;
+  const enc = new TextEncoder();
+  const subtle = globalThis.crypto?.subtle;
+  if (subtle) {
+    const ab1 = await subtle.importKey('raw', enc.encode(a), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const ab2 = await subtle.importKey('raw', enc.encode(b), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig1 = new Uint8Array(await subtle.sign('HMAC', ab1, enc.encode(a)));
+    const sig2 = new Uint8Array(await subtle.sign('HMAC', ab2, enc.encode(b)));
+    let result = 0;
+    for (let i = 0; i < sig1.length; i++) {
+      result |= (sig1[i]! ^ sig2[i]!);
+    }
+    return result === 0;
+  }
+  // Fallback: pure-JS constant-time comparison.
+  let result = 0;
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return result === 0;
+};
 import { apiHandler } from "../../src/server/middleware/apiWrapper";
 import { db } from "../../src/server/db/drizzleClient";
 import {
@@ -339,7 +368,7 @@ const summarizePaymentMethod = (pm: Record<string, unknown> | null) => {
   };
 };
 
-const verifyStripeSignature = (payload: string, signatureHeader: string, secret: string): boolean => {
+const verifyStripeSignature = async (payload: string, signatureHeader: string, secret: string): Promise<boolean> => {
   const fields = Object.fromEntries(
     signatureHeader.split(",").map((e) => {
       const [k, ...v] = e.split("=");
@@ -349,10 +378,23 @@ const verifyStripeSignature = (payload: string, signatureHeader: string, secret:
   const timestamp = asString(fields.t);
   const signature = asString(fields.v1);
   if (!timestamp || !signature) return false;
+  // Reject timestamps older than 5 minutes to prevent replay attacks.
+  const timestampMs = Number(timestamp) * 1000;
+  if (Number.isFinite(timestampMs)) {
+    const ageMs = Date.now() - timestampMs;
+    if (ageMs > 5 * 60 * 1000 || ageMs < -5 * 60 * 1000) return false;
+  }
   const signedPayload = `${timestamp}.${payload}`;
-  const expected = createHmac("sha256", secret).update(signedPayload).digest("hex");
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const signatureBytes = await crypto.subtle.sign('HMAC', key, enc.encode(signedPayload));
+  const expected = Array.from(new Uint8Array(signatureBytes))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
   try {
-    return timingSafeEqual(Buffer.from(signature, "utf-8"), Buffer.from(expected, "utf-8"));
+    return await constantTimeEqual(signature, expected);
   } catch {
     return false;
   }
@@ -420,7 +462,7 @@ export const loader = apiHandler(async (request, user) => {
         name: planName,
         status: asString(entitlements.status) || (planKey === "free" ? "free_active" : "active"),
         monthlyVfLimit: planKey === "free" ? 10_000 : planRow?.vfCredits || 10_000,
-        ttsSuccessRpm: (planMeta as any).ttsSuccessRpm ?? planMeta.ttsRpm,
+        ttsSuccessRpm: planMeta.ttsSuccessRpm,
         maxCharsPerGeneration: planMeta.maxCharsPerGen,
         allowedEngines: ["VECTOR", "PRIME"],
         earlyAccess: Boolean(entitlements.earlyAccess) || planMeta.earlyAccess,
@@ -505,10 +547,15 @@ export const action = async (args: ActionFunctionArgs) => {
       }
 
       if (secret) {
-        if (!verifyStripeSignature(rawBody, signatureHeader, secret)) {
+        // SECURITY: Always verify signature if a secret is configured,
+        // regardless of environment. This is the production-safe behavior.
+        if (!(await verifyStripeSignature(rawBody, signatureHeader, secret))) {
           return Response.json({ error: "Invalid Stripe webhook signature." }, { status: 400 });
         }
-      } else if (!rawBody) {
+      } else {
+        // No secret configured — reject the request. We do NOT fall through
+        // to unverified processing, even in development.
+        console.error("[Webhook Error] STRIPE_WEBHOOK_SECRET is not configured.");
         return Response.json({ error: "Stripe webhook config required." }, { status: 503 });
       }
 
@@ -587,7 +634,7 @@ export const action = async (args: ActionFunctionArgs) => {
                 .update(userProfiles)
                 .set({
                   plan: pConf.name,
-                  ttsRpm: pConf.ttsRpm,
+                  ttsRpm: pConf.ttsSuccessRpm,
                   monthlyTextLimit: pConf.monthlyTextLimit,
                   updatedAt: new Date(),
                 })
@@ -660,7 +707,7 @@ export const action = async (args: ActionFunctionArgs) => {
             .update(userProfiles)
             .set({
               plan: pConf.name,
-              ttsRpm: pConf.ttsRpm,
+              ttsRpm: pConf.ttsSuccessRpm,
               monthlyTextLimit: pConf.monthlyTextLimit,
               updatedAt: new Date(),
             })

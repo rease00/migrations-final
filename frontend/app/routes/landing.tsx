@@ -1,6 +1,24 @@
-import type { MetaFunction } from "react-router";
+import type { HeadersFunction, MetaFunction } from "react-router";
 import { FullAppProviders } from "../../src/app/providers/FullAppProviders";
 import { PublicLandingPage } from "../../src/features/landing/PublicLandingPage";
+import { RouteErrorBoundary } from "../../src/ui/RouteErrorBoundary";
+import { RouteLoadingShell } from "../../src/ui/RouteLoadingShell";
+
+export function ErrorBoundary() {
+  return <RouteErrorBoundary />;
+}
+
+export function HydrateFallback() {
+  return <RouteLoadingShell label="Loading V FLOW AI…" />;
+}
+
+// Performance: cache the public landing page at the CDN edge for 5 minutes,
+// with stale-while-revalidate for 1 hour. This dramatically reduces Worker
+// invocations and TTFB for repeat visitors.
+export const headers: HeadersFunction = () => ({
+  'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=3600',
+  'Vary': 'Accept-Encoding',
+});
 
 export const meta: MetaFunction = ({ params }) => {
   const tab = params.tab;

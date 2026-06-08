@@ -4,15 +4,70 @@ import * as build from "virtual:react-router/server-build";
 
 const handleRequest = createRequestHandler(build, process.env.NODE_ENV || "production");
 
+// ── CORS preflight allowlist (must mirror apiWrapper.ts) ──────────────
+const ALLOWED_CORS_ORIGINS: readonly string[] = [
+  "https://v-flow-ai.com",
+  "https://www.v-flow-ai.com",
+  "https://app.v-flow-ai.com",
+  "https://staging.v-flow-ai.com",
+  "http://localhost:3000",
+  "http://localhost:3100",
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:3100",
+];
+const PREVIEW_ORIGIN_RE = /^https:\/\/[a-z0-9-]+\.(vercel\.app|vflow-pages\.pages\.dev)$/i;
+const isOriginAllowed = (origin: string): boolean => {
+  if (!origin) return false;
+  if (ALLOWED_CORS_ORIGINS.includes(origin)) return true;
+  return PREVIEW_ORIGIN_RE.test(origin);
+};
+const buildCorsHeaders = (request: Request): Record<string, string> => {
+  const requestOrigin = request.headers.get("origin") || "";
+  const allowOrigin = isOriginAllowed(requestOrigin) ? requestOrigin : ALLOWED_CORS_ORIGINS[0]!;
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
+    "Vary": "Origin",
+  };
+};
+
+/**
+ * Initialize a per-isolate env map from the raw Worker env object. We populate
+ * `process.env` exactly once per isolate cold start so concurrent requests
+ * never see stale or foreign env values. Subsequent calls are no-ops.
+ */
+let envInitialized = false;
+const initEnv = (env: Record<string, unknown>): void => {
+  if (envInitialized) return;
+  for (const key of Object.keys(env)) {
+    // Skip binding objects (R2, KV, DO, Queue, RateLimit) — they are not
+    // strings and should be accessed via `env[key]` in route handlers.
+    const value = (env as Record<string, unknown>)[key];
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      (process.env as Record<string, string>)[key] = String(value);
+    }
+  }
+  envInitialized = true;
+};
+
 export default {
   async fetch(request: Request, env: any, ctx: any) {
-    // Inject worker bindings/env dynamically into process.env so lazy-loaded db/secrets work
-    Object.assign(process.env, env);
-    return handleRequest(request, { env, ctx });
+    // ── 1. CORS preflight short-circuit (zero CPU) ────────────────────
+    // Returning immediately for OPTIONS prevents auth + DB from ever
+    // running for browser preflights, saving a full request budget per
+    // cross-origin call.
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: buildCorsHeaders(request) });
+    }
+
+    initEnv(env);
+    return handleRequest(request, { env, ctx, cloudflare: { env, ctx, cf: (request as any).cf } });
   },
 
   async queue(batch: any, env: any) {
-    Object.assign(process.env, env);
+    initEnv(env);
     const { getDrizzleDb } = await import("../src/server/db/drizzleClient");
     getDrizzleDb(); // Warm up Turso client
     const { handleTtsQueue } = await import("../src/server/workers/tts-consumer");
@@ -20,13 +75,13 @@ export default {
   },
 
   async scheduled(event: any, env: any, ctx: any) {
-    Object.assign(process.env, env);
+    initEnv(env);
     const { getDrizzleDb } = await import("../src/server/db/drizzleClient");
     getDrizzleDb(); // Warm up Turso client
     ctx.waitUntil((async () => {
       const { studioCleanup } = await import("../src/server/workers/studio-cleanup");
       const result = await studioCleanup(env);
-      console.log('[scheduled] studio cleanup:', JSON.stringify(result));
+
     })());
   }
 };

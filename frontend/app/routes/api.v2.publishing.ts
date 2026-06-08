@@ -160,7 +160,6 @@ async function runMultiStatementSql(dbInstance: typeof db, sqlString: string): P
       .split(';')
       .map(stmt => stmt.trim())
       .filter(stmt => stmt.length > 0);
-    console.log(`[runMultiStatementSql] Executing ${statements.length} statements...`);
     for (const stmt of statements) {
       await dbInstance.run(sql.raw(stmt));
     }

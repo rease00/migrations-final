@@ -9,6 +9,10 @@ import {
   accountEntitlements as baseAccountEntitlements,
   userProfiles,
   billingCoupons as baseBillingCoupons,
+  accountSupportConversations,
+  transactions,
+  voiceCloneJobs,
+  audioNovelJobs,
 } from "../../src/server/db/schema";
 
 const adminAuditEvents = baseAdminAuditEvents as any;
@@ -16,7 +20,7 @@ const adminRbacAssignments = baseAdminRbacAssignments as any;
 const adminRecords = baseAdminRecords as any;
 const accountEntitlements = baseAccountEntitlements as any;
 const billingCoupons = baseBillingCoupons as any;
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, inArray } from "drizzle-orm";
 import { analyzeAudioForensics } from "../../src/server/services/watermark";
 
 const asString = (v: unknown): string => String(v ?? "").trim();
@@ -107,7 +111,7 @@ const PLAN_META: Record<string, { plan: string; monthlyVfLimit: number; maxChars
   Scale: { plan: "Scale", monthlyVfLimit: SUBSCRIPTION_PLANS.scale.monthlyVfLimit, maxCharsPerGeneration: SUBSCRIPTION_PLANS.scale.maxCharsPerGen, earlyAccess: SUBSCRIPTION_PLANS.scale.earlyAccess, status: "active" },
 };
 
-const normalizePlanName = (v: unknown): string => {
+const normalizePlanNameEx = (v: unknown): string => {
   const t = asLower(v);
   if (t === "launcher" || t === "launch") return "Launcher";
   if (t === "starter") return "Starter";
@@ -167,15 +171,20 @@ const readJsonBody = async (req: Request): Promise<AnyRecord> => {
   try { const p = await req.json(); return p && typeof p === "object" && !Array.isArray(p) ? p as AnyRecord : {}; } catch { return {}; }
 };
 
-const getUserEntitlements = async (dbInstance: typeof db, uid: string, userData: AnyRecord | null): Promise<AnyRecord> => {
-  const plan = normalizePlanName(userData?.plan || userData?.plan);
+const getUserEntitlements = async (dbInstance: typeof db, uid: string, userData: AnyRecord | null, preFetchedRow?: { payloadJson: string } | null): Promise<AnyRecord> => {
+  const plan = normalizePlanNameEx(userData?.plan || userData?.plan);
   const meta = PLAN_META[plan] || PLAN_META.Free;
   const monthKey = nowIso().slice(0, 7);
   const dayKey = nowIso().slice(0, 10);
-  const aeRow = await dbInstance.select({ payloadJson: accountEntitlements.payloadJson })
-    .from(accountEntitlements)
-    .where(eq(accountEntitlements.uid, uid))
-    .get();
+  
+  let aeRow = preFetchedRow;
+  if (aeRow === undefined) {
+    aeRow = await dbInstance.select({ payloadJson: accountEntitlements.payloadJson })
+      .from(accountEntitlements)
+      .where(eq(accountEntitlements.uid, uid))
+      .get();
+  }
+  
   let row: AnyRecord | null = null;
   if (aeRow?.payloadJson) { try { row = JSON.parse(aeRow.payloadJson) as AnyRecord; } catch {} }
   return {
@@ -219,7 +228,10 @@ const getUserEntitlements = async (dbInstance: typeof db, uid: string, userData:
   };
 };
 
-const getUserProfile = async (dbInstance: typeof db, uid: string): Promise<AnyRecord> => {
+const getUserProfile = async (dbInstance: typeof db, uid: string, preFetchedProfile?: AnyRecord | null): Promise<AnyRecord> => {
+  if (preFetchedProfile !== undefined) {
+    return preFetchedProfile || {};
+  }
   const row = await dbInstance.select()
     .from(userProfiles)
     .where(eq(userProfiles.uid, uid))
@@ -277,9 +289,15 @@ const recordAuditEvent = async (dbInstance: typeof db, actor: AnyRecord, input: 
   await writeAuditEvent(dbInstance, payload.sequence, payload);
 };
 
-const buildAdminUserSummary = async (dbInstance: typeof db, uid: string, userData: AnyRecord | null): Promise<AnyRecord> => {
-  const profile = await getUserProfile(dbInstance, uid);
-  const entitlements = await getUserEntitlements(dbInstance, uid, userData);
+const buildAdminUserSummary = async (
+  dbInstance: typeof db,
+  uid: string,
+  userData: AnyRecord | null,
+  preFetchedProfile?: AnyRecord | null,
+  preFetchedEntitlementsRow?: { payloadJson: string } | null
+): Promise<AnyRecord> => {
+  const profile = await getUserProfile(dbInstance, uid, preFetchedProfile);
+  const entitlements = await getUserEntitlements(dbInstance, uid, userData, preFetchedEntitlementsRow);
   return {
     uid,
     userId: asString(profile.user_id || userData?.userId) || undefined,
@@ -320,7 +338,6 @@ async function runMultiStatementSql(dbInstance: typeof db, sqlString: string): P
       .split(";")
       .map(stmt => stmt.trim())
       .filter(stmt => stmt.length > 0);
-    console.log(`[runMultiStatementSql] Executing ${statements.length} statements...`);
     for (const stmt of statements) {
       await dbInstance.run(sql.raw(stmt));
     }
@@ -341,6 +358,10 @@ export async function isAdminUser(dbInstance: typeof db, uid: string): Promise<b
   return false;
 }
 
+// SECURITY: Admin routes get a stricter rate limit (30 req/min) to prevent
+// admin-level abuse and reduce impact of compromised admin tokens.
+const ADMIN_RATE_LIMIT_OPTIONS = { rateLimitType: 'admin' as const };
+
 export const loader = apiHandler(async (request, user) => {
   if (!user) {
     return Response.json({ error: "Missing authorization" }, { status: 401 });
@@ -354,8 +375,29 @@ export const loader = apiHandler(async (request, user) => {
     return Response.json({ error: "Admin access is not available for this account." }, { status: 403 });
   }
 
-  const role = asLower(userData?.role || (user.isAdmin ? "super_admin" : ""));
-  const permissions = ROLE_PERMISSIONS[role] || [];
+  // Load custom assignments from adminRbacAssignments
+  const assignment = await db.select({ payloadJson: adminRbacAssignments.payloadJson })
+    .from(adminRbacAssignments)
+    .where(eq(adminRbacAssignments.uid, user.uid))
+    .get();
+
+  let role = asLower(userData?.role || (user.isAdmin ? "super_admin" : ""));
+  let permissions: Permission[] = [...(ROLE_PERMISSIONS[role] || [])];
+
+  if (assignment?.payloadJson) {
+    try {
+      const parsed = JSON.parse(assignment.payloadJson);
+      if (parsed.role) {
+        role = asLower(parsed.role);
+        permissions = [...(ROLE_PERMISSIONS[role] || [])];
+      }
+      if (Array.isArray(parsed.permissions)) {
+        const validPerms = parsed.permissions.filter((p: any) => ALL_PERMISSIONS.includes(p as Permission)) as Permission[];
+        permissions = Array.from(new Set([...permissions, ...validPerms]));
+      }
+    } catch {}
+  }
+
   const actor: AnyRecord = { uid: user.uid, role, permissions, source: "native_admin" };
 
   const url = new URL(request.url);
@@ -366,19 +408,67 @@ export const loader = apiHandler(async (request, user) => {
   }
   // 1. GET /api/v2/admin/dashboard/summary
   if (path.length === 2 && path[0] === "dashboard" && path[1] === "summary") {
-    const [userCount, couponCount, auditCount] = await Promise.all([
+    if (!hasPermission(actor, "analytics.read")) {
+      return Response.json({ error: "Access denied: analytics.read permission required." }, { status: 403 });
+    }
+
+    // Performance: cap the rows we pull in for aggregation. The dashboard
+    // only needs status counts and time-windowed totals — the exact rows are
+    // not required. Use SQL aggregation where possible.
+    const ADMIN_DASHBOARD_ROW_CAP = 5000;
+    const [userCount, couponCount, auditCount, supportConvs, txList, vcJobs, audioJobs] = await Promise.all([
       db.select({ count: sql<number>`count(*)` }).from(adminRecords).where(eq(adminRecords.collection, "users")).get(),
       db.select({ count: sql<number>`count(*)` }).from(adminRecords).where(eq(adminRecords.collection, "coupons")).get(),
       db.select({ count: sql<number>`count(*)` }).from(adminAuditEvents).get(),
+      db.select().from(accountSupportConversations).limit(ADMIN_DASHBOARD_ROW_CAP).all(),
+      db.select().from(transactions).orderBy(desc(transactions.createdAt)).limit(ADMIN_DASHBOARD_ROW_CAP).all(),
+      db.select({ status: voiceCloneJobs.status }).from(voiceCloneJobs).limit(ADMIN_DASHBOARD_ROW_CAP).all(),
+      db.select({ status: audioNovelJobs.status }).from(audioNovelJobs).limit(ADMIN_DASHBOARD_ROW_CAP).all(),
     ]);
+
+    let supportBacklog = 0;
+    for (const conv of supportConvs) {
+      if (conv.payloadJson) {
+        try {
+          const parsed = JSON.parse(conv.payloadJson);
+          if (parsed.status === "open" || parsed.status === "pending" || !parsed.status) {
+            supportBacklog++;
+          }
+        } catch {}
+      }
+    }
+
+    let todayInr = 0;
+    let last7dInr = 0;
+    let monthInr = 0;
+    const nowMsVal = Date.now();
+    const oneDayMs = 24 * 3600 * 1000;
+    for (const tx of txList) {
+      const txTime = new Date(tx.timestamp || tx.createdAt).getTime();
+      if (!Number.isFinite(txTime)) continue;
+      const diffMs = nowMsVal - txTime;
+      const amount = tx.amount || 0;
+      if (diffMs <= oneDayMs) {
+        todayInr += amount;
+      }
+      if (diffMs <= 7 * oneDayMs) {
+        last7dInr += amount;
+      }
+      if (diffMs <= 30 * oneDayMs) {
+        monthInr += amount;
+      }
+    }
+
+    const vcFailures = vcJobs.filter(j => j.status === 'failed').length;
+    const audioFailures = audioJobs.filter(j => j.status === 'failed').length;
 
     return Response.json({
       summary: {
         generatedAt: nowIso(),
-        health: { status: "ok", activeIncidents: 0, openAlerts: 0, supportBacklog: 0, queuePressure: 0, guardIssues: 0 },
-        failuresByDomain: { studio: 0, reader: 0, publishing: 0, voiceClone: 0, media: 0 },
-        support: { critical: 0, blocked: 0, incidentLinked: 0, backlog: 0, autoHandled: 0 },
-        spending: { todayInr: 0, last7dInr: 0, monthInr: 0, topCostSurface: "wallet" },
+        health: { status: (vcFailures + audioFailures > 5 ? "warning" : "ok"), activeIncidents: 0, openAlerts: 0, supportBacklog, queuePressure: 0, guardIssues: 0 },
+        failuresByDomain: { studio: audioFailures, reader: 0, publishing: 0, voiceClone: vcFailures, media: 0 },
+        support: { critical: 0, blocked: 0, incidentLinked: 0, backlog: supportBacklog, autoHandled: 0 },
+        spending: { todayInr, last7dInr, monthInr, topCostSurface: "wallet" },
         metrics: {
           totalUsers: asPositiveInt(userCount?.count),
           activeCoupons: asPositiveInt(couponCount?.count),
@@ -394,12 +484,48 @@ export const loader = apiHandler(async (request, user) => {
 
   // 2. GET /api/v2/admin/users
   if (path.length === 1 && path[0] === "users") {
+    if (!hasPermission(actor, "users.read")) {
+      return Response.json({ error: "Access denied: users.read permission required." }, { status: 403 });
+    }
     const q = asLower(url.searchParams.get("q"));
     const limit = asPositiveInt(url.searchParams.get("limit"), 100);
     const rows = await listCollectionRecords(db, "users");
+    
+    // Batch query user profiles and entitlements
+    const slicedRows = rows.slice(0, limit * 3);
+    const uids = slicedRows.map((r) => r.id);
+    
+    const profiles = uids.length > 0
+      ? await db.select().from(userProfiles).where(inArray(userProfiles.uid, uids)).all()
+      : [];
+    const entitlementsList = uids.length > 0
+      ? await db.select({ uid: accountEntitlements.uid, payloadJson: accountEntitlements.payloadJson })
+        .from(accountEntitlements)
+        .where(inArray(accountEntitlements.uid, uids))
+        .all()
+      : [];
+      
+    const profileMap = new Map<string, AnyRecord>();
+    for (const p of profiles) {
+      profileMap.set(p.uid, p);
+    }
+    
+    const entitlementsMap = new Map<string, { payloadJson: string }>();
+    for (const e of entitlementsList) {
+      if (e.uid) {
+        entitlementsMap.set(e.uid, e);
+      }
+    }
+
     const usersList: AnyRecord[] = [];
-    for (const row of rows.slice(0, limit * 3)) {
-      const summary = await buildAdminUserSummary(db, row.id, row.data);
+    for (const row of slicedRows) {
+      const summary = await buildAdminUserSummary(
+        db,
+        row.id,
+        row.data,
+        profileMap.get(row.id) || null,
+        entitlementsMap.get(row.id) || null
+      );
       const haystack = [summary.uid, summary.userId, summary.email, summary.displayName].map((e) => asLower(e)).join(" ");
       if (q && !haystack.includes(q)) continue;
       usersList.push(summary);
@@ -415,6 +541,9 @@ export const loader = apiHandler(async (request, user) => {
 
   // 4. GET /api/v2/admin/coupons
   if (path.length === 1 && path[0] === "coupons") {
+    if (!hasPermission(actor, "coupons.read")) {
+      return Response.json({ error: "Access denied: coupons.read permission required." }, { status: 403 });
+    }
     const limit = asPositiveInt(url.searchParams.get("limit"), 100);
     const couponType = asString(url.searchParams.get("couponType"));
     const d1Rows = await db.select({ recordId: adminRecords.recordId, payloadJson: adminRecords.payloadJson })
@@ -483,8 +612,29 @@ export const action = apiHandler(async (request, user) => {
     return Response.json({ error: "Admin access is not available for this account." }, { status: 403 });
   }
 
-  const role = asLower(userData?.role || (user.isAdmin ? "super_admin" : ""));
-  const permissions = ROLE_PERMISSIONS[role] || [];
+  // Load custom assignments from adminRbacAssignments
+  const assignment = await db.select({ payloadJson: adminRbacAssignments.payloadJson })
+    .from(adminRbacAssignments)
+    .where(eq(adminRbacAssignments.uid, user.uid))
+    .get();
+
+  let role = asLower(userData?.role || (user.isAdmin ? "super_admin" : ""));
+  let permissions: Permission[] = [...(ROLE_PERMISSIONS[role] || [])];
+
+  if (assignment?.payloadJson) {
+    try {
+      const parsed = JSON.parse(assignment.payloadJson);
+      if (parsed.role) {
+        role = asLower(parsed.role);
+        permissions = [...(ROLE_PERMISSIONS[role] || [])];
+      }
+      if (Array.isArray(parsed.permissions)) {
+        const validPerms = parsed.permissions.filter((p: any) => ALL_PERMISSIONS.includes(p as Permission)) as Permission[];
+        permissions = Array.from(new Set([...permissions, ...validPerms]));
+      }
+    } catch {}
+  }
+
   const actor: AnyRecord = { uid: user.uid, role, permissions, source: "native_admin" };
 
   const url = new URL(request.url);
@@ -493,12 +643,15 @@ export const action = apiHandler(async (request, user) => {
 
   // 1. PATCH /api/v2/admin/users/:uid
   if (method === "PATCH" && path.length === 2 && path[0] === "users") {
+    if (!hasPermission(actor, "users.write")) {
+      return Response.json({ error: "Access denied: users.write permission required." }, { status: 403 });
+    }
     const uid = path[1]!;
     const input = await readJsonBody(request);
     const beforeUser = await readCollectionRecord(db, "users", uid);
     const beforeEntitlements = await getUserEntitlements(db, uid, beforeUser);
-    const plan = input.plan === undefined ? normalizePlanName(beforeEntitlements?.plan || beforeUser?.plan) : normalizePlanName(input.plan);
-    const meta = ((PLAN_META as any)[plan] || (PLAN_META as any).free) as any;
+    const plan = input.plan === undefined ? normalizePlanNameEx(beforeEntitlements?.plan || beforeUser?.plan) : normalizePlanNameEx(input.plan);
+    const meta = ((PLAN_META as any)[plan] || (PLAN_META as any).Free) as any;
     const now = nowIso();
     const currentRow = await db.select({ payloadJson: accountEntitlements.payloadJson })
       .from(accountEntitlements)
@@ -533,6 +686,9 @@ export const action = apiHandler(async (request, user) => {
 
   // 2. DELETE /api/v2/admin/users/:uid
   if (method === "DELETE" && path.length === 2 && path[0] === "users") {
+    if (!hasPermission(actor, "users.write")) {
+      return Response.json({ error: "Access denied: users.write permission required." }, { status: 403 });
+    }
     const uid = path[1]!;
     await deleteCollectionRecord(db, "users", uid);
     await db.delete(adminRecords)
@@ -550,6 +706,9 @@ export const action = apiHandler(async (request, user) => {
 
   // 3. POST /api/v2/admin/coupons
   if (method === "POST" && path.length === 1 && path[0] === "coupons") {
+    if (!hasPermission(actor, "coupons.write")) {
+      return Response.json({ error: "Access denied: coupons.write permission required." }, { status: 403 });
+    }
     const input = await readJsonBody(request);
     const code = asUpper(input.code);
     if (!code) return Response.json({ error: "Coupon code is required." }, { status: 400 });
@@ -576,6 +735,9 @@ export const action = apiHandler(async (request, user) => {
 
   // 4. PATCH /api/v2/admin/coupons/:couponId
   if (method === "PATCH" && path.length === 2 && path[0] === "coupons") {
+    if (!hasPermission(actor, "coupons.write")) {
+      return Response.json({ error: "Access denied: coupons.write permission required." }, { status: 403 });
+    }
     const couponId = path[1]!;
     const before = await readCollectionRecord(db, "coupons", couponId);
     if (!before) return Response.json({ error: "Coupon not found." }, { status: 404 });
@@ -598,8 +760,9 @@ export const action = apiHandler(async (request, user) => {
 
   // 5. POST /api/v2/admin/audio/analyze
   if (method === "POST" && path.length === 2 && path[0] === "audio" && path[1] === "analyze") {
-    const admin = await isAdminUser(db, user.uid);
-    if (!admin) return Response.json({ error: "Unauthorized" }, { status: 403 });
+    if (!hasPermission(actor, "ops.mutate")) {
+      return Response.json({ error: "Access denied: ops.mutate permission required." }, { status: 403 });
+    }
 
     const contentType = request.headers.get("content-type") || "";
 

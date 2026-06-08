@@ -17,7 +17,28 @@ import {
   wallets,
 } from "../../src/server/db/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
+import {
+  SUBSCRIPTION_PLANS,
+  normalizePlanKey as sharedNormalizePlanKey,
+  getPlanConfig as sharedGetPlanConfig,
+  type PlanKey,
+  type PlanConfig,
+} from "../../../shared/plans";
+import {
+  parseJsonBody,
+  RequestValidationError,
+  ProfileUpdateSchema,
+  AccountDeleteSchema,
+  KycSubmitSchema,
+  NotificationPreferencesSchema,
+  SupportMessageSchema,
+} from "../../src/server/validation/requestSchemas";
+import type { z } from "zod";
 
+// Type-cast aliases for tables whose schema types are too loose for Drizzle's
+// strict generic inference. These casts are isolated to schema imports and
+// are required for the route to compile against the current shared schema.
+// (TODO: tighten shared/schema.ts to remove these casts entirely.)
 const accountProfiles = baseAccountProfiles as any;
 const accountUserIdIndex = baseAccountUserIdIndex as any;
 const accountEntitlements = baseAccountEntitlements as any;
@@ -31,83 +52,10 @@ const readerLegalAck = baseReaderLegalAck as any;
 
 const ACCOUNT_DELETE_CONFIRM_PHRASE = "DELETE_MY_ACCOUNT";
 
-const PLAN_CONFIGS = {
-  free: {
-    key: "free" as const,
-    name: "Free" as const,
-    monthlyVfLimit: 10_000,
-    firstCycleInr: 0,
-    recurringInr: 0,
-    maxCharsPerGeneration: 8_000,
-    allowedEngines: ["VECTOR" as const, "PRIME" as const],
-    tokenPackDiscountPercent: 0,
-    vcTokenPackDiscountPercent: 0,
-    earlyAccess: false,
-    ttsSuccessRpm: 3,
-    status: "free_active",
-  },
-  starter: {
-    key: "starter" as const,
-    name: "Starter" as const,
-    monthlyVfLimit: 65000,
-    firstCycleInr: 450,
-    recurringInr: 428,
-    maxCharsPerGeneration: 10_000,
-    allowedEngines: ["VECTOR" as const, "PRIME" as const],
-    tokenPackDiscountPercent: 5,
-    vcTokenPackDiscountPercent: 0,
-    earlyAccess: false,
-    ttsSuccessRpm: 5,
-    status: "active",
-  },
-  creator: {
-    key: "creator" as const,
-    name: "Creator" as const,
-    monthlyVfLimit: 225000,
-    firstCycleInr: 1499,
-    recurringInr: 1424,
-    maxCharsPerGeneration: 10_000,
-    allowedEngines: ["VECTOR" as const, "PRIME" as const],
-    tokenPackDiscountPercent: 5,
-    vcTokenPackDiscountPercent: 0,
-    earlyAccess: false,
-    ttsSuccessRpm: 5,
-    status: "active",
-  },
-  pro: {
-    key: "pro" as const,
-    name: "Pro" as const,
-    monthlyVfLimit: 500000,
-    firstCycleInr: 2999,
-    recurringInr: 2699,
-    maxCharsPerGeneration: 10_000,
-    allowedEngines: ["VECTOR" as const, "PRIME" as const],
-    tokenPackDiscountPercent: 10,
-    vcTokenPackDiscountPercent: 5,
-    annualTokenPackDiscountPercent: 15,
-    earlyAccess: false,
-    ttsSuccessRpm: 5,
-    status: "active",
-  },
-  scale: {
-    key: "scale" as const,
-    name: "Scale" as const,
-    monthlyVfLimit: 850000,
-    firstCycleInr: 4500,
-    recurringInr: 3825,
-    maxCharsPerGeneration: 15_000,
-    allowedEngines: ["VECTOR" as const, "PRIME" as const],
-    tokenPackDiscountPercent: 10,
-    vcTokenPackDiscountPercent: 5,
-    annualTokenPackDiscountPercent: 15,
-    earlyAccess: true,
-    ttsSuccessRpm: 10,
-    status: "active",
-  },
-} as const;
-
-type PlanKey = keyof typeof PLAN_CONFIGS;
-type PlanConfig = typeof PLAN_CONFIGS[PlanKey];
+// Plan configuration is now imported from shared/plans.ts (single source of truth).
+// Local alias for backwards compatibility with existing code.
+const PLAN_CONFIGS = SUBSCRIPTION_PLANS;
+type PlanKeyAlias = PlanKey;
 
 // ---------------------------------------------------------------------------
 // Helper functions
@@ -165,16 +113,8 @@ const parsePersistedJsonRecord = (value: string | null | undefined): Record<stri
   }
 };
 
-const normalizePlanKey = (value: unknown): PlanKey => {
-  const normalized = asLower(value);
-  if (normalized === "starter") return "starter";
-  if (normalized === "creator") return "creator";
-  if (normalized === "pro") return "pro";
-  if (normalized === "scale" || normalized === "plus" || normalized === "pro_plus" || normalized === "pro-plus") return "scale";
-  return "free";
-};
-
-const getPlanConfig = (value: unknown): PlanConfig => PLAN_CONFIGS[normalizePlanKey(value)];
+const normalizePlanKey = (value: unknown): PlanKey => sharedNormalizePlanKey(value);
+const getPlanConfig = (value: unknown): PlanConfig => sharedGetPlanConfig(value);
 
 // ---------------------------------------------------------------------------
 // isAdminUser
@@ -201,9 +141,11 @@ const isAdminUser = async (dbInstance: typeof db, uid: string): Promise<boolean>
 // ---------------------------------------------------------------------------
 
 const toErrorStatus = (error: unknown): number => {
-  const directStatus = Number((error as { status?: unknown })?.status);
-  if (Number.isFinite(directStatus) && directStatus >= 100) return directStatus;
-  const message = String((error as { message?: unknown })?.message || error || "").trim().toLowerCase();
+  if (error && typeof error === 'object' && 'status' in error) {
+    const directStatus = Number((error as { status?: unknown }).status);
+    if (Number.isFinite(directStatus) && directStatus >= 100) return directStatus;
+  }
+  const message = error instanceof Error ? error.message : String(error || '').trim().toLowerCase();
   if (!message) return 500;
   if (message.includes("missing authorization") || message.includes("authentication required")) return 401;
   if (message.includes("do not use userid")) return 403;
@@ -223,7 +165,7 @@ const toErrorStatus = (error: unknown): number => {
 
 const toRouteErrorResponse = (error: unknown): { body: Record<string, unknown>; status: number } => {
   console.error("[Account Route Error]", error);
-  const detail = String((error as { message?: unknown })?.message || error || "Request failed.").trim() || "Request failed.";
+  const detail = error instanceof Error ? error.message : String(error || 'Request failed.').trim() || 'Request failed.';
   return { body: { detail }, status: toErrorStatus(error) };
 };
 
@@ -504,7 +446,7 @@ const getAccountEntitlements = async (dbInstance: typeof db, user: UserContextLi
     limits: {
       vfRates: { VECTOR: 1, PRIME: 1 },
       monthlyPlanCaps: Object.fromEntries(Object.entries(PLAN_CONFIGS).map(([key, val]) => [key, val.monthlyVfLimit])),
-      maxCharsPerGeneration: asPositiveInt(entitlementDoc.maxCharsPerGeneration, plan.maxCharsPerGeneration),
+      maxCharsPerGeneration: asPositiveInt(entitlementDoc.maxCharsPerGeneration, (plan as any).maxCharsPerGeneration ?? plan.maxCharsPerGen),
       allowedEngines: (Array.isArray(entitlementDoc.allowedEngines) && entitlementDoc.allowedEngines.length > 0
         ? entitlementDoc.allowedEngines
         : plan.allowedEngines) as Array<"VECTOR" | "PRIME">,
@@ -1165,10 +1107,17 @@ export const action = apiHandler(async (request, user) => {
       if (admin) {
         return Response.json({ detail: "Admin accounts do not use userId." }, { status: 403 });
       }
-      const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+      // Validate request body with zod (replaces ad-hoc field extraction).
+      let body: z.infer<typeof ProfileUpdateSchema>;
+      try {
+        body = await parseJsonBody(request, ProfileUpdateSchema);
+      } catch (err) {
+        if (err instanceof RequestValidationError) return err.toResponse();
+        throw err;
+      }
       const existing = await ensureAccountProfile(db, user, { autoBootstrap: false });
       const normalizedExistingUserId = asString(existing.userId);
-      const requestedUserIdInput = body.userId === undefined ? undefined : String(body.userId || "").trim();
+      const requestedUserIdInput = body.userId === undefined ? undefined : body.userId;
       const requestedUserId =
         requestedUserIdInput === undefined
           ? normalizedExistingUserId
@@ -1207,7 +1156,7 @@ export const action = apiHandler(async (request, user) => {
       const nextProfile: Record<string, unknown> = {
         ...existing,
         userId: nextUserId,
-        displayName: asString(body.displayName) || existing.displayName,
+        displayName: body.displayName || existing.displayName,
         email: existing.email,
         billingProfile: body.billingProfile === undefined ? existing.billingProfile : normalizeBillingProfile(body.billingProfile),
         status: nextUserId ? "active" : "pending",
@@ -1680,10 +1629,14 @@ export const action = apiHandler(async (request, user) => {
 
     // 14. POST /v2/account/delete
     if (method === "POST" && pathname.endsWith("/v2/account/delete")) {
-      const body = (await request.json().catch(() => ({}))) as { confirmPhrase?: string };
-      const confirmPhrase = String(body?.confirmPhrase || "").trim();
-      if (confirmPhrase !== ACCOUNT_DELETE_CONFIRM_PHRASE) {
-        return Response.json({ detail: "confirmPhrase must be DELETE_MY_ACCOUNT." }, { status: 400 });
+      // Validate request body with zod. The literal "DELETE_MY_ACCOUNT" must
+      // be supplied as `confirmationPhrase` to prevent accidental deletion.
+      let deleteBody: z.infer<typeof AccountDeleteSchema>;
+      try {
+        deleteBody = await parseJsonBody(request, AccountDeleteSchema);
+      } catch (err) {
+        if (err instanceof RequestValidationError) return err.toResponse();
+        throw err;
       }
 
       const summary: Record<string, { deletedCount: number; failedCount: number }> = {};
@@ -1861,12 +1814,16 @@ export const action = apiHandler(async (request, user) => {
 
     // 15. POST /v2/account/kyc
     if (method === "POST" && pathname.endsWith("/v2/account/kyc")) {
-      const body = (await request.json()) as Record<string, unknown>;
-      const actionValue = typeof body.action === "string" ? body.action.replace(/["`${}]/g, "") : "";
-
-      if (!actionValue) {
-        return Response.json({ error: "Missing action" }, { status: 400 });
+      // Validate request body with zod. The discriminated union enforces
+      // the correct shape for either 'create-session' or 'sign-agreement' actions.
+      let kycBody: z.infer<typeof KycSubmitSchema>;
+      try {
+        kycBody = await parseJsonBody(request, KycSubmitSchema);
+      } catch (err) {
+        if (err instanceof RequestValidationError) return err.toResponse();
+        throw err;
       }
+      const actionValue = kycBody.action;
 
       if (actionValue === "create-session") {
         let session: { id: string; url: string; status: string };
@@ -1921,10 +1878,9 @@ export const action = apiHandler(async (request, user) => {
       }
 
       if (actionValue === "sign-agreement") {
-        const version = typeof body.version === "string" ? body.version.replace(/["`${}]/g, "") : "";
-        if (!version) {
-          return Response.json({ error: "Missing agreement version" }, { status: 400 });
-        }
+        // Type narrowing: KycSubmitSchema is a discriminated union, so
+        // when action === "sign-agreement", `version` is guaranteed to exist.
+        const version = kycBody.version;
 
         const agreementId = randomUUID();
         const now = new Date().toISOString();

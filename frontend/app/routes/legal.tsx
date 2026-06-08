@@ -1,7 +1,24 @@
-import type { MetaFunction } from "react-router";
+import type { HeadersFunction, MetaFunction } from "react-router";
 import { useParams } from "react-router";
 import { LegalCenter } from "../../src/features/legal/LegalCenter";
 import { resolveLegalDocument } from "../../src/features/legal/legalContent";
+import { RouteErrorBoundary } from "../../src/ui/RouteErrorBoundary";
+import { RouteLoadingShell } from "../../src/ui/RouteLoadingShell";
+
+export function ErrorBoundary() {
+  return <RouteErrorBoundary />;
+}
+
+export function HydrateFallback() {
+  return <RouteLoadingShell label="Loading legal document…" />;
+}
+
+// Performance: legal pages are static content that rarely changes. Cache
+// aggressively at the edge to reduce Worker load.
+export const headers: HeadersFunction = () => ({
+  'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
+  'Vary': 'Accept-Encoding',
+});
 
 export const meta: MetaFunction = ({ params }) => {
   const slug = params.slug;

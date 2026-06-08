@@ -1,14 +1,15 @@
-import { apiHandler } from "../../src/server/middleware/apiWrapper";
+import { apiHandler, buildCorsHeaders } from "../../src/server/middleware/apiWrapper";
 import { db } from "../../src/server/db/drizzleClient";
-import { monthlyTokens } from "../../src/server/db/schema";
-import { sql } from "drizzle-orm";
+import { monthlyTokens, kvStore } from "../../src/server/db/schema";
+import { sql, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { synthesize, isConfigured as isCloudTtsConfigured } from "../../src/services/cloudTtsService";
 import { deductVfFromBalance } from "../../src/server/services/vf-service";
+import { encodeBase64 } from "../../src/server/bytes";
 
 interface CachedJob {
-  audioContent: Buffer;
+  audioContent: Uint8Array;
   contentType: string;
   status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
   error?: string;
@@ -16,21 +17,65 @@ interface CachedJob {
   requestId?: string;
 }
 
-const jobsCache = new Map<string, { data: CachedJob; expires: number }>();
 const JOBS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
-function getCachedJob(key: string): CachedJob | undefined {
-  const entry = jobsCache.get(key);
-  if (!entry) return undefined;
-  if (Date.now() > entry.expires) {
-    jobsCache.delete(key);
+async function getCachedJob(key: string): Promise<CachedJob | undefined> {
+  try {
+    const entry = await db.select().from(kvStore).where(eq(kvStore.key, `tts-job:${key}`)).get();
+    if (!entry) return undefined;
+
+    const expiresAt = entry.expiresAt ? Number(entry.expiresAt) : null;
+    if (expiresAt && Date.now() > expiresAt) {
+      await db.delete(kvStore).where(eq(kvStore.key, `tts-job:${key}`)).run();
+      return undefined;
+    }
+
+    const parsed = JSON.parse(entry.value);
+    return {
+      audioContent: Buffer.from(parsed.audioContentBase64, 'base64'),
+      contentType: parsed.contentType,
+      status: parsed.status,
+      error: parsed.error,
+      payload: parsed.payload,
+      requestId: parsed.requestId,
+    };
+  } catch (err) {
+    console.error('[TTS Cache] Error reading from DB:', err);
     return undefined;
   }
-  return entry.data;
 }
 
-function setCachedJob(key: string, data: CachedJob): void {
-  jobsCache.set(key, { data, expires: Date.now() + JOBS_CACHE_TTL });
+async function setCachedJob(key: string, data: CachedJob): Promise<void> {
+  try {
+    const value = JSON.stringify({
+      audioContentBase64: encodeBase64(data.audioContent),
+      contentType: data.contentType,
+      status: data.status,
+      error: data.error,
+      payload: data.payload,
+      requestId: data.requestId,
+    });
+
+    const expiresAt = new Date(Date.now() + JOBS_CACHE_TTL);
+
+    await db.insert(kvStore).values({
+      key: `tts-job:${key}`,
+      value,
+      expiresAt,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: kvStore.key,
+      set: {
+        value,
+        expiresAt,
+        updatedAt: new Date(),
+      }
+    })
+    .run();
+  } catch (err) {
+    console.error('[TTS Cache] Error writing to DB:', err);
+  }
 }
 
 
@@ -44,13 +89,47 @@ async function recordTokenUsage(uid: string, charCount: number): Promise<void> {
     }).run();
 }
 
+// SECURITY: Headers that must NEVER be forwarded to the external backend
+// because they would leak user session credentials, dev-auth tokens, or
+// connection-targeting metadata.
+const SENSITIVE_FORWARD_HEADERS: readonly string[] = [
+  'host',
+  'authorization',
+  'cookie',
+  'x-dev-uid',
+  'x-dev-email',
+  'x-dev-admin',
+  'x-dev-role',
+  'x-forwarded-for',
+  'x-forwarded-host',
+  'x-forwarded-proto',
+  'x-real-ip',
+  'cf-connecting-ip',
+  'cf-ray',
+  'cf-worker',
+  'cf-cache-status',
+];
+
 async function forwardToBackend(request: Request, targetPathname: string): Promise<Response> {
   const API_BASE = process.env.VITE_API_BASE_URL || 'https://v-flow-ai-api.1wasim9851229685.workers.dev';
   const url = new URL(request.url);
   const targetUrl = `${API_BASE}${targetPathname}${url.search}`;
 
-  const headers = new Headers(request.headers);
-  headers.delete("host");
+  // SECURITY: Build a safe header set by copying ONLY non-sensitive headers
+  // and stripping all auth/cookie/dev-* metadata. This prevents leaking user
+  // session tokens to the external backend.
+  const headers = new Headers();
+  for (const [name, value] of request.headers.entries()) {
+    if (SENSITIVE_FORWARD_HEADERS.includes(name.toLowerCase())) continue;
+    headers.set(name, value);
+  }
+  // Add a service-to-service identity header so the backend can identify
+  // internal proxy traffic without needing user credentials.
+  const serviceToken = process.env.VF_SERVICE_TOKEN || process.env.INTERNAL_SERVICE_TOKEN;
+  if (serviceToken) {
+    headers.set('x-vf-service-token', serviceToken);
+  }
+  headers.set('x-vf-internal-proxy', 'vflow-frontend');
 
   const response = await fetch(targetUrl, {
     method: request.method,
@@ -72,7 +151,7 @@ export const loader = apiHandler(async (request, user) => {
   const matchResultAudio = pathname.match(/^\/api\/v2\/tts\/v2\/jobs\/([^\/]+)\/result\/audio$/);
   if (matchResultAudio) {
     const jobId = matchResultAudio[1]!;
-    const job = getCachedJob(jobId);
+    const job = await getCachedJob(jobId);
     if (!job || job.status !== 'completed') {
       return new Response('Audio not found or job not completed.', { status: 404, headers: { 'Content-Type': 'text/plain' } });
     }
@@ -88,7 +167,7 @@ export const loader = apiHandler(async (request, user) => {
   const matchChunkAudio = pathname.match(/^\/api\/v2\/tts\/v2\/jobs\/([^\/]+)\/chunks\/([^\/]+)\/audio$/);
   if (matchChunkAudio) {
     const jobId = matchChunkAudio[1]!;
-    const job = getCachedJob(jobId);
+    const job = await getCachedJob(jobId);
     if (!job || job.status !== 'completed') {
       return new Response('Chunk not found or job not completed.', { status: 404, headers: { 'Content-Type': 'text/plain' } });
     }
@@ -104,7 +183,7 @@ export const loader = apiHandler(async (request, user) => {
   const matchJobStatus = pathname.match(/^\/api\/v2\/tts\/v2\/jobs\/([^\/]+)$/);
   if (matchJobStatus) {
     const jobId = matchJobStatus[1]!;
-    const job = getCachedJob(jobId);
+    const job = await getCachedJob(jobId);
     if (!job) {
       return Response.json({ error: 'Job not found.' }, { status: 404 });
     }
@@ -124,7 +203,7 @@ export const loader = apiHandler(async (request, user) => {
       requestId: job.requestId,
       status: job.status,
       result: {
-        audioBase64: job.audioContent.toString('base64'),
+        audioBase64: encodeBase64(job.audioContent),
         mediaType: job.contentType,
         headers: {
           'content-type': job.contentType,
@@ -182,6 +261,19 @@ export const action = apiHandler(async (request, user) => {
     const text = String(body.text || '').trim();
     if (!text) return Response.json({ error: 'text is required.' }, { status: 400 });
 
+    // Defensive length cap: 50,000 chars per single TTS request (matches
+    // studio long-text cap). The GCP safety filter still runs on the model
+    // side, but rejecting over-long input here saves a Vertex round-trip
+    // on abuse. Long-form content must be split client-side.
+    if (text.length > 50_000) {
+      return Response.json({
+        error: 'text exceeds 50,000 character limit. Please split into smaller chunks.',
+        code: 'text_too_long',
+        maxChars: 50_000,
+        actualChars: text.length,
+      }, { status: 413, headers: { ...buildCorsHeaders(request) } });
+    }
+
     const voice = String(body.voice || 'Kore').trim();
     const language = String(body.language || 'en-US').trim();
     const engine = (body.engine === 'PRIME' || body.engine === 'VECTOR') ? body.engine : 'VECTOR';
@@ -196,7 +288,7 @@ export const action = apiHandler(async (request, user) => {
         return Response.json({ error: 'Cloud TTS service is not configured.', code: 'tts_provider_error' }, { status: 503 });
       }
 
-      let audioContent: Buffer;
+      let audioContent: Uint8Array;
       let contentType: string;
 
       try {
@@ -213,6 +305,26 @@ export const action = apiHandler(async (request, user) => {
         audioContent = result.audioContent;
         contentType = result.contentType;
       } catch (vertexErr: any) {
+        // GCP NATIVE SAFETY FILTER: if synthesize() propagated a VertexPolicyBlockError,
+        // surface a 422 with code=policy_blocked so the UI can show
+        // "Google flagged this content" instead of a generic 502.
+        if (
+          vertexErr?.name === 'VertexPolicyBlockError' ||
+          vertexErr?.code === 'policy_blocked' ||
+          /policy|safety|blocked|finishReason.*SAFETY/i.test(String(vertexErr?.message || ''))
+        ) {
+          console.warn('[TTS Router] GCP policy block:', vertexErr?.finishReason || vertexErr?.message);
+          return Response.json({
+            ok: false,
+            jobId,
+            requestId,
+            status: 'failed',
+            code: 'policy_blocked',
+            finishReason: vertexErr?.finishReason || 'SAFETY',
+            warning: "Google's safety filter blocked this content. Please revise and try again.",
+            error: vertexErr?.message || 'policy_blocked',
+          }, { status: 422, headers: { ...buildCorsHeaders(request) } });
+        }
         console.error('[TTS Router] Vertex TTS failed:', vertexErr.message || vertexErr);
         return Response.json({ error: 'TTS generation failed. Upstream provider returned an error.', code: 'tts_provider_error' }, { status: 502 });
       }
@@ -233,7 +345,7 @@ export const action = apiHandler(async (request, user) => {
         payload: body,
         requestId,
       };
-      setCachedJob(jobId, cachedJob);
+      await setCachedJob(jobId, cachedJob);
 
       return Response.json({
         ok: true,
@@ -241,7 +353,7 @@ export const action = apiHandler(async (request, user) => {
         requestId,
         status: 'completed',
         result: {
-          audioBase64: audioContent.toString('base64'),
+          audioBase64: encodeBase64(audioContent),
           mediaType: contentType,
           headers: {
             'content-type': contentType,
@@ -259,7 +371,7 @@ export const action = apiHandler(async (request, user) => {
         payload: body,
         requestId,
       };
-      setCachedJob(jobId, cachedJob);
+      await setCachedJob(jobId, cachedJob);
 
       return Response.json({
         ok: false,
@@ -275,9 +387,10 @@ export const action = apiHandler(async (request, user) => {
   const matchJobCancel = pathname.match(/^\/api\/v2\/tts\/v2\/jobs\/([^\/]+)\/cancel$/);
   if (matchJobCancel) {
     const jobId = matchJobCancel[1]!;
-    const job = getCachedJob(jobId);
+    const job = await getCachedJob(jobId);
     if (job) {
       job.status = 'cancelled';
+      await setCachedJob(jobId, job);
     }
     return Response.json({
       ok: true,

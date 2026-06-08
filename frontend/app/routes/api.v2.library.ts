@@ -9,6 +9,7 @@ import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { auth } from "../../src/server/auth/better-auth";
 import { getCachedEntitlements, buildEntitlements } from "../../src/server/middleware/entitlements";
 import { readR2Object, writeR2Object } from "../../src/lib/r2";
+import { decodeUtf8 } from "../../src/server/bytes";
 import {
   getVertexSaJson,
   getRandomTtsRegion,
@@ -134,7 +135,6 @@ async function runMultiStatementSql(dbInstance: any, sqlString: string): Promise
       .split(';')
       .map(stmt => stmt.trim())
       .filter(stmt => stmt.length > 0);
-    console.log(`[runMultiStatementSql] Executing ${statements.length} statements...`);
     for (const stmt of statements) {
       await dbInstance.run(sql.raw(stmt));
     }
@@ -619,7 +619,7 @@ export const loader = apiHandler(async (request, userContext, params) => {
         const syncObject = await readR2Object(syncKey).catch(() => null);
         let syncEntries: Record<string, unknown>[] = [];
         if (syncObject) {
-          try { syncEntries = JSON.parse(syncObject.body.toString('utf8')) as Record<string, unknown>[]; } catch {}
+          try { syncEntries = JSON.parse(decodeUtf8(syncObject.body)) as Record<string, unknown>[]; } catch {}
         }
         return Response.json({
           generated: true,
@@ -949,7 +949,6 @@ export const loader = apiHandler(async (request, userContext, params) => {
         // Synthesize each run and stream PCM
         for (const run of runs) {
           if (isClosed) {
-            console.log('[WS V2] Client disconnected. Aborting synthesis loop.');
             break;
           }
 
@@ -976,7 +975,6 @@ export const loader = apiHandler(async (request, userContext, params) => {
           });
 
           if (isClosed) {
-            console.log('[WS V2] Client disconnected during synthesis. Aborting stream.');
             break;
           }
 

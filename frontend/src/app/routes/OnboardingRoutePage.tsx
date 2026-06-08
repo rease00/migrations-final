@@ -1,6 +1,7 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { resolveAppPath, resolveLoginPath } from '../navigation';
+import { RouteLoadingFallback } from '@/ui/RouteLoadingFallback';
 
 const Onboarding = React.lazy(() =>
   import('../../features/onboarding/Onboarding').then((m) => ({ default: m.Onboarding }))
@@ -8,7 +9,7 @@ const Onboarding = React.lazy(() =>
 
 export function OnboardingRoutePage() {
   const navigate = useNavigate();
-  
+
   const setScreen = React.useCallback((screen: any) => {
     navigate(resolveAppPath(screen), { replace: true });
   }, [navigate]);
@@ -18,7 +19,7 @@ export function OnboardingRoutePage() {
   }, [navigate]);
 
   return (
-    <React.Suspense fallback={null}>
+    <React.Suspense fallback={<RouteLoadingFallback label="Loading onboarding…" />}>
       <Onboarding setScreen={setScreen} openAuthScreen={openAuthScreen} />
     </React.Suspense>
   );

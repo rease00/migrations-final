@@ -1,4 +1,3 @@
-'use client';
 import React, { useCallback, useEffect, useState } from 'react';
 import { reportFrontendError } from '../../shared/telemetry/frontendErrors';
 import { sanitizeUiText } from '../../shared/ui/terminology';
@@ -77,29 +76,9 @@ const sanitizeStoredVolumeSettings = (): void => {
 
 const AppErrorFallback: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (
   <div
-    className="min-h-screen w-full flex items-center justify-center text-slate-100 p-4 relative overflow-hidden"
+    className="min-h-[100dvh] w-full flex items-center justify-center text-slate-100 p-4 relative overflow-hidden"
     style={{ background: '#0a0e14' }}
   >
-    {/* Keyframes injected inline — no extra stylesheet needed */}
-    <style>{`
-      @keyframes vf-err-orb {
-        0%,100% { transform: translate(-50%,-50%) scale(1); opacity:.7; }
-        50%      { transform: translate(-50%,-50%) scale(1.12); opacity:1; }
-      }
-      @keyframes vf-err-card-glow {
-        0%,100% { box-shadow: 0 0 0 1px rgba(71,214,202,.12), 0 24px 64px rgba(0,0,0,.55); }
-        50%      { box-shadow: 0 0 0 1px rgba(71,214,202,.28), 0 24px 64px rgba(71,214,202,.08); }
-      }
-      @keyframes vf-err-dot {
-        0%,100% { opacity:1; transform:scale(1); box-shadow:0 0 6px rgba(71,214,202,.7); }
-        50%      { opacity:.3; transform:scale(.65); box-shadow:0 0 2px rgba(71,214,202,.3); }
-      }
-      @keyframes vf-err-shimmer {
-        0%   { background-position: -200% center; }
-        100% { background-position:  200% center; }
-      }
-    `}</style>
-
     {/* Aurora orb */}
     <div
       aria-hidden="true"

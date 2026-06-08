@@ -1,4 +1,5 @@
 import React from 'react';
+import { RouteLoadingFallback } from '@/ui/RouteLoadingFallback';
 
 const PublicBillingPage = React.lazy(() =>
   import('../../features/billing/PublicBillingPage').then((m) => ({ default: m.PublicBillingPage }))
@@ -6,7 +7,7 @@ const PublicBillingPage = React.lazy(() =>
 
 export function BillingPageRoute() {
   return (
-    <React.Suspense fallback={null}>
+    <React.Suspense fallback={<RouteLoadingFallback label="Loading plans…" />}>
       <PublicBillingPage />
     </React.Suspense>
   );
