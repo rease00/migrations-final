@@ -1,7 +1,7 @@
-import type { Transition } from "framer-motion";
+import type { Transition } from "motion/react";
 
 /**
- * Aurora motion vocabulary — keep all framer-motion `transition` objects
+ * Aurora motion vocabulary — keep all motion/react `transition` objects
  * sourced from this file so spring feel is consistent across v2 surfaces.
  */
 export const spring = {

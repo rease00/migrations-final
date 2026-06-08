@@ -1,36 +1,80 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 
-/* Tokens and base styles */
+/* Unified token layer (replaces tokens.css, aurora-tokens.css, reader-tokens.css, brand-bridge.css) */
 @import "../src/styles/tokens.css" layer(base);
-@import "../src/styles/aurora-tokens.css" layer(base);
-@import "../src/styles/reader-tokens.css" layer(base);
 @import "../index.css";
 
 /* Component styles */
 @import "../src/styles/app-shell.css" layer(components);
-@import "../src/styles/brand-bridge.css" layer(components);
 @import "../src/styles/billing.css" layer(components);
 @import "../src/styles/auth-onboarding.css" layer(components);
 @import "../src/styles/audio-player.css" layer(components);
 @import "../src/styles/premium-ui.css" layer(components);
+@import "../src/styles/login.css" layer(components);
+@import "../src/styles/error-shell.css" layer(components);
 
+@source ".";
+@source "../src";
+
+@plugin "tailwindcss-animate";
+
+/* -----------------------------------------------------------------------
+ * @theme — Tailwind v4 design tokens
+ * These generate utility classes: `bg-{name}`, `text-{name}`, `border-{name}`,
+ * `rounded-{name}`, `shadow-{name}`, `font-{name}`.
+ * --------------------------------------------------------------------- */
 @theme {
-  --font-sans: "VFSora", "Sora", "Segoe UI", sans-serif;
+  /* Fonts */
+  --font-sans: "VFSora", "Sora", "Segoe UI", system-ui, sans-serif;
   --font-serif: "VFFraunces", "Fraunces", "Times New Roman", serif;
-  --font-mono: "JetBrains Mono", "IBM Plex Mono", monospace;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
 
+  /* Surfaces (resolve to legacy --vf-* aliases in tokens.css) */
   --color-vf-bg: var(--vf-bg);
+  --color-vf-bg-elevated: var(--vf-bg-elevated);
   --color-vf-surface: var(--vf-surface);
+  --color-vf-surface-2: var(--vf-surface-2);
+  --color-vf-surface-soft: var(--vf-surface-soft);
+  --color-vf-surface-muted: var(--vf-surface-muted);
+
+  /* Text */
   --color-vf-text: var(--vf-text);
   --color-vf-text-muted: var(--vf-text-muted);
-  --color-vf-border: var(--vf-border);
-  --color-vf-accent: var(--vf-accent-primary);
+  --color-vf-placeholder: var(--vf-placeholder);
+  --color-vf-text-inverse: var(--vf-text-inverse);
 
-  /* Redefine theme accent colors to adapt to active brand themes dynamically */
+  /* Border + divider */
+  --color-vf-border: var(--vf-border);
+  --color-vf-border-strong: var(--vf-border-strong);
+
+  /* Brand / accent */
+  --color-vf-accent: var(--vf-accent-primary);
+  --color-vf-accent-soft: var(--vf-accent-primary-soft);
+  --color-vf-accent-secondary: var(--vf-accent-secondary);
+  --color-vf-accent-tertiary: var(--vf-accent-tertiary);
+
+  /* Semantic */
+  --color-vf-success: #10b981;
+  --color-vf-warning: #f59e0b;
+  --color-vf-error: #ef4444;
+  --color-vf-info: #3b82f6;
+  --color-vf-highlight: var(--vf-color-highlight);
+
+  /* Radii (extend Tailwind's default scale) */
+  --radius-pill: 9999px;
+  --radius-card: 0.875rem;
+  --radius-panel: 1rem;
+
+  /* Shadows (elevation scale) */
+  --shadow-glass-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --shadow-glass-2: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-glass-3: 0 2px 6px rgba(15, 23, 42, 0.08), 0 16px 40px rgba(15, 23, 42, 0.12);
+
+  /* Keep cyan / blue brand colour ramps dynamic against active brand theme */
   --color-cyan-50: var(--vf-accent-primary-soft);
-  --color-cyan-100: color-mix(in srgb, var(--vf-accent-primary) 18%, transparent);
-  --color-cyan-200: color-mix(in srgb, var(--vf-accent-primary) 28%, transparent);
-  --color-cyan-300: color-mix(in srgb, var(--vf-accent-primary) 45%, transparent);
+  --color-cyan-100: color-mix(in oklab, var(--vf-accent-primary) 18%, transparent);
+  --color-cyan-200: color-mix(in oklab, var(--vf-accent-primary) 28%, transparent);
+  --color-cyan-300: color-mix(in oklab, var(--vf-accent-primary) 45%, transparent);
   --color-cyan-400: var(--vf-accent-primary);
   --color-cyan-500: var(--vf-accent-primary);
   --color-cyan-600: var(--vf-accent-secondary);
@@ -39,45 +83,7 @@
   --color-cyan-900: var(--vf-accent-tertiary);
 }
 
-@plugin "tailwindcss-animate";
-
 @layer base {
-  :root {
-    --vf-bg: var(--vf-color-bg);
-    --vf-surface: var(--vf-color-surface);
-    --vf-surface-soft: var(--vf-color-surface);
-    --vf-surface-muted: var(--vf-color-surface-2);
-    --vf-border: var(--vf-color-border);
-    --vf-text: var(--vf-color-text);
-    --vf-text-muted: var(--vf-color-text-muted);
-    --vf-placeholder: #94a3b8;
-    --vf-overlay: rgba(10, 17, 34, 0.45);
-    --vf-focus-ring: var(--vf-accent-primary);
-    --vf-focus-ring-offset: #e2e8f0;
-    --vf-shadow-color: var(--vf-accent-primary-glow);
-  }
-
-  body.theme-dark,
-  body.vf-theme-dark,
-  html.theme-dark,
-  html.vf-theme-dark,
-  [data-vf-resolved-theme='dark'] {
-    --vf-bg: #0a0e14;
-    --vf-surface: #10151d;
-    --vf-surface-soft: #151b25;
-    --vf-surface-muted: #171e28;
-    --vf-border: #1f2937;
-    --vf-border-strong: #374151;
-    --vf-text: #e3e8ef;
-    --vf-text-muted: #8a94a6;
-    --vf-placeholder: #5e6a7e;
-    --vf-overlay: rgba(10, 14, 20, 0.85);
-    --vf-focus-ring: var(--vf-accent-primary);
-    --vf-focus-ring-offset: #0a0e14;
-    --vf-shadow-color: rgba(0, 0, 0, 0.5);
-    color-scheme: dark;
-  }
-
   html,
   body {
     width: 100%;
@@ -88,6 +94,34 @@
     color: var(--vf-text);
     font-family: var(--font-sans);
     letter-spacing: 0.01em;
+
+    /* Hide scrollbar — scrolling still works */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /* ── Global invisible scrollbars — all elements, scrolling preserved ── */
+  *,
+  *::before,
+  *::after {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar,
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-thumb {
+    display: none;
+    width: 0;
+    height: 0;
+    background: transparent;
   }
 
   body {

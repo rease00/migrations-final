@@ -1,4 +1,3 @@
-"use client";
 
 import * as D from "@radix-ui/react-dialog";
 import { type ReactNode } from "react";
@@ -55,7 +54,7 @@ export function Dialog({
             aria-label="Close"
             className="absolute right-4 top-4 rounded-full p-1.5 text-[var(--vf-color-text-muted)] hover:text-[var(--vf-color-text)] hover:bg-[color-mix(in_oklab,currentColor_8%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--aurora-2)]"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               <path d="M4 4l8 8M12 4l-8 8" />
             </svg>
           </D.Close>

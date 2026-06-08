@@ -1,7 +1,6 @@
-"use client";
 
 import * as P from "@radix-ui/react-popover";
-import { forwardRef, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { cn } from "./cn";
 
 export interface PopoverProps {

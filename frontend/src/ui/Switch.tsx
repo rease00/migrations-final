@@ -1,4 +1,3 @@
-"use client";
 
 import * as S from "@radix-ui/react-switch";
 import { forwardRef } from "react";

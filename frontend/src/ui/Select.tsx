@@ -1,7 +1,6 @@
-"use client";
 
 import * as S from "@radix-ui/react-select";
-import { forwardRef, type ReactNode } from "react";
+import { forwardRef } from "react";
 import { cn } from "./cn";
 
 export interface SelectOption {
@@ -51,7 +50,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
         >
           <S.Value placeholder={placeholder} />
           <S.Icon className="ml-2 text-[var(--vf-color-text-muted)]">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               <path d="M4 5.5l3 3 3-3" />
             </svg>
           </S.Icon>
@@ -81,7 +80,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                 >
                   <S.ItemText>{opt.label}</S.ItemText>
                   <S.ItemIndicator className="ml-auto">
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
                       <path d="M3 7.5l3 3 5-6" />
                     </svg>
                   </S.ItemIndicator>

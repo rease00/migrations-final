@@ -9,7 +9,7 @@
   font-family: "VFFraunces";
   src: local("Fraunces"), local("Fraunces Regular");
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 /* 
@@ -26,12 +26,5 @@
     min-height: 100%;
   }
 
-  ::-webkit-scrollbar {
-    display: none;
-  }
 
-  * {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
 }

@@ -1,7 +1,6 @@
-"use client";
 
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { motion, type HTMLMotionProps } from "framer-motion";
+import { forwardRef, type ReactNode } from "react";
+import { motion, type HTMLMotionProps } from "motion/react";
 import { cn } from "./cn";
 import { spring } from "./motion";
 
@@ -28,7 +27,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   aurora:
     "aurora-bg text-white shadow-[0_8px_24px_rgba(124,92,255,0.35)] hover:shadow-[0_12px_32px_rgba(124,92,255,0.45)]",
   danger:
-    "bg-rose-500 text-white hover:bg-rose-600 disabled:bg-rose-500/40",
+    "bg-[var(--vf-danger)] text-white hover:opacity-90 disabled:opacity-50",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -39,9 +38,9 @@ const sizeClasses: Record<ButtonSize, string> = {
 };
 
 /**
- * Aurora primary button. Composes framer-motion press feedback with the
+ * Aurora primary button. Composes motion/react press feedback with the
  * variant token presets. Honors `prefers-reduced-motion` automatically
- * because framer-motion respects the OS setting.
+ * because motion/react respects the OS setting.
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(

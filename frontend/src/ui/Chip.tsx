@@ -1,4 +1,3 @@
-"use client";
 
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "./cn";
@@ -43,7 +42,7 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip(
           aria-label="Remove"
           className="ml-0.5 -mr-1 rounded-full p-0.5 hover:bg-[color-mix(in_oklab,currentColor_15%,transparent)]"
         >
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M3 3l6 6M9 3l-6 6" />
           </svg>
         </button>

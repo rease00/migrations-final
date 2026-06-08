@@ -1,4 +1,3 @@
-"use client";
 
 import * as S from "@radix-ui/react-slider";
 import { forwardRef } from "react";

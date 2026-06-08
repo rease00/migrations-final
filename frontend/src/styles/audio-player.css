@@ -114,10 +114,10 @@
   }
 
   .vf-live-player--streaming {
-    border-color: color-mix(in srgb, var(--vf-player-accent) 56%, transparent) !important;
+    border-color: color-mix(in oklab, var(--vf-player-accent) 56%, transparent);
     box-shadow:
       var(--vf-elev-2),
-      0 0 0 1px color-mix(in srgb, var(--vf-player-accent) 26%, transparent);
+      0 0 0 1px color-mix(in oklab, var(--vf-player-accent) 26%, transparent);
   }
 
   .vf-live-player__header {
@@ -138,7 +138,7 @@
     font-weight: 800;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: color-mix(in srgb, var(--vf-text-muted) 88%, var(--vf-accent-secondary));
+    color: color-mix(in oklab, var(--vf-text-muted) 88%, var(--vf-accent-secondary));
   }
 
   .vf-live-player__title {
@@ -146,7 +146,7 @@
     font-size: 1.12rem;
     font-weight: 700;
     letter-spacing: -0.03em;
-    color: color-mix(in srgb, var(--vf-text) 98%, #ffffff);
+    color: color-mix(in oklab, var(--vf-text) 98%, #ffffff);
   }
 
   .vf-live-player__header-chip {
@@ -155,9 +155,9 @@
     min-height: 2rem;
     padding: 0 0.8rem;
     border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--vf-player-accent) 24%, transparent);
-    background: color-mix(in srgb, var(--vf-player-accent-soft) 74%, #ffffff);
-    color: color-mix(in srgb, var(--vf-player-accent-strong) 78%, var(--vf-text));
+    border: 1px solid color-mix(in oklab, var(--vf-player-accent) 24%, transparent);
+    background: color-mix(in oklab, var(--vf-player-accent-soft) 74%, #ffffff);
+    color: color-mix(in oklab, var(--vf-player-accent-strong) 78%, var(--vf-text));
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.1em;
@@ -167,8 +167,8 @@
 
   .vf-live-player__viz {
     background:
-      radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--vf-accent-secondary-soft) 75%, transparent), transparent 60%),
-      radial-gradient(95% 80% at 100% 20%, color-mix(in srgb, var(--vf-accent-tertiary-soft) 55%, transparent), transparent 66%),
+      radial-gradient(120% 100% at 0% 0%, color-mix(in oklab, var(--vf-accent-secondary-soft) 75%, transparent), transparent 60%),
+      radial-gradient(95% 80% at 100% 20%, color-mix(in oklab, var(--vf-accent-tertiary-soft) 55%, transparent), transparent 66%),
       linear-gradient(180deg, rgba(248, 250, 252, 0.98), rgba(241, 245, 249, 0.98));
     position: relative;
     isolation: isolate;
@@ -241,7 +241,7 @@
 
   .vf-live-player--streaming .vf-live-player__viz-canvas {
     opacity: 1;
-    filter: saturate(1.12) contrast(1.1) drop-shadow(0 0 6px color-mix(in srgb, var(--vf-player-accent) 64%, transparent));
+    filter: saturate(1.12) contrast(1.1) drop-shadow(0 0 6px color-mix(in oklab, var(--vf-player-accent) 64%, transparent));
   }
 
   .vf-live-player__viz::after {
@@ -263,10 +263,10 @@
   }
 
   .vf-live-player__badge {
-    color: color-mix(in srgb, var(--vf-player-accent-strong) 74%, #1e3a8a);
-    background: color-mix(in srgb, var(--vf-player-accent-soft) 82%, #ffffff);
-    border: 1px solid color-mix(in srgb, var(--vf-player-accent) 42%, transparent);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--vf-player-accent) 20%, transparent);
+    color: color-mix(in oklab, var(--vf-player-accent-strong) 74%, #1e3a8a);
+    background: color-mix(in oklab, var(--vf-player-accent-soft) 82%, #ffffff);
+    border: 1px solid color-mix(in oklab, var(--vf-player-accent) 42%, transparent);
+    box-shadow: 0 4px 12px color-mix(in oklab, var(--vf-player-accent) 20%, transparent);
   }
 
   .vf-live-player__badge-dot {
@@ -304,19 +304,19 @@
   }
 
   .vf-live-player__status-pill--live {
-    border-color: color-mix(in srgb, var(--vf-player-accent) 40%, transparent);
-    background: color-mix(in srgb, var(--vf-player-accent-soft) 88%, #eef2ff);
-    color: color-mix(in srgb, var(--vf-player-accent-strong) 76%, #4338ca);
+    border-color: color-mix(in oklab, var(--vf-player-accent) 40%, transparent);
+    background: color-mix(in oklab, var(--vf-player-accent-soft) 88%, #eef2ff);
+    color: color-mix(in oklab, var(--vf-player-accent-strong) 76%, #4338ca);
   }
 
   .vf-live-player__status-pill--buffering {
-    border-color: color-mix(in srgb, var(--vf-player-accent) 36%, transparent);
+    border-color: color-mix(in oklab, var(--vf-player-accent) 36%, transparent);
     background: linear-gradient(
       135deg,
-      color-mix(in srgb, var(--vf-player-accent-soft) 78%, #eff6ff),
-      color-mix(in srgb, var(--vf-accent-primary-soft) 70%, #e0f2fe)
+      color-mix(in oklab, var(--vf-player-accent-soft) 78%, #eff6ff),
+      color-mix(in oklab, var(--vf-accent-primary-soft) 70%, #e0f2fe)
     );
-    color: color-mix(in srgb, var(--vf-player-accent) 74%, #0369a1);
+    color: color-mix(in oklab, var(--vf-player-accent) 74%, #0369a1);
   }
 
   .vf-live-player__status-pill--ready {
@@ -338,7 +338,7 @@
   }
 
   .vf-live-player__status-metric {
-    color: color-mix(in srgb, var(--vf-text-muted) 92%, var(--vf-text));
+    color: color-mix(in oklab, var(--vf-text-muted) 92%, var(--vf-text));
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -351,9 +351,9 @@
     gap: 0.9rem;
     padding: 1rem;
     border-radius: 1.25rem;
-    border: 1px solid color-mix(in srgb, var(--vf-border) 82%, transparent);
+    border: 1px solid color-mix(in oklab, var(--vf-border) 82%, transparent);
     background:
-      linear-gradient(180deg, color-mix(in srgb, var(--vf-surface) 92%, transparent), color-mix(in srgb, var(--vf-surface-soft) 88%, transparent));
+      linear-gradient(180deg, color-mix(in oklab, var(--vf-surface) 92%, transparent), color-mix(in oklab, var(--vf-surface-soft) 88%, transparent));
   }
 
   .vf-live-player__control-row {
@@ -393,12 +393,12 @@
   .vf-live-player__seek-fill {
     background: linear-gradient(
       90deg,
-      color-mix(in srgb, var(--vf-player-accent) 88%, transparent),
-      color-mix(in srgb, var(--vf-accent-tertiary) 82%, var(--vf-player-accent))
+      color-mix(in oklab, var(--vf-player-accent) 88%, transparent),
+      color-mix(in oklab, var(--vf-accent-tertiary) 82%, var(--vf-player-accent))
     );
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--vf-player-accent) 20%, transparent),
-      0 0 10px color-mix(in srgb, var(--vf-player-accent) 28%, transparent);
+      0 0 0 1px color-mix(in oklab, var(--vf-player-accent) 20%, transparent),
+      0 0 10px color-mix(in oklab, var(--vf-player-accent) 28%, transparent);
     transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
     pointer-events: none;
   }
@@ -421,15 +421,15 @@
     width: 14px;
     height: 14px;
     border-radius: 9999px;
-    border: 1px solid color-mix(in srgb, var(--vf-player-accent) 72%, transparent);
-    background: color-mix(in srgb, var(--vf-player-accent-strong) 88%, var(--vf-player-accent));
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--vf-player-accent) 18%, transparent);
+    border: 1px solid color-mix(in oklab, var(--vf-player-accent) 72%, transparent);
+    background: color-mix(in oklab, var(--vf-player-accent-strong) 88%, var(--vf-player-accent));
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--vf-player-accent) 18%, transparent);
     transition: transform 180ms ease, box-shadow 180ms ease;
   }
 
   .vf-live-player__seek:hover::-webkit-slider-thumb {
     transform: scale(1.05);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--vf-player-accent) 24%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--vf-player-accent) 24%, transparent);
   }
 
   .vf-live-player__seek::-moz-range-track {
@@ -448,20 +448,20 @@
     width: 14px;
     height: 14px;
     border-radius: 9999px;
-    border: 1px solid color-mix(in srgb, var(--vf-player-accent) 72%, transparent);
-    background: color-mix(in srgb, var(--vf-player-accent-strong) 88%, var(--vf-player-accent));
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--vf-player-accent) 18%, transparent);
+    border: 1px solid color-mix(in oklab, var(--vf-player-accent) 72%, transparent);
+    background: color-mix(in oklab, var(--vf-player-accent-strong) 88%, var(--vf-player-accent));
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--vf-player-accent) 18%, transparent);
   }
 
   .vf-live-player__play {
     color: white;
-    border: 1px solid color-mix(in srgb, var(--vf-player-accent) 56%, transparent);
+    border: 1px solid color-mix(in oklab, var(--vf-player-accent) 56%, transparent);
     background: linear-gradient(
       145deg,
-      color-mix(in srgb, var(--vf-player-accent-strong) 90%, #4f46e5),
-      color-mix(in srgb, var(--vf-accent-tertiary) 78%, var(--vf-player-accent))
+      color-mix(in oklab, var(--vf-player-accent-strong) 90%, #4f46e5),
+      color-mix(in oklab, var(--vf-accent-tertiary) 78%, var(--vf-player-accent))
     );
-    box-shadow: 0 10px 24px color-mix(in srgb, var(--vf-player-accent) 30%, transparent);
+    box-shadow: 0 10px 24px color-mix(in oklab, var(--vf-player-accent) 30%, transparent);
     transition:
       transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 280ms ease,
@@ -472,19 +472,19 @@
 
   .vf-live-player__play:not(.vf-live-player__play--disabled):hover {
     transform: translateY(-1px) scale(1.02);
-    box-shadow: 0 14px 28px color-mix(in srgb, var(--vf-player-accent) 36%, transparent);
+    box-shadow: 0 14px 28px color-mix(in oklab, var(--vf-player-accent) 36%, transparent);
     filter: saturate(1.05) brightness(1.03);
   }
 
   .vf-live-player__play--playing {
-    color: color-mix(in srgb, var(--vf-player-accent-strong) 74%, #4338ca);
-    border-color: color-mix(in srgb, var(--vf-player-accent) 50%, #a5b4fc);
+    color: color-mix(in oklab, var(--vf-player-accent-strong) 74%, #4338ca);
+    border-color: color-mix(in oklab, var(--vf-player-accent) 50%, #a5b4fc);
     background: linear-gradient(
       145deg,
-      color-mix(in srgb, #ffffff 88%, var(--vf-player-accent-soft)),
-      color-mix(in srgb, #eef2ff 82%, var(--vf-player-accent-soft))
+      color-mix(in oklab, #ffffff 88%, var(--vf-player-accent-soft)),
+      color-mix(in oklab, #eef2ff 82%, var(--vf-player-accent-soft))
     );
-    box-shadow: 0 10px 24px color-mix(in srgb, var(--vf-player-accent) 22%, transparent);
+    box-shadow: 0 10px 24px color-mix(in oklab, var(--vf-player-accent) 22%, transparent);
   }
 
   .vf-live-player__play--live {
@@ -493,8 +493,8 @@
 
   .vf-live-player__play--buffering {
     box-shadow:
-      0 12px 28px color-mix(in srgb, var(--vf-player-accent) 28%, transparent),
-      0 0 0 1px color-mix(in srgb, var(--vf-player-accent) 24%, transparent);
+      0 12px 28px color-mix(in oklab, var(--vf-player-accent) 28%, transparent),
+      0 0 0 1px color-mix(in oklab, var(--vf-player-accent) 24%, transparent);
     filter: saturate(1.04);
   }
 
@@ -524,16 +524,16 @@
   .vf-theme-dark .vf-live-player {
     background:
       linear-gradient(160deg, rgba(10, 19, 35, 0.94) 0%, rgba(8, 20, 40, 0.9) 100%);
-    border-color: rgba(71, 85, 105, 0.6) !important;
+    border-color: rgba(71, 85, 105, 0.6);
     box-shadow: var(--vf-elev-2);
   }
 
   .vf-theme-dark .vf-live-player__viz {
     background:
-      radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--vf-accent-primary-soft) 82%, transparent), transparent 62%),
-      radial-gradient(95% 80% at 100% 20%, color-mix(in srgb, var(--vf-accent-tertiary-soft) 70%, transparent), transparent 66%),
+      radial-gradient(120% 100% at 0% 0%, color-mix(in oklab, var(--vf-accent-primary-soft) 82%, transparent), transparent 62%),
+      radial-gradient(95% 80% at 100% 20%, color-mix(in oklab, var(--vf-accent-tertiary-soft) 70%, transparent), transparent 66%),
       linear-gradient(180deg, rgba(10, 17, 30, 0.92), rgba(8, 17, 33, 0.86));
-    border-color: rgba(71, 85, 105, 0.7) !important;
+    border-color: rgba(71, 85, 105, 0.7);
   }
 
   .vf-theme-dark .vf-live-player__viz-fallback {
@@ -575,7 +575,7 @@
   }
 
   .vf-theme-dark .vf-live-player__status-pill--live {
-    border-color: color-mix(in srgb, var(--vf-player-accent) 42%, transparent);
+    border-color: color-mix(in oklab, var(--vf-player-accent) 42%, transparent);
     background: rgba(30, 41, 59, 0.88);
     color: rgba(191, 219, 254, 0.95);
   }
@@ -602,13 +602,13 @@
 
   .vf-theme-dark .vf-live-player__seek-fill {
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--vf-player-accent) 26%, transparent),
-      0 0 12px color-mix(in srgb, var(--vf-player-accent) 36%, transparent);
+      0 0 0 1px color-mix(in oklab, var(--vf-player-accent) 26%, transparent),
+      0 0 12px color-mix(in oklab, var(--vf-player-accent) 36%, transparent);
   }
 
   .vf-theme-dark .vf-live-player__play--playing {
     color: rgb(199 210 254);
-    border-color: color-mix(in srgb, var(--vf-player-accent) 54%, transparent);
+    border-color: color-mix(in oklab, var(--vf-player-accent) 54%, transparent);
     background: linear-gradient(145deg, rgba(30, 41, 59, 0.98), rgba(51, 65, 85, 0.96));
   }
 
@@ -641,4 +641,5 @@
       width: 100%;
     }
   }
+
 

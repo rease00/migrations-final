@@ -1,47 +1,48 @@
 /* Login Page Specific Styling overrides to mute whites and darken elements */
 
 .vf-auth-split-card {
-  background: linear-gradient(165deg, rgba(3, 10, 24, 0.55), rgba(5, 14, 30, 0.5) 40%, rgba(2, 6, 16, 0.52)) !important;
-  backdrop-filter: blur(40px) saturate(1.6) !important;
-  -webkit-backdrop-filter: blur(40px) saturate(1.6) !important;
+  background: linear-gradient(165deg, rgba(3, 10, 24, 0.55), rgba(5, 14, 30, 0.5) 40%, rgba(2, 6, 16, 0.52));
+  backdrop-filter: blur(40px) saturate(1.6);
+  -webkit-backdrop-filter: blur(40px) saturate(1.6);
 }
 
 .vf-auth-brand-headline {
-  background: linear-gradient(135deg, #cbd5e1, #8ed6eb, #c4a0f5) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
+  background: linear-gradient(135deg, #cbd5e1, #8ed6eb, #c4a0f5);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .vf-auth-feature-label {
-  color: #94a3b8 !important;
+  color: #94a3b8;
 }
 
 .vf-auth-form-title {
-  color: #cbd5e1 !important;
+  color: #cbd5e1;
 }
 
 .vf-auth-label {
-  color: #64748b !important;
+  color: #64748b;
 }
 
 .vf-auth-field {
-  color: #cbd5e1 !important;
+  color: #cbd5e1;
 }
 
 .vf-auth-field::placeholder {
-  color: #475569 !important;
+  color: #475569;
 }
 
 .vf-auth-google-btn {
-  color: #94a3b8 !important;
+  color: #94a3b8;
 }
 
 /* Brand logo muting specifically on login page */
 .vf-auth-shell [data-testid="brand-logo"] .text-slate-100 {
-  color: #cbd5e1 !important;
+  color: #cbd5e1;
 }
 
 .vf-auth-shell [data-testid="brand-logo"] .text-slate-400 {
-  color: #94a3b8 !important;
+  color: #94a3b8;
 }
+

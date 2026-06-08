@@ -79,49 +79,49 @@
 
 /* Dynamic styling for plan button */
 .vf-billing-card-premium .vf-billing-public-cta {
-  background: hsla(var(--card-accent, 172 82% 46%), 0.12) !important;
-  border: 1px solid hsla(var(--card-accent, 172 82% 46%), 0.35) !important;
-  color: hsla(var(--card-accent, 172 82% 46%), 1) !important;
-  box-shadow: 0 4px 20px -5px hsla(var(--card-accent, 172 82% 46%), 0.2) !important;
+  background: hsla(var(--card-accent, 172 82% 46%), 0.12);
+  border: 1px solid hsla(var(--card-accent, 172 82% 46%), 0.35);
+  color: hsla(var(--card-accent, 172 82% 46%), 1);
+  box-shadow: 0 4px 20px -5px hsla(var(--card-accent, 172 82% 46%), 0.2);
   transition: all 0.3s ease;
 }
 
 .vf-billing-card-premium .vf-billing-public-cta:hover {
-  background: hsla(var(--card-accent, 172 82% 46%), 0.26) !important;
-  border-color: hsla(var(--card-accent, 172 82% 46%), 0.75) !important;
-  color: white !important;
+  background: hsla(var(--card-accent, 172 82% 46%), 0.26);
+  border-color: hsla(var(--card-accent, 172 82% 46%), 0.75);
+  color: white;
   box-shadow: 
     0 12px 28px -6px hsla(var(--card-accent, 172 82% 46%), 0.4),
     0 0 15px hsla(var(--card-accent, 172 82% 46%), 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .vf-billing-card-premium.vf-billing-card-selected .vf-billing-public-cta {
-  background: linear-gradient(135deg, hsla(var(--card-accent, 172 82% 46%), 1) 0%, hsla(var(--card-accent, 172 82% 46%), 0.8) 100%) !important;
-  border-color: hsla(var(--card-accent, 172 82% 46%), 1) !important;
-  color: #020617 !important;
+  background: linear-gradient(135deg, hsla(var(--card-accent, 172 82% 46%), 1) 0%, hsla(var(--card-accent, 172 82% 46%), 0.8) 100%);
+  border-color: hsla(var(--card-accent, 172 82% 46%), 1);
+  color: #020617;
   box-shadow: 
     0 6px 25px -4px hsla(var(--card-accent, 172 82% 46%), 0.5),
-    0 0 20px hsla(var(--card-accent, 172 82% 46%), 0.25) !important;
+    0 0 20px hsla(var(--card-accent, 172 82% 46%), 0.25);
 }
 
 .vf-billing-card-premium.vf-billing-card-selected .vf-billing-public-cta:hover {
-  background: white !important;
-  border-color: white !important;
-  color: #020617 !important;
+  background: white;
+  border-color: white;
+  color: #020617;
   box-shadow: 
     0 14px 32px -4px rgba(255, 255, 255, 0.35),
-    0 0 25px rgba(255, 255, 255, 0.2) !important;
+    0 0 25px rgba(255, 255, 255, 0.2);
   transform: translateY(-2px) scale(1.02);
 }
 
 .vf-billing-shell .vf-billing-legal-link {
-  color: rgba(203, 213, 225, 0.7) !important;
+  color: rgba(203, 213, 225, 0.7);
   transition: color 0.25s ease;
 }
 
 .vf-billing-shell .vf-billing-legal-link:hover {
-  color: white !important;
+  color: white;
   text-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
 }
 
@@ -236,8 +236,9 @@
   .vf-billing-shell[data-billing-mode='public'] .vf-billing-tab-button,
   .vf-billing-shell[data-billing-mode='public'] .vf-billing-public-cta,
   .vf-billing-shell[data-billing-mode='public'] .vf-billing-public-cta::after {
-    animation: none !important;
-    transform: none !important;
-    transition: none !important;
+    animation: none;
+    transform: none;
+    transition: none;
   }
 }
+

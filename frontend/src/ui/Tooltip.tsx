@@ -1,4 +1,3 @@
-"use client";
 
 import * as T from "@radix-ui/react-tooltip";
 import { type ReactNode } from "react";

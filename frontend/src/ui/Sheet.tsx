@@ -1,4 +1,3 @@
-"use client";
 
 import { Drawer } from "vaul";
 import { type ReactNode } from "react";
@@ -44,7 +43,7 @@ export function Sheet({
             "fixed z-[var(--z-modal)] outline-none",
             isRight
               ? "right-0 top-0 bottom-0 w-[min(90vw,420px)] rounded-l-2xl"
-              : "bottom-0 left-0 right-0 max-h-[85vh] rounded-t-2xl",
+              : "bottom-0 left-0 right-0 max-h-[85dvh] rounded-t-2xl overflow-y-auto",
             "border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-2xl",
             className,
           )}

@@ -1,7 +1,6 @@
-"use client";
 
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { motion, type HTMLMotionProps } from "framer-motion";
+import { forwardRef, type ReactNode } from "react";
+import { motion, type HTMLMotionProps } from "motion/react";
 import { cn } from "./cn";
 import { spring } from "./motion";
 

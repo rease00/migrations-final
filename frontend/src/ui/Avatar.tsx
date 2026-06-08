@@ -1,7 +1,7 @@
-"use client";
 
-import { forwardRef, type HTMLAttributes } from "react";
+import { forwardRef, useMemo, type HTMLAttributes } from "react";
 import { cn } from "./cn";
+import { cfImage } from "@/lib/cfImage";
 
 type AvatarSize = "sm" | "md" | "lg" | "xl";
 
@@ -33,6 +33,12 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
       .toUpperCase() ??
       "?");
 
+  const avatarWidth = size === "xl" ? 224 : size === "lg" ? 176 : size === "md" ? 144 : 112;
+  const optimizedSrc = useMemo(
+    () => (src ? cfImage(src, { width: avatarWidth, quality: 80, fit: "cover" }) : ""),
+    [src, avatarWidth],
+  );
+
   return (
     <div
       ref={ref}
@@ -44,12 +50,14 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
       )}
       {...rest}
     >
-      {src ? (
+      {optimizedSrc ? (
         <img
-          src={src}
+          src={optimizedSrc}
           alt={alt ?? ""}
           className="h-full w-full object-cover"
           referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
         />
       ) : (
         <span aria-hidden="true">{initials}</span>
