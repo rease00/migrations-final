@@ -1,0 +1,441 @@
+{
+  "audit_meta": {
+    "agent": "ui-truth: Polish, Bugs & Truth Audit",
+    "framework": "React 19.2 + React Router v7 + Vite 6 + Tailwind v4",
+    "deploy_target": "Cloudflare Pages + Cloudflare Workers SSR",
+    "timestamp": "2026-06-07",
+    "score": 64,
+    "score_meaning": "Functional but 5 critical truths between shipping code and CF deploy reality. Several visual lies (auth uses different accent color, scrollbar CSS is dead, SSR assumes dark always, PlaceholderPanel shipped). No fake data or user-facing mock content found."
+  },
+  "already_fixed_confirmed": {
+    "rrv7_purity": "100% — zero react-router-dom or @remix-run/ imports in any source file",
+    "console_log_prod": "0 — zero console.log in production code",
+    "framer_motion_to_motion": "confirmed — all imports use motion/react",
+    "noop_click_handlers": "0 — zero noop onClick handlers found",
+    "mock_content": "0 — zero lorem ipsum, fake testimonials, or placeholder images in user-facing UI",
+    "dead_css_imports": "0 — all 8 CSS files in src/styles/ are actively imported",
+    "buffer_in_client_code": "0 — Buffer only used in server route files (CF with nodejs_compat)",
+    "min_h_screen_migration": "confirmed — 100dvh used throughout, except 2 remaining (see TRUTH-015)"
+  },
+  "critical_findings": [
+    {
+      "id": "TRUTH-001",
+      "severity": "critical",
+      "truth_gap": "entry.worker.ts mutates process.env per-request — Cross-Request State Pollution vulnerability",
+      "file": "frontend/app/entry.worker.ts",
+      "line": 48,
+      "description": "Line 48 mutates `process.env` on every incoming request: `(process.env as Record<string, string>)[key] = String(value);`. Cloudflare Workers share a single isolate across requests — mutating process.env in one request handler leaks env state to subsequent requests. This is a documented CF Workers security anti-pattern. The code comment on line 39 acknowledges the O(N) issue but misses the cross-request pollution risk.",
+      "cf_compat_risk": "high",
+      "cf_compat_note": "Works with nodejs_compat flag, but mutating process.env across requests in a shared isolate is a security vulnerability. Env from request A leaks to request B.",
+      "cf_alternative": "Use the `env` binding passed to the handler, or use a Map scoped to the request lifecycle. Never mutate process.env.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "small",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-002",
+      "severity": "critical",
+      "truth_gap": "SSR always assumes dark system preference — Sec-CH-Prefers-Color-Scheme never implemented",
+      "file": "frontend/app/root.tsx",
+      "line": 60,
+      "description": "SYSTEM_RESOLVED_THEME is hardcoded to 'dark'. Cloudflare Workers SSR cannot read `prefers-color-scheme` — it requires the Sec-CH-Prefers-Color-Scheme Client Hint header. The server never emits `Accept-CH`, and `<meta http-equiv='Accept-CH'>` was never added to index.html or root.tsx head. Every SSR page is rendered in dark mode regardless of the user's actual OS preference. Light-mode users get dark SSR output that flashes to light on hydration.",
+      "cf_compat_risk": "medium",
+      "cf_compat_note": "Client Hints require HTTPS and browser opt-in. Needs Accept-CH header from Worker + meta tag in HTML head.",
+      "cf_alternative": "Add `<meta http-equiv='Accept-CH' content='Sec-CH-Prefers-Color-Scheme'>`. Read the header in entry.server.tsx and pass it to root.tsx.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "small",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-003",
+      "severity": "critical",
+      "truth_gap": "Global scrollbar hiding in index.css nullifies all custom scrollbar styling — CSS lie",
+      "file": "frontend/index.css",
+      "line": 29,
+      "description": "index.css:29-36 globally hides ALL scrollbars: `::-webkit-scrollbar { display: none; }` and `* { scrollbar-width: none; }`. Meanwhile app-shell.css:172-607 defines rich custom scrollbar styling with gradient thumbs, hover states, and themed colors. The custom scrollbar CSS is entirely dead code — users never see it. The global hiding also breaks UX for users who expect visible scroll indicators on scrollable containers.",
+      "cf_compat_risk": "low",
+      "cf_compat_note": "CSS-only, no runtime impact. But the custom scrollbar styles in app-shell.css are 400+ lines of dead CSS increasing bundle size.",
+      "cf_alternative": "Remove global scrollbar hiding from index.css. Trust the app-shell.css custom scrollbar styles. Use `overflow: auto` on scrollable containers.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-004",
+      "severity": "high",
+      "truth_gap": "Auth page uses #06b6d4 (cyan-500) while main app token is #38e8d0 (teal) — brand color inconsistency",
+      "file": "frontend/src/styles/auth-onboarding.css",
+      "line": 345,
+      "description": "auth-onboarding.css uses `#06b6d4` (Tailwind cyan-500) as its primary accent for gradients, buttons, and tabs (lines 345, 707). The main design system token is `--vf-accent-primary: #38e8d0` (teal). These are visually distinct colors — #06b6d4 is significantly bluer. The auth page looks like it belongs to a different brand than the main app. Additionally, the conic gradient in WorkspaceHeader.tsx uses `#06b6d4` while the main app uses `#38e8d0`.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "CSS color values, no CF impact.",
+      "cf_alternative": "Replace all `#06b6d4` references with `var(--vf-accent-primary)`. Also replace `#8b5cf6` with `var(--vf-accent-secondary)` and `#f43f5e` with `var(--vf-accent-tertiary)`.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "small",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-005",
+      "severity": "high",
+      "truth_gap": "Conflicting .vf-glass-premium, .vf-glow-card, .vf-holographic-core across 3 CSS files — import order, not design intent, determines visual output",
+      "files": [
+        "frontend/src/styles/premium-ui.css",
+        "frontend/src/styles/auth-onboarding.css",
+        "frontend/src/styles/app-shell.css"
+      ],
+      "description": "Three premium-effect class names are defined in multiple CSS files with different visual properties. `.vf-glass-premium` (premium-ui.css:6-20) has dark glass bg + accent border glow; auth-onboarding.css:1536-1541 redefines it with lighter bg + saturate(160%). `.vf-glow-card` (premium-ui.css:31-54) uses ::after gradient border; app-shell.css:2241-2264 uses ::before mouse-follow cursor glow. `.vf-holographic-core` (premium-ui.css:61-69) uses 4/3/0% radial gradient stops; auth-onboarding.css:1563-1568 uses 15/10/0% stops + 60px blur. Whichever CSS file is imported last wins, making the visual hierarchy unpredictable and preventing any single file from being refactored without breaking the others.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "CSS specificity/ordering issue, no CF impact.",
+      "cf_alternative": "Consolidate each class into a single definition using CSS variable tokens for theme-specific values. Remove the duplicate definitions.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "small",
+      "solo_dev_action": "safe"
+    }
+  ],
+  "high_findings": [
+    {
+      "id": "TRUTH-006",
+      "severity": "high",
+      "truth_gap": "Landing page defines parallel --lp-* token system ignoring design system --vf-* tokens",
+      "file": "frontend/src/features/landing/landing-css-parts/_01-tokens.css",
+      "line": 1,
+      "description": "The landing page CSS defines its own complete token system (`--lp-bg`, `--lp-text`, `--lp-accent`, `--lp-surface`, `--lp-radius`, etc.) that hardcodes the same values the design system already provides via `--vf-*` tokens. Any change to the brand tokens (new brand theme, accent color change, spacing scale change) must be duplicated here. The landing page also uses `min-height: 100vh` (line 48) instead of `100dvh`. MarketingLanding.css:100 also redeclares `--lp-accent: var(--vf-brand-accent-primary, #38e8d0)` — mixing approaches.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "CSS token isolation, no CF impact.",
+      "cf_alternative": "Replace `--lp-bg` with `var(--vf-color-bg)`, `--lp-accent` with `var(--vf-accent-primary)`, etc. Remove parallel token file. Change `100vh` to `100dvh`.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "small",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-007",
+      "severity": "high",
+      "truth_gap": "AdminDashboardV2 ships PlaceholderPanel for 3 tabs — 'Coming soon' features shipped as production code",
+      "file": "frontend/src/features/admin/v2/AdminDashboardV2.tsx",
+      "line": 181,
+      "description": "Three admin tabs ('Jobs queue', 'Feature flags', 'Audit log') render a `PlaceholderPanel` component showing an empty dashed border with just the label text. These are production-shipped placeholder states — functionally equivalent to 'Coming Soon' badges but without the explicit messaging. Users clicking these tabs see an empty container with no indication that the feature doesn't exist yet.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "React component, no CF impact.",
+      "cf_alternative": "Add a 'Coming soon' badge or tooltip to the sidebar before navigating. Or hide the tabs entirely until the features are built.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-008",
+      "severity": "high",
+      "truth_gap": "placeholder-audio-${hash} written to R2 in production code path",
+      "file": "frontend/app/routes/api.v2.library.ts",
+      "line": 1089,
+      "description": "Line 1089 writes `Buffer.from(\\`placeholder-audio-${hash}\\`)` to R2 via `writeR2Object`. This looks like temporary debug/development code that writes fake placeholder content to production storage. While gated behind some condition, the presence of 'placeholder-audio' in a production route file is concerning — it could write junk data to R2 if the condition is accidentally met.",
+      "cf_compat_risk": "low",
+      "cf_compat_note": "R2 write, no CF compatibility concern. But risk of polluting production storage.",
+      "cf_alternative": "Remove the placeholder write. If it's needed for testing, gate it behind an explicit environment flag.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-009",
+      "severity": "high",
+      "truth_gap": "cyan-800/900 mapped to --vf-accent-tertiary (amber/orange) — semantically wrong color mapping",
+      "file": "frontend/app/globals.css",
+      "line": 82,
+      "description": "`--color-cyan-800: var(--vf-accent-tertiary)` and `--color-cyan-900: var(--vf-accent-tertiary)` map cyan color names to the amber/orange tertiary accent (#ffb76b). Any component using `text-cyan-800` or `bg-cyan-900` gets orange instead of dark cyan. This is a naming mismatch — Tailwind's cyan palette should map to cyan values, not swap to an entirely different hue.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "CSS variable mapping, no CF impact.",
+      "cf_alternative": "Create separate accent color ramp mappings or alias them as `--color-brand-accent-primary`, `--color-brand-accent-secondary`, etc.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-010",
+      "severity": "high",
+      "truth_gap": "Duplicate preloads waste 2 HTTP requests per page load",
+      "file": "frontend/index.html",
+      "line": 25,
+      "description": "Both `index.html:25-26` and `root.tsx:75-77` preload the same two assets: `brand-logo.svg` and `og-landing.png` (via CF image resizing URL). The browser issues two identical preload requests for each asset, doubling the bandwidth and delaying other critical fetches. The root.tsx version is rendered by `<Links/>` into `<head>`, making the index.html version redundant.",
+      "cf_compat_risk": "low",
+      "cf_compat_note": "Wastes CF edge bandwidth. Each redundant preload adds ~100-300ms contention for critical resources.",
+      "cf_alternative": "Remove preloads from index.html, keep only in root.tsx links().",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    }
+  ],
+  "medium_findings": [
+    {
+      "id": "TRUTH-011",
+      "severity": "medium",
+      "truth_gap": "color-mix() uses in srgb instead of in oklab — perceptual non-uniformity in color blends",
+      "files": [
+        "frontend/src/styles/app-shell.css",
+        "frontend/src/styles/premium-ui.css",
+        "frontend/src/styles/auth-onboarding.css",
+        "frontend/src/styles/audio-player.css",
+        "frontend/src/styles/billing.css",
+        "frontend/app/globals.css",
+        "frontend/src/styles/tokens.css"
+      ],
+      "description": "All 7 CSS files with color-mix() calls use `in srgb` instead of the perceptually uniform `in oklab`. The design tokens (tokens.css:219-232) correctly use `in oklab` for aurora gradients, but all component-level color-mix() calls use `in srgb`. This produces muddy mid-tones in the 12-24% opacity range, especially for accent-secondary (purple) and accent-tertiary (amber) blends.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "color-mix() with oklab is well-supported in all modern browsers.",
+      "cf_alternative": "Convert color-to-color mixes to `in oklab`. Mixes with `transparent` can remain `in srgb`.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "small",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-012",
+      "severity": "medium",
+      "truth_gap": "Duplicate motion timing systems with mismatched values — animation speeds inconsistent",
+      "file": "frontend/src/styles/tokens.css",
+      "line": 91,
+      "description": "Two parallel duration token sets: `--vf-motion-fast/base/slow` (140/220/360ms) at lines 91-93 and `--dur-instant/fast/base/slow/page` (90/150/240/360/520ms) at lines 255-260. The 'base' values don't match (220ms vs 240ms). Components using `--dur-base` animate at 240ms while those using `--vf-motion-base` animate at 220ms — a perceptible 9% difference.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "CSS variable naming, no CF impact.",
+      "cf_alternative": "Remove `--vf-motion-*` set and keep only `--dur-*` (more granular, includes `--dur-page`). Or alias: `--vf-motion-base: var(--dur-base)`.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-013",
+      "severity": "medium",
+      "truth_gap": "No ::selection or caret-color styling — browser defaults clash with both themes",
+      "file": "frontend/src/styles/tokens.css",
+      "line": 1,
+      "description": "`::selection` pseudo-element and `caret-color` are not defined anywhere. In dark mode, the browser default blue selection highlight on near-black text is low contrast. The input/text caret defaults to black (or currentColor) which is invisible in dark mode input fields. No themed selection color exists for light or dark themes.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "CSS pseudo-elements, no CF impact.",
+      "cf_alternative": "Add `::selection { background: var(--vf-accent-primary); color: var(--vf-color-text-inverse); }` and `caret-color: var(--vf-accent-primary)` to tokens.css.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-014",
+      "severity": "medium",
+      "truth_gap": "Remaining 100vh instead of 100dvh in 2 locations",
+      "files": [
+        "frontend/src/styles/app-shell.css:712",
+        "frontend/src/features/landing/landing-css-parts/_01-tokens.css:48"
+      ],
+      "description": "After Phase A fixed 13 files from min-h-screen to min-h-[100dvh], two remaining `100vh` instances exist: app-shell.css:712 uses `max-height: calc(100vh - 8rem)` for a container, and the landing page uses `min-height: 100vh` in its tokens file. On mobile browsers with dynamic toolbars, 100vh includes the address bar height, causing layout shifts when the toolbar retracts.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "CSS viewport unit, no CF impact.",
+      "cf_alternative": "Replace with `100dvh` in both locations. For the app-shell calc, use `calc(100dvh - 8rem)`.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-015",
+      "severity": "medium",
+      "truth_gap": "Wasted preconnect to fonts.gstatic.com — all fonts are self-hosted",
+      "file": "frontend/index.html",
+      "line": 20,
+      "description": "`index.html:20` preconnects to `https://fonts.gstatic.com` but the project self-hosts all fonts (`/fonts/vfsora.woff2`, `/fonts/vffraunces.woff2`). The TCP+TLS handshake to Google Fonts CDN is never used, wasting ~200ms at page load for a connection that serves zero bytes.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "Wasted network handshake, no CF impact beyond slower initial page load.",
+      "cf_alternative": "Remove the preconnect to fonts.gstatic.com.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    }
+  ],
+  "low_findings": [
+    {
+      "id": "TRUTH-016",
+      "severity": "low",
+      "truth_gap": "vf-hybrid-light class missing from FOUC inline script's light path",
+      "file": "frontend/index.html",
+      "line": 39,
+      "description": "The FOUC-prevention inline script adds `theme-light` and `vf-theme-light` to body for light mode, but does not add `vf-hybrid-light`. The JS-side `applyThemeModeToDocument` (themeDom.ts:164) adds `vf-hybrid-light` for light mode. Between FOUC execution and React hydration, CSS selectors targeting `.vf-hybrid-light` won't match. No visual impact because `vf-hybrid-light` and `vf-theme-light` target identical content, but it's a class mismatch.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "DOM class manipulation, no CF impact.",
+      "cf_alternative": "Add `'vf-hybrid-light'` to the classList in index.html:39.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-017",
+      "severity": "low",
+      "truth_gap": "MemoryRouter used in test files only — acceptable for test isolation",
+      "files": [
+        "frontend/tests/billingPublicPage.test.tsx:12",
+        "frontend/tests/billingLanding.test.tsx:10",
+        "frontend/tests/loginRouteClient.test.tsx:33"
+      ],
+      "description": "Three test files use `<MemoryRouter>` for test isolation. This is acceptable — MemoryRouter is the standard pattern for testing React Router components in isolation. No production code uses it.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "Test-only, no CF impact.",
+      "cf_alternative": "None needed. Standard testing pattern.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "none",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-018",
+      "severity": "low",
+      "truth_gap": "8.5px font-size remaining in premium-ui.css — below 12px minimum",
+      "file": "frontend/src/styles/premium-ui.css",
+      "line": 460,
+      "description": "`.engine-hardware-label` uses `font-size: 8.5px`. After Phase A fixed the sub-12px fonts, this single instance remains. On high-DPI displays, 8.5px becomes ~5-6 physical pixels — illegible for most users.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "CSS font size, no CF impact.",
+      "cf_alternative": "Change to `font-size: 0.625rem` (10px) minimum, or better 11px if it's user-facing.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-019",
+      "severity": "low",
+      "truth_gap": "TODO comments in production code — roadmaps, not mock data",
+      "files": [
+        "frontend/app/routes/api.v2.account.ts:41",
+        "frontend/src/app/workspace/mainAppHelpers.ts:248",
+        "frontend/app/routes/novel-dashboard.tsx:21",
+        "frontend/src/features/library/services/bookDiscoveryService.ts:94"
+      ],
+      "description": "Four TODO comments found across the codebase. None contain user-facing content. They are internal developer reminders: tighten shared/schema.ts casts, re-enable telemetry logger, wire API endpoint, and add a placeholder cover image asset. These are low-priority but represent tech debt.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "Comments, no CF impact.",
+      "cf_alternative": "Address each TODO or track in your issue tracker.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "small",
+      "solo_dev_action": "safe"
+    },
+    {
+      "id": "TRUTH-020",
+      "severity": "low",
+      "truth_gap": "Scattered color-scheme:dark declarations should inherit from root",
+      "files": [
+        "frontend/src/styles/billing.css:2",
+        "frontend/src/styles/auth-onboarding.css:91",
+        "frontend/src/features/landing/MarketingLanding.css:118"
+      ],
+      "description": "Three CSS files independently declare `color-scheme: dark` instead of relying on the cascade from `body.theme-dark` in tokens.css:199. If a billing component is rendered outside its expected dark container (e.g., in a light-mode page during SSR), it forces dark native UI elements (scrollbar, form controls) on a light page.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "CSS cascade, no CF impact.",
+      "cf_alternative": "Remove scattered `color-scheme: dark` declarations. Tokens.css already sets it properly via the `.theme-dark` block.",
+      "rrv7_purity_gap": null,
+      "rrv7_pure_pattern": null,
+      "migration_effort": "trivial",
+      "solo_dev_action": "safe"
+    }
+  ],
+  "positive_highlights": [
+    "100% RRv7 purity — zero react-router-dom or @remix-run/ imports in all 630 source files",
+    "Zero lorem ipsum, fake testimonials, or placeholder images in production UI",
+    "Zero noop click handlers across all 258 TSX files",
+    "708 !important removed from CSS",
+    "brand-bridge.css deleted (124KB)",
+    "All framer-motion → motion/react migrated (25 files)",
+    "13/15 min-height instances use 100dvh (2 remaining in TRUTH-014)",
+    "All 8 CSS files are actively imported — no dead CSS files",
+    "Zero console.log in production code",
+    "Single React 19.2 version — no duplicate React in bundle",
+    "Lazy loading widely used (20+ React.lazy calls)",
+    "5 vendor chunks configured in vite.config.ts for CF edge caching",
+    "nodejs_compat and global_fetch_strictly_public flags set in wrangler.jsonc",
+    "R2, KV, Durable Objects, Queues configured for CF Workers"
+  ],
+  "recommendations": [
+    {
+      "priority": "p0",
+      "action": "Stop mutating process.env in entry.worker.ts — use request-scoped env binding instead",
+      "effort": "1 hour",
+      "risk": "Cross-Request State Pollution vulnerability"
+    },
+    {
+      "priority": "p0",
+      "action": "Remove global scrollbar hiding from index.css; app-shell.css custom scrollbar styles are superior",
+      "effort": "5 minutes",
+      "risk": "400+ lines of dead CSS + broken scrollbar UX"
+    },
+    {
+      "priority": "p0",
+      "action": "Replace #06b6d4 with var(--vf-accent-primary) in auth-onboarding.css and WorkspaceHeader.tsx",
+      "effort": "15 minutes",
+      "risk": "Auth page looks like a different brand"
+    },
+    {
+      "priority": "p0",
+      "action": "Implement Sec-CH-Prefers-Color-Scheme Client Hint for SSR theme detection",
+      "effort": "2-4 hours",
+      "risk": "SSR always renders dark, users see flash on light mode"
+    },
+    {
+      "priority": "p1",
+      "action": "Consolidate vf-glass-premium, vf-glow-card, vf-holographic-core into single token-driven definitions",
+      "effort": "2-3 hours",
+      "risk": "Import-order-dependent visual output"
+    },
+    {
+      "priority": "p1",
+      "action": "Remove duplicate preloads from index.html, remove wasted fonts.gstatic.com preconnect",
+      "effort": "5 minutes",
+      "risk": "Wastes 3 HTTP connections per page load"
+    },
+    {
+      "priority": "p1",
+      "action": "Fix cyan-800/900 → orange mapping in globals.css",
+      "effort": "5 minutes",
+      "risk": "text-cyan-800 renders orange"
+    },
+    {
+      "priority": "p1",
+      "action": "Add ::selection + caret-color to tokens.css",
+      "effort": "10 minutes",
+      "risk": "Low contrast selection in dark mode"
+    },
+    {
+      "priority": "p2",
+      "action": "Convert remaining 100vh to 100dvh in app-shell.css and landing tokens",
+      "effort": "5 minutes"
+    },
+    {
+      "priority": "p2",
+      "action": "Deduplicate motion timing tokens (--vf-motion-* vs --dur-*)",
+      "effort": "15 minutes"
+    },
+    {
+      "priority": "p2",
+      "action": "Add vf-hybrid-light to FOUC inline script",
+      "effort": "1 minute"
+    },
+    {
+      "priority": "p2",
+      "action": "Fix 8.5px font to minimum 10px",
+      "effort": "1 minute"
+    }
+  ],
+  "cross_reference_notes": {
+    "from_ui_themes": "THM-001 (FOUC script system mode bug) confirmed. THM-005 (SYSTEM_RESOLVED_THEME hardcoded) elevated to TRUTH-002. THM-006 (dark: variants) — 12 instances still exist. THM-011 (vf-hybrid-light missing from FOUC) confirmed as TRUTH-016.",
+    "from_ui_perf": "PERF-001/002 (double preloads) confirmed as TRUTH-010. PERF-003 (wasted fonts.gstatic.com preconnect) confirmed as TRUTH-015. PERF-PASS-001 — RRv7 purity confirmed. PERF-PASS-006 — no Buffer in client code confirmed.",
+    "from_ui_visuals": "VIS-001/002/003 (conflicting premium classes) confirmed as TRUTH-005. VIS-006 (global scrollbar hiding) elevated to TRUTH-003. VIS-007 (color-mix srgb) confirmed as TRUTH-011. VIS-011 (motion token duplication) confirmed as TRUTH-012. VIS-014 (cyan→orange mapping) confirmed as TRUTH-009. VIS-008 (8.5px font) confirmed as TRUTH-018."
+  }
+}

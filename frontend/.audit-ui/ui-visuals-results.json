@@ -1,0 +1,303 @@
+{
+  "audit_meta": {
+    "agent": "ui-visuals: Visuals & Design System Audit",
+    "framework": "React 19.2 + React Router v7 + Vite 6 + Tailwind v4",
+    "deploy_target": "Cloudflare Pages + Cloudflare Workers SSR",
+    "score": 66,
+    "score_meaning": "Functional but obvious debt. Tokens missing, colors inconsistent. Multiple class collisions across CSS files.",
+    "phases_completed": "Phase A (min-h-screen→dvh), Phase B (sub-12px fonts), Phase C (brand-bridge deletion, framer-motion→motion, 708 !important→0)"
+  },
+  "findings": [
+    {
+      "id": "VIS-001",
+      "severity": "critical",
+      "category": "code-collision",
+      "file_a": "frontend/src/styles/premium-ui.css:6-20",
+      "file_b": "frontend/src/styles/auth-onboarding.css:1536-1541",
+      "title": "Conflicting .vf-glass-premium — same class, different definitions, last-imported wins",
+      "detail": "premium-ui.css defines .vf-glass-premium with dark glass bg + accent border glow. auth-onboarding.css redefines it with lighter bg + saturate(160%). Since auth-onboarding.css imports after premium-ui.css, the auth version silently overrides the premium version. This destroys the intended visual hierarchy.",
+      "fix": "Consolidate all .vf-glass-premium variants into a single @layer with theme-dependent modifiers (body.theme-dark, .vf-hybrid-light). Use CSS variables for the overridable values.",
+      "cf_compat_risk": "low",
+      "cf_compat_note": "CSS specificity issue, not CF-runtime-related"
+    },
+    {
+      "id": "VIS-002",
+      "severity": "critical",
+      "category": "code-collision",
+      "file_a": "frontend/src/styles/premium-ui.css:31-54",
+      "file_b": "frontend/src/styles/app-shell.css:2241-2264",
+      "title": "Conflicting .vf-glow-card — premium-ui.css uses ::after gradient border, app-shell.css uses ::before mouse-follow radial glow",
+      "detail": "Both define different pseudo-element effects on .vf-glow-card. The app-shell version with mouse-follow cursor glow will be overridden by premium-ui's gradient border, or vice versa depending on import order. A card can only have one working glow effect.",
+      "fix": "Rename to .vf-glow-card-border (premium-ui) and .vf-glow-card-cursor (app-shell) — or unify into a single class with CSS variable control. Remove the duplicate.",
+      "cf_compat_risk": "low"
+    },
+    {
+      "id": "VIS-003",
+      "severity": "high",
+      "category": "code-collision",
+      "files": [
+        "frontend/src/styles/premium-ui.css:61-69",
+        "frontend/src/styles/auth-onboarding.css:1563-1568"
+      ],
+      "title": "Conflicting .vf-holographic-core — duplicate class, different radial gradients and blur amounts",
+      "detail": "premium-ui defines opacity via radial-gradient with 4/3/0% stops. auth-onboarding overrides with 15/10/0% stops + 60px blur. The auth version will win by import order.",
+      "fix": "Consolidate into one token-driven def: background: radial-gradient(circle at 50% 50%, var(--vf-holo-core-1), var(--vf-holo-core-2), transparent); filter: blur(var(--vf-holo-blur));",
+      "cf_compat_risk": "low"
+    },
+    {
+      "id": "VIS-004",
+      "severity": "high",
+      "category": "duplicate-definition",
+      "files": [
+        "frontend/src/styles/premium-ui.css:121-125",
+        "frontend/src/styles/auth-onboarding.css:1571-1587"
+      ],
+      "title": "Conflicting .studio-scrollbar — scrollbar-track/thumb defined in both premium-ui.css and auth-onboarding.css with different colors",
+      "detail": "premium-ui defines transparent track + rgba(255,255,255,0.1) thumb. auth-onboarding defines transparent track + rgba(255,255,255,0.01) track + rgba(255,255,255,0.1) thumb + accent hover. Different behaviors.",
+      "fix": "Consolidate into a single .studio-scrollbar definition using CSS variables for dark/light mode. Keep the hover accent integration.",
+      "cf_compat_risk": "low"
+    },
+    {
+      "id": "VIS-005",
+      "severity": "high",
+      "category": "duplicate-definition",
+      "files": [
+        "frontend/src/styles/app-shell.css:1138-1141",
+        "frontend/src/styles/auth-onboarding.css:1472-1478"
+      ],
+      "title": "Conflicting .vf-block-editor__header — two different background/border/shadow stacks",
+      "detail": "app-shell.css definition uses soft surface gradient. auth-onboarding.css definition uses dark rgba(2,11,22,0.85) + blur(16px) + dramatic shadow. Whichever comes last in @import wins.",
+      "fix": "Keep only one definition and use CSS variables: background: var(--vf-block-editor-header-bg); box-shadow: var(--vf-block-editor-header-shadow);",
+      "cf_compat_risk": "low"
+    },
+    {
+      "id": "VIS-006",
+      "severity": "high",
+      "category": "token-gap",
+      "title": "index.css globally hides ALL scrollbars — overrides app-shell's custom scrollbar styling",
+      "detail": "frontend/index.css:30-36 sets `::-webkit-scrollbar { display: none; }` and `* { scrollbar-width: none; }` globally. This means the rich scrollbar styling in app-shell.css (lines 176-201 with gradient thumbs) is invisible. The app-shell scrollbar CSS is dead code. This also breaks UX for users who expect visible scroll indicators.",
+      "fix": "Remove the global scrollbar hiding from index.css. Move the custom scrollbar styling to a more specific scope. The app-shell.css scrollbar styles are well-designed and should replace the index.css blanket hiding.",
+      "cf_compat_risk": "low",
+      "cf_compat_note": "CSS-only fix, no runtime impact"
+    },
+    {
+      "id": "VIS-007",
+      "severity": "high",
+      "category": "gradient-hygiene",
+      "title": "344+ color-mix() calls use `in srgb` instead of `in oklab` — perceptual non-uniformity",
+      "detail": "The design tokens (`tokens.css:219-232`) correctly use `in oklab` for aurora gradients, but ALL 344+ component-level `color-mix()` calls across app-shell.css, premium-ui.css, auth-onboarding.css, audio-player.css, and billing.css use `in srgb`. This means the accent color mixes produce muddy mid-tones, especially in the 12-24% opacity range. `in oklab` is the recommended option for perceptual uniformity.",
+      "fix": "For all color-mix() calls that mix with `transparent`, `in srgb` is acceptable (no hue shift). For mixes mixing two colors (non-transparent), prefer `in oklab`. Priority: the accent-soft/glow tokens (44-49, 141-146) and the billing card hsla() mixes. This is a search-and-replace for the ~60 color-mix calls that blend two colors.",
+      "cf_compat_risk": "low",
+      "cf_compat_note": "color-mix() with oklab is supported in Chrome 120+, Firefox 121+, Safari 17.2+. CF Workers have no CSS restriction, this is client-only."
+    },
+    {
+      "id": "VIS-008",
+      "severity": "medium",
+      "category": "sub-12px-font",
+      "file": "frontend/src/styles/premium-ui.css:460",
+      "title": "engine-hardware-label at 8.5px — below the 12px minimum",
+      "detail": "`.engine-hardware-label` uses `font-size: 8.5px`. This is the only sub-12px font remaining after Phase A. The earlier fix batch said 11px badges were intentional; 8.5px is below any reasonable minimum for readability, especially on high-DPI displays where 8.5px becomes ~5-6px physical pixels.",
+      "fix": "Change to `font-size: 0.625rem` (10px) minimum, or better `text-[10px]` using Tailwind syntax. If this is hardware-engineering metadata destined for a tooltip/inspector, consider 0.6875rem (11px).",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-009",
+      "severity": "medium",
+      "category": "radius-inconsistencq",
+      "title": "Non-standard border-radius values used across components",
+      "detail": "The radius scale defines `--radius-card: 0.875rem`, `--radius-panel: 1rem`, `radius-pill: 9999px`. But actual usage includes: `10px` (premium-ui.css:267), `3px` (audio-player.css:14,41), `2px` (audio-player.css:71,86), `99px` (premium-ui.css:318,434), `1.75rem` (billing.css:22), `2rem` (auth-onboarding.css:175). These magic values break the radius cascade principle.",
+      "fix": "Replace with token values: `10px` → `--radius-sm` (0.5rem), `3px` → `rounded-sm`, `99px` → `--radius-pill`, `1.75rem` → `--radius-panel` or `rounded-2xl`, `2rem` → `--radius-panel`.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-010",
+      "severity": "medium",
+      "category": "shadow-inconsistency",
+      "title": "Arbitrary box-shadow values in components — no token shadow usage",
+      "detail": "37+ component-level box-shadow declarations use raw values like `0 6px 20px rgba(0,0,0,0.18)`, `0 20px 50px rgba(0,0,0,0.4)`, `0 10px 30px rgba(15,35,55,0.05)`. The token system has `--vf-shadow-soft`, `--vf-shadow-card`, `--vf-shadow-floating`, `--elev-1/2/3-shadow`, and `--shadow-glass-1/2/3`, but components don't use them. Also dark-mode shadow overrides are only defined for tokens, not for the raw values.",
+      "fix": "Map all component shadows to the elevation scale. Card shadows → `--vf-shadow-card` or `--shadow-glass-2`. Floating panels → `--vf-shadow-floating` or `--shadow-glass-3`. Dropdowns/tooltips → `--shadow-glass-1`. This ensures consistent dark mode behavior.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-011",
+      "severity": "medium",
+      "category": "motion-token-duplication",
+      "title": "Duplicate motion timing systems — --vf-motion-* and --dur-* tokens coexist",
+      "detail": "tokens.css defines TWO sets of duration tokens: `--vf-motion-fast: 140ms`, `--vf-motion-base: 220ms`, `--vf-motion-slow: 360ms` (lines 91-93) and `--dur-instant: 90ms`, `--dur-fast: 150ms`, `--dur-base: 240ms`, `--dur-slow: 360ms`, `--dur-page: 520ms` (lines 255-260). These overlap and don't match each other (vf-motion-base=220ms vs dur-base=240ms). Components may use either set, creating inconsistent animation speeds.",
+      "fix": "Choose one system. Recommend keeping --dur-* (more granular with --dur-page) and removing --vf-motion-*. Or alias them: --vf-motion-fast: var(--dur-fast).",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-012",
+      "severity": "medium",
+      "category": "token-gap",
+      "title": "Semantic status tokens not defined as CSS variables — success/warning/error/info are Tailwind-only",
+      "detail": "globals.css:57-60 defines `--color-vf-success: #10b981` etc. in the @theme block (Tailwind). But no corresponding `--vf-success`, `--vf-warning`, `--vf-error`, `--vf-info` CSS variables exist in tokens.css. Components that need semantic colors outside Tailwind classes (like inline styles or SVG fills) resort to raw `#ef4444` or `#10b981`.",
+      "fix": "Add to tokens.css :root block: `--vf-success: #10b981; --vf-warning: #f59e0b; --vf-error: #ef4444; --vf-info: #3b82f6;` plus soft/border variants.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-013",
+      "severity": "medium",
+      "category": "token-gap",
+      "title": "Missing @theme aliases for surface-card and glass elevation tokens",
+      "detail": "tokens.css defines `--vf-surface-card`, `--vf-surface-card-strong`, `--elev-1-bg/stroke/shadow` etc., but globals.css @theme block doesn't map them. They can't be used as Tailwind utility classes like `bg-vf-surface-card` or `shadow-glass-1`.",
+      "fix": "Add to @theme in globals.css: `--color-vf-surface-card: var(--vf-surface-card); --color-vf-surface-card-strong: var(--vf-surface-card-strong); --shadow-glass-1: var(--elev-1-shadow);` etc.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-014",
+      "severity": "medium",
+      "category": "color-mapping",
+      "title": "cyan-800/900 mapped to --vf-accent-tertiary (amber/orange) — semantically wrong",
+      "detail": "globals.css:82-83 maps `--color-cyan-800: var(--vf-accent-tertiary)` and `--color-cyan-900: var(--vf-accent-tertiary)`. The tertiary accent is amber/orange (#ffb76b), so `cyan-900` resolving to orange breaks the naming convention. Any component using `text-cyan-800` gets orange instead of dark cyan.",
+      "fix": "Either create separate accent color ramps (cyan, blue, amber) mapped to their respective accents, or alias them as brand-*: `--color-brand-accent: var(--vf-accent-primary); --color-brand-accent-secondary: var(--vf-accent-secondary); --color-brand-accent-tertiary: var(--vf-accent-tertiary);`",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-015",
+      "severity": "medium",
+      "category": "gradient-inconsistency",
+      "title": "No single standard gradient direction — 6 different angles used",
+      "detail": "The app uses `135deg` (auth-onboarding), `145deg` (premium-ui, app-shell), `155deg` (app-shell, audio-player), `160deg` (app-shell), `165deg` (login.css), and `90deg` (translate bar). This inconsistency means surfaces that should feel related have slightly different lighting directions, breaking the visual coherence.",
+      "fix": "Standardize to `145deg` for surfaces and cards, `135deg` for buttons and accent badges, `90deg` for linear progress. Define as CSS variables: `--vf-gradient-angle-surface: 145deg; --vf-gradient-angle-accent: 135deg; --vf-gradient-angle-progress: 90deg;`",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-016",
+      "severity": "medium",
+      "category": "color-hygiene",
+      "title": "Login/auth page uses raw hex colors instead of CSS variables — 50+ occurrences",
+      "detail": "login.css and auth-onboarding.css (the auth section, lines 810-1436) use hardcoded hex colors: `#46e7c7`, `#38c8d8`, `#7c6aff`, `#c74edc`, `#f4b66a`, `#07131e`, `#f5f7fb`, `#93a8be`, `#4e6378`, `#5b7790`, `#8ea2b8`, `#c8dcf0`, `#5fc5dc`, etc. These don't respond to theme changes (light/dark/high-contrast), breaking the entire token system. If the brand accent changes (e.g., custom brand colors), the auth page won't update.",
+      "fix": "Replace all hardcoded colors with CSS variable references. Map: `#46e7c7` → `var(--vf-accent-primary)`, `#7c6aff` → `var(--vf-accent-secondary)`, `#f4b66a` → `var(--vf-accent-tertiary)`, `#07131e` → `var(--vf-color-text-inverse)` etc.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-017",
+      "severity": "medium",
+      "category": "landing-token-isolation",
+      "title": "Landing page defines its own parallel token system (--lp-*) with no reference to --vf-* tokens",
+      "detail": "frontend/src/features/landing/landing-css-parts/_01-tokens.css defines `--lp-bg`, `--lp-text`, `--lp-accent`, `--lp-radius` etc. These don't reference `--vf-*` tokens at all — they're hardcoded to the same values. If the brand tokens change, the landing page won't update. Also `min-height: 100vh` (line 48) should be `100dvh` for dynamic viewport.",
+      "fix": "Replace `--lp-bg` → `var(--vf-color-bg)`, `--lp-accent` → `var(--vf-accent-primary)` etc. Reference the design system tokens directly. Change `100vh` → `100dvh`.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-018",
+      "severity": "low",
+      "category": "rrv7-purity",
+      "title": "Zero react-router-dom and @remix-run/ imports — RR v7 purity verified",
+      "detail": "grep for `from 'react-router-dom'` and `from '@remix-run/'` returns 0 matches across all .tsx/.ts files. The project is pure React Router v7.",
+      "fix": "None needed. Continue monitoring on new file additions.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-019",
+      "severity": "medium",
+      "category": "icon-hygiene",
+      "title": "HoloCircle.tsx and AuthPanel.tsx use raw inline SVG with hardcoded fill colors — not inheriting currentColor",
+      "detail": "HoloCircle.tsx:110-111 uses `stopColor=\"#f43f5e\"` and `stopColor=\"#fb7185\"` (hardcoded rose). AuthPanel.tsx:355 uses `fill=\"#4285F4\"` etc. These colors don't respond to theme changes. The Google logo SVG is acceptable brand asset; the HoloCircle gradient stops should use CSS variables.",
+      "fix": "HoloCircle: Replace `stopColor=\"#f43f5e\"` with `stopColor=\"var(--vf-accent-primary)\"` or stop using raw inline SVG. For AuthPanel Google logo, keep as-is (brand colors).",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-020",
+      "severity": "low",
+      "category": "accessibility",
+      "title": "7 separate prefers-reduced-motion blocks scattered across files",
+      "detail": "tokens.css, premium-ui.css, billing.css, auth-onboarding.css (×2), app-shell.css, MarketingLanding.css, and landing-css-parts/_16-responsive.css all have separate `@media (prefers-reduced-motion: reduce)` blocks. These should be consolidated into one authoritative block — currently some files miss certain animations (e.g., billing.css covers orb/cards but not sheen; app-shell covers director-live but not billing elements).",
+      "fix": "Consolidate all prefers-reduced-motion blocks into tokens.css only, covering all animation classes globally. Remove duplicate blocks from other files.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-021",
+      "severity": "low",
+      "category": "vendor-prefix",
+      "title": "-webkit-text-fill-color and -webkit-background-clip used where standard CSS works",
+      "detail": "login.css:10-13 uses `-webkit-background-clip: text; -webkit-text-fill-color: transparent;` for the auth brand headline. The standard `background-clip: text; color: transparent;` achieves the same effect. The vendor-prefixed version was needed on older Safari but is unnecessary for modern browsers.",
+      "fix": "Keep `-webkit-background-clip: text` as fallback. Remove `-webkit-text-fill-color: transparent` and use `color: transparent` instead.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-022",
+      "severity": "low",
+      "category": "token-gap",
+      "title": "--vf-brand-surface-strong-dark referenced but not defined as a fallback",
+      "detail": "app-shell.css:1577 uses `var(--vf-brand-surface-strong-dark)` in `.vf-hybrid-aod .vf-surface-card`. This variable is not defined in tokens.css or anywhere in :root. The `--vf-*` system has `--vf-brand-surface-strong` but no `--vf-brand-surface-strong-dark`.",
+      "fix": "Either define `--vf-brand-surface-strong-dark` in the dark theme block in tokens.css, or change the reference to use the existing token: `var(--vf-brand-surface-strong, #0c0f14)`.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-023",
+      "severity": "low",
+      "category": "radius-inconsistency",
+      "title": "Google OAuth buttons in auth-onboarding.css use 0.875rem radius — deviates from 0.75rem standard",
+      "detail": "ap-google-btn (line 620) and vf-auth-google-btn (line 1376) use `border-radius: 0.875rem`. Other buttons in the same page use `border-radius: 0.75rem` (submit-btn, tabs). No visual reason for the 2px difference.",
+      "fix": "Align to `border-radius: 0.75rem` or use `--radius-panel` token.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-024",
+      "severity": "low",
+      "category": "code-collision",
+      "title": ".vf-editor-card defined in premium-ui.css but has no dark mode override",
+      "detail": "premium-ui.css:77-82 defines .vf-editor-card with `box-shadow: 0 6px 20px rgba(0,0,0,0.18)` and `background: color-mix(in srgb, var(--vf-surface) 70%, transparent)`. No `body.theme-dark` override exists for this class — the shadow uses black in both themes, and the surface mix result may differ.",
+      "fix": "Add dark mode override: `body.theme-dark .vf-editor-card { box-shadow: 0 6px 20px rgba(2,6,23,0.32); }`",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-025",
+      "severity": "low",
+      "category": "letter-spacing",
+      "title": "Extreme letter-spacing (0.18em-0.22em) on eyebrow elements may cause legibility issues",
+      "detail": "vf-live-player__eyebrow (audio-player.css:139) uses `letter-spacing: 0.18em`, vf-studio-render-dock__eyebrow (app-shell.css:409) uses `0.18em`, and vf-auth-mobile-eyebrow (auth-onboarding.css:1066) uses `0.22em`. At these values, two-letter words like 'AI' or 'OK' become visually spaced apart by 36%+ of a character width, which can read as two separate letters.",
+      "fix": "Recommend capping at `0.12em-0.16em` for uppercase labels. 0.22em is unnecessarily wide.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "VIS-026",
+      "severity": "low",
+      "category": "brand-alignment",
+      "title": "Auth/auth-onboarding uses different brand colors from main app — `#06b6d4` (cyan-500) vs `#38e8d0` (teal)",
+      "detail": "auth-onboarding.css uses `#06b6d4` (Tailwind cyan-500) as its primary accent for buttons, tabs, badges. The main app token is `--vf-accent-primary: #38e8d0` (teal). These are visually distinct — the auth page is significantly bluer than the main app.",
+      "fix": "Replace all `#06b6d4` references in auth-onboarding.css with `var(--vf-accent-primary)`. Same for `#8b5cf6` → `var(--vf-accent-secondary)` and `#f43f5e` → `var(--vf-accent-tertiary)`.",
+      "cf_compat_risk": "none"
+    }
+  ],
+  "p0_immediate_fixes": [
+    "VIS-001 — Consolidate conflicting .vf-glass-premium into one token-driven definition",
+    "VIS-002 — Rename one of the conflicting .vf-glow-card variants",
+    "VIS-003 — Consolidate .vf-holographic-core into token-driven def",
+    "VIS-006 — Remove global scrollbar hiding from index.css; app-shell has better scrollbar styles already"
+  ],
+  "p1_high_priority": [
+    "VIS-005, VIS-004 — Consolidate 5+ other conflicting class definitions",
+    "VIS-007 — Convert color-mix() from `in srgb` to `in oklab` for color-to-color blends",
+    "VIS-016 — Replace 50+ raw hex colors in auth/login with CSS variable tokens",
+    "VIS-017 — Wire landing --lp-* tokens to main --vf-* token system"
+  ],
+  "p2_medium": [
+    "VIS-008 — Fix 8.5px font to min 10px",
+    "VIS-009 — Normalize magic border-radius values to token scale",
+    "VIS-010 — Replace raw box-shadow values with token shadows",
+    "VIS-012 — Add semantic status CSS variables",
+    "VIS-013 — Add missing @theme mappings for surface-card and elevation",
+    "VIS-014 — Fix cyan-800/900 incorrectly mapped to amber tertiary accent",
+    "VIS-015 — Standardize gradient directions across all files"
+  ],
+  "p3_cleanup": [
+    "VIS-011 — Deduplicate motion timing tokens",
+    "VIS-020 — Consolidate 7 prefers-reduced-motion blocks into one",
+    "VIS-022 — Fix undefined --vf-brand-surface-strong-dark reference",
+    "VIS-025 — Tighten extreme letter-spacing values",
+    "VIS-026 — Align auth page brand colors to main token system"
+  ],
+  "positive_highlights": [
+    "Zero react-router-dom or @remix-run/ imports — pure React Router v7",
+    "708 !important removed — no remaining !important in CSS",
+    "brand-bridge.css (124KB) deleted entirely",
+    "All framer-motion imports migrated to motion/react",
+    "All min-h-screen → min-h-[100dvh] (13 files)",
+    "Tailwind v4 @theme block properly consolidates color/font/radius/shadow tokens",
+    "CSS variable architecture in tokens.css is well-structured with three-layer approach"
+  ]
+}

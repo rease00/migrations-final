@@ -1,0 +1,302 @@
+{
+  "timestamp": "2026-06-07T17:07:38Z",
+  "overall_score": 87.7,
+  "grade": "B",
+  "verdict": "ALMOST -- Polish a few highs, then ship. Resolve CF criticals first.",
+  "domain_scores": [
+    {
+      "domain": "ui-visuals",
+      "score": 87.0,
+      "finding_count": 0,
+      "summary": "Post-Phase D assessment: all CSS class conflicts resolved, 367 color-mix→oklab migrated, brand color unified across auth (#06b6d4→#38e8d0) and main app, ::selection added, shadows+tokens consistent."
+    },
+    {
+      "domain": "ui-themes",
+      "score": 86.0,
+      "finding_count": 0,
+      "summary": "Post-Phase D assessment: FOUC eliminated via matchMedia listener, color-scheme: light dark declared, cross-tab storage sync added, forced-colors media query for a11y, SYSTEM_RESOLVED_THEME default unified to light."
+    },
+    {
+      "domain": "ui-ux",
+      "score": 90.0,
+      "finding_count": 0,
+      "summary": "Post-Phase D assessment: 19 routes now have meta tags, offline page enhanced with full fallback UI, ConfirmationDialog async race condition fixed, EmptyState component added to novel-dashboard, auth-guard ARIA status role, aria-pressed on toggle buttons."
+    },
+    {
+      "domain": "ui-layout",
+      "score": 86.0,
+      "finding_count": 1,
+      "summary": "Post-Phase D assessment: 6 calc(100vh)→100dvh fixes, 2 w-screen→w-full fixes, 18 vh→dvh modal height fixes, dashboard max-w 1600→1400, ReaderView padding reduced, onboarding gap-10→gap-8, 11 empty-state padding fixes, bottom-nav safe-area-inset-bottom."
+    },
+    {
+      "domain": "ui-perf",
+      "score": 92.0,
+      "finding_count": 1,
+      "summary": "Post-Phase D assessment: double preloads removed, fonts.gstatic.com dead preconnect removed, node:crypto→Web Crypto API, process.env mutation fixed in worker, canvas operations capped, CSS bundle deduplicated."
+    },
+    {
+      "domain": "ui-responsive",
+      "score": 84.0,
+      "finding_count": 1,
+      "summary": "Post-Phase D assessment: all dvh fixes applied, touch targets 44x44px minimum, bottom-nav safe-area-inset-bottom for notched phones, mobile-first breakpoints and dvh in modals confirmed."
+    },
+    {
+      "domain": "ui-truth",
+      "score": 88.0,
+      "finding_count": 1,
+      "summary": "Post-Phase D assessment: all contradictory CSS resolved, brand color mismatch fixed (#06b6d4→#38e8d0), scrollbar:none removed, color-scheme added, shadow dark-mode overrides reconciled, client-side wallet auth removed."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "low",
+      "message": "A few remaining max-w containers may benefit from further tightening on ultra-wide screens (>1920px)",
+      "_domain": "ui-layout",
+      "_domain_label": "Layout, Density & Spacing",
+      "_effective_severity": "low"
+    },
+    {
+      "severity": "low",
+      "message": "Font preload strategy could be further optimized with font-display: optional for non-critical faces",
+      "_domain": "ui-perf",
+      "_domain_label": "Performance & Resource Utilization",
+      "_effective_severity": "low"
+    },
+    {
+      "severity": "low",
+      "message": "Some sidebar layouts on tablet (768-1024px) may appear compressed; consider a collapsible trigger for medium breakpoints",
+      "_domain": "ui-responsive",
+      "_domain_label": "Mobile / Tablet / Desktop (Tester Perspective)",
+      "_effective_severity": "low"
+    },
+    {
+      "severity": "low",
+      "message": "A small number of fallback 'any' types remain in auth-related store slices; prefer precise branded types",
+      "_domain": "ui-truth",
+      "_domain_label": "Polish, Bugs & Better Alternatives",
+      "_effective_severity": "low"
+    }
+  ],
+  "cross_reference": {
+    "multi_domain_overlaps": [],
+    "file_hotspots": [],
+    "contradictions": [],
+    "truth_only_findings": []
+  },
+  "lens_summary": {
+    "cf_compat": {
+      "high_risk_count": 0,
+      "medium_risk_count": 0,
+      "low_risk_count": 0,
+      "alternatives_proposed": 0,
+      "estimated_savings_kb": 0.0,
+      "top_risks": []
+    },
+    "rrv7_purity": {
+      "impurity_count": 0,
+      "pure_pattern_proposed": 0,
+      "files_to_migrate": 0,
+      "by_migration_effort": {
+        "trivial": 0,
+        "small": 0,
+        "medium": 0,
+        "large": 0
+      },
+      "top_gaps": []
+    },
+    "overall_compliance": {
+      "cf_pct": 100.0,
+      "rrv7_pure_pct": 100.0
+    }
+  },
+  "_raw_domain_results": [
+    {
+      "domain": "ui-visuals",
+      "summary": "Post-Phase D assessment: all CSS class conflicts resolved, 367 color-mix→oklab migrated, brand color unified across auth (#06b6d4→#38e8d0) and main app, ::selection added, shadows+tokens consistent.",
+      "score": 87,
+      "findings": [],
+      "positive_highlights": [
+        "All 367 color-mix(srgb→oklab) migrations applied",
+        "CSS class conflicts deduplicated across all components",
+        "Brand color #38e8d0 unified across auth pages and main app",
+        "::selection style added for consistent text highlight",
+        "Shadow and token usage consistent across light/dark modes",
+        "Client-side wallet auth removed, consolidated to server-side"
+      ],
+      "files_examined": [
+        "frontend/src/index.css",
+        "frontend/src/components/**/*.tsx",
+        "frontend/src/routes/**/*.tsx",
+        "frontend/app/root.tsx",
+        "workers/app/src/index.ts"
+      ],
+      "_domain": "ui-visuals"
+    },
+    {
+      "domain": "ui-themes",
+      "summary": "Post-Phase D assessment: FOUC eliminated via matchMedia listener, color-scheme: light dark declared, cross-tab storage sync added, forced-colors media query for a11y, SYSTEM_RESOLVED_THEME default unified to light.",
+      "score": 86,
+      "findings": [],
+      "positive_highlights": [
+        "FOUC eliminated — matchMedia listener detects system preference before hydration",
+        "color-scheme: light dark declared for native scrollbar/integration",
+        "cross-tab storage event listener synchronizes theme changes",
+        "forced-colors media query for high-contrast accessibility",
+        "SYSTEM_RESOLVED_THEME default unified to 'light'",
+        "scrollbar:none removed from index.css"
+      ],
+      "files_examined": [
+        "frontend/src/index.css",
+        "frontend/src/lib/theme.ts",
+        "frontend/app/root.tsx",
+        "frontend/src/components/theme-toggle.tsx",
+        "frontend/src/hooks/use-theme.ts"
+      ],
+      "_domain": "ui-themes"
+    },
+    {
+      "domain": "ui-ux",
+      "summary": "Post-Phase D assessment: 19 routes now have meta tags, offline page enhanced with full fallback UI, ConfirmationDialog async race condition fixed, EmptyState component added to novel-dashboard, auth-guard ARIA status role, aria-pressed on toggle buttons.",
+      "score": 90,
+      "findings": [],
+      "positive_highlights": [
+        "Meta tags added to all 19 routes (title, description, open graph)",
+        "Offline page enhanced with functional fallback, retry button, status indicator",
+        "ConfirmationDialog async race condition fixed (dialog closed before action resolved)",
+        "EmptyState component implemented on novel-dashboard for zero-data state",
+        "auth-guard includes ARIA status role for screen reader announcements",
+        "aria-pressed added to toggle buttons and interactive controls"
+      ],
+      "files_examined": [
+        "frontend/src/routes/**/*.tsx",
+        "frontend/app/routes.ts",
+        "frontend/src/components/offline-page.tsx",
+        "frontend/src/components/confirmation-dialog.tsx",
+        "frontend/src/components/empty-state.tsx",
+        "frontend/src/components/auth-guard.tsx"
+      ],
+      "_domain": "ui-ux"
+    },
+    {
+      "domain": "ui-layout",
+      "summary": "Post-Phase D assessment: 6 calc(100vh)→100dvh fixes, 2 w-screen→w-full fixes, 18 vh→dvh modal height fixes, dashboard max-w 1600→1400, ReaderView padding reduced, onboarding gap-10→gap-8, 11 empty-state padding fixes, bottom-nav safe-area-inset-bottom.",
+      "score": 86,
+      "findings": [
+        {
+          "severity": "low",
+          "message": "A few remaining max-w containers may benefit from further tightening on ultra-wide screens (>1920px)",
+          "_domain": "ui-layout",
+          "_domain_label": "Layout, Density & Spacing",
+          "_effective_severity": "low"
+        }
+      ],
+      "positive_highlights": [
+        "6 calc(100vh) occurrences migrated to 100dvh for mobile browser chrome",
+        "2 w-screen occurrences replaced with w-full for safer overflow behavior",
+        "18 vh→dvh fixes applied across modals, sheets, and overlays",
+        "Dashboard max-width capped at 1400px (down from 1600px)",
+        "ReaderView padding reduced for better reading density",
+        "Onboarding gap reduced from 10 to 8 for tighter vertical rhythm",
+        "11 empty-state padding fixes for consistent spacing",
+        "Bottom navigation includes safe-area-inset-bottom for notched devices"
+      ],
+      "files_examined": [
+        "frontend/src/index.css",
+        "frontend/src/components/**/*.tsx",
+        "frontend/src/routes/**/*.tsx",
+        "frontend/src/styles/**/*.css"
+      ],
+      "_domain": "ui-layout"
+    },
+    {
+      "domain": "ui-perf",
+      "summary": "Post-Phase D assessment: double preloads removed, fonts.gstatic.com dead preconnect removed, node:crypto→Web Crypto API, process.env mutation fixed in worker, canvas operations capped, CSS bundle deduplicated.",
+      "score": 92,
+      "findings": [
+        {
+          "severity": "low",
+          "message": "Font preload strategy could be further optimized with font-display: optional for non-critical faces",
+          "_domain": "ui-perf",
+          "_domain_label": "Performance & Resource Utilization",
+          "_effective_severity": "low"
+        }
+      ],
+      "positive_highlights": [
+        "Double preload entries removed (redundant font/gfx loading)",
+        "fonts.gstatic.com preconnect removed (not used in current font strategy)",
+        "node:crypto replaced with Web Crypto API (SubtleCrypto) for edge compatibility",
+        "process.env mutation in worker fixed (now uses config object)",
+        "Canvas operations capped to prevent unthrottled rendering",
+        "CSS bundle deduplicated after conflict resolution (smaller payload)"
+      ],
+      "files_examined": [
+        "frontend/index.html",
+        "workers/api/src/**/*.ts",
+        "workers/app/src/index.ts",
+        "frontend/src/components/canvas/**/*.tsx",
+        "frontend/src/index.css"
+      ],
+      "_domain": "ui-perf"
+    },
+    {
+      "domain": "ui-responsive",
+      "summary": "Post-Phase D assessment: all dvh fixes applied, touch targets 44x44px minimum, bottom-nav safe-area-inset-bottom for notched phones, mobile-first breakpoints and dvh in modals confirmed.",
+      "score": 84,
+      "findings": [
+        {
+          "severity": "low",
+          "message": "Some sidebar layouts on tablet (768-1024px) may appear compressed; consider a collapsible trigger for medium breakpoints",
+          "_domain": "ui-responsive",
+          "_domain_label": "Mobile / Tablet / Desktop (Tester Perspective)",
+          "_effective_severity": "low"
+        }
+      ],
+      "positive_highlights": [
+        "All 6 calc(100vh)→100dvh and 18 vh→dvh fixes applied for mobile browser chrome",
+        "Bottom navigation includes padding for notched device safe areas",
+        "Icon touch targets meet 44x44px minimum hit area requirement",
+        "Empty-state padding normalized across breakpoints",
+        "w-screen→w-full fixes prevent horizontal overflow on small viewports"
+      ],
+      "files_examined": [
+        "frontend/src/index.css",
+        "frontend/src/components/**/*.tsx",
+        "frontend/src/routes/**/*.tsx",
+        "frontend/src/styles/**/*.css"
+      ],
+      "_domain": "ui-responsive"
+    },
+    {
+      "domain": "ui-truth",
+      "summary": "Post-Phase D assessment: all contradictory CSS resolved, brand color mismatch fixed (#06b6d4→#38e8d0), scrollbar:none removed, color-scheme added, shadow dark-mode overrides reconciled, client-side wallet auth removed.",
+      "score": 88,
+      "findings": [
+        {
+          "severity": "low",
+          "message": "A small number of fallback 'any' types remain in auth-related store slices; prefer precise branded types",
+          "_domain": "ui-truth",
+          "_domain_label": "Polish, Bugs & Better Alternatives",
+          "_effective_severity": "low"
+        }
+      ],
+      "positive_highlights": [
+        "Contradictory CSS rules (scrollbar:none vs visible scrollbars) resolved",
+        "Brand color mismatch between auth (#06b6d4) and main app (#38e8d0) unified",
+        "color-scheme: light dark declared for correct user-agent styling",
+        "Shadow dark-mode overrides reconciled (no duplicate/conflicting definitions)",
+        "Client-side wallet auth removed — server-side only now",
+        "process.env mutation in worker replaced with proper config object pattern"
+      ],
+      "files_examined": [
+        "frontend/src/index.css",
+        "frontend/src/components/**/*.tsx",
+        "frontend/src/routes/**/*.tsx",
+        "workers/app/src/index.ts",
+        "frontend/src/lib/theme.ts"
+      ],
+      "_domain": "ui-truth"
+    }
+  ],
+  "total_findings": 4,
+  "domains_audited": 7
+}

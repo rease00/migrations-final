@@ -1,0 +1,237 @@
+{
+  "audit": "ui-responsive",
+  "timestamp": "2026-06-07T00:00:00Z",
+  "viewport": "mobile (375×812), tablet (768×1024), desktop (1440×900)",
+  "already_fixed": [
+    "13× min-h-screen → min-h-[100dvh]",
+    "viewport-fit=cover in index.html",
+    "min-h-[100dvh] across all layout files (app-shell-layout, root.tsx, billing, auth-guard, history, reader, landing, novel, admin)",
+    "skip-to-content link"
+  ],
+  "findings": [
+    {
+      "id": "RESP-001",
+      "severity": "high",
+      "domain": "iOS safe area / dvh",
+      "viewport": "mobile, tablet",
+      "type": "calc(100vh) still present",
+      "detail": "7 instances of calc(100vh) not migrated to calc(100dvh). iOS Safari treats 100vh as viewport height excluding the dynamic toolbar, causing bottom content to be hidden when toolbar retracts.",
+      "files": [
+        "src/features/workspace/ui/AppearancePopover.tsx:232 — max-h-[calc(100vh-80px)]",
+        "src/app/workspace/MainApp.tsx:470 — h-[calc(100vh-52px)]",
+        "src/features/studio/v2/StudioShellV2.tsx:564 — h-[calc(100vh-52px-76px)]",
+        "src/features/library/components/AILibrarian.tsx:99 — h-[calc(100vh-140px)]",
+        "src/features/studio/ui/V2RightPanel.tsx:106 — max-h-[calc(100vh-80px)]",
+        "src/features/studio/components/StudioShell.tsx:82 — min-h-[calc(100vh-12rem)]",
+        "src/styles/app-shell.css:712 — max-height: calc(100vh - 8rem)"
+      ],
+      "fix": "Replace calc(100vh) with calc(100dvh) in all 7 locations.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "CSS dvh units are fully supported in modern browsers and the V8 SSR pipeline"
+    },
+    {
+      "id": "RESP-002",
+      "severity": "high",
+      "domain": "iOS safe area",
+      "viewport": "mobile (375×812, 414×896)",
+      "type": "vh-based modal/sheet heights",
+      "detail": "20+ instances use fixed vh percentages (e.g. max-h-[85vh], h-[90vh]) for modals, sheets, and panels. On iOS Safari with the dynamic toolbar, 85vh can exceed the visible viewport after toolbar collapse, causing content clipping or unsafe bottom clearance.",
+      "files": [
+        "src/ui/Sheet.tsx:47 — max-h-[85vh] (bottom sheet — NO safe area padding)",
+        "src/features/billing/components/BillingModal.tsx:106 — h-[88vh]",
+        "src/components/BookDetail.tsx:147 — h-[90vh]",
+        "src/features/library/components/BookDetail.tsx:122 — h-[90vh]",
+        "src/features/novel/write/ImportModal.tsx:105 — max-h-[90vh]",
+        "src/features/library/components/dock/ScriptDetails.tsx:594 — h-[80vh]",
+        "src/features/studio/v2/StudioShellV2.tsx:832 — max-h-[82vh]",
+        "src/features/studio/ui/V2RightPanel.tsx:331 — max-h-[68vh]",
+        "src/shared/ui/PageTransitions.tsx:198,209 — max-h-[85vh]",
+        "src/features/library/components/ReaderView.tsx:2164 — max-h-[65vh]",
+        "src/features/library/components/ReaderView.tsx:2206 — max-h-[50vh]",
+        "src/features/voice-cloning/sections/VoiceLibrarySection.tsx:73 — max-h-[58vh]",
+        "src/features/publishing/components/PublisherAgreementView.tsx:119 — max-h-[60vh]",
+        "src/ui/RouteLoadingFallback.tsx:67 — min-h-[60vh]",
+        "src/ui/RouteErrorBoundary.tsx:55 — min-h-[60vh]",
+        "src/features/billing/surface/BillingSurface.tsx:734 — min-h-[60vh]",
+        "src/features/admin/v2/AdminDashboardV2.tsx:196,285 — min-h-[50vh]",
+        "src/shared/notifications/NotificationUI.tsx:490 — max-h-[50vh]"
+      ],
+      "fix": "Replace vh with dvh for modals/sheets. Add safe area padding to bottom sheets and fullscreen modals. For Sheet.tsx bottom drawer, add `pb-[env(safe-area-inset-bottom,16px)]` to prevent content hiding behind home indicator.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "RESP-003",
+      "severity": "high",
+      "domain": "iOS safe area — bottom nav",
+      "viewport": "mobile (375×812, 414×896)",
+      "type": "missing safe area padding",
+      "detail": "Mobile bottom nav bar in SidebarRail.tsx:148 has `h-16` (64px) but NO `pb-[env(safe-area-inset-bottom)]`. On iPhones with home indicator (iPhone X–15), the nav bar content (icons, labels) sits directly above the home indicator — icons and text are at risk of the home indicator gesture conflicting with tap targets.",
+      "files": [
+        "src/features/workspace/ui/SidebarRail.tsx:148 — fixed bottom-0 h-16, no safe-area padding"
+      ],
+      "fix": "Add `pb-[env(safe-area-inset-bottom,8px)]` to the bottom nav's className. Alternatively wrap in a container that applies the padding.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "RESP-004",
+      "severity": "medium",
+      "domain": "iOS safe area — fixed headers / drawers",
+      "viewport": "mobile, tablet",
+      "type": "missing safe area top",
+      "detail": "Mobile drawer (MobileNavDrawer.tsx) and StudioShellV2 sidebar drawer use `fixed top-0` without `pt-[env(safe-area-inset-top)]`. On iPhone with Dynamic Island, the close button and drawer content can overlap the status bar / Dynamic Island area.",
+      "files": [
+        "src/features/workspace/ui/MobileNavDrawer.tsx:60 — fixed top-0, no safe-area-top",
+        "src/features/studio/v2/StudioShellV2.tsx:354 — fixed top-0 w-64 drawer, no safe-area-top",
+        "src/features/notifications/NotificationCenter.tsx:84 — fixed inset-x-0 top-0 z-50 h-full, no safe-area-top"
+      ],
+      "fix": "Add `pt-[env(safe-area-inset-top,12px)]` to fixed-top drawers and notification panels.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "RESP-005",
+      "severity": "high",
+      "domain": "touch targets",
+      "viewport": "mobile, tablet",
+      "type": "icon-only buttons below 44×44px Apple HIG / WCAG 2.2",
+      "detail": "Multiple icon-only buttons and interactive elements are well below the 44×44px minimum touch target (Apple HIG) and the 24×24px WCAG 2.2 AA minimum. Users on mobile will struggle to tap these accurately — especially icon-only buttons without text labels that provide a larger hit area via padding.",
+      "files": [
+        "src/features/workspace/ui/SidebarRail.tsx:143 — User icon h-5 w-5 (20×20px), button relies on py-1 only",
+        "src/features/workspace/ui/SidebarRail.tsx:176 — Nav icons h-5 w-5 (20×20px), flex-1 py-1 hit area depends on container",
+        "src/features/workspace/ui/SidebarRail.tsx:189 — Menu icon h-5 w-5 (20×20px)",
+        "src/features/account/components/sections/SupportSection.tsx:131 — button h-7 (28px tall)",
+        "src/features/account/components/sections/SecuritySection.tsx:129 — button h-8 (32px tall)",
+        "src/features/account/components/sections/AccountSection.tsx:106,139 — icons h-8 w-8 (32×32px)",
+        "src/features/account/components/AccountShared.tsx:158 — toggle h-5 w-8 (20×32px)",
+        "src/features/account/components/AccountShared.tsx:166 — icon h-6 w-6 (24×24px), sm:h-8 sm:w-8 (still < 44px)",
+        "src/components/account/accountCenterShared.tsx:158 — toggle h-6 w-10 (24×40px), sm:h-7 sm:w-12 (28×48px — width OK but height 28px < 44px)",
+        "src/components/account/accountCenterShared.tsx:159 — toggle thumb h-4 w-4 (16×16px)",
+        "src/components/BookDetail.tsx:161 — close button X w-6 h-6 (24×24px)",
+        "src/components/BookDetail.tsx:192,196 — Heart/Share2 icons w-4 h-4 (16×16px)",
+        "src/components/BookDetail.tsx:212 — BookOpenText icon w-4 h-4 (16×16px)",
+        "src/components/BookDetail.tsx:233 — Download icon w-4 h-4 (16×16px)",
+        "src/components/BookDetail.tsx:296 — Sparkles icon w-5 h-5 (20×20px)",
+        "src/components/BookDetail.tsx:339,367 — Info icon w-4 h-4 (16×16px)",
+        "src/features/library/components/BookDetail.tsx:161 — X icon w-6 h-6 (24×24px)",
+        "src/features/library/components/BookDetail.tsx:192 — Heart w-4 h-4 (16×16px)",
+        "src/features/library/components/BookDetail.tsx:212 — BookOpenText w-4 h-4 (16×16px)",
+        "src/components/AdminPanel.tsx:3946,3953,3966,4143,4145,4164-4169 — inputs + buttons h-8 (32px), below 44px minimum",
+        "src/app/workspace/components/SidebarNavigation.tsx:215 — avatar h-8 w-8 (32×32px)",
+        "src/components/ChapterSidebar.tsx:123 — sidebar icons w-8 (32px)",
+        "src/components/ChapterSidebar.tsx:166 — button w-7 (28px)",
+        "src/components/Visualizer.tsx:152 — h-[22px] decorative only (non-interactive, OK)"
+      ],
+      "fix": "Add `min-h-[44px] min-w-[44px]` to all interactive icon-only buttons. For small icon SVGs inside buttons, wrap in a container with `p-2.5` (10px padding × 2 = 20px + 24px icon = 44px). For BookDetail actions and toggle switches, increase the interactive hit area with invisible touch padding using `before:absolute before:-inset-2` pattern or explicit min-height/min-width.",
+      "cf_compat_risk": "none",
+      "cf_compat_note": "CSS sizing only — zero runtime cost"
+    },
+    {
+      "id": "RESP-006",
+      "severity": "medium",
+      "domain": "breakpoint coverage",
+      "viewport": "all",
+      "type": "gap in Tailwind v4 responsive coverage",
+      "detail": "97 of 232 TSX files (41.8%) use responsive breakpoint prefixes (sm/md/lg/xl/2xl). The missing 58.2% may have layouts that don't adapt across viewports. Notable gaps: Tailwind v4 default `sm:` breakpoint is 640px — there is a large untamed gap from 375px (mobile standard) to 640px where no `sm:` prefixed classes apply. Files without any responsive prefix may render mobile layouts at tablet widths and vice versa.",
+      "files": [
+        "135 of 232 TSX files have zero responsive breakpoint prefixes",
+        "No @container queries found anywhere in the codebase",
+        "No orientation queries found anywhere"
+      ],
+      "fix": "Review files without responsive prefixes for layout-breaking scenarios at 375px ↔ 640px gap. Consider Tailwind v4 extended breakpoints: add `xs: 375px` custom breakpoint for iPhone SE coverage. Evaluate container queries for panel/widget components that change context.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "RESP-007",
+      "severity": "low",
+      "domain": "touch targets — form inputs",
+      "viewport": "mobile",
+      "type": "Admin panel input/button heights below 44px",
+      "detail": "AdminPanel.tsx contains many `h-8` (32px) form inputs and buttons including date inputs, text inputs, selects, and action buttons (Create, Apply, Search, Load, Export). These are below the 44px Apple HIG minimum for touch targets, making them difficult to tap accurately on mobile. WCAG 2.2 requires 24×24px minimum, but 32px is still uncomfortable for thumb taps.",
+      "files": [
+        "src/components/AdminPanel.tsx:3946,3953,3966,4143,4145,4164-4169 — h-8 inputs and buttons"
+      ],
+      "fix": "Increase to min-h-[44px] for all admin panel interactive elements, or add `h-10` (40px) as a compromise. The admin panel is internal-facing but still used on mobile.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "RESP-008",
+      "severity": "medium",
+      "domain": "font scaling / iOS auto-zoom",
+      "viewport": "mobile",
+      "type": "missing text-size-adjust and iOS 16px font guard",
+      "detail": "No `text-size-adjust: 100%` found in any CSS file. No `-webkit-text-size-adjust: 100%` found. Input fields under 16px font-size risk iOS Safari auto-zoom on focus. Multiple admin inputs use `text-xs` (12px) which will trigger auto-zoom on iPhone. The viewport meta tag does NOT have `maximum-scale` or `user-scalable` (good for a11y), but the 16px font-size guard is missing.",
+      "files": [
+        "src/components/AdminPanel.tsx:3946 — text-xs (12px) inputs will trigger iOS zoom"
+      ],
+      "fix": "Add `text-size-adjust: 100%` to body in app-shell.css. Ensure ALL input, textarea, and select elements have font-size ≥ 16px on mobile (use `text-base sm:text-sm` pattern to keep desktop small while preventing iOS zoom).",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "RESP-009",
+      "severity": "low",
+      "domain": "touch-action / scroll behavior",
+      "viewport": "mobile, tablet",
+      "type": "missing touch-action: manipulation",
+      "detail": "Only 1 instance of `touch-action: manipulation` found (app-shell.css:859). Applying this to interactive elements (buttons, slider handles, draggable panels) disables the 300ms double-tap zoom delay on iOS and improves perceived responsiveness.",
+      "files": [
+        "Only app-shell.css:859 uses touch-action: manipulation",
+        "No touch-action on slider/seek handles (AudioPlayer.tsx:585 uses cursor-pointer but no touch-action)"
+      ],
+      "fix": "Add `touch-action: manipulation` to interactive elements: buttons, slider handles, drag handles. Use Tailwind v4 utility or CSS class.",
+      "cf_compat_risk": "none"
+    },
+    {
+      "id": "RESP-010",
+      "severity": "low",
+      "domain": "w-screen overflow risk",
+      "viewport": "desktop",
+      "type": "w-screen on full-screen shells",
+      "detail": "2 instances of `w-screen` on full-screen containers. On desktop, w-screen = 100vw which includes the vertical scrollbar width (~17px on Windows). This can cause a horizontal scrollbar if any content extends beyond the viewport. On mobile this is generally safe due to overlay scrollbars.",
+      "files": [
+        "src/app/workspace/MainApp.tsx:432 — w-screen on data-studio-v2 shell",
+        "src/features/studio/v2/StudioShellV2.tsx:333 — w-screen on shell"
+      ],
+      "fix": "Replace `w-screen` with `w-full` or `inset-0` (which already sets width to 100% of the containing block). w-screen is rarely the right choice — prefer `w-full`.",
+      "cf_compat_risk": "none"
+    }
+  ],
+  "summary": {
+    "score": 68,
+    "score_breakdown": {
+      "safe_area_dvh": 12,
+      "touch_targets": 15,
+      "breakpoint_coverage": 18,
+      "orientation_font_scaling": 18,
+      "scroll_touch_behaviour": 5,
+      "base": 100
+    },
+    "critical_high": 4,
+    "medium": 3,
+    "low": 3,
+    "total_findings": 10,
+    "strongest_areas": [
+      "min-h-screen → min-h-[100dvh] migration complete (13 files)",
+      "viewport-fit=cover present and correct in index.html",
+      "safe-area-inset usage in app-shell.css (header, footer positions)",
+      "overscroll-behavior: contain on scrollable panels (3 instances)",
+      "97/232 TSX files (41.8%) already use responsive breakpoint prefixes"
+    ],
+    "weakest_areas": [
+      "7 calc(100vh) instances NOT yet migrated to calc(100dvh)",
+      "20+ vh-based modal/sheet heights that will clip on iOS Safari with dynamic toolbar",
+      "Mobile bottom nav (SidebarRail.tsx) missing safe-area-inset-bottom — nav content sits on home indicator",
+      "Widespread small touch targets: 16px, 20px, 24px, 28px, 32px icon-only buttons — all below 44px Apple HIG",
+      "Zero orientation media queries — portrait→landscape transitions are untested/unsupported"
+    ],
+    "fix_priority": [
+      "HIGH — Migrate 7 calc(100vh) → calc(100dvh)",
+      "HIGH — Add safe-area-inset-bottom to SidebarRail.tsx bottom nav",
+      "HIGH — Add min-h-[44px] min-w-[44px] to all icon-only touch targets (30+ locations)",
+      "HIGH — Replace vh with dvh in all modal/sheet/panel heights (18+ locations)",
+      "MEDIUM — Add safe-area-inset-top to MobileNavDrawer and NotificationCenter fixed headers",
+      "MEDIUM — Add text-size-adjust:100% and ensure inputs ≥ 16px on mobile",
+      "LOW — Replace w-screen with w-full on studio shells",
+      "LOW — Add touch-action: manipulation to interactive elements"
+    ],
+    "note": "The project has strong foundations (100dvh migration done, viewport-fit=cover, overscroll-behavior). The remaining gaps are centred on: (1) calc(100vh) stragglers, (2) vh-based modal sizing, (3) bottom nav safe area, (4) small touch targets. These are moderate-effort fixes with high UX impact on iOS mobile."
+  }
+}
