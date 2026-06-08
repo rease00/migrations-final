@@ -55,13 +55,13 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
         : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
   } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2`;
   
-  const sectionHeaderClassName = `px-3 pb-1 text-[10px] font-black uppercase tracking-[0.16em] ${
+  const sectionHeaderClassName = `px-3 pb-1 text-xs font-black uppercase tracking-[0.16em] ${
     isDarkUi ? 'text-[color:var(--vf-text-muted)]' : 'text-gray-400'
   }`;
 
   return (
     <aside
-      className={`vf-sidebar-shell fixed inset-y-0 left-0 z-[52] w-72 max-w-[90vw] ${
+      className={`vf-sidebar-shell fixed inset-y-0 left-0 z-[52] w-72 max-w-[90vw] lg:w-56 ${
         isDesktopCompact ? 'xl:w-[4.5rem]' : 'xl:w-64'
       } transform transition-[background-color,border-color,color,box-shadow,transform,opacity,filter] duration-300 xl:sticky xl:inset-y-auto xl:top-0 xl:z-20 xl:h-[100dvh] xl:translate-x-0 ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
@@ -100,7 +100,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                   <span className="shrink-0">{item.icon}</span>
                   {!isDesktopCompact && <span className="truncate">{item.label}</span>}
                   {isDesktopCompact && (
-                    <span className="max-w-full truncate text-[9px] font-bold leading-none tracking-wide">
+                    <span className="max-w-full truncate text-xs font-bold leading-none tracking-wide">
                       {item.label}
                     </span>
                   )}
@@ -129,7 +129,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                   <span className="shrink-0">{item.icon}</span>
                   {!isDesktopCompact && <span className="truncate">{item.label}</span>}
                   {isDesktopCompact && (
-                    <span className="max-w-full truncate text-[9px] font-bold leading-none tracking-wide">
+                    <span className="max-w-full truncate text-xs font-bold leading-none tracking-wide">
                       {item.label}
                     </span>
                   )}
@@ -157,7 +157,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                 <span className="shrink-0">{adminWorkspaceTab.icon}</span>
                 {!isDesktopCompact && <span className="truncate">{adminWorkspaceTab.label}</span>}
                 {isDesktopCompact && (
-                  <span className="max-w-full truncate text-[9px] font-bold leading-none tracking-wide">
+                  <span className="max-w-full truncate text-xs font-bold leading-none tracking-wide">
                     {adminWorkspaceTab.label}
                   </span>
                 )}
@@ -237,7 +237,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                   <div className="mb-3 grid grid-cols-2 gap-2">
                     <button
                       onClick={() => openAuthScreen('login')}
-                      className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-bold transition-colors ${
+                      className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-bold transition-colors ${
                         isDarkUi
                           ? 'border-slate-600 bg-[color:var(--vf-color-surface)] text-[color:var(--vf-text)] hover:bg-slate-800'
                           : 'border-cyan-200 bg-white text-[color:var(--vf-accent-primary)] hover:bg-cyan-50'
@@ -247,7 +247,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                     </button>
                     <button
                       onClick={() => { if (typeof window !== 'undefined') window.location.assign('/landing'); }}
-                      className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-bold transition-colors ${
+                      className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-bold transition-colors ${
                         isDarkUi
                           ? 'border-[color:var(--vf-accent-primary)]/40 bg-[color:var(--vf-accent-primary)] text-[color:var(--vf-bg)] hover:bg-[color:var(--vf-accent-primary)]/90'
                           : 'border-cyan-600 bg-cyan-600 text-white hover:bg-cyan-700'
@@ -260,7 +260,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                 {!isGuestSession && (
                   <button
                     onClick={() => { void handleSignOut(); }}
-                    className={`mb-3 flex w-full items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-bold transition-colors ${
+                    className={`mb-3 flex w-full items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-bold transition-colors ${
                       isDarkUi
                         ? 'border-rose-400/40 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20'
                         : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
@@ -298,7 +298,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                   </div>
                   <div className="flex-1 overflow-hidden">
                     <div className={`truncate text-sm font-bold ${isDarkUi ? 'text-[color:var(--vf-text)]' : 'text-gray-900'}`}>{user.name}</div>
-                    <div className={`truncate text-[10px] ${isDarkUi ? 'text-[color:var(--vf-text-muted)]' : 'text-gray-500'}`}>{user.email}</div>
+                    <div className={`truncate text-xs ${isDarkUi ? 'text-[color:var(--vf-text-muted)]' : 'text-gray-500'}`}>{user.email}</div>
                   </div>
                   <Settings size={16} className={isDarkUi ? 'text-[color:var(--vf-text-muted)]' : 'text-gray-400'} />
                 </button>

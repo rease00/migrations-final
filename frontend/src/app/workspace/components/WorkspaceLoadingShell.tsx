@@ -1,5 +1,3 @@
-'use client';
-
 import { RefreshCw } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 
@@ -22,25 +20,6 @@ export function PremiumShell({ children }: { children: React.ReactNode }) {
       className="min-h-[100dvh] w-full flex items-center justify-center text-slate-100 p-4 relative overflow-hidden"
       style={{ background: '#0a0e14' }}
     >
-      <style>{`
-        @keyframes vf-err-orb {
-          0%,100% { transform: translate(-50%,-50%) scale(1); opacity:.7; }
-          50%      { transform: translate(-50%,-50%) scale(1.12); opacity:1; }
-        }
-        @keyframes vf-err-card-glow {
-          0%,100% { box-shadow: 0 0 0 1px rgba(71,214,202,.12), 0 24px 64px rgba(0,0,0,.55); }
-          50%      { box-shadow: 0 0 0 1px rgba(71,214,202,.28), 0 24px 64px rgba(71,214,202,.08); }
-        }
-        @keyframes vf-err-dot {
-          0%,100% { opacity:1; transform:scale(1); box-shadow:0 0 6px rgba(71,214,202,.7); }
-          50%      { opacity:.3; transform:scale(.65); box-shadow:0 0 2px rgba(71,214,202,.3); }
-        }
-        @keyframes vf-err-shimmer {
-          0%   { background-position: -200% center; }
-          100% { background-position:  200% center; }
-        }
-      `}</style>
-
       {/* Aurora orb */}
       <div
         aria-hidden="true"
@@ -125,11 +104,11 @@ export function WorkspaceLoadingShell({
                 key={`${badge.label}-${i}`}
                 className="flex items-center justify-between px-3 py-2 rounded-xl border border-white/[0.04] bg-white/[0.02]"
               >
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{badge.label}</span>
-                <span className="text-[11px] font-semibold text-cyan-400/80">{badge.value}</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{badge.label}</span>
+                <span className="text-xs font-semibold text-cyan-400/80">{badge.value}</span>
               </div>
             ))}
-            <div className="pt-1 text-[10px] font-medium text-center text-slate-600 italic">
+            <div className="pt-1 text-xs font-medium text-center text-slate-600 italic">
               Waiting for secure handoff...
             </div>
           </div>

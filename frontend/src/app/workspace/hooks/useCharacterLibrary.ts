@@ -3,8 +3,9 @@ import { useUser } from '@/contexts/UserContext';
 import { useCharacterStore } from '@/features/workspace/stores/useCharacterStore';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
 import { useRuntimeStore } from '@/features/studio/stores/useRuntimeStore';
-import { CharacterProfile, VoiceOption, GenerationSettings } from '@/types';
+import type { CharacterProfile } from '@/types';
 import { useNotifications } from '@/shared/notifications/NotificationProvider';
+import { useConfirmDialog } from '@/ui/useConfirmDialog';
 import { DEFAULT_GEM_VOICE_ID } from '../studioTypes';
 
 export const useCharacterLibrary = () => {
@@ -27,6 +28,7 @@ export const useCharacterLibrary = () => {
   const { settings, setText, setActiveTab } = useStudioStore();
   const { runtimeVoiceCatalogs } = useRuntimeStore();
   const { showToast } = useNotifications();
+  const { confirm, ConfirmDialog } = useConfirmDialog();
 
   // Helper from MainApp (to be passed or re-implemented)
   // For now, I'll assume we might need to pass some helpers or import them if they are in utils.
@@ -39,7 +41,7 @@ export const useCharacterLibrary = () => {
     } else {
         setEditingChar(null);
         // Auto-color assignment
-        const colors = ['#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#d946ef', '#f43f5e'];
+        const colors = ['#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981', '#38e8d0', '#3b82f6', '#8b5cf6', '#d946ef', '#f43f5e'];
         const randomColor = colors[Math.floor(Math.random() * colors.length)] || '#6366f1';
         
         // This needs getEngineVoiceCatalog which is currently in MainApp. 
@@ -70,15 +72,15 @@ export const useCharacterLibrary = () => {
     showToast(isEditing ? "Character Updated" : "Character Added", "success");
   }, [updateCharacter, showToast]);
 
-  const handleDeleteCharacter = useCallback((id: string) => {
-    if (window.confirm("Delete this character?")) {
-        deleteCharacter(id);
-        showToast("Character Deleted", "info");
-    }
-  }, [deleteCharacter, showToast]);
+  const handleDeleteCharacter = useCallback(async (id: string) => {
+    const ok = await confirm({ title: "Delete this character?", variant: "danger" });
+    if (!ok) return;
+    deleteCharacter(id);
+    showToast("Character Deleted", "info");
+  }, [deleteCharacter, showToast, confirm]);
 
   const handleCreateCharacterDraft = useCallback((presetVoiceId?: string, getValidVoiceIdForEngine?: any, getEngineVoiceCatalog?: any): CharacterProfile => {
-    const colors = ['#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#d946ef', '#f43f5e'];
+    const colors = ['#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981', '#38e8d0', '#3b82f6', '#8b5cf6', '#d946ef', '#f43f5e'];
     const randomColor = colors[Math.floor(Math.random() * colors.length)] || '#6366f1';
     const defaultCatalog = getEngineVoiceCatalog ? getEngineVoiceCatalog(settings.engine) : [];
     return {
@@ -107,5 +109,6 @@ export const useCharacterLibrary = () => {
     handleCreateCharacterDraft,
     editingChar,
     charForm,
+    ConfirmDialog,
   };
 };

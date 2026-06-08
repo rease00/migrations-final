@@ -1,5 +1,3 @@
-'use client';
-
 import { useEffect, useRef, useState, useCallback } from 'react';
 
 export interface UseIntersectionObserverOptions extends IntersectionObserverInit {
@@ -66,6 +64,7 @@ export function useIntersectionObserver(
         const nowVisible = entry.isIntersecting;
 
         if (nowVisible && !wasVisible) {
+          // kept for dev tool debugging (gated behind `debug` flag)
           if (debug) console.warn('[useIntersectionObserver] Element became visible');
           setIsVisible(true);
           onVisible?.();
@@ -76,6 +75,7 @@ export function useIntersectionObserver(
             (entry.target as HTMLElement).style.animationPlayState = 'running';
           }
         } else if (!nowVisible && wasVisible) {
+          // kept for dev tool debugging (gated behind `debug` flag)
           if (debug) console.warn('[useIntersectionObserver] Element became hidden');
           setIsVisible(false);
           onHidden?.();

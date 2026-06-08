@@ -1,4 +1,4 @@
-import { StudioQueueItem, StudioSingleInflightGenerationLedger, GenerationSettings, ActiveTtsEngineKey, VoiceOption } from '@/types';
+import { StudioQueueItem, StudioSingleInflightGenerationLedger, GenerationSettings, ActiveTtsEngineKey } from '@/types';
 import { SelectedEngineTelemetry, STUDIO_CUSTOM_MUSIC_TRACK_ID } from './studioTypes';
 import { resolveEngineToken, normalizeEngineToken } from '@/shared/workspace/mainAppHelpers';
 import { normalizeSpeakerMapKey } from './mainAppHelpers';
@@ -11,12 +11,9 @@ export const createSynthesisTraceId = (): string =>
 export const SIMULATED_GENERATION_TICK_MS = 250;
 
 import { sanitizeUiText } from '@/shared/ui/terminology';
-import { RUNTIME_AUTO_SELECT_SESSION_FLAG, FRONTEND_PROXY_POLICY_PATTERNS, RESTRICTED_COPY_PATTERNS, RUNTIME_EXPLICIT_PERMISSION_SIGNAL_PATTERNS, AUTH_OR_PROFILE_SIGNAL_PATTERNS, BILLING_OR_QUOTA_SIGNAL_PATTERNS, DEFAULT_SETTINGS, ENGINE_ORDER, RETRYABLE_GENERATION_STATUS_CODES, RETRYABLE_GENERATION_TOKENS, NON_RETRYABLE_GENERATION_TOKENS } from './studioTypes';
+import { RUNTIME_AUTO_SELECT_SESSION_FLAG, FRONTEND_PROXY_POLICY_PATTERNS, RESTRICTED_COPY_PATTERNS, RUNTIME_EXPLICIT_PERMISSION_SIGNAL_PATTERNS, AUTH_OR_PROFILE_SIGNAL_PATTERNS, BILLING_OR_QUOTA_SIGNAL_PATTERNS, DEFAULT_SETTINGS, RETRYABLE_GENERATION_STATUS_CODES, RETRYABLE_GENERATION_TOKENS, NON_RETRYABLE_GENERATION_TOKENS } from './studioTypes';
 import type { EngineRuntimeState, EngineRuntimeStatus } from './studioTypes';
-import { STUDIO_SPEECH_GAIN_MAX, STUDIO_SPEECH_GAIN_MIN } from './mainAppHelpers';
 import { MUSIC_TRACKS } from '@/constants';
-import { STORAGE_KEYS } from '@/shared/storage/keys';
-import { readStorageJson, readStorageString, writeStorageJson, writeStorageString, removeStorageKey } from '@/shared/storage/localStore';
 import { normalizeAssistantProviderControlsEnabled, normalizePreferUserGeminiKey } from '@/shared/settings/assistantProvider';
 import { normalizeEmotionTag, resolveStudioMusicGain, resolveStudioSpeechGain } from './mainAppHelpers';
 

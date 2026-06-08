@@ -82,7 +82,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
             <button
               type="button"
               onClick={() => setAssistantAutoApply((prev) => !prev)}
-              className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition-colors ${
+              className={`rounded-lg border px-2 py-1 text-xs font-bold transition-colors ${
                 assistantAutoApply
                   ? isDarkUi
                       ? 'border-cyan-500/45 bg-cyan-500/12 text-cyan-200'
@@ -100,7 +100,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setAssistantApplyMode('append')}
-                className={`rounded-md px-2 py-1 text-[10px] font-bold ${
+                className={`rounded-md px-2 py-1 text-xs font-bold ${
                   assistantApplyMode === 'append'
                     ? 'bg-indigo-600 text-white'
                     : isDarkUi ? 'text-slate-300' : 'text-gray-600'
@@ -111,7 +111,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setAssistantApplyMode('replace')}
-                className={`rounded-md px-2 py-1 text-[10px] font-bold ${
+                className={`rounded-md px-2 py-1 text-xs font-bold ${
                   assistantApplyMode === 'replace'
                     ? 'bg-indigo-600 text-white'
                     : isDarkUi ? 'text-slate-300' : 'text-gray-600'
@@ -123,7 +123,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
             <button
               type="button"
               onClick={handleApplyLastAssistantDraft}
-              className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition-colors ${
+              className={`rounded-lg border px-2 py-1 text-xs font-bold transition-colors ${
                 isDarkUi
                   ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text)] hover:border-indigo-500/45 hover:text-indigo-200'
                   : 'border-gray-200 bg-white text-gray-700 hover:border-indigo-200 hover:text-indigo-700'
@@ -142,7 +142,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
                 type="button"
                 onClick={() => handleAssistantQuickAction(action)}
                 disabled={isChatLoading}
-                className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition-colors disabled:opacity-55 ${
+                className={`rounded-full border px-2.5 py-1 text-xs font-bold transition-colors disabled:opacity-55 ${
                   isDarkUi
                     ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/80 text-[color:var(--vf-text)] hover:border-indigo-500/50 hover:text-indigo-200'
                     : 'border-gray-200 bg-white text-gray-700 hover:border-indigo-200 hover:text-indigo-700'
@@ -172,7 +172,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
           ))}
           {isChatLoading && (
             <div className="flex items-start">
-              <div className={`inline-flex items-center gap-2 rounded-2xl border px-3 py-2 text-[11px] ${
+              <div className={`inline-flex items-center gap-2 rounded-2xl border px-3 py-2 text-xs ${
                 isDarkUi
                   ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)]'
                   : 'border-gray-200 bg-white text-gray-500'

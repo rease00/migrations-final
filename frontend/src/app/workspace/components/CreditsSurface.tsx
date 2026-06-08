@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { Bell, Coins, Loader2 } from 'lucide-react';
 import { type TokenPackKey } from '@services/accountService';
@@ -76,13 +74,13 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
   >
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <div className={`text-[10px] font-black uppercase tracking-[0.2em] ${isDarkUi ? 'text-cyan-200/80' : 'text-cyan-700/70'}`}>
+        <div className={`text-xs font-black uppercase tracking-[0.2em] ${isDarkUi ? 'text-cyan-200/80' : 'text-cyan-700/70'}`}>
           Plan & Credits
         </div>
         <div className={`mt-2 text-base font-semibold ${isDarkUi ? 'text-slate-100' : 'text-slate-900'}`}>
           {activePlanLabel} workspace
         </div>
-        <div className={`mt-1 text-[11px] leading-5 ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
+        <div className={`mt-1 text-xs leading-5 ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
           {hasUnlimitedAccess
             ? 'Unlimited access is active for this account.'
             : isPaidBillingPlan
@@ -92,7 +90,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
       </div>
       <button
         onClick={() => setShowSubscriptionModal(true)}
-        className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
+        className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
           isPaidBillingPlan
             ? (isDarkUi ? 'bg-cyan-500/14 text-cyan-100 hover:bg-cyan-500/24' : 'bg-cyan-50 text-cyan-700 hover:bg-cyan-100')
             : (isDarkUi ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-amber-500 text-white hover:bg-amber-400')
@@ -104,11 +102,11 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
 
     <div className="mt-3 grid grid-cols-1 gap-2">
       <div className={`rounded-xl border px-3 py-3 ${isDarkUi ? 'border-slate-700 bg-slate-950/70' : 'border-gray-200 bg-gray-50/90'}`}>
-        <div className={`text-[10px] font-bold uppercase tracking-wide ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>Spendable</div>
+        <div className={`text-xs font-bold uppercase tracking-wide ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>Spendable</div>
         <div className={`mt-2 text-sm font-semibold ${isDarkUi ? 'text-slate-100' : 'text-slate-900'}`}>
           {hasUnlimitedAccess ? 'Unlimited' : `${currentEngineSpendable.toLocaleString()} VF`}
         </div>
-        <div className={`mt-1 text-[10px] ${isDarkUi ? 'text-slate-500' : 'text-gray-500'}`}>
+        <div className={`mt-1 text-xs ${isDarkUi ? 'text-slate-500' : 'text-gray-500'}`}>
           {getEngineDisplayName(engine as any)}
         </div>
       </div>
@@ -116,7 +114,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
 
     {!hasUnlimitedAccess && (
       <>
-        <div className={`mt-3 rounded-xl border px-3 py-3 text-[11px] ${isDarkUi ? 'border-slate-700 bg-slate-950/60 text-slate-300' : 'border-gray-200 bg-white/90 text-gray-600'}`}>
+        <div className={`mt-3 rounded-xl border px-3 py-3 text-xs ${isDarkUi ? 'border-slate-700 bg-slate-950/60 text-slate-300' : 'border-gray-200 bg-white/90 text-gray-600'}`}>
           <div className="flex items-center justify-between gap-2">
             <span>Monthly free pool</span>
             <strong className={isDarkUi ? 'text-slate-100' : 'text-slate-900'}>{balanceRemainingLabel}</strong>
@@ -140,7 +138,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
         </div>
 
         {!hasSessionIdentity ? (
-          <div className={`mt-3 rounded-xl border px-3 py-2 text-[11px] ${
+          <div className={`mt-3 rounded-xl border px-3 py-2 text-xs ${
             isDarkUi
               ? 'border-amber-400/25 bg-amber-500/10 text-amber-100'
               : 'border-amber-200 bg-amber-50 text-amber-700'
@@ -148,7 +146,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
             Sign in to buy token packs or redeem coupons.
           </div>
         ) : isBillingCheckoutLocked() ? (
-          <div className={`mt-3 rounded-xl border px-3 py-2 text-[11px] ${
+          <div className={`mt-3 rounded-xl border px-3 py-2 text-xs ${
             isDarkUi
               ? 'border-amber-400/25 bg-amber-500/10 text-amber-100'
               : 'border-amber-200 bg-amber-50 text-amber-700'
@@ -160,7 +158,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             onClick={openBillingCenter}
-            className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[11px] font-semibold ${
+            className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold ${
               isDarkUi
                 ? 'border-cyan-400/35 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20'
                 : 'border-cyan-200 bg-cyan-50 text-cyan-700 hover:bg-cyan-100'
@@ -172,7 +170,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
           <button
             onClick={() => { void handleBuyTokenPack(); }}
             disabled={creditsActionState.buyTokenPackDisabled}
-            className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[11px] font-semibold disabled:opacity-50 ${
+            className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold disabled:opacity-50 ${
               isDarkUi
                 ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
                 : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
@@ -183,7 +181,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
           </button>
         </div>
         <div className="mt-2">
-          <label className={`mb-1 block text-[10px] font-semibold uppercase tracking-wide ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
+          <label className={`mb-1 block text-xs font-semibold uppercase tracking-wide ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
             Token Pack
           </label>
           <select
@@ -191,7 +189,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
             onChange={(event) => setSelectedTokenPack(event.target.value as TokenPackKey)}
             aria-label="Token pack"
             title="Token pack"
-            className={`h-8 w-full rounded-lg border px-2 text-[11px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2 transition-colors ${
+            className={`h-8 w-full rounded-lg border px-2 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2 transition-colors ${
               isDarkUi
                 ? 'border-slate-700 bg-slate-950/70 text-slate-100 focus:border-cyan-400'
                 : 'border-gray-200 bg-white text-gray-900 focus:border-cyan-300'
@@ -207,7 +205,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
               );
             })}
           </select>
-          <div className={`mt-1 text-[10px] ${isDarkUi ? 'text-slate-500' : 'text-gray-500'}`}>
+          <div className={`mt-1 text-xs ${isDarkUi ? 'text-slate-500' : 'text-gray-500'}`}>
             Checkout price: {formatInr(selectedTokenPackPriceInr)} ({tokenPackDiscountPercent > 0 ? `${tokenPackDiscountPercent}% plan discount saves ${formatInr(selectedTokenPackSavingsInr)}` : 'Standard pricing'})
           </div>
         </div>
@@ -216,7 +214,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
             value={couponCode}
             onChange={(event) => setCouponCode(event.target.value)}
             placeholder="Wallet coupon"
-            className={`h-8 min-w-0 flex-1 rounded-lg border px-2 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2 transition-colors ${
+            className={`h-8 min-w-0 flex-1 rounded-lg border px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2 transition-colors ${
               isDarkUi
                 ? 'border-slate-700 bg-slate-950/70 text-slate-100 placeholder:text-slate-500 focus:border-cyan-400'
                 : 'border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 focus:border-cyan-300'
@@ -225,7 +223,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
           <button
             onClick={() => { void handleRedeemCoupon(); }}
             disabled={creditsActionState.redeemCouponDisabled}
-            className={`h-8 rounded-lg border px-2 text-[11px] font-semibold disabled:opacity-50 ${
+            className={`h-8 rounded-lg border px-2 text-xs font-semibold disabled:opacity-50 ${
               isDarkUi
                 ? 'border-cyan-400/35 text-cyan-200 hover:bg-cyan-500/10'
                 : 'border-cyan-200 text-cyan-700 hover:bg-cyan-50'

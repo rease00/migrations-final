@@ -1,5 +1,3 @@
-'use client';
-
 import { useEffect } from 'react';
 
 const VISUAL_READY_ATTRIBUTE = 'data-vf-visual-ready';

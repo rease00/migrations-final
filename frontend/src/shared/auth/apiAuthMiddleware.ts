@@ -7,7 +7,6 @@
  *   // auth.uid is the verified user ID
  */
 
-import { NextResponse } from 'next/server';
 import { getFirebaseAdminAuth, getFirebaseAdminFirestore } from '../../server/firebaseAdmin';
 
 /* ─── Token verification ─── */
@@ -19,31 +18,31 @@ interface AuthResult {
 
 interface AuthError {
   uid?: never;
-  error: NextResponse;
+  error: Response;
 }
 
 export async function requireAuth(request: Request): Promise<AuthResult | AuthError> {
   const authHeader = request.headers.get('authorization');
   if (!authHeader?.startsWith('Bearer ')) {
-    return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+    return { error: Response.json({ error: 'Unauthorized' }, { status: 401 }) };
   }
   const token = authHeader.slice(7);
   try {
     const decoded = await getFirebaseAdminAuth().verifyIdToken(token);
     return { uid: decoded.uid };
   } catch {
-    return { error: NextResponse.json({ error: 'Invalid or expired token' }, { status: 401 }) };
+    return { error: Response.json({ error: 'Invalid or expired token' }, { status: 401 }) };
   }
 }
 
 /* ─── KYC requirement ─── */
 
-export async function requireKyc(uid: string): Promise<NextResponse | null> {
+export async function requireKyc(uid: string): Promise<Response | null> {
   const db = getFirebaseAdminFirestore();
   const userDoc = await db.collection('users').doc(uid).get();
   const data = userDoc.data();
   if (data?.kycStatus !== 'verified') {
-    return NextResponse.json(
+    return Response.json(
       { error: 'KYC verification required for this action' },
       { status: 403 },
     );
@@ -99,7 +98,7 @@ export const RATE_LIMITS = {
 export function checkRateLimit(
   key: string,
   config: RateLimitConfig,
-): NextResponse | null {
+): Response | null {
   const now = Date.now();
   const entry = rateLimitStore.get(key);
 
@@ -110,7 +109,7 @@ export function checkRateLimit(
 
   if (entry.count >= config.maxRequests) {
     const retryAfter = Math.ceil((entry.resetAt - now) / 1000);
-    return NextResponse.json(
+    return Response.json(
       { error: 'Rate limit exceeded. Please try again later.' },
       {
         status: 429,

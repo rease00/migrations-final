@@ -1,8 +1,6 @@
-'use client';
-
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, ArrowRight, ArrowLeft, X, Eye, HelpCircle } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Sparkles, ArrowRight, ArrowLeft, X } from 'lucide-react';
 
 interface TourStep {
   title: string;
@@ -13,7 +11,7 @@ interface TourStep {
 
 const TOUR_STEPS: TourStep[] = [
   {
-    title: "Welcome to VFlow Studio V2",
+    title: "Welcome to V FLOW AI Studio",
     body: "Let's take a quick 20-second tour of your workspace to help you get started with professional AI voice design and audio generation.",
     placement: 'center',
   },
@@ -250,7 +248,7 @@ export const WorkspaceTour: React.FC<WorkspaceTourProps> = ({ isOpen, onClose })
           <div className="flex items-center justify-between mb-3.5">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4.5 w-4.5 text-cyan-400 animate-pulse" />
-              <span className="text-xs font-black uppercase tracking-wider text-cyan-400">VFlow Tour</span>
+              <span className="text-xs font-black uppercase tracking-wider text-cyan-400">V FLOW AI Tour</span>
             </div>
             <button
               onClick={handleSkip}

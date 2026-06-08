@@ -1,7 +1,6 @@
-import { useCallback, useRef, startTransition, useMemo } from 'react';
+import { useCallback, useRef } from 'react';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
 import { useAudioStore } from '@/features/studio/stores/useAudioStore';
-import { useRuntimeStore } from '@/features/studio/stores/useRuntimeStore';
 import { useUser } from '@/contexts/UserContext';
 import { useNotifications } from '@/shared/notifications/NotificationProvider';
 import { 
@@ -22,15 +21,7 @@ import {
   SINGLE_INFLIGHT_AUTO_RESUME_MAX_AGE_MS,
   SIMULATED_GENERATION_TICK_MS
 } from '../studioTypes';
-import { 
-  hashStudioQueueSource, 
-  canUseStudioQueue, 
-  createStudioQueueState,
-} from '@/features/studio/model/queue';
-import { 
-  checkStudioGenerationBudget, 
-  checkStudioQueueBudget 
-} from '../studioGenerationBudget';
+
 import { 
   normalizeSettings, 
   formatGenerationDuration, 
@@ -58,17 +49,9 @@ import {
   updateStudioQueueState as updateStudioQueueStateHelper
 } from '../studioGenerationEngine';
 import { useStudioQueue } from './useStudioQueue';
-import { useStudioSettings } from './useStudioSettings';
-import { formatFrontendError } from '@/shared/errors/formatFrontendError';
 import { sanitizeUiText } from '@/shared/ui/terminology';
-import { cancelTtsJob } from '@/shared/api/gatewayClient';
-import { API_ROUTE_FAMILIES } from '@/shared/api/routes';
-import { getSharedAudioContext as getAudioContext } from '@/shared/audio/audioContext';
-import { audioBufferToWav } from '@/shared/audio/wav';
 import { STORAGE_KEYS } from '@/shared/storage/keys';
 import { readStorageJson, writeStorageJson, removeStorageKey } from '@/shared/storage/localStore';
-import { parseMultiSpeakerScript } from '../mainAppHelpers';
-import { getEngineDisplayName } from '@services/engineDisplay';
 
 export const useGenerationEngine = () => {
   const {

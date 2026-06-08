@@ -1,8 +1,7 @@
-"use client";
 
 import React, { Suspense, useCallback, useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { ArrowLeft, Loader2, PenSquare, Sparkles, ArrowLeftRight, Mic } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useUser } from "@/features/auth/context/UserContext";
 import { BillingModal } from "../../features/billing/components/BillingModal";

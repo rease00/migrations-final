@@ -49,13 +49,8 @@ export const STUDIO_DIRECTOR_OPTION_ITEMS: Array<{
 
 import { type GenerationSettings } from '@/types';
 import { type ActiveTtsEngineKey } from '@/types';
-import { type StudioQueueItem } from '@/types';
-import { type StudioSingleInflightGenerationLedger } from '@/types';
-import { type ClonedVoice } from '@/types';
 import { type VoiceOption } from '@/types';
-import { type StudioEditorMode } from '@/types';
-import { type EngineRuntimeUiState, type EngineRuntimeUiStatus, type EngineRuntimeMetadata } from '@/shared/runtime/runtimeStatusMapping';
-import { type UiBrandThemeId } from '@/shared/theme/brandThemes';
+import { type EngineRuntimeUiState, type EngineRuntimeUiStatus } from '@/shared/runtime/runtimeStatusMapping';
 
 export type UiTheme = 'light' | 'dark' | 'system';
 export type UiMotionLevel = 'off' | 'balanced' | 'rich';

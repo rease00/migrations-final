@@ -1,5 +1,3 @@
-'use client';
-
 import React, { Suspense } from 'react';
 import type { AppScreen } from '@/types';
 import { loadLegacyMainApp } from './workspaceMainAppLoader';

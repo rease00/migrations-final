@@ -1,6 +1,4 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-'use client';
-
 import React, { Suspense, lazy, useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useUser } from '@/contexts/UserContext';
@@ -10,14 +8,12 @@ import { useStudioStore } from '@/features/studio/stores/useStudioStore';
 import { useAudioStore } from '@/features/studio/stores/useAudioStore';
 import { useCharacterStore } from '@/features/workspace/stores/useCharacterStore';
 import { useBillingStore } from '@/features/billing/stores/useBillingStore';
-import { useAssistantStore } from '@/features/assistant/stores/useAssistantStore';
-import { useRuntimeStore } from '@/features/studio/stores/useRuntimeStore';
-import { AppScreen, GenerationSettings, VoiceOption, CharacterProfile, ActiveTtsEngineKey } from '@/types';
+import { AppScreen } from '@/types';
 import { WorkspaceTab as Tab } from '@/features/workspace/model/tabs';
 import { STORAGE_KEYS } from '@/shared/storage/keys';
 import { writeStorageJson, writeStorageString } from '@/shared/storage/localStore';
 import { resolveHistoryVoiceLabel } from '@/shared/voices/historyVoiceLabel';
-import { resolveWorkspaceRoutePath, normalizeSpeakerMapKey, resolveTokenPackDiscountPercent, normalizeSpeakerHeaderScript, normalizePlanToken, resolveWorkspaceTabFromPathname } from './mainAppHelpers';
+import { normalizeSpeakerMapKey, resolveTokenPackDiscountPercent, normalizeSpeakerHeaderScript, normalizePlanToken, resolveWorkspaceTabFromPathname } from './mainAppHelpers';
 import { resolveLoginPath, APP_ROUTE_PATHS } from '../navigation';
 import { useBillingActions } from '@/features/billing/hooks/useBillingActions';
 import { formatInr } from './mainAppHelpers';
@@ -36,7 +32,6 @@ import { useWorkspaceViewport } from '@/shared/ui/useWorkspaceViewport';
 // Import hooks
 import { useWorkspaceHelpers } from './hooks/useWorkspaceHelpers';
 import { useTtsRequest } from '@/features/studio/hooks/useTtsRequest';
-import { useStudioLayout } from '@/features/studio/hooks/useStudioLayout';
 import { useStudioGenerate } from '@/features/studio/hooks/useStudioGenerate';
 import { useVoicePreview } from '@/features/voices/hooks/useVoicePreview';
 import { useCharacterManagement } from '@/features/characters/hooks/useCharacterManagement';
@@ -51,7 +46,6 @@ import { WorkspaceHeader } from '@/features/workspace/ui/WorkspaceHeader';
 import { SidebarRail } from '@/features/workspace/ui/SidebarRail';
 import { StudioWorkspaceView } from '@/features/studio/ui/StudioWorkspaceView';
 import { V2RightPanel } from '@/features/studio/ui/V2RightPanel';
-import { SettingsPanel } from './components/SettingsPanel';
 import {
   getEngineLabel,
   getEngineDescription,
@@ -433,7 +427,7 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
   const showLiveWallpaper = !uiStaticMode && (uiBrandTheme === 'vflow' || activeTab === Tab.STUDIO);
 
   return (
-    <div data-studio-v2="true" className="fixed inset-0 h-screen w-screen bg-[image:var(--vf-brand-backdrop)] text-[color:var(--vf-text)] flex flex-col overflow-hidden select-none">
+    <div data-studio-v2="true" className="fixed inset-0 h-[100dvh] w-full bg-[image:var(--vf-brand-backdrop)] text-[color:var(--vf-text)] flex flex-col overflow-hidden select-none">
       {showLiveWallpaper && <LiveWallpaper mode={liveWallpaperMode} />}
       <MobileNavDrawer
         isPhone={helpers.isPhone}
@@ -471,15 +465,16 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
         setShowSettings={setShowSettings}
         v2RightPanelOpen={v2RightPanelOpen}
       />
-      <div className="flex-1 flex flex-row w-full h-[calc(100vh-52px)] overflow-hidden relative">
+      <div className="flex-1 flex flex-row w-full h-[calc(100dvh-52px)] overflow-hidden relative">
         <SidebarRail
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           hasAdminConsoleAccess={helpers.hasAdminConsoleAccess}
           router={router}
           setShowSettings={setShowSettings}
+          setIsMobileMenuOpen={setIsMobileMenuOpen}
         />
-        <div key={activeTab} className="flex-1 h-full overflow-y-auto flex flex-col z-10 relative bg-transparent studio-scrollbar vf-workspace-panel"
+        <div key={activeTab} className="flex-1 h-full overflow-y-auto flex flex-col z-10 relative bg-transparent studio-scrollbar vf-workspace-panel pb-16 md:pb-0"
           style={activeTab === Tab.STUDIO ? { paddingRight: isPhone ? '0rem' : v2RightPanelOpen ? '26rem' : '4rem' } : undefined}>
           {activeTab === Tab.STUDIO && (
             <StudioWorkspaceView

@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useRef } from 'react';
 import { useUser } from '@/contexts/UserContext';
 import { useUiStore } from '@/features/workspace/stores/useUiStore';

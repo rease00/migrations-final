@@ -1,8 +1,6 @@
-import { useCallback, useRef, useMemo, useEffect, useState, startTransition } from 'react';
+import { useCallback, useRef, useMemo, startTransition } from 'react';
 import { useUser } from '@/contexts/UserContext';
-import { useUiStore } from '@/features/workspace/stores/useUiStore';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
-import { useAudioStore } from '@/features/studio/stores/useAudioStore';
 import { useCharacterStore } from '@/features/workspace/stores/useCharacterStore';
 import { useRuntimeStore } from '@/features/studio/stores/useRuntimeStore';
 import { useNotifications } from '@/shared/notifications/NotificationProvider';
@@ -690,6 +688,7 @@ export function useWorkspaceHelpers() {
         }
         traitHints = aiAnalysis.traitHints;
       } catch (error) {
+        // kept for prod error visibility
         console.warn('[studio-cast] ai speaker detection failed, using local fallback', error);
       }
 

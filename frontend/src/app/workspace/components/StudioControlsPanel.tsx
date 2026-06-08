@@ -1,5 +1,3 @@
-'use client';
-
 import React, { Suspense, lazy } from 'react';
 import {
   Sliders, UploadCloud, X, ChevronUp, ChevronDown, Mic2,
@@ -182,7 +180,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => customMusicTrackInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
                     >
                       <UploadCloud size={12} />
                       <span>{customMusicTrackUpload ? 'Replace Upload' : 'Upload Music'}</span>
@@ -191,7 +189,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                       <button
                         type="button"
                         onClick={clearCustomMusicTrackUpload}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
                       >
                         <X size={12} />
                         <span>Remove</span>
@@ -207,7 +205,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                     title="Upload background music track"
                     onChange={handleCustomMusicTrackInputChange}
                   />
-                  <div className="mt-1 text-[10px] font-medium text-gray-500">
+                  <div className="mt-1 text-xs font-medium text-gray-500">
                     {customMusicTrackUpload
                       ? `Uploaded: ${customMusicTrackUpload.name}`
                       : 'Upload an MP3/WAV/M4A/OGG track to use as background music.'}
@@ -218,7 +216,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                     <span>Speech Volume</span>
                     <span>
                       {resolveStudioSpeechGain(settings.speechVolume).toFixed(2)}x
-                      <span className="ml-1 text-[10px] font-semibold text-gray-500">
+                      <span className="ml-1 text-xs font-semibold text-gray-500">
                         ({Math.round((resolveStudioSpeechGain(settings.speechVolume) / STUDIO_SPEECH_GAIN_MAX) * 100)}% of max)
                       </span>
                     </span>
@@ -279,7 +277,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                     type="button"
                     {...studioRailTabs.getTabProps(tabItem.id, isDisabled)}
                     title={isDisabled ? 'Voice controls are disabled while Multi-Speaker mode is on. Use Cast.' : undefined}
-                    className={`inline-flex items-center gap-1.5 rounded-full border font-bold uppercase tracking-wide transition ${isPhone ? 'shrink-0 snap-start px-2 py-1 text-[9px]' : 'px-3 py-1.5 text-[10px]'} ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border font-bold uppercase tracking-wide transition ${isPhone ? 'shrink-0 snap-start px-2 py-1 text-xs' : 'px-3 py-1.5 text-xs'} ${
                       isActive
                         ? (isDarkUi ? 'border-cyan-500/45 bg-cyan-500/14 text-cyan-100' : 'border-cyan-300 bg-cyan-50 text-cyan-700')
                       : isDisabled
@@ -313,7 +311,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                     <div>
                       <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Speaker</h3>
                       <div className="mt-1 flex items-center gap-1.5">
-                        <span className="text-[10px] font-semibold text-gray-500">{studioVoiceOptions.length} voices</span>
+                        <span className="text-xs font-semibold text-gray-500">{studioVoiceOptions.length} voices</span>
                       </div>
                     </div>
                     {studioMobilePanels.speaker ? <ChevronUp size={16} className="text-gray-500" /> : <ChevronDown size={16} className="text-gray-500" />}
@@ -326,7 +324,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                       characterLibrary.find((char) => char.voiceId === settings.voiceId)?.id
                     )}
                     className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-2.5 font-semibold transition ${
-                      isPhone ? 'h-[44px] min-h-[44px] min-w-[7rem] px-3.5 text-sm' : 'h-8 min-w-[4.8rem] text-[11px]'
+                      isPhone ? 'h-[44px] min-h-[44px] min-w-[7rem] px-3.5 text-sm' : 'h-8 min-w-[4.8rem] text-xs'
                     } ${
                       isDarkUi
                         ? 'border-slate-700 bg-slate-900 text-fuchsia-200 hover:border-fuchsia-500/30 hover:bg-fuchsia-500/10'
@@ -350,7 +348,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                     }`}>
                       {getEngineDisplayName(settings.engine)}
                     </span>
-                    <span className="text-[10px] font-semibold text-gray-500">{studioVoiceOptions.length} voices</span>
+                    <span className="text-xs font-semibold text-gray-500">{studioVoiceOptions.length} voices</span>
                     <button
                       type="button"
                       onClick={() => openVoiceConversionForVoiceId(
@@ -359,7 +357,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                         characterLibrary.find((char) => char.voiceId === settings.voiceId)?.id
                       )}
                       className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-2.5 font-semibold transition ${
-                        isPhone ? 'h-[44px] min-h-[44px] min-w-[7rem] px-3.5 text-sm' : 'h-8 min-w-[4.8rem] text-[11px]'
+                        isPhone ? 'h-[44px] min-h-[44px] min-w-[7rem] px-3.5 text-sm' : 'h-8 min-w-[4.8rem] text-xs'
                       } ${
                         isDarkUi
                           ? 'border-slate-700 bg-slate-900 text-fuchsia-200 hover:border-fuchsia-500/30 hover:bg-fuchsia-500/10'
@@ -377,7 +375,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
 
               {(!isPhone || studioMobilePanels.speaker) && (
                 <>
-                  <div className={`mb-3 rounded-2xl border px-3 py-2 text-[11px] font-medium ${
+                  <div className={`mb-3 rounded-2xl border px-3 py-2 text-xs font-medium ${
                     isDarkUi
                       ? 'border-amber-500/30 bg-amber-500/10 text-amber-100'
                       : 'border-amber-200 bg-amber-50 text-amber-800'
@@ -387,8 +385,8 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                   <div className={`max-h-60 overflow-y-auto studio-scrollbar space-y-3 pr-1 ${isPhone ? 'mt-4 mb-3' : 'mb-4'}`}>
                     <div>
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-600">Free Speakers</span>
-                        <span className="text-[10px] font-semibold text-gray-500">{studioFreeVoiceOptions.length}</span>
+                        <span className="text-xs font-bold uppercase tracking-wide text-emerald-600">Free Speakers</span>
+                        <span className="text-xs font-semibold text-gray-500">{studioFreeVoiceOptions.length}</span>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {studioFreeVoiceOptions.map((v) => {
@@ -405,12 +403,12 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                                 <div className="flex w-full items-center gap-1.5">
                                   <span className="truncate">{voiceMeta.name}</span>
                                   {voiceMeta.countryTag && (
-                                    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold leading-none ${isSelected ? 'border-white/40 bg-white/15 text-white/90' : 'border-gray-300 bg-gray-100 text-gray-600'}`}>
+                                    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-extrabold leading-none ${isSelected ? 'border-white/40 bg-white/15 text-white/90' : 'border-gray-300 bg-gray-100 text-gray-600'}`}>
                                       {voiceMeta.countryTag}
                                     </span>
                                   )}
                                 </div>
-                                <span className={`w-full truncate text-[10px] font-semibold ${isSelected ? 'text-white/80' : 'text-gray-500'}`}>
+                                <span className={`w-full truncate text-xs font-semibold ${isSelected ? 'text-white/80' : 'text-gray-500'}`}>
                                   {resolveVoicePersonaLabel(v)}
                                 </span>
                               </div>
@@ -421,8 +419,8 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                     </div>
                     <div>
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-amber-600">Pro Speakers</span>
-                        <span className="text-[10px] font-semibold text-gray-500">{studioProVoiceOptions.length}</span>
+                        <span className="text-xs font-bold uppercase tracking-wide text-amber-600">Pro Speakers</span>
+                        <span className="text-xs font-semibold text-gray-500">{studioProVoiceOptions.length}</span>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {studioProVoiceOptions.map((v) => {
@@ -447,12 +445,12 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                                 <div className="flex w-full items-center gap-1.5">
                                   <span className="truncate">{voiceMeta.name}</span>
                                   {voiceMeta.countryTag && (
-                                    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold leading-none ${isSelected && !locked ? 'border-white/40 bg-white/15 text-white/90' : locked ? 'border-amber-300 bg-amber-100 text-amber-700' : 'border-gray-300 bg-gray-100 text-gray-600'}`}>
+                                    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-extrabold leading-none ${isSelected && !locked ? 'border-white/40 bg-white/15 text-white/90' : locked ? 'border-amber-300 bg-amber-100 text-amber-700' : 'border-gray-300 bg-gray-100 text-gray-600'}`}>
                                       {voiceMeta.countryTag}
                                     </span>
                                   )}
                                 </div>
-                                <span className={`w-full truncate text-[10px] font-semibold ${locked ? 'text-amber-700' : isSelected ? 'text-white/80' : 'text-gray-500'}`}>
+                                <span className={`w-full truncate text-xs font-semibold ${locked ? 'text-amber-700' : isSelected ? 'text-white/80' : 'text-gray-500'}`}>
                                   {locked ? 'Pro - Upgrade' : resolveVoicePersonaLabel(v)}
                                 </span>
                               </div>
@@ -539,7 +537,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => customMusicTrackInputRef.current?.click()}
-                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
                         >
                           <UploadCloud size={12} />
                           <span>{customMusicTrackUpload ? 'Replace Upload' : 'Upload Music'}</span>
@@ -548,7 +546,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                           <button
                             type="button"
                             onClick={clearCustomMusicTrackUpload}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100"
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
                           >
                             <X size={12} />
                             <span>Remove</span>
@@ -564,7 +562,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                         title="Upload background music track"
                         onChange={handleCustomMusicTrackInputChange}
                       />
-                      <div className="mt-1 text-[10px] font-medium text-gray-500">
+                      <div className="mt-1 text-xs font-medium text-gray-500">
                         {customMusicTrackUpload
                           ? `Uploaded: ${customMusicTrackUpload.name}`
                           : 'Upload an MP3/WAV/M4A/OGG track to use as background music.'}
@@ -575,7 +573,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                         <span>Speech Volume</span>
                         <span>
                           {resolveStudioSpeechGain(settings.speechVolume).toFixed(2)}x
-                          <span className="ml-1 text-[10px] font-semibold text-gray-500">
+                          <span className="ml-1 text-xs font-semibold text-gray-500">
                             ({Math.round((resolveStudioSpeechGain(settings.speechVolume) / STUDIO_SPEECH_GAIN_MAX) * 100)}% of max)
                           </span>
                         </span>
@@ -639,7 +637,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                               <h3 className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${
                                 isDarkUi ? 'text-indigo-200' : 'text-indigo-400'
                               }`}><Bot size={14}/> Cast &amp; Crew</h3>
-                              <p className={`mt-1 text-[10px] font-semibold uppercase tracking-wide ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
+                              <p className={`mt-1 text-xs font-semibold uppercase tracking-wide ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
                                 {isStudioMultiSpeakerEnabled
                                   ? `${activeScriptLanguageCode.toUpperCase()} - ${castSpeakers.length} speakers`
                                   : 'Disabled'}
@@ -647,7 +645,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                             </div>
                             <div className="flex items-center gap-1.5">
                               {studioCrewTags.length > 0 && (
-                                <span className={`vf-studio-chip shrink-0 border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.14em] ${
+                                <span className={`vf-studio-chip shrink-0 border px-2 py-1 text-xs font-bold uppercase tracking-[0.14em] ${
                                   isDarkUi
                                     ? 'border-cyan-500/30 bg-slate-950 text-cyan-200'
                                     : 'border-cyan-100 bg-white text-cyan-600'
@@ -670,7 +668,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                               <h3 className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${
                                 isDarkUi ? 'text-indigo-200' : 'text-indigo-400'
                               }`}><Bot size={14}/> Cast &amp; Crew</h3>
-                              <p className={`mt-1 text-[10px] font-semibold uppercase tracking-wide ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
+                              <p className={`mt-1 text-xs font-semibold uppercase tracking-wide ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
                                 {isStudioMultiSpeakerEnabled
                                   ? `${activeScriptLanguageCode.toUpperCase()} - ${castSpeakers.length} speakers`
                                   : 'Disabled'}
@@ -678,7 +676,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                             </div>
                             <div className="flex items-center gap-1.5">
                               {studioCrewTags.length > 0 && (
-                                <span className={`vf-studio-chip shrink-0 border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.14em] ${
+                                <span className={`vf-studio-chip shrink-0 border px-2 py-1 text-xs font-bold uppercase tracking-[0.14em] ${
                                   isDarkUi
                                     ? 'border-cyan-500/30 bg-slate-950 text-cyan-200'
                                     : 'border-cyan-100 bg-white text-cyan-600'
@@ -701,7 +699,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                             castVoiceOptions.length === 0
                           }
                           title="Refresh cast from the current text and assign voices"
-                          className={`vf-studio-chip inline-flex items-center gap-1 border px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] transition ${
+                          className={`vf-studio-chip inline-flex items-center gap-1 border px-2.5 py-1 text-xs font-bold uppercase tracking-[0.16em] transition ${
                             isDarkUi
                               ? 'border-indigo-500/30 bg-slate-950 text-indigo-200 hover:bg-slate-900'
                               : 'border-indigo-200 bg-white text-indigo-600 hover:bg-indigo-50'
@@ -712,7 +710,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                         </button>
                       </div>
                       {studioMobilePanels.cast === false && (
-                        <p className={`text-[11px] font-medium ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
+                        <p className={`text-xs font-medium ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
                           Tap to expand cast mappings and reference audio.
                         </p>
                       )}
@@ -734,7 +732,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                             castVoiceOptions.length === 0
                           }
                           title="Refresh cast from the current text and assign voices"
-                          className={`vf-studio-chip inline-flex items-center gap-1 border px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] transition ${
+                          className={`vf-studio-chip inline-flex items-center gap-1 border px-2.5 py-1 text-xs font-bold uppercase tracking-[0.16em] transition ${
                             isDarkUi
                               ? 'border-indigo-500/30 bg-slate-950 text-indigo-200 hover:bg-slate-900'
                               : 'border-indigo-200 bg-white text-indigo-600 hover:bg-indigo-50'
@@ -744,7 +742,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                           AI Auto
                         </button>
                         {studioCrewTags.length > 0 && (
-                          <span className={`vf-studio-chip px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] ${
+                          <span className={`vf-studio-chip px-2.5 py-1 text-xs font-bold uppercase tracking-[0.14em] ${
                             isDarkUi
                               ? 'bg-slate-950 text-cyan-200 border border-cyan-500/30'
                               : 'bg-white text-cyan-600 border border-cyan-100'
@@ -752,7 +750,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                             {studioCrewTags.length} crew
                           </span>
                         )}
-                        <span className={`vf-studio-chip px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] ${
+                        <span className={`vf-studio-chip px-2.5 py-1 text-xs font-bold uppercase tracking-[0.14em] ${
                           isDarkUi
                             ? 'bg-slate-950 text-indigo-200 border border-indigo-500/30'
                             : 'bg-white text-indigo-500 border border-indigo-100'
@@ -765,7 +763,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                   {studioMobilePanels.cast !== false && (
                     <>
                       {!isStudioMultiSpeakerEnabled && (
-                        <p className="mb-3 text-[11px] font-medium text-gray-500">
+                        <p className="mb-3 text-xs font-medium text-gray-500">
                           Enable Multi-Speaker Mode to edit cast mappings.
                         </p>
                       )}
@@ -790,7 +788,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                                 ? 'border-slate-700 bg-slate-950/60'
                                 : 'border-gray-200 bg-white'
                             }`}>
-                              <span className={`min-w-0 flex-1 truncate text-[11px] font-semibold ${isDarkUi ? 'text-slate-200' : 'text-gray-800'}`}>
+                              <span className={`min-w-0 flex-1 truncate text-xs font-semibold ${isDarkUi ? 'text-slate-200' : 'text-gray-800'}`}>
                                 {speaker}
                               </span>
                               <select
@@ -800,7 +798,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                                 }}
                                 aria-label={`Voice for ${speaker}`}
                                 title={`Voice for ${speaker}`}
-                                className={`max-w-[9rem] rounded-lg border px-2 py-1 text-[11px] font-semibold outline-none ${
+                                className={`max-w-[9rem] rounded-lg border px-2 py-1 text-xs font-semibold outline-none ${
                                   isDarkUi
                                     ? 'border-slate-700 bg-slate-950 text-slate-100'
                                     : 'border-gray-200 bg-white text-gray-900'
@@ -817,7 +815,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                                   char?.name,
                                   char?.id
                                 )}
-                                className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-semibold transition ${
+                                className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold transition ${
                                   isDarkUi
                                     ? 'border-fuchsia-500/25 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20'
                                     : 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700 hover:bg-fuchsia-100'
@@ -828,7 +826,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                                 Clone
                               </button>
                               {speakerVcReference && (
-                                <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                                <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-xs font-bold ${
                                   isDarkUi
                                     ? 'bg-cyan-500/15 text-cyan-200'
                                     : 'bg-cyan-50 text-cyan-700'
@@ -840,7 +838,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                           );
                         })}
                       </div>
-                      <div className={`mt-2 text-[10px] text-center ${isDarkUi ? 'text-slate-400' : 'text-gray-400'}`}>
+                      <div className={`mt-2 text-xs text-center ${isDarkUi ? 'text-slate-400' : 'text-gray-400'}`}>
                         {!isStudioMultiSpeakerEnabled
                           ? 'Single-speaker mode active. Voice is enabled and Cast & Crew is disabled.'
                           : 'Multi-speaker mode active. Cast & Crew is enabled and Voice is disabled.'}
@@ -852,13 +850,13 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
             ) : (
               <SectionCard className={isPhone ? 'p-3 rounded-2xl' : 'p-5 rounded-3xl'}>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Cast &amp; Crew</h3>
-                <p className={`mt-2 text-[11px] ${isDarkUi ? 'text-slate-300' : 'text-gray-600'}`}>
+                <p className={`mt-2 text-xs ${isDarkUi ? 'text-slate-300' : 'text-gray-600'}`}>
                   Enable Multi-Speaker Mode from the editor toolbar to configure cast mappings.
                 </p>
                 <button
                   type="button"
                   onClick={enableStudioMultiSpeaker}
-                  className={`mt-3 inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide transition ${
+                  className={`mt-3 inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition ${
                     isDarkUi
                       ? 'border-indigo-500/40 bg-indigo-500/12 text-indigo-200 hover:bg-indigo-500/18'
                       : 'border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
@@ -900,7 +898,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
             <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-400">
               <Clock size={13} /> Queue
             </h3>
-            <p className={`mt-2 text-[11px] ${isDarkUi ? 'text-slate-300' : 'text-gray-600'}`}>
+            <p className={`mt-2 text-xs ${isDarkUi ? 'text-slate-300' : 'text-gray-600'}`}>
               Queue panel appears after you turn Queue mode on in the Studio editor footer.
             </p>
           </SectionCard>

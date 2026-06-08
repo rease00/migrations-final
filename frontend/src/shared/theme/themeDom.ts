@@ -4,6 +4,24 @@ export type UiThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedUiThemeMode = 'light' | 'dark';
 export type UiMotionLevel = 'off' | 'balanced' | 'rich';
 
+/**
+ * SSR-safe theme application helpers.
+ *
+ * Every helper in this module is a PURE function that takes its document
+ * (or `body`/`root`) plus the theme value as arguments. Nothing reads
+ * `localStorage`, `document`, `window`, or `matchMedia` at module scope, so
+ * the loader on the Cloudflare Worker can call these helpers without
+ * crashing the isolate.
+ *
+ * The companion module `app/cookies.ts` (entry-server / root) owns the
+ * actual cookie parsing; here we just expose the deterministic
+ * normalizers the loader uses to produce a stable SSR document attribute.
+ */
+
+export const DEFAULT_UI_THEME_MODE: UiThemeMode = 'dark';
+export const DEFAULT_UI_MOTION_LEVEL: UiMotionLevel = 'rich';
+export const DEFAULT_UI_FONT_SCALE = 1.0;
+
 const setDatasetValue = (element: HTMLElement, key: string, value: string | null): void => {
   if (value) {
     element.dataset[key as keyof DOMStringMap] = value;
@@ -91,20 +109,44 @@ const snapshotMotionState = (body: HTMLElement) => ({
   bodyVfMotionRich: body.classList.contains('vf-motion-rich'),
 });
 
-const resolveUiThemeMode = (value: string | null | undefined): UiThemeMode => {
+export const resolveUiThemeMode = (value: string | null | undefined): UiThemeMode => {
   const token = String(value || '').trim().toLowerCase();
   if (token === 'light' || token === 'dark' || token === 'system') {
     return token;
   }
-  return 'dark';
+  return DEFAULT_UI_THEME_MODE;
 };
 
-const resolveUiMotionLevel = (value: string | null | undefined): UiMotionLevel => {
+export const resolveUiMotionLevel = (value: string | null | undefined): UiMotionLevel => {
   const token = String(value || '').trim().toLowerCase();
   if (token === 'off' || token === 'balanced' || token === 'rich') {
     return token;
   }
-  return 'rich';
+  return DEFAULT_UI_MOTION_LEVEL;
+};
+
+export const resolveUiFontScale = (value: string | null | undefined): number => {
+  const numeric = Number(value);
+  if (Number.isFinite(numeric) && numeric >= 0.7 && numeric <= 1.5) {
+    return numeric;
+  }
+  return DEFAULT_UI_FONT_SCALE;
+};
+
+/**
+ * Pure SSR helper: pick the resolved "light/dark" value from a theme mode.
+ * `system` resolves to the supplied `systemResolved` value (which the caller
+ * can determine from the `Accept-CH` Sec-CH-Prefers-Color-Scheme header on
+ * the Worker, or fall back to `'dark'`).
+ */
+export const resolveUiResolvedTheme = (
+  themeMode: UiThemeMode,
+  systemResolved: ResolvedUiThemeMode,
+): ResolvedUiThemeMode => {
+  if (themeMode === 'light' || themeMode === 'dark') {
+    return themeMode;
+  }
+  return systemResolved;
 };
 
 export const applyThemeModeToDocument = (
@@ -212,6 +254,22 @@ export const applyStaticModeToDocument = (
   staticMode: boolean,
 ): void => {
   doc.body.classList.toggle('vf-static-mode', staticMode);
+};
+
+export const applyFontScaleToDocument = (
+  doc: Pick<Document, 'documentElement'>,
+  fontScale: number,
+): (() => void) => {
+  const root = doc.documentElement;
+  const previous = root.style.fontSize;
+  root.style.fontSize = `${fontScale * 100}%`;
+  return () => {
+    if (previous) {
+      root.style.fontSize = previous;
+      return;
+    }
+    root.style.removeProperty('font-size');
+  };
 };
 
 export const readUiThemeModeFromStorage = (value: string | null | undefined): UiThemeMode => resolveUiThemeMode(value);

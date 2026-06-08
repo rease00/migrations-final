@@ -1,9 +1,7 @@
-'use client';
-
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Coins, Sparkles, Zap, ChevronRight, AlertCircle, Info, ExternalLink } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Sparkles, Zap, ChevronRight } from 'lucide-react';
 
 interface HoloCircleProps {
   hasUnlimitedAccess: boolean;
@@ -44,7 +42,7 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
 
   // SVG configuration
   const radius = 14;
-  const strokeWidth = 3;
+  const strokeWidth = 1.5;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = hasUnlimitedAccess 
     ? 0 
@@ -59,15 +57,24 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
     ? "rgba(244, 63, 94, 0.55)" // Crimson
     : "var(--vf-accent-primary-glow)";
 
-  // Close dropdown on click outside
+  // Close dropdown on click outside or Escape
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   return (
@@ -75,20 +82,21 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
       {/* Trigger button: The HoloCircle status indicator */}
       <button
         onClick={() => {
-          console.log("[Antigravity] HoloCircle clicked, new isOpen:", !isOpen);
           setIsOpen(!isOpen);
         }}
         data-testid="holocircle-trigger"
         className="relative flex items-center justify-center rounded-full outline-none transition-transform hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-[color:var(--vf-accent-primary)]"
         title="View Quota & Balance Details"
+        aria-label="View Quota and Balance Details"
         aria-expanded={isOpen}
+        aria-haspopup="dialog"
       >
-        {/* Glow backdrop ring */}
-        <div 
-          className="absolute inset-0 rounded-full blur-[8px] transition-all duration-500 animate-pulse"
-          style={{ 
-            boxShadow: `0 0 16px 2px ${glowColor}`,
-            opacity: isOpen ? 0.95 : 0.45
+        {/* Glow backdrop ring - static, no pulsing animation */}
+        <div
+          className="absolute inset-0 rounded-full transition-opacity duration-500"
+          style={{
+            boxShadow: `0 0 6px 1px ${glowColor}`,
+            opacity: isOpen ? 0.7 : 0.35,
           }}
         />
 
@@ -108,11 +116,6 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
                 </>
               )}
             </linearGradient>
-            
-            <filter id="holoGlow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="1.5" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
           </defs>
 
           {/* Underlay tracking circle */}
@@ -124,7 +127,7 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
             strokeWidth={strokeWidth}
           />
 
-          {/* Glowing active progress circle */}
+          {/* Glowing active progress circle - removed expensive filter, used opacity-based glow */}
           <motion.circle
             cx="18"
             cy="18"
@@ -133,7 +136,6 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             stroke={`url(#${ringGradientId})`}
-            filter="url(#holoGlow)"
             strokeLinecap="round"
             initial={{ strokeDashoffset: circumference }}
             animate={{ strokeDashoffset }}
@@ -141,19 +143,14 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
           />
         </svg>
 
-        {/* Center label inside circle */}
+        {/* Center label inside circle - static, no infinite scale animation */}
         <div className="absolute inset-0 flex items-center justify-center font-sans">
           {hasUnlimitedAccess ? (
-            <motion.span 
-              initial={{ scale: 0.8 }}
-              animate={{ scale: [0.95, 1.05, 0.95] }}
-              transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
-              className="text-[14px] font-bold bg-gradient-to-r from-amber-300 to-amber-500 bg-clip-text text-transparent"
-            >
+            <span className="text-[14px] font-bold bg-gradient-to-r from-amber-300 to-amber-500 bg-clip-text text-transparent">
               ∞
-            </motion.span>
+            </span>
           ) : (
-            <span className={`text-[10px] font-black tracking-tighter font-mono ${isLow ? 'text-rose-400' : 'text-[color:var(--vf-accent-primary)]'} drop-shadow-[0_0_3px_var(--vf-accent-primary-glow)]`}>
+            <span className={`text-xs font-black tracking-tighter font-mono ${isLow ? 'text-rose-400' : 'text-[color:var(--vf-accent-primary)]'}`}>
               {percentage}%
             </span>
           )}
@@ -179,16 +176,16 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
               role="dialog"
               aria-label="Balance details"
             >
-              {/* Holographic glowing top accent line */}
-              <div className="absolute inset-x-8 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[color:var(--vf-accent-primary)]/60 to-transparent animate-pulse" />
+              {/* Holographic glowing top accent line - static, no pulse animation */}
+              <div className="absolute inset-x-8 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[color:var(--vf-accent-primary)]/60 to-transparent" />
 
               {/* Plan Tier Header */}
               <div className="flex items-center justify-between pb-3 border-b border-[color:var(--vf-border)]/30">
                 <div className="flex items-center gap-1.5">
                   <Sparkles className="h-4 w-4 text-[color:var(--vf-accent-primary)]" />
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[color:var(--vf-accent-primary)]">Account Quota</span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--vf-accent-primary)]">Account Quota</span>
                 </div>
-                <span className="rounded-full bg-gradient-to-r from-[color:var(--vf-accent-primary-soft)] to-[color:var(--vf-accent-secondary-soft)] px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/25">
+                <span className="rounded-full bg-gradient-to-r from-[color:var(--vf-accent-primary-soft)] to-[color:var(--vf-accent-secondary-soft)] px-2.5 py-0.5 text-xs font-black uppercase tracking-widest text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/25">
                   {planName} Plan
                 </span>
               </div>
@@ -224,21 +221,21 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
                     {/* Quota breakdown labels */}
                     <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[color:var(--vf-border)]/30 pt-2.5">
                       <div>
-                        <div className="flex items-center gap-1 text-[10px] text-[color:var(--vf-text-muted)] font-semibold">
+                        <div className="flex items-center gap-1 text-xs text-[color:var(--vf-text-muted)] font-semibold">
                           <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--vf-accent-primary)]" />
                           <span>Monthly Free</span>
                         </div>
                         <div className="text-xs font-black mt-0.5 text-[color:var(--vf-text)]">
-                          {freeRemaining.toLocaleString()} <span className="text-[10px] text-[color:var(--vf-text-muted)]/60">/ {freeLimit.toLocaleString()}</span>
+                          {freeRemaining.toLocaleString()} <span className="text-xs text-[color:var(--vf-text-muted)]/60">/ {freeLimit.toLocaleString()}</span>
                         </div>
                       </div>
                       <div>
-                        <div className="flex items-center gap-1 text-[10px] text-[color:var(--vf-text-muted)] font-semibold">
+                        <div className="flex items-center gap-1 text-xs text-[color:var(--vf-text-muted)] font-semibold">
                           <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--vf-accent-secondary)]" />
                           <span>Token Pack</span>
                         </div>
                         <div className="text-xs font-black mt-0.5 text-[color:var(--vf-text)]">
-                          {paidBalance.toLocaleString()} <span className="text-[10px] text-[color:var(--vf-text-muted)]/60">VF</span>
+                          {paidBalance.toLocaleString()} <span className="text-xs text-[color:var(--vf-text-muted)]/60">VF</span>
                         </div>
                       </div>
                     </div>
@@ -259,7 +256,7 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
 
               {/* Active Speech Engine Details */}
               <div className="rounded-xl bg-[color:var(--vf-surface)]/20 border border-[color:var(--vf-border)]/50 p-3 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-[10px] font-semibold text-[color:var(--vf-text-muted)]">
+                <div className="flex items-center justify-between text-xs font-semibold text-[color:var(--vf-text-muted)]">
                   <span>Active TTS Engine</span>
                   <span className="flex items-center gap-1 text-[color:var(--vf-accent-primary)] font-bold">
                     <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
@@ -271,7 +268,7 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
                     <Zap className="h-3.5 w-3.5 text-[color:var(--vf-accent-tertiary)]" />
                     <span className="text-xs font-black tracking-wide text-[color:var(--vf-text)]">{activeEngine}</span>
                   </div>
-                  <span className="text-[9px] font-bold text-[color:var(--vf-text-muted)] bg-[color:var(--vf-surface-soft)]/50 px-1.5 py-0.5 rounded">
+                  <span className="text-xs font-bold text-[color:var(--vf-text-muted)] bg-[color:var(--vf-surface-soft)]/50 px-1.5 py-0.5 rounded">
                     {activeEngine === 'PRIME' ? 'Premium 2.0x Rate' : 'Standard 1.0x Rate'}
                   </span>
                 </div>

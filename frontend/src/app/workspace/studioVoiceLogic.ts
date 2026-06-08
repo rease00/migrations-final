@@ -1,9 +1,8 @@
-import { GenerationSettings, VoiceOption, ClonedVoice, CharacterProfile } from '@/types';
+import { GenerationSettings, VoiceOption, ClonedVoice } from '@/types';
 import { ActiveTtsEngineKey } from '@/types';
-import { normalizeSpeakerMapKey, resolveSpeakerMappedVoiceId, getStaticVoiceFallback, COUNTRY_TAG_BY_NAME } from './mainAppHelpers';
+import { normalizeSpeakerMapKey, resolveSpeakerMappedVoiceId, getStaticVoiceFallback, COUNTRY_TAG_BY_NAME, normalizeSpeakerHeaderScript } from './mainAppHelpers';
 import { resolveEngineToken } from '@/shared/workspace/mainAppHelpers';
-import { sanitizeUiText } from '@/shared/ui/terminology';
-import { FREE_TIER_ALLOWED_VOICE_IDS, ENGINE_ORDER, DEFAULT_SETTINGS } from './studioTypes';
+import { FREE_TIER_ALLOWED_VOICE_IDS, ENGINE_ORDER } from './studioTypes';
 import { resolvePublicVoiceLabel } from '@/shared/voices/voicePublicName';
 import { VOICES, LANGUAGES } from '@/constants';
 import { type VoiceLanguageBucket } from './studioTypes';
@@ -450,7 +449,6 @@ export const getLanguageScopedVoiceCatalog = (
 };
 
 export const normalizeStudioSpeakerHeaders = (source: string): string => {
-  const { normalizeSpeakerHeaderScript } = require('./mainAppHelpers');
   return normalizeSpeakerHeaderScript(String(source || ''));
 };
 

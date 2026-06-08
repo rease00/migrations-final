@@ -207,7 +207,6 @@ const frameLoop = (timestampMs: number) => {
   rafId = requestAnimationFrame(frameLoop);
 };
 
-console.log('[Worker] Wallpaper engine initialized (OffscreenCanvas)');
 self.onmessage = (e: MessageEvent) => {
   const { type, payload } = e.data;
 
@@ -240,7 +239,10 @@ self.onmessage = (e: MessageEvent) => {
         rafId = requestAnimationFrame(frameLoop);
       } else if (!active && running) {
         running = false;
-        if (rafId) cancelAnimationFrame(rafId);
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
       }
       break;
   }

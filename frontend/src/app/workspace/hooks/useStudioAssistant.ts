@@ -1,6 +1,5 @@
 import { useCallback, startTransition } from 'react';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
-import { useAssistantStore } from '@/features/assistant/stores/useAssistantStore';
 import { useUser } from '@/contexts/UserContext';
 import { useNotifications } from '@/shared/notifications/NotificationProvider';
 import { describeStudioDirectorModeState } from '../studioUtils';

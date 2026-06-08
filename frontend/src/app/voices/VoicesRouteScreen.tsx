@@ -1,5 +1,3 @@
-'use client';
-
 import { WorkspaceRouteEntryScreen } from '../workspace/WorkspaceRouteEntryScreen';
 
 export function VoicesRouteScreen() {

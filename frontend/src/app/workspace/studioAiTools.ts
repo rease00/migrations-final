@@ -1,7 +1,8 @@
-import { type GenerationSettings, CharacterProfile, VoiceOption, AppScreen } from '@/types';
+import { type GenerationSettings, AppScreen } from '@/types';
 import { STORAGE_KEYS } from '@/shared/storage/keys';
 import { writeStorageString } from '@/shared/storage/localStore';
-import { AssistantQuickAction, AssistantApplyMode } from './studioTypes';
+import { AssistantApplyMode } from './studioTypes';
+import { resolveLoginPath } from '../navigation';
 
 export const requireSignedInForAiTool = (
   actionLabel: string,
@@ -17,7 +18,6 @@ export const requireSignedInForAiTool = (
   setIsChatOpenFn(false);
   setIsMobileMenuOpenFn(false);
   if (typeof window !== 'undefined') {
-    const { resolveLoginPath } = require('../navigation');
     window.location.href = resolveLoginPath('login');
     showToastFn(`Sign in to use ${actionLabel}.`, 'info');
     return false;

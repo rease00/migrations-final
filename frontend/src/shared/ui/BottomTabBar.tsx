@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import {
   BookOpen,
@@ -47,7 +45,7 @@ export default function BottomTabBar({ activeTab, onTabChange, className = '' }:
                 <span className="absolute -top-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.6)]" />
               )}
             </span>
-            <span className={`text-[10px] font-medium tracking-wide transition-colors duration-200 ${
+            <span className={`text-xs font-medium tracking-wide transition-colors duration-200 ${
               isActive ? 'text-cyan-400' : 'text-slate-500'
             }`}>
               {tab.label}

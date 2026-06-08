@@ -245,13 +245,9 @@ const normalizeScriptTextLine = (line: string): string => (
     .trim()
 );
 
-const logAiDirectorDebug = (message: string, details?: Record<string, unknown>): void => {
-  if (typeof console === 'undefined' || typeof console.warn !== 'function') return;
-  if (details) {
-    console.warn(`[ai-director] ${message}`, details);
-    return;
-  }
-  console.warn(`[ai-director] ${message}`);
+// TODO: re-enable with proper observability logger when AI director telemetry is wired (TRU-DEBUG-CLEANUP)
+const logAiDirectorDebug = (_message: string, _details?: Record<string, unknown>): void => {
+  // debug logger stub — previously emitted to console.warn
 };
 
 const normalizeDirectedTitleMetaStrict = (sourceText: string, directedText: string): string => {

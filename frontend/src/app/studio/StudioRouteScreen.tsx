@@ -1,5 +1,3 @@
-'use client';
-
 import { useUser } from '@/features/auth/context/UserContext';
 import { useUiV2Surface } from '../../features/feature-flags/useUiV2Surface';
 import { StudioShellV2 } from '../../features/studio/v2/StudioShellV2';
@@ -8,8 +6,6 @@ import { WorkspaceRouteEntryScreen } from '../workspace/WorkspaceRouteEntryScree
 export function StudioRouteScreen() {
   const { user } = useUser();
   const useV2 = useUiV2Surface(user?.uid, 'studio');
-
-  console.log('[StudioRouteScreen] Debug:', { uid: user?.uid, useV2 });
 
   return (
     <WorkspaceRouteEntryScreen

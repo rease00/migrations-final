@@ -1,12 +1,7 @@
 import { GenerationSettings, StudioQueueItem, StudioQueueState } from '@/types';
-import { resolveEngineToken } from '@/shared/workspace/mainAppHelpers';
 import { sanitizeUiText } from '@/shared/ui/terminology';
-import { formatFrontendError } from '@/shared/errors/formatFrontendError';
-import { getEngineDisplayName } from '@services/engineDisplay';
-import { audioBufferToWav } from '@/shared/audio/wav';
-import { GENERATION_STALL_TIMEOUT_MS, SIMULATED_GENERATION_TICK_MS, STUDIO_QUEUE_INTER_PART_DELAY_MS } from './studioTypes';
+import { GENERATION_STALL_TIMEOUT_MS, SIMULATED_GENERATION_TICK_MS } from './studioTypes';
 import { computeStudioQueueMasterOrder } from '@/features/studio/model/queue';
-import { checkStudioQueueBudget } from './studioGenerationBudget';
 
 export const clearGenerationWatchdog = (
   generationWatchdogTimerRef: { current: number | null }

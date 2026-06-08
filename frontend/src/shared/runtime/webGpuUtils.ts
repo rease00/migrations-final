@@ -45,6 +45,7 @@ export async function getWebGpuInfo(): Promise<WebGpuInfo> {
 
     return result;
   } catch (e) {
+    // kept for prod error visibility
     console.warn("WebGPU detection failed:", e);
     return result;
   }

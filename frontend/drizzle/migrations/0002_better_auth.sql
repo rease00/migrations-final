@@ -50,7 +50,3 @@ CREATE TABLE `verification` (
 );
 --> statement-breakpoint
 ALTER TABLE `user_profiles` ADD COLUMN `intro_offer_claimed` integer NOT NULL DEFAULT 0;
---> statement-breakpoint
-DROP TABLE IF EXISTS `rate_counters`;
---> statement-breakpoint
-DROP TABLE IF EXISTS `kv_store`;

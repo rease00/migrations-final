@@ -1,8 +1,5 @@
-'use client';
-
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { BrandLogo } from '@/components/BrandLogo';
 import { AppScreen } from '@/types';
 import { useUser } from '@/features/auth/context/UserContext';
 import { resolveAppPath, resolveLoginPath } from '../navigation';

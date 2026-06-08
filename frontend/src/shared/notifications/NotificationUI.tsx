@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { 
-  AlertCircle, Bell, CheckCircle2, ChevronDown, ChevronUp, 
-  Info, TriangleAlert, X, Sparkles, Megaphone, ShieldAlert, 
-  Check, Archive, MailOpen, AlertOctagon 
+  Bell, CheckCircle2, ChevronDown, ChevronUp, 
+  TriangleAlert, X, Sparkles, Megaphone, ShieldAlert, 
+  Archive, MailOpen, AlertOctagon 
 } from 'lucide-react';
 import { toCompactToastCopy } from './format';
 import type { AppNotification, NoticeType } from './types';
@@ -83,7 +83,7 @@ const getNoticeStyles = (item: AppNotification, isDarkUi: boolean) => {
     text: isDarkUi ? 'text-slate-200' : 'text-slate-900',
     badgeBg: isDarkUi ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-800',
     glow: 'shadow-none',
-    accentColor: 'bg-cyan-500 shadow-[0_0_8px_#06b6d4]',
+    accentColor: 'bg-cyan-500 shadow-[0_0_8px_#38e8d0]',
     label: 'Update'
   };
 };
@@ -165,10 +165,10 @@ const ToastItem: React.FC<{ item: AppNotification; isDarkUi: boolean }> = ({ ite
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="truncate text-xs font-black uppercase tracking-wider text-white/95">
+            <span className="truncate text-xs font-black uppercase tracking-wider text-vf-text">
               {compactCopy.title}
             </span>
-            <span className={`rounded px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider border ${styles.badgeBg}`}>
+            <span className={`rounded px-1.5 py-0.5 text-xs font-black uppercase tracking-wider border ${styles.badgeBg}`}>
               {styles.label}
             </span>
           </div>
@@ -178,7 +178,7 @@ const ToastItem: React.FC<{ item: AppNotification; isDarkUi: boolean }> = ({ ite
               <button
                 type="button"
                 onClick={() => setCenterOpen(true)}
-                className={`rounded-lg border border-white/10 px-2.5 py-1 text-[10px] font-bold text-white transition-colors bg-white/5 hover:bg-white/10`}
+                className={`rounded-lg border border-white/10 px-2.5 py-1 text-xs font-bold text-white transition-colors bg-white/5 hover:bg-white/10`}
               >
                 View details
               </button>
@@ -190,7 +190,7 @@ const ToastItem: React.FC<{ item: AppNotification; isDarkUi: boolean }> = ({ ite
                   runAction(item.action);
                   markRead(item.id);
                 }}
-                className={`rounded-lg border border-cyan-500/20 px-2.5 py-1 text-[10px] font-bold text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/25 transition-colors`}
+                className={`rounded-lg border border-cyan-500/20 px-2.5 py-1 text-xs font-bold text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/25 transition-colors`}
               >
                 {item.action.label}
               </button>
@@ -252,23 +252,23 @@ const CenterItem: React.FC<{ item: AppNotification; isDarkUi: boolean }> = ({ it
           aria-expanded={expanded}
         >
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-black uppercase tracking-wider text-white/95">{compactCopy.title}</span>
-            <span className={`rounded-md px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider border ${styles.badgeBg}`}>
+            <span className="text-xs font-black uppercase tracking-wider text-vf-text">{compactCopy.title}</span>
+            <span className={`rounded-md px-1.5 py-0.5 text-xs font-black uppercase tracking-wider border ${styles.badgeBg}`}>
               {styles.label}
             </span>
             {item.sticky && (
-              <span className="rounded bg-rose-500/10 border border-rose-500/20 px-1 text-[7px] font-black text-rose-400 uppercase tracking-widest">
+              <span className="rounded bg-rose-500/10 border border-rose-500/20 px-1 text-xs font-black text-rose-400 uppercase tracking-widest">
                 Sticky
               </span>
             )}
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed opacity-80 font-sans line-clamp-1">{compactCopy.message}</p>
+          <p className="mt-1 text-xs leading-relaxed opacity-80 font-sans line-clamp-1">{compactCopy.message}</p>
         </button>
 
         {!item.readAt && (
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee] animate-pulse" title="Unread" />
         )}
-        <span className="shrink-0 text-[10px] font-semibold opacity-50 font-mono tracking-wide">{timeLabel}</span>
+        <span className="shrink-0 text-xs font-semibold opacity-50 font-mono tracking-wide">{timeLabel}</span>
         
         <div className="flex items-center gap-1 shrink-0 ml-1.5">
           <button
@@ -295,11 +295,11 @@ const CenterItem: React.FC<{ item: AppNotification; isDarkUi: boolean }> = ({ it
 
       {expanded && (
         <div className="mt-3.5 space-y-3.5 pl-9.5 border-l border-white/5 ml-3.5 animate-in fade-in slide-in-from-top-1 duration-200">
-          <p className="text-[12px] opacity-90 leading-relaxed font-sans text-white/90 select-text whitespace-pre-wrap">{item.message}</p>
+                    <p className="text-[12px] opacity-90 leading-relaxed font-sans text-vf-text select-text whitespace-pre-wrap">{item.message}</p>
           {item.details && (
             <div className={`rounded-xl border p-3 ${isDarkUi ? 'border-white/5 bg-black/20' : 'border-slate-200 bg-slate-100'}`}>
-              <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Diagnostic Logs</span>
-              <pre className="mt-1.5 overflow-x-auto text-[10px] font-mono opacity-85 leading-normal scrollbar-none whitespace-pre-wrap select-text">{item.details}</pre>
+              <span className="text-xs font-black uppercase tracking-widest opacity-60">Diagnostic Logs</span>
+              <pre className="mt-1.5 overflow-x-auto text-xs font-mono opacity-85 leading-normal scrollbar-none whitespace-pre-wrap select-text">{item.details}</pre>
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">
@@ -307,7 +307,7 @@ const CenterItem: React.FC<{ item: AppNotification; isDarkUi: boolean }> = ({ it
               <button
                 type="button"
                 onClick={() => markRead(item.id)}
-                className="rounded-lg border border-cyan-500/20 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/25 transition-all shadow-[0_0_12px_rgba(6,182,212,0.06)]"
+                className="rounded-lg border border-cyan-500/20 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/25 transition-all shadow-[0_0_12px_rgba(6,182,212,0.06)]"
               >
                 Mark as read
               </button>
@@ -319,7 +319,7 @@ const CenterItem: React.FC<{ item: AppNotification; isDarkUi: boolean }> = ({ it
                   runAction(item.action);
                   markRead(item.id);
                 }}
-                className="rounded-lg border border-indigo-500/20 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/25 transition-all shadow-[0_0_12px_rgba(99,102,241,0.06)]"
+                className="rounded-lg border border-indigo-500/20 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/25 transition-all shadow-[0_0_12px_rgba(99,102,241,0.06)]"
               >
                 {item.action.label}
               </button>
@@ -487,7 +487,7 @@ export const NotificationUI: React.FC = () => {
       {/* Toast Notification Container */}
       <div data-testid="notification-root" className="pointer-events-none fixed inset-0 z-[115]">
         <div
-          className="pointer-events-none fixed inset-x-2 flex max-h-[50vh] w-[calc(100vw-1rem)] flex-col items-stretch gap-2.5 overflow-y-auto pr-1 md:inset-x-auto md:top-4 md:w-fit md:items-end"
+          className="pointer-events-none fixed inset-x-2 flex max-h-[50dvh] w-[calc(100vw-1rem)] flex-col items-stretch gap-2.5 overflow-y-auto pr-1 md:inset-x-auto md:top-4 md:w-fit md:items-end"
           style={{
             top: isCompactViewport ? 'auto' : toastTopOffset,
             right: isCompactViewport ? '0.5rem' : toastRightOffset,
@@ -528,12 +528,12 @@ export const NotificationUI: React.FC = () => {
                   <h2 className="text-xs font-black tracking-widest uppercase text-white/95">
                     Notification Center
                   </h2>
-                  <p className="text-[10px] opacity-40 uppercase tracking-widest mt-0.5">Streamlined updates</p>
+                  <p className="text-xs opacity-40 uppercase tracking-widest mt-0.5">Streamlined updates</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 {unreadCount > 0 && (
-                  <span className="rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] px-2.5 py-0.5 text-[9px] font-black text-slate-950">
+                  <span className="rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] px-2.5 py-0.5 text-xs font-black text-slate-950">
                     {unreadCount} UNREAD
                   </span>
                 )}
@@ -565,7 +565,7 @@ export const NotificationUI: React.FC = () => {
                       key={tab}
                       type="button"
                       onClick={() => setActiveTab(tab)}
-                      className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-[10px] font-black uppercase tracking-wider transition-all duration-200 ${
+                      className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-black uppercase tracking-wider transition-all duration-200 ${
                         isActive
                           ? 'bg-white/10 text-white shadow-sm border border-white/5'
                           : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.02] border border-transparent'
@@ -576,7 +576,7 @@ export const NotificationUI: React.FC = () => {
                       {tab === 'notices' && <Sparkles size={11} />}
                       <span>{label}</span>
                       {count > 0 && (
-                        <span className={`h-4 min-w-[16px] px-1 flex items-center justify-center rounded-full text-[8px] font-black bg-cyan-500 text-slate-950 shadow-[0_0_8px_rgba(34,211,238,0.3)]`}>
+                        <span className={`h-4 min-w-[16px] px-1 flex items-center justify-center rounded-full text-xs font-black bg-cyan-500 text-slate-950 shadow-[0_0_8px_rgba(34,211,238,0.3)]`}>
                           {count}
                         </span>
                       )}
@@ -592,7 +592,7 @@ export const NotificationUI: React.FC = () => {
                   setIsClearAllConfirmOpen(true);
                 }}
                 disabled={notificationFeed.length === 0}
-                className="rounded-xl border border-rose-500/20 text-rose-400 bg-rose-500/5 hover:bg-rose-500/10 px-3 py-2 text-[10px] font-black uppercase tracking-wider transition-all disabled:opacity-30"
+                className="rounded-xl border border-rose-500/20 text-rose-400 bg-rose-500/5 hover:bg-rose-500/10 px-3 py-2 text-xs font-black uppercase tracking-wider transition-all disabled:opacity-30"
               >
                 Clear
               </button>
@@ -602,14 +602,14 @@ export const NotificationUI: React.FC = () => {
             {isClearAllConfirmOpen && (
               <div className="mx-4 mt-3 rounded-2xl border p-4 shadow-[0_8px_32px_rgba(0,0,0,0.5)] border-rose-500/20 bg-rose-950/15 text-rose-100 animate-in slide-in-from-top-3 duration-250">
                 <p className="text-xs font-black uppercase tracking-widest text-white/90">Flush all logs?</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
                   This permanently discards active and archived notifications from your current session logs.
                 </p>
                 <div className="mt-3 flex gap-2">
                   <button
                     type="button"
                     onClick={() => setIsClearAllConfirmOpen(false)}
-                    className="rounded-lg border border-white/5 hover:border-white/10 text-slate-300 hover:text-white px-3 py-1.5 text-[10px] font-bold uppercase bg-white/5 transition-all"
+                    className="rounded-lg border border-white/5 hover:border-white/10 text-slate-300 hover:text-white px-3 py-1.5 text-xs font-bold uppercase bg-white/5 transition-all"
                   >
                     Cancel
                   </button>
@@ -619,7 +619,7 @@ export const NotificationUI: React.FC = () => {
                       clearAll();
                       setIsClearAllConfirmOpen(false);
                     }}
-                    className="rounded-lg px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-950 bg-rose-400 hover:bg-rose-300 shadow-sm transition-all duration-150"
+                    className="rounded-lg px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-slate-950 bg-rose-400 hover:bg-rose-300 shadow-sm transition-all duration-150"
                   >
                     Clear now
                   </button>
@@ -638,7 +638,7 @@ export const NotificationUI: React.FC = () => {
                   <h3 className="text-xs font-black tracking-widest uppercase text-white/95">
                     Feed is Empty
                   </h3>
-                  <p className="mt-2 max-w-[220px] text-[11px] leading-relaxed text-slate-400">
+                  <p className="mt-2 max-w-[220px] text-xs leading-relaxed text-slate-400">
                     {activeTab === 'unread' 
                       ? "You've caught up with all of your system updates and quota alerts."
                       : activeTab === 'read'

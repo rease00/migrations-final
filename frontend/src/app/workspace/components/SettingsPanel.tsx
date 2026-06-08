@@ -1,8 +1,6 @@
-'use client';
-
-import React from 'react';
-import { Settings, X, Sparkles, Type, Zap, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/Button';
+import React, { useEffect } from 'react';
+import { Settings, X, Sparkles, Type, Zap } from 'lucide-react';
+import { Button } from '@/ui/Button';
 import { UI_BRAND_THEME_CONFIGS, UI_BRAND_THEME_ORDER } from '@/shared/theme/brandThemes';
 import { ENGINE_ORDER } from '../studioTypes';
 import { PRIME_ACCESS_LOCK_MESSAGE } from '../mainAppHelpers';
@@ -77,8 +75,20 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     ? 'space-y-2.5 rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-3.5'
     : 'space-y-2.5 rounded-xl border border-slate-200/80 bg-white/70 p-3.5';
   const settingsLabelClass = isDarkUi
-    ? 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400'
-    : 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500';
+    ? 'mb-1.5 block text-xs font-bold uppercase tracking-[0.16em] text-slate-400'
+    : 'mb-1.5 block text-xs font-bold uppercase tracking-[0.16em] text-slate-500';
+
+  // Accessibility: Close the settings drawer on Escape.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setShowSettings(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [setShowSettings]);
 
   // Specific accent mappings to display preview dots for brand palettes
   const brandColors: Record<UiBrandThemeId, string[]> = {
@@ -138,7 +148,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <div className="space-y-4">
                 {/* Interface theme preview cards */}
                 <div>
-                  <div className={`mb-2 text-[10px] font-bold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
+                  <div className={`mb-2 text-xs font-bold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
                     Interface Theme
                   </div>
                   <div className="grid grid-cols-3 gap-2">
@@ -168,9 +178,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                             </div>
                           </div>
                           <div className="absolute inset-0 flex items-center justify-center bg-black/45 dark:bg-black/65 opacity-0 hover:opacity-100 transition-opacity duration-200 rounded-[8px]">
-                            <span className="text-[10px] font-bold text-white capitalize">{themeMode}</span>
+                            <span className="text-xs font-bold text-white capitalize">{themeMode}</span>
                           </div>
-                          <div className={`absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded text-[8px] font-black tracking-wide uppercase transition-all duration-300 ${
+                          <div className={`absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded text-xs font-black tracking-wide uppercase transition-all duration-300 ${
                             active 
                               ? 'bg-[color:var(--vf-brand-accent-primary)] text-slate-950 font-black shadow-sm scale-[1.05]' 
                               : 'bg-black/35 text-slate-300'
@@ -185,7 +195,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
                 {/* Brand palette with colored swatch circles */}
                 <div className="mt-3">
-                  <div className={`mb-2 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
+                  <div className={`mb-2 flex items-center gap-1 text-xs font-bold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
                     <Sparkles size={12} className="text-indigo-400" /> Brand palette
                   </div>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -209,7 +219,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                               data-brand-swatch={brandId}
                               aria-hidden="true"
                             />
-                            <span className="truncate text-[10px]">{theme.label.split(' ')[0]}</span>
+                            <span className="truncate text-xs">{theme.label.split(' ')[0]}</span>
                           </div>
                           {/* Colored Swatch Dots representing the palette accents */}
                           <div className="flex gap-0.5 shrink-0">
@@ -227,16 +237,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="mt-1.5 text-[9px] text-[color:var(--vf-text-muted)] italic text-right">
+                <div className="mt-1.5 text-xs text-[color:var(--vf-text-muted)] italic text-right">
                   Active: {uiTheme === 'system' ? `System (${resolvedTheme === 'dark' ? 'Dark' : 'Light'})` : uiTheme === 'dark' ? 'Dark' : 'Light'} · {UI_BRAND_THEME_CONFIGS[uiBrandTheme].label}
                 </div>
               </div>
 
               {/* Font scaling */}
               <div className="mt-4 space-y-2 border-t border-slate-800/10 dark:border-white/5 pt-3">
-                <div className={`flex justify-between text-[10px] font-bold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
+                <div className={`flex justify-between text-xs font-bold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
                   <span className="flex items-center gap-1"><Type size={11}/> UI Scale</span>
-                  <span className="bg-[color:color-mix(in_srgb,var(--vf-brand-accent-primary)_15%,transparent)] text-[color:var(--vf-brand-accent-primary)] px-2 py-0.5 rounded text-[10px] font-bold">{Math.round(uiFontScale * 100)}%</span>
+                  <span className="bg-[color:color-mix(in_srgb,var(--vf-brand-accent-primary)_15%,transparent)] text-[color:var(--vf-brand-accent-primary)] px-2 py-0.5 rounded text-xs font-bold">{Math.round(uiFontScale * 100)}%</span>
                 </div>
                 <div className="grid grid-cols-5 gap-1 bg-black/10 dark:bg-white/5 p-1 rounded-xl">
                   {([0.8, 0.9, 1.0, 1.1, 1.2] as const).map((scale) => {
@@ -247,7 +257,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         key={scale}
                         type="button"
                         onClick={() => setUiFontScale(scale)}
-                        className={`py-1 text-[10px] font-bold rounded-lg transition-all duration-300 cursor-pointer border active:scale-95 ${
+                        className={`py-1 text-xs font-bold rounded-lg transition-all duration-300 cursor-pointer border active:scale-95 ${
                           active
                             ? 'bg-[color:color-mix(in_srgb,var(--vf-brand-accent-primary)_12%,transparent)] text-[color:var(--vf-brand-accent-primary)] border-[color:color-mix(in_srgb,var(--vf-brand-accent-primary)_35%,transparent)] font-black scale-[1.04]'
                             : isDarkUi
@@ -317,25 +327,25 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className={`text-[11px] font-bold tracking-wide ${isDarkUi ? 'text-slate-100' : 'text-slate-800'}`}>
+                          <span className={`text-xs font-bold tracking-wide ${isDarkUi ? 'text-slate-100' : 'text-slate-800'}`}>
                             {getEngineLabel(engineKey)} Node
                           </span>
-                          <span className="engine-hardware-label text-[8px] text-slate-400 dark:text-slate-500 font-mono">
+                          <span className="engine-hardware-label text-xs text-slate-400 dark:text-slate-500 font-mono">
                             {engineKey} // v2.4
                           </span>
                         </div>
                         
-                        <div className={`mt-1 text-[10px] leading-[1.3] ${isDarkUi ? 'text-slate-350' : 'text-slate-650'}`}>
+                        <div className={`mt-1 text-xs leading-[1.3] ${isDarkUi ? 'text-slate-350' : 'text-slate-650'}`}>
                           {getEngineDescription(engineKey)}
                         </div>
 
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          <span className={`rounded-md border px-2 py-0.5 text-[8.5px] font-mono ${
+                          <span className={`rounded-md border px-2 py-0.5 text-xs font-mono ${
                             isDarkUi ? 'border-slate-800 bg-slate-900 text-slate-300' : 'border-slate-200 bg-slate-50 text-slate-600'
                           }`}>
                             {getEngineRateLabel(engineKey)}
                           </span>
-                          <span className={`rounded-md border px-2 py-0.5 text-[8.5px] font-mono ${
+                          <span className={`rounded-md border px-2 py-0.5 text-xs font-mono ${
                             isDarkUi ? 'border-slate-800 bg-slate-900 text-slate-300' : 'border-slate-200 bg-slate-50 text-slate-600'
                           }`}>
                             {getEngineCharsPerVfLabel(engineKey)}
@@ -345,25 +355,25 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         {connectedServer && (
                           <div className="mt-1.5 flex items-center gap-1">
                             <span className="h-1 w-1 bg-cyan-400 rounded-full animate-pulse" />
-                            <span className={`text-[9px] font-semibold font-mono ${isDarkUi ? 'text-cyan-400' : 'text-cyan-600'}`}>
+                            <span className={`text-xs font-semibold font-mono ${isDarkUi ? 'text-cyan-400' : 'text-cyan-600'}`}>
                               ADDR: {connectedServer}
                             </span>
                           </div>
                         )}
 
                         {showAccessBlockedNote && (
-                          <div className={`mt-1.5 text-[9.5px] font-semibold ${isDarkUi ? 'text-amber-300' : 'text-amber-600'}`}>
+                          <div className={`mt-1.5 text-xs font-semibold ${isDarkUi ? 'text-amber-300' : 'text-amber-600'}`}>
                             ⚠️ {accessBlockedDetail}
                           </div>
                         )}
                         {planLockedEngine && (
-                          <div className={`mt-1.5 text-[9.5px] font-semibold ${isDarkUi ? 'text-amber-300' : 'text-amber-600'}`}>
+                          <div className={`mt-1.5 text-xs font-semibold ${isDarkUi ? 'text-amber-300' : 'text-amber-600'}`}>
                             🔒 {PRIME_ACCESS_LOCK_MESSAGE}
                           </div>
                         )}
                       </div>
 
-                      <span className={`text-[9px] font-extrabold tracking-wider uppercase rounded border px-2 py-0.5 mt-0.5 shrink-0 ${getRuntimeStateClasses(status.state)}`}>
+                      <span className={`text-xs font-extrabold tracking-wider uppercase rounded border px-2 py-0.5 mt-0.5 shrink-0 ${getRuntimeStateClasses(status.state)}`}>
                         {pending ? 'BOOTING' : getRuntimeStateLabel(status.state)}
                       </span>
                     </button>
