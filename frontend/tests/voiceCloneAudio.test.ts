@@ -25,7 +25,7 @@ describe('voice clone audio helpers', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal('fetch', vi.fn());
-    vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', '/api/v1');
+    vi.stubEnv('VITE_API_BASE_URL', '/api/v1');
     vi.stubEnv('VITE_API_BASE_URL', '/api/v1');
   });
 

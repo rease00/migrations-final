@@ -54,8 +54,8 @@ describe('ttsVoiceRegistryService', () => {
           voice_id: 'v2',
           voice: 'Kore',
           name: 'Anika',
-          displayName: 'Meera India Female',
-          mapped_name: 'Meera India Female',
+          displayName: 'Meera',
+          mapped_name: 'Meera',
           gender: 'female',
           country: 'India',
           age_group: 'Adult',
@@ -68,7 +68,7 @@ describe('ttsVoiceRegistryService', () => {
     expect(voices).toHaveLength(1);
     expect(voices[0]).toMatchObject({
       id: 'v2',
-      name: 'Meera India Female',
+      name: 'Meera',
       geminiVoiceName: 'Kore',
       gender: 'Female',
       country: 'India',
@@ -91,7 +91,7 @@ describe('ttsVoiceRegistryService', () => {
 
     expect(voices.length).toBeGreaterThanOrEqual(30);
     expect(byId.get('v2')).toMatchObject({
-      name: 'Meera India Female',
+      name: 'Meera',
       accessTier: 'free',
       isPlanRestricted: false,
     });

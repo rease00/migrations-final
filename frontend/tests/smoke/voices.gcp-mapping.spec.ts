@@ -18,17 +18,17 @@ const EXPECTED_GENDERS: Record<string, 'male' | 'female'> = {
 };
 
 const EXPECTED_RENAMED_LABELS: Record<string, string> = {
-  Charon: 'Charon Australia Male',
-  Achernar: 'Achernar Japan Female',
-  Algieba: 'Algieba Brazil Male',
-  Zephyr: 'Zephyr Spain Female',
-  Gacrux: 'Gacrux India Elder Female',
-  Sadachbia: 'Sadachbia Germany Male',
-  Schedar: 'Schedar France Male',
-  Sulafat: 'Sulafat UAE Female',
-  Umbriel: 'Umbriel UAE Male',
-  Vindemiatrix: 'Vindemiatrix Russia Female',
-  Zubenelgenubi: 'Zubenelgenubi Russia Male',
+  Charon: 'Charon',
+  Achernar: 'Achernar',
+  Algieba: 'Algieba',
+  Zephyr: 'Zephyr',
+  Gacrux: 'Gacrux',
+  Sadachbia: 'Sadachbia',
+  Schedar: 'Schedar',
+  Sulafat: 'Sulafat',
+  Umbriel: 'Umbriel',
+  Vindemiatrix: 'Vindemiatrix',
+  Zubenelgenubi: 'Zubenelgenubi',
 };
 
 test('PRIME speaker catalog keeps official GCP voice gender mapping', async ({ page }) => {

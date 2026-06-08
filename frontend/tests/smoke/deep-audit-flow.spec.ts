@@ -83,12 +83,10 @@ test.describe('V FLOW AI Premium Deep Audit Flow', () => {
 
   test('Execute Full Premium Journey with Quota Controls & Admin Audit', async ({ page }) => {
     health = trackAppConsoleAndErrors(page);
-    const credentials = resolveStudioSmokeCredentials() || {
-      email: 'admin1@vflowai.com',
-      password: 'rease1999'
-    };
+    const credentials = resolveStudioSmokeCredentials();
+    test.skip(!credentials, 'Missing smoke test credentials');
 
-    console.log(`[Deep Audit] Starting with User: ${credentials.email}`);
+    console.log(`[Deep Audit] Starting with User: ${credentials!.email}`);
 
     // --- STEP 1: LOGIN & HANDOFF LATENCY ---
     await trackLatency('Authentication & Handoff', async () => {

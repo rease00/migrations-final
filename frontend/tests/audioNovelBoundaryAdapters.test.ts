@@ -7,7 +7,7 @@ const originalR2Env = {
   R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
   R2_BUCKET_NAME: process.env.R2_BUCKET_NAME,
   R2_PUBLIC_BASE_URL: process.env.R2_PUBLIC_BASE_URL,
-  NEXT_PUBLIC_R2_AUDIO_URL: process.env.NEXT_PUBLIC_R2_AUDIO_URL,
+  VITE_R2_AUDIO_URL: process.env.VITE_R2_AUDIO_URL,
 };
 
 const awsSendMock = vi.hoisted(() => vi.fn(async (command: { constructor?: { name?: string } }) => {

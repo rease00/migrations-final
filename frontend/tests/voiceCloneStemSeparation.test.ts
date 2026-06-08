@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 describe('voice clone stem separation request builder', () => {
   it('defaults the compressed upload cap above a common 10 minute mp3 size', async () => {
-    const previousNext = process.env.NEXT_PUBLIC_VOICE_CLONE_MAX_AUDIO_BYTES;
-    process.env.NEXT_PUBLIC_VOICE_CLONE_MAX_AUDIO_BYTES = '';
+    const previousNext = process.env.VITE_VOICE_CLONE_MAX_AUDIO_BYTES;
+    process.env.VITE_VOICE_CLONE_MAX_AUDIO_BYTES = '';
 
     try {
       const { getVoiceCloneStemExtractionMaxBytes, getOpenVoiceStemExtractionMaxBytes } = await import('../src/features/voice-cloning/stemSeparation');
@@ -11,9 +11,9 @@ describe('voice clone stem separation request builder', () => {
       expect(getOpenVoiceStemExtractionMaxBytes()).toBe(12 * 1024 * 1024);
     } finally {
       if (typeof previousNext === 'undefined') {
-        delete process.env.NEXT_PUBLIC_VOICE_CLONE_MAX_AUDIO_BYTES;
+        delete process.env.VITE_VOICE_CLONE_MAX_AUDIO_BYTES;
       } else {
-        process.env.NEXT_PUBLIC_VOICE_CLONE_MAX_AUDIO_BYTES = previousNext;
+        process.env.VITE_VOICE_CLONE_MAX_AUDIO_BYTES = previousNext;
       }
     }
   });

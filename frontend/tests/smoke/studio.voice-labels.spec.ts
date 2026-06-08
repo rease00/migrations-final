@@ -137,10 +137,10 @@ test.describe('studio voice labels', () => {
     await page.goto('/app/studio', { waitUntil: 'domcontentloaded', timeout: ROUTE_TIMEOUT_MS });
     await openStudioVoicePanel(page);
 
-    const arjunChip = page.getByRole('button', { name: /Arjun India Male/i }).first();
-    const meeraChip = page.getByRole('button', { name: /Meera India Female/i }).first();
-    const alnilamChip = page.getByRole('button', { name: /Ethan US Male/i }).first();
-    const avaChip = page.getByRole('button', { name: /Ava US Female/i }).first();
+    const arjunChip = page.getByRole('button', { name: /Arjun/i }).first();
+    const meeraChip = page.getByRole('button', { name: /Meera/i }).first();
+    const alnilamChip = page.getByRole('button', { name: /Ethan/i }).first();
+    const avaChip = page.getByRole('button', { name: /Ava/i }).first();
 
     await expect(arjunChip).toBeVisible({ timeout: ROUTE_TIMEOUT_MS });
     await expect(meeraChip).toBeVisible({ timeout: ROUTE_TIMEOUT_MS });

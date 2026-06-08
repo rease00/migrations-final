@@ -23,7 +23,7 @@ vi.mock('../src/shared/notifications/NotificationUI', () => ({
   NotificationUI: () => null,
 }));
 
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { AppProviders } from '../src/app/providers/AppProviders';
 import { LoginRouteClient } from '../src/app/routes/LoginRouteClient';
 

@@ -14,15 +14,6 @@ vi.mock('react-router', async (importOriginal) => {
   };
 });
 
-vi.mock('react-router-dom', async (importOriginal) => {
-  const original = await importOriginal<typeof import('react-router-dom')>();
-  return {
-    ...original,
-    useLocation: () => ({ pathname: '/app/studio' }),
-    useNavigate: () => vi.fn(),
-  };
-});
-
 vi.mock('../src/features/auth/context/UserContext', () => ({
   useUser: () => useUserMock(),
 }));

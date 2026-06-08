@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ensureStudioSmokeAuthenticated, resolveStudioSmokeCredentials } from './smokeAuth';
+import { trackRouteHealth } from './routeHealth';
 
 /**
  * DEEP BROWSER TEST: FULL FLOW & FEATURE VERIFICATION
@@ -15,38 +16,13 @@ const TEST_TIMEOUT = 180_000;
 const STEP_TIMEOUT = 30_000;
 
 // Shared health tracker
-const trackAppHealth = (page: Page) => {
-  const logs: { type: string, text: string }[] = [];
-  const errors: string[] = [];
 
-  page.on('console', (msg) => {
-    const text = msg.text();
-    console.log(`[Browser Console] ${msg.type()}: ${text}`);
-    if (msg.type() === 'error') {
-      // Exclude expected infrastructure noise
-      if (text.includes('Firebase') || text.includes('401') || text.includes('CSP')) return;
-      errors.push(`[Console Error] ${text}`);
-    }
-    logs.push({ type: msg.type(), text });
-  });
-
-  page.on('pageerror', (err) => {
-    console.error(`[Browser PageError] ${err.message}`);
-    errors.push(`[Page Error] ${err.message}`);
-  });
-
-  return {
-    getErrors: () => errors,
-    getLogs: () => logs,
-    clear: () => { errors.length = 0; logs.length = 0; }
-  };
-};
 
 test.describe('Deep Feature & Flow Verification', () => {
   test.setTimeout(TEST_TIMEOUT);
 
   test('Complete End-to-End Application Audit', async ({ page }) => {
-    const health = trackAppHealth(page);
+    const assertRouteHealth = trackRouteHealth(page);
     const credentials = resolveStudioSmokeCredentials();
     
     // page.on('request', request => console.log('>>', request.method(), request.url()));
@@ -154,8 +130,7 @@ test.describe('Deep Feature & Flow Verification', () => {
 
     // --- STEP 5: REGRESSION & ERROR CHECK ---
     console.log('Audit Step 5: Regression & Console Health');
-    const detectedErrors = health.getErrors();
-    expect(detectedErrors, `Functional regressions or critical errors found:\n${detectedErrors.join('\n')}`).toEqual([]);
+    assertRouteHealth();
     
     console.log('Audit Complete: No critical regressions or UI freezes detected.');
   });

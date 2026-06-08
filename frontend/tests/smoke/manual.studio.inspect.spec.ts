@@ -14,7 +14,7 @@ test('manual studio selector inspection', async ({ page }) => {
     .map((value) => String(value || '').replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .slice(0, 120);
-  const tabs = (await page.locator('[role="tab"]:visible').allTextContents())
+  const tabs = (await page.locator('[role="tab"]').filter({ visible: true }).allTextContents())
     .map((value) => String(value || '').replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .slice(0, 80);

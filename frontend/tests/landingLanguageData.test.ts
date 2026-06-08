@@ -44,7 +44,7 @@ describe('landing multilingual data', () => {
   });
 
   it('keeps shared brand theme configuration deterministic', () => {
-    expect(UI_BRAND_THEME_ORDER).toEqual(['vflow', 'neon', 'aurora', 'sunset', 'emerald']);
+    expect(UI_BRAND_THEME_ORDER).toEqual(['vflow', 'neon', 'aurora', 'sunset', 'emerald', 'midnight']);
     expect(resolveUiBrandThemeId('invalid-theme')).toBe(DEFAULT_UI_BRAND_THEME);
     expect(Object.keys(UI_BRAND_THEME_CONFIGS)).toEqual(UI_BRAND_THEME_ORDER);
 

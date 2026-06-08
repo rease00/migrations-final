@@ -9,7 +9,7 @@ vi.mock('../src/services/authHttpClient', () => ({
 describe('novelImportService canonical routes', () => {
   beforeEach(() => {
     authFetchMock.mockReset();
-    vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', '/api/v1');
+    vi.stubEnv('VITE_API_BASE_URL', '/api/v1');
     vi.stubEnv('VITE_API_BASE_URL', '/api/v1');
   });
 

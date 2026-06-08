@@ -26,7 +26,7 @@ const jsonResponse = (payload: unknown, status = 200): Response =>
 describe('adminService read timeouts', () => {
   beforeEach(() => {
     authFetchMock.mockReset();
-    vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', '/api/v2');
+    vi.stubEnv('VITE_API_BASE_URL', '/api/v2');
     vi.stubEnv('VITE_API_BASE_URL', '/api/v2');
   });
 

@@ -3,13 +3,13 @@ import { resolveHistoryVoiceLabel } from '../src/shared/voices/historyVoiceLabel
 
 describe('resolveHistoryVoiceLabel', () => {
   it('prefers canonical public labels when a runtime voiceId is available', () => {
-    expect(resolveHistoryVoiceLabel({ voiceName: 'Fenrir Prime', voiceId: 'Fenrir' })).toBe('Arjun India Male');
+    expect(resolveHistoryVoiceLabel({ voiceName: 'Fenrir Prime', voiceId: 'Fenrir' })).toBe('Arjun');
   });
 
   it('maps runtime tokens to public labels', () => {
-    expect(resolveHistoryVoiceLabel({ voiceName: 'Fenrir', voiceId: 'Fenrir' })).toBe('Arjun India Male');
-    expect(resolveHistoryVoiceLabel({ voiceName: 'Kore', voiceId: 'Kore' })).toBe('Meera India Female');
-    expect(resolveHistoryVoiceLabel({ voiceName: 'Achird', voiceId: 'Achird' })).toBe('Adi India Boy');
+    expect(resolveHistoryVoiceLabel({ voiceName: 'Fenrir', voiceId: 'Fenrir' })).toBe('Arjun');
+    expect(resolveHistoryVoiceLabel({ voiceName: 'Kore', voiceId: 'Kore' })).toBe('Meera');
+    expect(resolveHistoryVoiceLabel({ voiceName: 'Achird', voiceId: 'Achird' })).toBe('Adi');
     expect(resolveHistoryVoiceLabel({ voiceName: 'am_fenrir' })).toBe('Rian US');
   });
 
@@ -18,8 +18,8 @@ describe('resolveHistoryVoiceLabel', () => {
   });
 
   it('falls back to canonical voiceId when no mapped label exists', () => {
-    expect(resolveHistoryVoiceLabel({ voiceName: '', voiceId: 'Fenrir' })).toBe('Arjun India Male');
-    expect(resolveHistoryVoiceLabel({ voiceName: '', voiceId: 'fenrir' })).toBe('Arjun India Male');
+    expect(resolveHistoryVoiceLabel({ voiceName: '', voiceId: 'Fenrir' })).toBe('Arjun');
+    expect(resolveHistoryVoiceLabel({ voiceName: '', voiceId: 'fenrir' })).toBe('Arjun');
     expect(resolveHistoryVoiceLabel({ voiceName: '', voiceId: 'custom_voice_token' })).toBe('custom_voice_token');
   });
 

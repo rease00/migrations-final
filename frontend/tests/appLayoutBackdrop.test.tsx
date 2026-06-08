@@ -12,33 +12,29 @@ vi.mock('../src/app/providers/AppProviders', () => ({
   AppProviders: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-vi.mock('../src/app/providers/AppThemeBootstrap', () => ({
-  AppThemeBootstrap: () => null,
-}));
-
 vi.mock('react-router', async (importOriginal) => {
   const original = await importOriginal<typeof import('react-router')>();
   return {
     ...original,
     useLocation: () => ({ pathname: '/app' }),
     useNavigate: () => vi.fn(),
+    useRouteLoaderData: () => ({
+      themeMode: 'dark',
+      resolvedTheme: 'dark',
+      brandTheme: 'vflow',
+      motionLevel: 'rich',
+      fontScale: 1.0,
+      staticMode: false,
+    }),
     Outlet: () => <main data-testid="app-shell-child">Studio</main>,
-  };
-});
-
-vi.mock('react-router-dom', async (importOriginal) => {
-  const original = await importOriginal<typeof import('react-router-dom')>();
-  return {
-    ...original,
-    useLocation: () => ({ pathname: '/app' }),
-    useNavigate: () => vi.fn(),
   };
 });
 
 import AppLayout from '../app/routes/layouts/app-shell-layout';
 
 const layoutSourcePath = fileURLToPath(new URL('../app/routes/layouts/app-shell-layout.tsx', import.meta.url));
-const bootstrapSourcePath = fileURLToPath(new URL('../src/app/providers/AppThemeBootstrap.tsx', import.meta.url));
+const rootSourcePath = fileURLToPath(new URL('../app/root.tsx', import.meta.url));
+const themeDomSourcePath = fileURLToPath(new URL('../src/shared/theme/themeDom.ts', import.meta.url));
 const mainAppSourcePath = fileURLToPath(new URL('../src/app/workspace/MainApp.tsx', import.meta.url));
 const cssSourcePath = fileURLToPath(new URL('../src/styles/app-shell.css', import.meta.url));
 
@@ -58,21 +54,40 @@ describe('app layout backdrop', () => {
     expect(wallpaperMatches).toHaveLength(1);
   });
 
-  it('keeps backdrop ownership in app layout and motion handling in shared helpers', () => {
+  it('keeps backdrop ownership in app layout and theme resolution in the root loader', () => {
     const layoutSource = readFileSync(layoutSourcePath, 'utf-8');
-    const bootstrapSource = readFileSync(bootstrapSourcePath, 'utf-8');
+    const rootSource = readFileSync(rootSourcePath, 'utf-8');
+    const themeDomSource = readFileSync(themeDomSourcePath, 'utf-8');
     const mainAppSource = readFileSync(mainAppSourcePath, 'utf-8');
     const cssSource = readFileSync(cssSourcePath, 'utf-8');
 
-    expect(layoutSource).toContain('AppThemeBootstrap');
+    // The app layout no longer mounts the AppThemeBootstrap component;
+    // it reads the SSR-resolved theme from the root loader via
+    // useRouteLoaderData('root') and delegates the data-* attributes to
+    // it. LiveWallpaper stays in the layout because the backdrop layer
+    // is a layout concern.
+    expect(layoutSource).not.toContain('AppThemeBootstrap');
     expect(layoutSource).toContain('LiveWallpaper');
     expect(layoutSource).toContain('data-vf-app-shell');
+    expect(layoutSource).toContain('useRouteLoaderData');
 
-    expect(bootstrapSource).toContain('readUiThemeModeFromStorage');
-    expect(bootstrapSource).toContain('readUiBrandThemeFromStorage');
-    expect(bootstrapSource).toContain('readUiMotionLevelFromStorage');
-    expect(bootstrapSource).toContain('applyMotionLevelToDocument(document, motionLevel)');
+    // The shared themeDom module owns every browser-side document
+    // mutation. The root loader uses these helpers (indirectly via
+    // the data-vf-* attrs on <html>) but the layout never calls
+    // them directly.
+    expect(themeDomSource).toContain('readUiThemeModeFromStorage');
+    expect(themeDomSource).toContain('readUiBrandThemeFromStorage');
+    expect(themeDomSource).toContain('readUiMotionLevelFromStorage');
+    expect(themeDomSource).toContain('export const applyMotionLevelToDocument');
 
+    // The root renders the SSR-resolved theme from the loader, not a
+    // hard-coded FOUC script.
+    expect(rootSource).toContain('useLoaderData<typeof loader>()');
+    expect(rootSource).toContain('data-vf-resolved-theme={data.resolvedTheme}');
+
+    // MainApp must not re-mount the wallpaper or directly toggle motion
+    // classes on the document — those are owned by the loader pipeline
+    // and the shared `applyMotionLevelToDocument` helper.
     expect(mainAppSource).not.toContain('applyMotionLevelToDocument');
     expect(mainAppSource).not.toContain('vf-live-wallpaper');
 
