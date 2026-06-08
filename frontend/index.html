@@ -2,18 +2,37 @@
 <html lang="en" data-scroll-behavior="smooth">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
     <title>V FLOW AI</title>
     <meta name="description" content="V FLOW AI helps creators build polished voice experiences and production-ready audio workflows." />
     <meta name="application-name" content="V FLOW AI" />
-    <link rel="icon" href="/favicon.ico" />
+    <meta name="theme-color" content="#0a0e14" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/brand-logo.svg" />
+
+    <!-- Performance: preconnect to critical third-party origins to remove 1-2
+         round-trips of connection-setup latency before the browser needs them. -->
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://www.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://oauth2.googleapis.com" crossorigin />
+    <link rel="dns-prefetch" href="https://v-flow-ai-api.1wasim9851229685.workers.dev" />
+
+    <!-- Performance: preload the brand logo so it is available immediately for
+         first paint and doesn't block LCP. -->
+    <link rel="preload" href="/brand-logo.svg" as="image" type="image/svg+xml" fetchpriority="high" />
+    <link rel="preload" href="/cdn-cgi/image/width=1200,quality=80,format=avif/og-landing.png" as="image" type="image/avif" fetchpriority="high" imagesrcset="/cdn-cgi/image/width=600,quality=80,format=avif/og-landing.png 600w, /cdn-cgi/image/width=1200,quality=80,format=avif/og-landing.png 1200w" imagesizes="100vw" />
+
+    <!-- Performance: preload primary self-hosted font to eliminate FOIT -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/vfsora.woff2" />
+
     <script>
-      (function() {
-    document.documentElement.setAttribute('data-theme-mode', 'dark');
-    document.documentElement.setAttribute('data-vf-resolved-theme', 'dark');
-    document.documentElement.setAttribute('data-vf-theme-mode', 'dark');
-    document.body.classList.add('theme-dark', 'vf-theme-dark', 'vf-hybrid-aod');
-      })();
+      var theme = document.cookie.replace(/(?:(?:^|.*;\s*)vf_ui_theme\s*\=\s*([^;]*).*$)|^.*$/, "$1");
+      if (theme === 'system' || !theme) {
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.className = theme === 'dark' ? 'vf-theme-dark' : 'vf-theme-light';
     </script>
   </head>
   <body class="min-h-screen bg-[color:var(--vf-bg)] text-[color:var(--vf-text)] antialiased">

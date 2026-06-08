@@ -13,9 +13,7 @@
     "index.css",
     "app/globals.css",
     "app/(app)/app/app-shell.css",
-    "src/styles/tokens.css",
-    "src/styles/aurora-tokens.css",
-    "src/styles/reader-tokens.css"
+    "src/styles/tokens.css"
   ],
   "exclude": [
     "node_modules",

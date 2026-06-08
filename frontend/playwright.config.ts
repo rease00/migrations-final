@@ -59,7 +59,8 @@ const launchTestMatch = [
   /voice-lab-cast\.spec\.ts$/,
   /ops-api\.spec\.ts$/,
   /v2-ai-smoke\.spec\.ts$/,
-  /settings-consolidation\.spec\.ts$/
+  /settings-consolidation\.spec\.ts$/,
+  /deep-audit-flow\.spec\.ts$/
 ];
 const fullTestMatch = [
   /library\.spec\.ts$/,
@@ -76,7 +77,8 @@ const fullTestMatch = [
   /voiceCloneStatusBackoff\.spec\.ts$/,
   /voiceCloneProgressCancel\.spec\.ts$/,
   /voiceCloneDropzoneInteractions\.spec\.ts$/,
-  /voice-lab-cast\.spec\.ts$/
+  /voice-lab-cast\.spec\.ts$/,
+  /deep-audit-flow\.spec\.ts$/
 ];
 const desktopMobileTestMatch = fullTestMatch;
 
@@ -93,21 +95,21 @@ export default defineConfig({
   expect: {
     timeout: 10_000,
   },
-  fullyParallel: false,
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: 1,
+  workers: '50%',
   reporter: [['list'], ['html', { open: 'never', outputFolder: `${PLAYWRIGHT_OUTPUT_ROOT}/report` }]],
   use: {
     baseURL: BASE_URL,
-    trace: 'on',
+    trace: 'retain-on-failure',
   },
   projects: SMOKE_PROFILE === 'full'
     ? fullProjects
     : SMOKE_PROFILE === 'md'
       ? desktopMobileProjects
       : launchProjects,
-  /* webServer: {
+  webServer: {
     command: 'npm run dev',
     env: {
       ...process.env,
@@ -115,6 +117,6 @@ export default defineConfig({
     },
     port: PORT,
     timeout: 900_000,
-    reuseExistingServer: REUSE_EXISTING_SERVER,
-  }, */
+    reuseExistingServer: true,
+  },
 });

@@ -1,8 +1,6 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "experimentalDecorators": true,
-    "useDefineForClassFields": false,
     "module": "ESNext",
     "lib": [
       "ES2022",
@@ -17,7 +15,7 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "allowJs": false,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "strict": true,
     "noImplicitAny": true,
     "noUncheckedIndexedAccess": true,
@@ -39,7 +37,6 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "incremental": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true

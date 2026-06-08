@@ -76,16 +76,22 @@ export default defineConfig({
       { find: 'next/server',     replacement: path.resolve(__dirname, 'src/shims/next-server.ts') },
       { find: 'next/headers',    replacement: path.resolve(__dirname, 'src/shims/next-headers.ts') },
     ],
-    dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom'],
+    dedupe: ['react', 'react-dom', 'react-router'],
   },
   test: {
     include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
     passWithNoTests: true,
     reporters: ['default'],
-    testTimeout: 15_000,
-    hookTimeout: 15_000,
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
+    pool: 'threads',
+    poolOptions: {
+      threads: {
+        singleThread: true,
+      },
+    },
     // Keep CI stable on Windows where high worker fan-out can intermittently
     // trigger tinypool IPC channel closures at process shutdown.
-    maxWorkers: 4,
+    maxWorkers: 1,
   },
 });

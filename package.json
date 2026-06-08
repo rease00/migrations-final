@@ -15,11 +15,11 @@
     "start:frontend": "npm run frontend -- dev",
     "cloudflare:build": "npm run frontend -- cloudflare:build",
     "cloudflare:deploy": "npm run frontend -- cloudflare:deploy",
-    "dev": "npm run dev:frontend",
+    "dev": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 NODE_NO_WARNINGS=1 npm run dev:frontend",
     "dev:frontend:local": "cross-env VITE_API_PROXY_TARGET=http://127.0.0.1:5173 npm run dev:frontend",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:ui": "npm run dev:frontend",
-    "build": "npm --prefix frontend run build",
+    "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 NODE_NO_WARNINGS=1 npm run frontend:build",
     "preview": "npm --prefix frontend run preview",
     "frontend:verify:single": "npm --prefix frontend run verify:single-frontend",
     "frontend:clean:artifacts": "npm --prefix frontend run clean:frontend-artifacts",
@@ -33,7 +33,22 @@
     "audit:secrets:staged": "node scripts/scan-staged-secrets.mjs",
     "audit:secrets": "npm run audit:secrets:staged && npm run audit:secrets:tracked-config",
     "precommit:secrets": "npm run audit:secrets:staged",
-    "hooks:install": "git config core.hooksPath .githooks"
+    "hooks:install": "git config core.hooksPath .githooks",
+    "doctor:node": "node scripts/doctor-node.mjs",
+    "doctor:copilot": "node scripts/doctor-copilot.mjs",
+    "doctor": "npm run doctor:node && npm run doctor:copilot",
+    "verify:all": "npm run with:flags -- run doctor && npm run with:flags -- run typecheck && npm run with:flags -- run lint",
+    "node:check": "node --max-old-space-size=8192 -e \"const v8=require('v8');const s=v8.getHeapStatistics();console.log('V8 heap limit MB:',(s.heap_size_limit/1048576).toFixed(0));\"",
+    "node:flags": "node -e \"console.log('NODE_OPTIONS:',process.env.NODE_OPTIONS||'(unset)');console.log('UV_THREADPOOL_SIZE:',process.env.UV_THREADPOOL_SIZE||'(unset, default 4)');\"",
+    "verify:env": "npm run node:check && npm run node:flags && node --version",
+    "env:source:ps": "node scripts/print-node-env.mjs powershell",
+    "env:source:bash": "node scripts/print-node-env.mjs bash",
+    "env:source": "node scripts/print-node-env.mjs powershell",
+    "env:apply": "node scripts/apply-node-env.mjs",
+    "with:flags": "node scripts/run-with-flags.mjs",
+    "test:ci": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 npm --prefix frontend run test:ci",
+    "typecheck": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 npm run frontend:typecheck",
+    "lint": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 npm --prefix frontend run lint"
   },
   "devDependencies": {
     "@tailwindcss/node": "4.0.9",
@@ -41,12 +56,15 @@
     "@tailwindcss/postcss": "4.0.9",
     "concurrently": "^9.2.1",
     "cross-env": "^10.1.0",
+    "dotenv": "^17.4.2",
     "tailwindcss": "4.0.9"
+  },
+  "dependencies": {
+    "jose": "^6.2.3"
   },
   "overrides": {
     "v-flow-ai-studio": {
-      "react-router": "^7.1.5",
-      "react-router-dom": "^7.1.5"
+      "react-router": "^7.1.5"
     },
     "protobufjs": "^7.5.5",
     "@protobufjs/utf8": "^1.1.0",

@@ -12,7 +12,6 @@
   },
   "vars": {
     "NODE_ENV": "production",
-    "NEXT_PUBLIC_API_BASE_URL": "/api/v1",
     "VF_STUDIO_MODE": "native",
     "VF_ADMIN_OPS_MODE": "native",
     "VF_VOICE_CLONE_MODE": "native",
@@ -25,10 +24,6 @@
     "VF_ADMIN_EUR_TO_INR": "92",
     "VF_ADMIN_GBP_TO_INR": "108",
     "VF_GEMINI_VERTEX_LOCATION": "us-central1",
-    "NEXT_PUBLIC_VOICE_CLONE_MODE": "native",
-    "NEXT_PUBLIC_STUDIO_MODE": "native",
-    "NEXT_PUBLIC_ACCOUNT_BILLING_MODE": "native",
-    "NEXT_PUBLIC_ADMIN_OPS_MODE": "native",
     "FIREBASE_PROJECT_ID": "v-flow-ai-546c3",
     "CORS_ORIGIN": "https://v-flow-ai.com,http://localhost:2000,http://localhost:2001,http://localhost:3000,http://127.0.0.1:2000,http://127.0.0.1:2001,http://127.0.0.1:3000",
     "SHARD_COUNT": "1"
@@ -37,12 +32,97 @@
     {
       "binding": "VF_NOVEL_STORAGE",
       "bucket_name": "vf-novel-storage"
+    },
+    {
+      "binding": "AUDIO_BUCKET",
+      "bucket_name": "vf-audio-storage"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "vf_cache_placeholder"
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "queue": "vf-tts-jobs",
+        "binding": "JOB_QUEUE"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "vf-tts-jobs",
+        "max_batch_size": 1,
+        "max_retries": 2,
+        "dead_letter_queue": "vf-tts-jobs-dlq"
+      }
+    ]
+  },
+  "rate_limiting": [
+    {
+      "name": "TTS_LIMITER",
+      "type": "fixed_window",
+      "limit": 15,
+      "period": 60,
+      "action": "block"
+    },
+    {
+      "name": "VOICE_CLONE_LIMITER",
+      "type": "fixed_window",
+      "limit": 5,
+      "period": 60,
+      "action": "block"
+    },
+    {
+      "name": "API_LIMITER",
+      "type": "fixed_window",
+      "limit": 60,
+      "period": 60,
+      "action": "block"
+    },
+    {
+      "name": "ADMIN_LIMITER",
+      "type": "fixed_window",
+      "limit": 30,
+      "period": 60,
+      "action": "block"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_SESSION",
+        "class_name": "UserSessionDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UserSessionDO"]
     }
   ],
   "routes": [
     {
       "pattern": "dev.v-flow-ai.com/*",
       "zone_name": "v-flow-ai.com"
+    }
+  ],
+  "r2_lifecycle": [
+    {
+      "bucket": "vf-audio-storage",
+      "rules": [
+        {
+          "prefix": "audio/studio/",
+          "expiration": { "days": 1 }
+        },
+        {
+          "prefix": "audio/batch/",
+          "expiration": { "days": 7 }
+        }
+      ]
     }
   ]
 }

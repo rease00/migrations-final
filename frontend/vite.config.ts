@@ -1,16 +1,7 @@
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { reactRouter } from '@react-router/dev/vite'
 import path from 'node:path'
 import fs from 'node:fs'
-
-const envDir = path.resolve(__dirname, '..')
-const envVars = loadEnv('', envDir, '')
-
-const nextPublicEnv = Object.fromEntries(
-  Object.entries({ ...envVars, ...process.env })
-    .filter(([key]) => key.startsWith('NEXT_PUBLIC_'))
-    .map(([key, val]) => [`process.env.${key}`, JSON.stringify(val)])
-)
 
 // Resolves @services/XYZ → first match in the service search dirs (dev + build)
 function servicesAliasPlugin(): Plugin {
@@ -38,26 +29,47 @@ function servicesAliasPlugin(): Plugin {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ ssrBuild }) => ({
   plugins: [servicesAliasPlugin(), reactRouter()],
   envDir: path.resolve(__dirname, '..'),
   build: {
     target: 'es2022',
+    rollupOptions: {
+      output: {
+        // Split vendor code into dedicated chunks for better caching and
+        // smaller initial bundle. Without manualChunks, all vendor code lands
+        // in one or two large chunks, hurting cacheability.
+        manualChunks(id, { getModuleInfo }) {
+          const info = getModuleInfo(id);
+          if (info?.isExternal) return;
+
+          if (id.includes('node_modules')) {
+            if (id.includes('@radix-ui')) return 'vendor-radix';
+            if (id.includes('motion/') || id.includes('@motionone/')) return 'vendor-motion';
+            if (id.includes('zustand')) return 'vendor-state';
+            if (id.includes('lucide-react')) return 'vendor-icons';
+            if (id.includes('clsx') || id.includes('tailwind-merge') || id.includes('vaul') || id.includes('cmdk')) {
+              return 'vendor-misc';
+            }
+          }
+        },
+        // Aggregate tiny chunks (<5KB) to reduce HTTP request waterfall.
+        experimentalMinChunkSize: 5_000,
+      },
+    },
   },
   define: {
-    ...nextPublicEnv,
-    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development'),
   },
   resolve: {
     alias: [
       { find: '@', replacement: path.resolve(__dirname, 'src') },
     ],
-    dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom'],
+    dedupe: ['react', 'react-dom', 'react-router'],
   },
   optimizeDeps: {
-    include: ['react', 'react-dom', 'react-router', 'react-router-dom'],
+    include: ['react', 'react-dom', 'react-router'],
   },
   server: {
     port: Number(process.env.PORT || 3100),
   },
-})
+}))
