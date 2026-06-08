@@ -1,6 +1,3 @@
-import type { NextRequest } from 'next/server';
-
-
 import type { Book, GutendexResponse } from '../../features/library/model/types';
 import { fetchBookById, fetchDiscoveredBooks, type BookDiscoveryOptions } from '../bookDiscovery';
 import { handleLibraryBookChapterAudioRoute } from '../audioNovel/service';

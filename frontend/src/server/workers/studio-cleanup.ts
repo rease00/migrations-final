@@ -2,7 +2,10 @@ export async function studioCleanup(env: any): Promise<{ deleted: number; checke
   const checkedAt = new Date().toISOString()
   let deleted = 0
   let cursor: string | undefined
+  let iterations = 0
+  const MAX_ITERATIONS = 100
   do {
+    if (++iterations > MAX_ITERATIONS) break
     const listed = await env.AUDIO_BUCKET.list({
       prefix: 'audio/',
       cursor,

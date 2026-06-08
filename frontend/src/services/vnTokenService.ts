@@ -1,5 +1,3 @@
-'use client';
-
 import { authFetch } from './authHttpClient';
 import { readJsonOrThrow } from '@/shared/api/httpClient';
 import { resolveApiBaseUrl } from '@/shared/api/config';

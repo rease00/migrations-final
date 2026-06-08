@@ -11,7 +11,6 @@ const normalizeMode = (value: string): VoiceCloneMode => {
 export const getVoiceCloneMode = (): VoiceCloneMode => normalizeMode(
   readEnvValue(
     process.env.VF_VOICE_CLONE_MODE,
-    process.env.NEXT_PUBLIC_VOICE_CLONE_MODE,
   ) || 'native'
 );
 

@@ -1,5 +1,28 @@
-import fs from 'node:fs';
-import path from 'node:path';
+// SSR/Worker safety: `node:fs` and `node:path` only exist in a Node.js
+// runtime. We lazy-import them inside `loadServiceAccountFile()` and skip
+// the file-system path entirely in any non-Node environment (Cloudflare
+// Workers, edge runtimes). In production, service-account credentials are
+// provided via the FIREBASE_SERVICE_ACCOUNT_JSON env var or
+// GOOGLE_APPLICATION_CREDENTIALS secret binding, both of which are read
+// without touching the filesystem.
+type FsModule = typeof import('node:fs');
+type PathModule = typeof import('node:path');
+
+const isNodeRuntime = (): boolean =>
+  typeof process !== 'undefined' && !!(process as { versions?: { node?: string } }).versions?.node;
+
+const loadNodeFs = async (): Promise<{ fs: FsModule; path: PathModule } | null> => {
+  if (!isNodeRuntime()) return null;
+  try {
+    const [fsModule, pathModule] = await Promise.all([
+      import('node:fs') as Promise<FsModule>,
+      import('node:path') as Promise<PathModule>,
+    ]);
+    return { fs: fsModule, path: pathModule };
+  } catch {
+    return null;
+  }
+};
 
 export interface GoogleServiceAccount {
   projectId: string;
@@ -61,9 +84,16 @@ const normalizeServiceAccount = (
   };
 };
 
-const loadServiceAccountFile = (filePath: string): GoogleServiceAccount => {
-  const resolved = path.resolve(filePath);
-  const raw = fs.readFileSync(resolved, 'utf8');
+const loadServiceAccountFile = async (filePath: string): Promise<GoogleServiceAccount> => {
+  const nodeModules = await loadNodeFs();
+  if (!nodeModules) {
+    throw new Error(
+      `Cannot read service-account file "${filePath}": node:fs is not available in this runtime. ` +
+      'Use FIREBASE_SERVICE_ACCOUNT_JSON or wire GOOGLE_APPLICATION_CREDENTIALS to a secret binding.'
+    );
+  }
+  const resolved = nodeModules.path.resolve(filePath);
+  const raw = nodeModules.fs.readFileSync(resolved, 'utf8');
   return normalizeServiceAccount(JSON.parse(raw) as RawServiceAccount, resolved);
 };
 
@@ -138,10 +168,14 @@ const buildInlineCloudTtsPool = (): GoogleServiceAccount[] => {
   return pool;
 };
 
-const tryLoadFromPath = (envKey: string): GoogleServiceAccount | null => {
+const tryLoadFromPath = async (envKey: string): Promise<GoogleServiceAccount | null> => {
   const candidate = readTrimmedEnv(envKey);
   if (!candidate) return null;
-  return loadServiceAccountFile(candidate);
+  try {
+    return await loadServiceAccountFile(candidate);
+  } catch {
+    return null;
+  }
 };
 
 const tryLoadFromJson = (envKey: string): GoogleServiceAccount | null => {
@@ -150,11 +184,12 @@ const tryLoadFromJson = (envKey: string): GoogleServiceAccount | null => {
   return loadServiceAccountJson(candidate, `env:${envKey}`);
 };
 
-const tryLoadManyFromPaths = (...envKeys: string[]): GoogleServiceAccount[] => {
+const tryLoadManyFromPaths = async (...envKeys: string[]): Promise<GoogleServiceAccount[]> => {
   const pool: GoogleServiceAccount[] = [];
   for (const candidate of readListEnv(...envKeys)) {
     try {
-      appendUniqueAccount(pool, loadServiceAccountFile(candidate));
+      const account = await loadServiceAccountFile(candidate);
+      appendUniqueAccount(pool, account);
     } catch {
       // Ignore invalid or missing candidates so we can fall back to other configured keys.
     }
@@ -162,10 +197,11 @@ const tryLoadManyFromPaths = (...envKeys: string[]): GoogleServiceAccount[] => {
   return pool;
 };
 
-export const resolveFirebaseAdminServiceAccount = (): GoogleServiceAccount => {
+export const resolveFirebaseAdminServiceAccount = async (): Promise<GoogleServiceAccount> => {
+  const fromPath = await tryLoadFromPath('GOOGLE_APPLICATION_CREDENTIALS');
   return (
     tryLoadFromJson('FIREBASE_SERVICE_ACCOUNT_JSON')
-    || tryLoadFromPath('GOOGLE_APPLICATION_CREDENTIALS')
+    || fromPath
     || loadInlineFirebaseServiceAccount()
     || (() => {
       throw new Error(
@@ -175,8 +211,9 @@ export const resolveFirebaseAdminServiceAccount = (): GoogleServiceAccount => {
   );
 };
 
-export const resolveVertexServiceAccount = (): GoogleServiceAccount => {
-  return resolveVertexServiceAccountPool()[0]
+export const resolveVertexServiceAccount = async (): Promise<GoogleServiceAccount> => {
+  const pool = await resolveVertexServiceAccountPool();
+  return pool[0]
     || (() => {
       throw new Error(
         'Vertex AI credentials are not configured. Set VF_GEMINI_VERTEX_SERVICE_ACCOUNT_FILE or GOOGLE_APPLICATION_CREDENTIALS.'
@@ -184,9 +221,9 @@ export const resolveVertexServiceAccount = (): GoogleServiceAccount => {
     })();
 };
 
-export const resolveVertexServiceAccountPool = (): GoogleServiceAccount[] => {
+export const resolveVertexServiceAccountPool = async (): Promise<GoogleServiceAccount[]> => {
   const pool: GoogleServiceAccount[] = [];
-  for (const account of tryLoadManyFromPaths(
+  for (const account of await tryLoadManyFromPaths(
     'VF_GEMINI_VERTEX_SERVICE_ACCOUNT_FILE',
     'GOOGLE_APPLICATION_CREDENTIALS',
   )) {
@@ -195,9 +232,9 @@ export const resolveVertexServiceAccountPool = (): GoogleServiceAccount[] => {
   return pool;
 };
 
-export const resolveCloudTtsCredentialPool = (): GoogleServiceAccount[] => {
+export const resolveCloudTtsCredentialPool = async (): Promise<GoogleServiceAccount[]> => {
   const pool: GoogleServiceAccount[] = [];
-  for (const account of tryLoadManyFromPaths(
+  for (const account of await tryLoadManyFromPaths(
     'VF_TTS_TEXTTOSPEECH_SERVICE_ACCOUNT_FILE',
     'GOOGLE_APPLICATION_CREDENTIALS',
   )) {

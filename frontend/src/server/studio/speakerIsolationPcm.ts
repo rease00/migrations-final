@@ -1,12 +1,14 @@
+import { allocUint8, concatUint8Arrays, toUint8Array } from '../bytes';
+
 interface WavParseResult {
   sampleRate: number;
   channels: number;
   bitsPerSample: number;
-  pcmData: Buffer;
+  pcmData: Uint8Array;
 }
 
 interface SplitSegmentsResult {
-  segments: Buffer[];
+  segments: Uint8Array[];
   usedFallback: boolean;
   silenceCutCount: number;
 }
@@ -26,12 +28,23 @@ const DEFAULT_SILENCE_THRESHOLD = 700;
 
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
 
-const parseFmtChunk = (chunk: Buffer): { channels: number; sampleRate: number; bitsPerSample: number } | null => {
+// Decode a 4-byte ASCII string at the given offset. Replaces
+// `buffer.toString('ascii', offset, offset + 4)` on a Buffer.
+const readAscii = (view: DataView, offset: number, length: number): string => {
+  let s = '';
+  for (let i = 0; i < length; i += 1) {
+    s += String.fromCharCode(view.getUint8(offset + i));
+  }
+  return s;
+};
+
+const parseFmtChunk = (chunk: Uint8Array): { channels: number; sampleRate: number; bitsPerSample: number } | null => {
   if (chunk.length < 16) return null;
-  const audioFormat = chunk.readUInt16LE(0);
-  const channels = chunk.readUInt16LE(2);
-  const sampleRate = chunk.readUInt32LE(4);
-  const bitsPerSample = chunk.readUInt16LE(14);
+  const view = new DataView(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+  const audioFormat = view.getUint16(0, true);
+  const channels = view.getUint16(2, true);
+  const sampleRate = view.getUint32(4, true);
+  const bitsPerSample = view.getUint16(14, true);
   if (audioFormat !== 1) return null;
   if (channels <= 0 || sampleRate <= 0 || bitsPerSample !== 16) return null;
   return {
@@ -41,7 +54,7 @@ const parseFmtChunk = (chunk: Buffer): { channels: number; sampleRate: number; b
   };
 };
 
-const fallbackStripWavHeader = (buffer: Buffer): Buffer => {
+const fallbackStripWavHeader = (buffer: Uint8Array): Uint8Array => {
   for (let offset = 0; offset < Math.min(buffer.length - 8, 256); offset += 1) {
     if (
       buffer[offset] === 0x64
@@ -49,19 +62,23 @@ const fallbackStripWavHeader = (buffer: Buffer): Buffer => {
       && buffer[offset + 2] === 0x74
       && buffer[offset + 3] === 0x61
     ) {
-      const dataSize = buffer.readUInt32LE(offset + 4);
+      const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+      const dataSize = view.getUint32(offset + 4, true);
       const start = offset + 8;
       const safeSize = Math.max(0, Math.min(dataSize, buffer.length - start));
       return buffer.subarray(start, start + safeSize);
     }
   }
-  if (buffer.length <= 44) return Buffer.alloc(0);
+  if (buffer.length <= 44) return allocUint8(0);
   return buffer.subarray(44);
 };
 
-export const parseLinear16Wav = (buffer: Buffer): WavParseResult => {
-  const safe = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer || []);
-  if (safe.length < 44 || safe.toString('ascii', 0, 4) !== 'RIFF' || safe.toString('ascii', 8, 12) !== 'WAVE') {
+export const parseLinear16Wav = (buffer: Uint8Array | ArrayBuffer | string): WavParseResult => {
+  const safe = toUint8Array(buffer);
+  const view = new DataView(safe.buffer, safe.byteOffset, safe.byteLength);
+  if (safe.length < 44
+    || readAscii(view, 0, 4) !== 'RIFF'
+    || readAscii(view, 8, 4) !== 'WAVE') {
     return {
       sampleRate: DEFAULT_SAMPLE_RATE,
       channels: DEFAULT_CHANNELS,
@@ -73,12 +90,12 @@ export const parseLinear16Wav = (buffer: Buffer): WavParseResult => {
   let channels = DEFAULT_CHANNELS;
   let sampleRate = DEFAULT_SAMPLE_RATE;
   let bitsPerSample = DEFAULT_BITS_PER_SAMPLE;
-  let dataChunk: Buffer | null = null;
+  let dataChunk: Uint8Array | null = null;
 
   let cursor = 12;
   while (cursor + 8 <= safe.length) {
-    const id = safe.toString('ascii', cursor, cursor + 4);
-    const size = safe.readUInt32LE(cursor + 4);
+    const id = readAscii(view, cursor, 4);
+    const size = view.getUint32(cursor + 4, true);
     const chunkStart = cursor + 8;
     const chunkEnd = Math.min(safe.length, chunkStart + size);
     const chunk = safe.subarray(chunkStart, chunkEnd);
@@ -112,36 +129,43 @@ const buildWavHeader = (
   sampleRate: number,
   channels: number,
   bitsPerSample: number,
-): Buffer => {
-  const header = Buffer.alloc(44);
+): Uint8Array => {
+  const header = allocUint8(44);
+  const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
   const bytesPerFrame = channels * (bitsPerSample / 8);
   const byteRate = sampleRate * bytesPerFrame;
 
-  header.write('RIFF', 0);
-  header.writeUInt32LE(36 + dataLength, 4);
-  header.write('WAVE', 8);
-  header.write('fmt ', 12);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(channels, 22);
-  header.writeUInt32LE(sampleRate, 24);
-  header.writeUInt32LE(byteRate, 28);
-  header.writeUInt16LE(bytesPerFrame, 32);
-  header.writeUInt16LE(bitsPerSample, 34);
-  header.write('data', 36);
-  header.writeUInt32LE(dataLength, 40);
+  const writeAscii = (offset: number, value: string): void => {
+    for (let i = 0; i < value.length; i += 1) {
+      view.setUint8(offset + i, value.charCodeAt(i) & 0xff);
+    }
+  };
+
+  writeAscii(0, 'RIFF');
+  view.setUint32(4, 36 + dataLength, true);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, channels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, bytesPerFrame, true);
+  view.setUint16(34, bitsPerSample, true);
+  writeAscii(36, 'data');
+  view.setUint32(40, dataLength, true);
 
   return header;
 };
 
 export const buildLinear16WavFromPcm = (
-  pcmData: Buffer,
+  pcmData: Uint8Array | ArrayBuffer | string,
   sampleRate: number,
   channels: number,
   bitsPerSample: number,
-): Buffer => {
-  const safe = Buffer.isBuffer(pcmData) ? pcmData : Buffer.from(pcmData || []);
-  return Buffer.concat([
+): Uint8Array => {
+  const safe = toUint8Array(pcmData);
+  return concatUint8Arrays([
     buildWavHeader(safe.length, sampleRate, channels, bitsPerSample),
     safe,
   ]);
@@ -152,16 +176,16 @@ export const buildSilencePcm = (
   sampleRate: number,
   channels: number,
   bitsPerSample: number,
-): Buffer => {
+): Uint8Array => {
   const safeDurationMs = Math.max(0, Math.floor(Number(durationMs || 0)));
-  if (safeDurationMs <= 0) return Buffer.alloc(0);
+  if (safeDurationMs <= 0) return allocUint8(0);
   const bytesPerFrame = channels * (bitsPerSample / 8);
   const frames = Math.floor((sampleRate * safeDurationMs) / 1000);
-  return Buffer.alloc(Math.max(0, frames * bytesPerFrame));
+  return allocUint8(Math.max(0, frames * bytesPerFrame));
 };
 
 const detectSilenceCutFrames = (
-  pcmData: Buffer,
+  pcmData: Uint8Array,
   sampleRate: number,
   channels: number,
   minSilenceMs: number,
@@ -177,9 +201,11 @@ const detectSilenceCutFrames = (
   const threshold = Math.max(0, Math.floor(silenceThreshold));
   const cutFrames: number[] = [];
 
+  const view = new DataView(pcmData.buffer, pcmData.byteOffset, pcmData.byteLength);
+
   let runStart = -1;
   for (let frameIndex = 0; frameIndex < totalFrames; frameIndex += 1) {
-    const sample = pcmData.readInt16LE(frameIndex * bytesPerFrame);
+    const sample = view.getInt16(frameIndex * bytesPerFrame, true);
     const isSilent = Math.abs(sample) <= threshold;
 
     if (isSilent) {
@@ -237,15 +263,15 @@ const pickCutFrames = (silenceCuts: number[], expectedSegments: number): number[
 };
 
 const splitFramesByCuts = (
-  pcmData: Buffer,
+  pcmData: Uint8Array,
   channels: number,
   cutFrames: number[],
-): Buffer[] => {
+): Uint8Array[] => {
   const bytesPerFrame = channels * BYTES_PER_SAMPLE;
   const totalFrames = Math.floor(pcmData.length / bytesPerFrame);
   const sortedCuts = [...cutFrames].sort((a, b) => a - b).filter((frame) => frame > 0 && frame < totalFrames);
 
-  const segments: Buffer[] = [];
+  const segments: Uint8Array[] = [];
   let startFrame = 0;
   for (const cutFrame of sortedCuts) {
     const start = startFrame * bytesPerFrame;
@@ -259,11 +285,11 @@ const splitFramesByCuts = (
 };
 
 const splitFramesByWeights = (
-  pcmData: Buffer,
+  pcmData: Uint8Array,
   channels: number,
   expectedSegments: number,
   weights?: number[] | undefined,
-): Buffer[] => {
+): Uint8Array[] => {
   const bytesPerFrame = channels * BYTES_PER_SAMPLE;
   const totalFrames = Math.floor(pcmData.length / bytesPerFrame);
   const safeExpected = Math.max(1, expectedSegments);
@@ -274,7 +300,7 @@ const splitFramesByWeights = (
   });
 
   const totalWeight = safeWeights.reduce((sum, value) => sum + value, 0);
-  const segments: Buffer[] = [];
+  const segments: Uint8Array[] = [];
   let startFrame = 0;
   let consumedWeight = 0;
 
@@ -297,7 +323,7 @@ const splitFramesByWeights = (
 };
 
 export const splitWavIntoLinePcmSegments = (
-  wavBuffer: Buffer,
+  wavBuffer: Uint8Array | ArrayBuffer | string,
   expectedSegments: number,
   options?: SplitSegmentsOptions,
 ): SplitSegmentsResult & WavParseResult => {

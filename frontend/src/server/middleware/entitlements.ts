@@ -66,7 +66,7 @@ export async function buildEntitlements(uid: string): Promise<CachedEntitlements
   const isAdmin = profile ? Boolean(profile.isAdmin) : false;
   const plan = profile?.plan || 'free';
 
-  const planCfg = (SUBSCRIPTION_PLANS[plan] || SUBSCRIPTION_PLANS.free)!;
+  const planCfg = SUBSCRIPTION_PLANS[plan as keyof typeof SUBSCRIPTION_PLANS] || SUBSCRIPTION_PLANS.free;
 
   return {
     uid,
@@ -75,7 +75,7 @@ export async function buildEntitlements(uid: string): Promise<CachedEntitlements
     plan,
     monthlyVfLimit: planCfg.monthlyVfLimit,
     monthlyTextLimit: profile?.monthlyTextLimit ?? planCfg.monthlyTextLimit,
-    ttsRpm: profile?.ttsRpm ?? planCfg.ttsRpm,
+    ttsRpm: profile?.ttsRpm ?? planCfg.ttsSuccessRpm,
     maxCharsPerGeneration: planCfg.maxCharsPerGen,
     earlyAccess: planCfg.earlyAccess || false,
   };

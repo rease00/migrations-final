@@ -166,6 +166,7 @@ const discoverGeminiModels = async (
       }
     }
   } catch (error) {
+    // kept for prod error visibility
     console.warn('[Gemini] Model discovery failed. Using static fallbacks.', error);
   }
 

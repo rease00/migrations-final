@@ -137,7 +137,7 @@ export const generateReaderScript = async (
   }
 
   const fallback = buildFallbackScript(safeText);
-  if (!isVertexTextConfigured()) {
+  if (!(await isVertexTextConfigured())) {
     return {
       annotatedText: fallback,
       source: 'fallback',

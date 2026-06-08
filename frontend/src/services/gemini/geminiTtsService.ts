@@ -1,12 +1,11 @@
 import { GoogleGenAI } from "@google/genai";
-import { GenerationSettings, RemoteSpeaker, ClonedVoice, CharacterProfile, VoiceOption, VoiceSampleAnalysis } from '@/types';
-import { VOICES, LANGUAGES, SFX_LIBRARY } from '@/constants';
+import { GenerationSettings, ClonedVoice, CharacterProfile, VoiceOption } from '@/types';
+import { VOICES, LANGUAGES } from '@/constants';
 import { createSynthesisTraceId, normalizeSynthesisRequest } from "../synthesisContractService";
-import { extractEmotionAndCrewTags, normalizeEmotionTag } from "../emotionTagRules";
+import { normalizeEmotionTag } from "../emotionTagRules";
 import { authFetch } from "../authHttpClient";
 import { resolveApiBaseUrl } from '@/shared/api/config';
-import { createTtsJob, extractAudioFromVideo as gatewayExtractAudioFromVideo } from '@/shared/api/gatewayClient';
-import { resolveAssistantProviderRouting } from '@/shared/settings/assistantProvider';
+import { createTtsJob } from '@/shared/api/gatewayClient';
 
 import { pollTtsGatewayJobForAudio } from "../ttsGatewayJobService";
 import {
@@ -22,10 +21,8 @@ import {
   sleepMs,
 } from "../ttsLongTextService";
 
-import { TEXT_MODELS_FALLBACK, getGeminiModelCandidates } from "./geminiModelService";
-import { getAudioContext, cleanErrorMessage, fetchAudioBuffer, audioBufferToWav, concatenateAudioBuffers, arrayBufferToBase64, extractAudioFromVideo, VALID_VOICE_NAMES } from "./geminiAudioUtils";
-import { parseMultiSpeakerScript, parseStudioDialogue, normalizeSpeakerMapKey, resolveSpeakerMappedVoiceId, guessGenderFromName, guessAgeGroupFromSpeaker, SFX_REGEX, parseSpeakerLine, resolveSfxItem, createProceduralSfxBuffer, estimateSfxDurationSeconds, filterVoicesByAgeGroup } from "./geminiSpeakerParser";
-import { callGeminiWithFallback, generateText } from "./geminiGenerationService";
+import { getAudioContext, fetchAudioBuffer, audioBufferToWav, concatenateAudioBuffers, arrayBufferToBase64, extractAudioFromVideo, VALID_VOICE_NAMES } from "./geminiAudioUtils";
+import { parseMultiSpeakerScript, parseStudioDialogue, normalizeSpeakerMapKey, resolveSpeakerMappedVoiceId, guessGenderFromName, guessAgeGroupFromSpeaker, SFX_REGEX, parseSpeakerLine, resolveSfxItem, createProceduralSfxBuffer, filterVoicesByAgeGroup } from "./geminiSpeakerParser";
 import { getCloneBase64 } from "./geminiDetectionService";
 
 type RuntimeEngine = 'VECTOR' | 'PRIME';
@@ -475,9 +472,6 @@ const pollGatewayJobForAudio = async (
       throw new Error(`${runtimeLabel} failed (${response.status}): ${detail}`);
     }
     const responseTraceId = response.headers.get('x-voiceflow-trace-id') || String((payload as any)?.trace_id || '');
-    if (responseTraceId) {
-      console.warn(`[TTS][${runtimeLabel}] trace_id=${responseTraceId}`);
-    }
     const runtimeDiagnostics = parseRuntimeDiagnosticsHeader(response.headers.get('x-voiceflow-diagnostics'));
     if (runtimeDiagnostics) {
       const detail: RuntimeDiagnosticsPayload = {
@@ -485,12 +479,6 @@ const pollGatewayJobForAudio = async (
         traceId: runtimeDiagnostics.traceId || responseTraceId || undefined,
         runtimeLabel,
       };
-      if (detail.recoveryUsed) {
-        console.warn(
-          `[TTS][${runtimeLabel}] recovery used ` +
-          `(retryChunks=${detail.retryChunks || 0}, qualityRecoveries=${detail.qualityGuardRecoveries || 0}, splitChunks=${detail.splitChunks || 0})`
-        );
-      }
       if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
         window.dispatchEvent(new CustomEvent(TTS_RUNTIME_DIAGNOSTICS_EVENT, { detail }));
       }
@@ -539,9 +527,6 @@ const pollGatewayJobForAudio = async (
     try {
       const created = await createTtsJob(livePayload, { baseUrl: backendBase });
       const responseTraceId = String(created.traceId || payload.trace_id || '').trim();
-      if (responseTraceId) {
-        console.warn(`[TTS][${runtimeLabel}] trace_id=${responseTraceId}`);
-      }
       const createdStatus = String(created.status || '').trim().toLowerCase();
       if (createdStatus === 'failed') {
         const errorDetail = created.error;
@@ -614,11 +599,6 @@ const pollGatewayJobForAudio = async (
       String(gatewayHeaders['x-vf-post-tts-profile'] || '').trim();
     const modelHeader =
       String(gatewayHeaders['x-vf-post-tts-model'] || '').trim();
-    if (conversionHeader || profileHeader || modelHeader) {
-      console.warn(
-        `[TTS][${runtimeLabel}] post_tts_conversion=${conversionHeader || 'unknown'} profile=${profileHeader || '-'} model=${modelHeader || '-'}`
-      );
-    }
 
     try {
       return await ctx.decodeAudioData(audioBytes);
@@ -833,6 +813,7 @@ const pollGatewayJobForAudio = async (
         throw new Error(`${requiredPrefix} ${detail || 'Request failed.'}`.trim());
       }
       if (detail) {
+        // kept for prod error visibility
         console.warn('OpenVoice post-clone failed; using base TTS audio.', detail);
       }
       return buffer;
@@ -900,8 +881,9 @@ const pollGatewayJobForAudio = async (
   // Load cloned voices
   let availableClones: ClonedVoice[] = [];
   try { 
-    availableClones = JSON.parse(localStorage.getItem('vf_clones') || '[]'); 
+    availableClones = JSON.parse(localStorage.getItem('vf_clones') || '[]');
   } catch (parseError) {
+    // kept for prod error visibility
     console.warn('Failed to parse cloned voices from localStorage:', parseError);
   }
 
@@ -1149,6 +1131,7 @@ const pollGatewayJobForAudio = async (
                 segmentResults.push({ index: seg.originalIndex, buffer });
                 return;
               } catch (error) {
+                // kept for prod error visibility
                 console.warn(`Failed to load SFX asset "${sfxItem.id}", using procedural fallback.`, error);
               }
             }
@@ -1296,9 +1279,10 @@ if (mappedId) {
         } catch (e: any) {
           if (e.name === 'AbortError') throw e;
           if (primaryEngine) throw e;
-          
+
+          // kept for prod error visibility
           console.warn(`Failed segment "${seg.text.substring(0,15)}":`, e);
-          
+
           // Push silent buffer to maintain sync
           const estimatedDuration = Math.max(1, seg.text.length / 15);
           segmentResults.push({ 
@@ -1397,6 +1381,7 @@ if (mappedId) {
            return await maybeApplyOpenVoiceClone(finalAudioBuffer, processedText);
         }
       } catch (err) {
+         // kept for prod error visibility
          console.warn('Native studio routing failed, falling back...', err);
       }
     }
@@ -1447,6 +1432,7 @@ if (mappedId) {
       let finalRuntimeError: any = runtimeError;
       if (useGeminiBuiltInMultiSpeaker) {
         try {
+          // kept for prod error visibility
           console.warn(
             'Gemini grouped multi-speaker synthesis failed; falling back to segmented mode.',
             runtimeError
@@ -1454,6 +1440,7 @@ if (mappedId) {
           return await synthesizeViaSegmentedGeneration();
         } catch (fallbackError: any) {
           finalRuntimeError = fallbackError;
+          // kept for prod error visibility
           console.warn('Gemini segmented fallback failed after grouped mode error.', fallbackError);
         }
       }
@@ -1464,6 +1451,7 @@ if (mappedId) {
       if (!configuredApiKey) {
         throw new Error("Personal Gemini key mode is enabled, but API key is missing.");
       }
+      // kept for prod error visibility
       console.warn('Gemini runtime synthesis failed; personal-key mode enabled, switching to direct Gemini API.', finalRuntimeError);
       return ctx.createBuffer(1, 24000, 24000);
     }

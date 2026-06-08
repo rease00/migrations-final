@@ -1,4 +1,4 @@
-import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { getCloudflareContext } from '../cfEnv';
 
 export const LIBRARY_D1_TABLES = Object.freeze({
   readerProgress: 'library_reader_progress',

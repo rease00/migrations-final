@@ -11,7 +11,6 @@ const normalizeMode = (value: string): AdminOpsMode => {
 export const getAdminOpsMode = (): AdminOpsMode => normalizeMode(
   readEnvValue(
     process.env.VF_ADMIN_OPS_MODE,
-    process.env.NEXT_PUBLIC_ADMIN_OPS_MODE,
   ) || 'native'
 );
 

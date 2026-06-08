@@ -1,6 +1,5 @@
 import { extractEmotionAndCrewTags, normalizeEmotionTag } from "../emotionTagRules";
 import { SFX_LIBRARY } from '@/constants';
-import { SoundEffect } from '@/types';
 
 // --- GENDER DETECTION HEURISTICS ---
 // Common indicators for gender guessing when AI isn't available

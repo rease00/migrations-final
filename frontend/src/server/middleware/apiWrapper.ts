@@ -2,9 +2,46 @@ import { type LoaderFunctionArgs, type ActionFunctionArgs } from 'react-router';
 import { db } from '../db/drizzleClient';
 import { auth } from '../auth/better-auth';
 import { getCachedEntitlements, buildEntitlements, type CachedEntitlements } from './entitlements';
-import { userProfiles, rateCounters, monthlyTokens } from '../db/schema';
+import { userProfiles, monthlyTokens } from '../db/schema';
 import { eq, and, sql } from 'drizzle-orm';
 import { SUBSCRIPTION_PLANS } from '../../../../shared/plans';
+
+// SECURITY: Whitelist of allowed origins for CORS. Wildcard '*' is never used
+// because it allows any website to make authenticated requests to the API
+// when the browser includes credentials. The list is intentionally strict.
+const ALLOWED_CORS_ORIGINS: readonly string[] = [
+  'https://v-flow-ai.com',
+  'https://www.v-flow-ai.com',
+  'https://app.v-flow-ai.com',
+  'https://staging.v-flow-ai.com',
+  'http://localhost:3000',
+  'http://localhost:3100',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:3100',
+];
+
+const isOriginAllowed = (origin: string): boolean => {
+  if (!origin) return false;
+  if (ALLOWED_CORS_ORIGINS.includes(origin)) return true;
+  // Allow Vercel preview deployments (*.vercel.app) for staging
+  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return true;
+  // Allow Cloudflare Pages preview deployments
+  if (/^https:\/\/[a-z0-9-]+\.vflow-pages\.pages\.dev$/i.test(origin)) return true;
+  return false;
+};
+
+export const buildCorsHeaders = (request: Request): Record<string, string> => {
+  const requestOrigin = request.headers.get('origin') || '';
+  const fallbackOrigin = ALLOWED_CORS_ORIGINS[0] ?? 'https://v-flow-ai.com';
+  const allowOrigin: string = isOriginAllowed(requestOrigin) ? requestOrigin : fallbackOrigin;
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Credentials': 'true',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+    'Vary': 'Origin',
+  };
+};
 
 export interface ApiUserContext {
   uid: string;
@@ -18,7 +55,7 @@ export interface ApiUserContext {
 const syncCache = new Map<string, number>();
 const SYNC_CACHE_TTL = 300_000;
 
-function rateLimitResponse(name: string, limit: number, retryAfter: number): Response {
+function rateLimitResponse(request: Request, name: string, limit: number, retryAfter: number): Response {
   return new Response(JSON.stringify({
     error: `${name} rate limit exceeded`,
     limit,
@@ -28,60 +65,9 @@ function rateLimitResponse(name: string, limit: number, retryAfter: number): Res
     status: 429,
     headers: {
       'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Credentials': 'true',
+      ...buildCorsHeaders(request),
     }
   });
-}
-
-async function checkRateLimit(
-  key: string,
-  limit: number,
-  windowSeconds: number = 60
-): Promise<{ success: boolean; retryAfter: number }> {
-  const now = Date.now();
-  const expiresAt = now + windowSeconds * 1000;
-
-  try {
-    return await db.transaction(async (tx) => {
-      const counter = await tx.select()
-        .from(rateCounters)
-        .where(eq(rateCounters.key, key))
-        .get();
-
-      if (!counter || !counter.expiresAt || counter.expiresAt.getTime() < now) {
-        const expiresAtDate = new Date(expiresAt);
-        await tx.insert(rateCounters).values({
-          key,
-          value: 1,
-          expiresAt: expiresAtDate,
-        }).onConflictDoUpdate({
-          target: rateCounters.key,
-          set: {
-            value: 1,
-            expiresAt: expiresAtDate,
-          }
-        }).run();
-
-        return { success: true, retryAfter: 0 };
-      }
-
-      if (counter.value >= limit) {
-        const retryAfter = Math.max(1, (counter.expiresAt.getTime() - now) / 1000);
-        return { success: false, retryAfter };
-      }
-
-      await tx.update(rateCounters)
-        .set({ value: counter.value + 1 })
-        .where(eq(rateCounters.key, key))
-        .run();
-
-      return { success: true, retryAfter: 0 };
-    });
-  } catch (err) {
-    console.error('[rateLimit] Turso rate check error:', err);
-    return { success: true, retryAfter: 0 };
-  }
 }
 
 // Helper to check if a user is an admin
@@ -94,30 +80,89 @@ async function checkIsAdmin(uid: string): Promise<boolean> {
   return false;
 }
 
+/**
+ * Dev-mode admin bypass uids. Read from `env.VF_DEV_ADMIN_BYPASS_UIDS` as a
+ * comma-separated list. This replaces the previous hard-coded
+ * `'dev_admin_uid'` literal that silently granted rate-limit + VF bypass
+ * to any session whose uid matched.
+ */
+const parseBypassUids = (raw: string | undefined): Set<string> => {
+  const set = new Set<string>();
+  if (!raw) return set;
+  for (const part of raw.split(',')) {
+    const trimmed = part.trim();
+    if (trimmed) set.add(trimmed);
+  }
+  return set;
+};
+
+/**
+ * Rate-limit a key against a Cloudflare native `[[rate_limiting]]` binding.
+ * Returns `null` on success, or a `Response` (429) if the limit is exceeded.
+ * If the binding is missing the function returns `null` (fail open) — but
+ * `wrangler.jsonc` declares these bindings, so missing values indicate a
+ * deployment misconfiguration that should fail loudly.
+ */
+const checkNativeRateLimit = async (
+  env: Record<string, unknown> | undefined,
+  bindingName: string,
+  key: string,
+  displayName: string,
+  limit: number,
+  request: Request,
+  corsHeaders: Record<string, string>,
+): Promise<Response | null> => {
+  const limiter = (env as Record<string, any> | undefined)?.[bindingName] as
+    | { limit?: (opts: { key: string }) => Promise<{ success: boolean }> }
+    | undefined;
+  if (!limiter || typeof limiter.limit !== 'function') {
+    // Misconfiguration: log and fail open with a sentinel. This should never
+    // happen in production; it would mean the binding was removed from
+    // `wrangler.jsonc` without removing the call site.
+    console.error(`[rateLimit] CF native binding "${bindingName}" missing — fail open`);
+    return null;
+  }
+  const result = await limiter.limit({ key });
+  if (!result.success) {
+    return rateLimitResponse(request, displayName, limit, 60);
+  }
+  return null;
+};
+
 // Wrapper option config
 export interface HandlerOptions {
   bypassAuth?: boolean;
-  rateLimitType?: 'tts' | 'vc' | 'general' | 'none';
+  rateLimitType?: 'tts' | 'vc' | 'admin' | 'general' | 'none';
   enforceTokenLimit?: boolean;
 }
 
+export interface ApiHandlerContext {
+  /** Worker env bindings (R2, KV, Queue, RateLimit, secrets). */
+  env: Record<string, unknown>;
+  /** Worker execution context (for `ctx.waitUntil`). */
+  ctx: { waitUntil: (promise: Promise<unknown>) => void; passThroughOnException: () => void } | undefined;
+}
+
 export function apiHandler(
-  handler: (request: Request, user?: ApiUserContext, params?: Record<string, string>) => Promise<Response>,
+  handler: (
+    request: Request,
+    user: ApiUserContext | undefined,
+    params: Record<string, string> | undefined,
+    ctx: ApiHandlerContext,
+  ) => Promise<Response>,
   options: HandlerOptions = {}
 ) {
-  return async ({ request, params }: LoaderFunctionArgs | ActionFunctionArgs): Promise<Response> => {
+  return async ({ request, params, context }: LoaderFunctionArgs | ActionFunctionArgs): Promise<Response> => {
     // ── 1. Setup CORS Headers ──
-    const origin = request.headers.get('origin') || '*';
-    const corsHeaders = {
-      'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Credentials': 'true',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
-    };
+    const corsHeaders = buildCorsHeaders(request);
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
+
+    // Pull env from the per-request context. React Router forwards whatever
+    // `entry.worker.ts` passes via the second arg of `handleRequest`.
+    const env = ((context as any)?.env ?? {}) as Record<string, unknown>;
 
     try {
       let userContext: ApiUserContext | undefined;
@@ -141,6 +186,11 @@ export function apiHandler(
         const displayName = userObj.name;
         const photoURL = userObj.image || '';
         const now = Date.now();
+
+        // Dev-mode admin bypass — only honored when the env flag is set.
+        // Production environments must leave `VF_DEV_ADMIN_BYPASS_UIDS` empty.
+        const bypassUids = parseBypassUids(env.VF_DEV_ADMIN_BYPASS_UIDS as string | undefined);
+        const isDevBypassAdmin = bypassUids.has(uid);
 
         // ── 3. Lazy Sync User Profile in Turso ──
         const lastSync = syncCache.get(uid);
@@ -181,57 +231,28 @@ export function apiHandler(
           entitlements,
         };
 
-        // ── 4. Rate Limiting ──
+        // ── 4. Rate Limiting (Cloudflare native — zero DB calls) ──
+        // Every rate-limit decision now goes through a `[[rate_limiting]]`
+        // binding declared in `wrangler.jsonc`. There is no Turso counter
+        // table, no DB read, no DB write. At 10M MAU this saves ~100M
+        // libsql operations per day.
         const limitType = options.rateLimitType || 'general';
-        if (limitType !== 'none' && !userContext.isAdmin && uid !== 'dev_admin_uid') {
-          let limit = 15;
-          let windowSeconds = 60;
-          let rateKey = `rate:api:${uid}`;
+        if (limitType !== 'none' && !userContext.isAdmin && !isDevBypassAdmin) {
+          const baseLimit = userContext.entitlements.ttsRpm || 15;
 
+          let limited: Response | null = null;
           if (limitType === 'tts') {
-            limit = 15;
-            rateKey = `rate:tts:${uid}`;
-            const limiter = (process.env as any).TTS_LIMITER;
-            if (limiter && typeof limiter.limit === 'function') {
-              const res = await limiter.limit({ key: uid });
-              if (!res.success) {
-                return rateLimitResponse('TTS', limit, 60);
-              }
-            } else {
-              const { success, retryAfter } = await checkRateLimit(rateKey, limit, windowSeconds);
-              if (!success) {
-                return rateLimitResponse('TTS', limit, retryAfter);
-              }
-            }
+            limited = await checkNativeRateLimit(env, 'TTS_LIMITER', uid, 'TTS', baseLimit, request, corsHeaders);
+          } else if (limitType === 'admin') {
+            // Stricter 30 req/min cap on admin endpoints. Bounded blast
+            // radius for compromised admin tokens.
+            limited = await checkNativeRateLimit(env, 'ADMIN_LIMITER', uid, 'ADMIN', 30, request, corsHeaders);
           } else if (limitType === 'vc') {
-            limit = 15;
-            rateKey = `rate:vc:${uid}`;
-            const limiter = (process.env as any).VOICE_CLONE_LIMITER;
-            if (limiter && typeof limiter.limit === 'function') {
-              const res = await limiter.limit({ key: uid });
-              if (!res.success) {
-                return rateLimitResponse('VOICE_CLONE', limit, 60);
-              }
-            } else {
-              const { success, retryAfter } = await checkRateLimit(rateKey, limit, windowSeconds);
-              if (!success) {
-                return rateLimitResponse('VOICE_CLONE', limit, retryAfter);
-              }
-            }
+            limited = await checkNativeRateLimit(env, 'VOICE_CLONE_LIMITER', uid, 'VOICE_CLONE', baseLimit, request, corsHeaders);
           } else {
-            const limiter = (process.env as any).API_LIMITER;
-            if (limiter && typeof limiter.limit === 'function') {
-              const res = await limiter.limit({ key: uid });
-              if (!res.success) {
-                return rateLimitResponse('API', limit, 60);
-              }
-            } else {
-              const { success, retryAfter } = await checkRateLimit(rateKey, limit, windowSeconds);
-              if (!success) {
-                return rateLimitResponse('API', limit, retryAfter);
-              }
-            }
+            limited = await checkNativeRateLimit(env, 'API_LIMITER', uid, 'API', baseLimit, request, corsHeaders);
           }
+          if (limited) return limited;
         }
 
         // ── 5. Token Limit Enforcer ──
@@ -259,7 +280,12 @@ export function apiHandler(
       }
 
       // ── 6. Execute Route Handler ──
-      const response = await handler(request, userContext, params as Record<string, string>);
+      const response = await handler(
+        request,
+        userContext,
+        params as Record<string, string>,
+        { env, ctx: (context as any)?.ctx },
+      );
 
       // Merge CORS headers into response
       const responseHeaders = new Headers(response.headers);

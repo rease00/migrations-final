@@ -30,11 +30,12 @@ import {
   handleAudioNovelJobCreateRoute,
   handleAudioNovelJobStatusRoute,
 } from '../audioNovel/service';
-import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { getCloudflareContext } from '../cfEnv';
 import { getFirebaseAdminFirestore } from '../firebaseAdmin';
 
 
 import { readD1JsonRecord, writeD1JsonRecord, deleteD1JsonRecord, readD1JsonRows, parseJsonPayload } from '../d1/util';
+import { allocUint8, concatUint8Arrays, decodeBase64, encodeBase64 } from '../bytes';
 import type {
   ReaderModernizeRequest,
   ReaderModernizeResponse,
@@ -393,7 +394,6 @@ const shouldBypassStudioQuotaLimit = (uid: string): boolean => {
 
   const devUidHeadersEnabled = readEnvBoolean(
     process.env.VF_DEV_UID_HEADER_ENABLED,
-    process.env.NEXT_PUBLIC_ENABLE_DEV_UID_HEADER,
   ) === true;
 
   if (!devUidHeadersEnabled) return false;
@@ -450,11 +450,11 @@ const buildNativeStudioEngineRuntimeUrl = (request: Request): string => {
   }
 };
 
-const buildNativeStudioEngineStatus = (
+const buildNativeStudioEngineStatus = async (
   request: Request,
   engine: 'PRIME' | 'VECTOR',
-): Record<string, unknown> => {
-  const configured = isCloudTtsConfigured();
+): Promise<Record<string, unknown>> => {
+  const configured = await isCloudTtsConfigured();
   const runtimeMeta = buildRuntimePolicyMeta(engine, 'ephemeral');
   const detail = configured
     ? 'Native studio TTS is ready. Engine warmup is not required.'
@@ -658,7 +658,7 @@ const logStudioTransportPlan = (
 };
 
 const modernizeReaderText = async (request: ReaderModernizeRequest): Promise<ReaderModernizeResponse> => {
-  if (!isVertexTextConfigured()) {
+  if (!(await isVertexTextConfigured())) {
     throw new Error('Vertex text service is not configured.');
   }
 
@@ -687,7 +687,7 @@ const synthesizeStudioAudioFallback = async (
   outputFormat: 'mp3' | 'wav' | 'ogg' = 'mp3',
   plan?: StudioTtsTransportPlan,
 ): Promise<Response> => {
-  if (!isCloudTtsConfigured()) {
+  if (!(await isCloudTtsConfigured())) {
     return errorResponse(503, 'Cloud TTS service is not configured.');
   }
   if (request.text.length > MAX_STUDIO_TEXT_LENGTH) {
@@ -728,7 +728,7 @@ const synthesizeStudioAudioSpeakerIsolation = async (
   plan: StudioTtsTransportPlan,
   maxTextLength: number,
 ): Promise<Response> => {
-  if (!isCloudTtsConfigured()) {
+  if (!(await isCloudTtsConfigured())) {
     return errorResponse(503, 'Cloud TTS service is not configured.');
   }
   if (request.text.length > maxTextLength) {
@@ -830,7 +830,7 @@ const uploadStudioAudioToDrive = async (
   const boundary = `voiceflow_drive_${Math.random().toString(36).slice(2)}`;
   const mimeType = String(payload.mimeType || 'audio/mpeg').trim() || 'audio/mpeg';
   const fileName = sanitizeFileName(payload.fileName || `voiceflow-studio-${Date.now()}.mp3`, 'voiceflow-studio.mp3');
-  const audioBytes = Buffer.from(payload.audioBase64, 'base64');
+  const audioBytes = decodeBase64(payload.audioBase64);
 
   const body = new Blob(
     [
@@ -873,29 +873,36 @@ const uploadStudioAudioToDrive = async (
   };
 };
 
-const buildWavHeader = (dataLength: number): Buffer => {
-  const header = Buffer.alloc(44);
+const buildWavHeader = (dataLength: number): Uint8Array => {
+  const header = allocUint8(44);
+  const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
   const blockAlign = 1 * (16 / 8);
   const byteRate = 24000 * blockAlign;
 
-  header.write('RIFF', 0);
-  header.writeUInt32LE(36 + dataLength, 4);
-  header.write('WAVE', 8);
-  header.write('fmt ', 12);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(1, 22);
-  header.writeUInt32LE(24000, 24);
-  header.writeUInt32LE(byteRate, 28);
-  header.writeUInt16LE(blockAlign, 32);
-  header.writeUInt16LE(16, 34);
-  header.write('data', 36);
-  header.writeUInt32LE(dataLength, 40);
+  const writeAscii = (offset: number, value: string): void => {
+    for (let i = 0; i < value.length; i += 1) {
+      header[offset + i] = value.charCodeAt(i) & 0xff;
+    }
+  };
+
+  writeAscii(0, 'RIFF');
+  view.setUint32(4, 36 + dataLength, true);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 24000, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeAscii(36, 'data');
+  view.setUint32(40, dataLength, true);
 
   return header;
 };
 
-const stripWavHeader = (buf: Buffer): Buffer => {
+const stripWavHeader = (buf: Uint8Array): Uint8Array => {
   for (let i = 0; i < Math.min(buf.length - 8, 200); i += 1) {
     if (
       buf[i] === 0x64 &&
@@ -909,18 +916,18 @@ const stripWavHeader = (buf: Buffer): Buffer => {
   return buf.subarray(44);
 };
 
-const concatenateWavBuffers = (buffers: Buffer[]): Buffer => {
+const concatenateWavBuffers = (buffers: Uint8Array[]): Uint8Array => {
   const pcmChunks = buffers.map(stripWavHeader);
   const totalPcmLength = pcmChunks.reduce((acc, chunk) => acc + chunk.length, 0);
   const header = buildWavHeader(totalPcmLength);
-  return Buffer.concat([header, ...pcmChunks]);
+  return concatUint8Arrays([header, ...pcmChunks]);
 };
 
 const synthesizeStudioChunk = async (
   chunk: string,
   request: ReaderStudioSynthesizeRequest,
   chunkIndex: number = 0,
-): Promise<Buffer> => {
+): Promise<Uint8Array> => {
   const engine = parseStudioEngine(request.engine);
   if (!engine || !VALID_ENGINES.has(engine)) {
     throw new Error('Invalid engine. Use VECTOR or PRIME.');
@@ -1012,7 +1019,7 @@ const streamStudioBidiSse = async (
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({
           type: 'chunk',
           index: chunk.index,
-          audioBase64: chunk.wavBuffer.toString('base64'),
+          audioBase64: encodeBase64(chunk.wavBuffer),
           contentType: 'audio/wav',
           engine,
           charCount: plan.inputChunks[Math.min(chunk.index, Math.max(0, plan.inputChunks.length - 1))]?.charCount || 0,
@@ -1178,7 +1185,7 @@ export const handleStudioSynthesizeRoute = async (request: Request): Promise<Res
 export const handleStudioLongTextRoute = async (request: Request): Promise<Response> => {
   try {
     const uid = await verifyFirebaseRequest(request);
-    if (!isCloudTtsConfigured()) {
+    if (!(await isCloudTtsConfigured())) {
       return errorResponse(503, 'Cloud TTS service is not configured.');
     }
     const body = normalizeStudioLongTextRequest(await parseJsonBody<ReaderStudioSynthesizeRequest>(request));
@@ -1246,7 +1253,7 @@ export const handleStudioLongTextRoute = async (request: Request): Promise<Respo
       ? { ...plan, mode: 'sync-fallback', reason: 'bidi-error', canUseBidi: false }
       : plan;
     const chunks = chunkStudioText(sanitizeInput(body.text));
-    const audioBuffers: Buffer[] = [];
+    const audioBuffers: Uint8Array[] = [];
 
     for (const chunk of chunks) {
       const response = await synthesizeStudioAudioFallback({ ...body, text: chunk }, 'wav', fallbackPlan);
@@ -1254,7 +1261,7 @@ export const handleStudioLongTextRoute = async (request: Request): Promise<Respo
         const payload = await response.json().catch(() => ({ error: 'Long-text synthesis failed.' }));
         return errorResponse(response.status, String((payload as { error?: string }).error || 'Long-text synthesis failed.'));
       }
-      const bytes = Buffer.from(await response.arrayBuffer());
+      const bytes = new Uint8Array(await response.arrayBuffer());
       audioBuffers.push(bytes);
     }
 
@@ -1283,7 +1290,7 @@ export const handleStudioLongTextRoute = async (request: Request): Promise<Respo
 export const handleStudioStreamRoute = async (request: Request): Promise<Response> => {
   try {
     const uid = await verifyFirebaseRequest(request);
-    if (!isCloudTtsConfigured()) {
+    if (!(await isCloudTtsConfigured())) {
       return errorResponse(503, 'Cloud TTS service is not configured.');
     }
     const body = normalizeStudioLongTextRequest(await parseJsonBody<ReaderStudioSynthesizeRequest>(request));
@@ -1354,8 +1361,8 @@ export const handleStudioEngineStatusRoute = async (request: Request): Promise<R
     const requestUrl = new URL(request.url);
     const requestedEngine = String(requestUrl.searchParams.get('engine') || 'all').trim().toUpperCase();
     const engines: Record<string, unknown> = {
-      VECTOR: buildNativeStudioEngineStatus(request, 'VECTOR'),
-      PRIME: buildNativeStudioEngineStatus(request, 'PRIME'),
+      VECTOR: await buildNativeStudioEngineStatus(request, 'VECTOR'),
+      PRIME: await buildNativeStudioEngineStatus(request, 'PRIME'),
     };
     if (requestedEngine === 'VECTOR' || requestedEngine === 'PRIME') {
       return json({
@@ -1385,7 +1392,7 @@ export const handleStudioEngineActivateRoute = async (request: Request): Promise
     await verifyAuthedStudioRequest(request);
     const body = await parseJsonBody<{ engine?: string }>(request);
     const engine = normalizeStudioEngine(body?.engine);
-    const configured = isCloudTtsConfigured();
+    const configured = await isCloudTtsConfigured();
     return json({
       ok: true,
       engine,
@@ -1424,12 +1431,12 @@ export const handleStudioExportDriveRoute = async (request: Request): Promise<Re
       if (!(file instanceof File) || !googleAccessToken) {
         return errorResponse(400, 'file and googleAccessToken are required.');
       }
-      const bytes = Buffer.from(await file.arrayBuffer());
+      const bytes = new Uint8Array(await file.arrayBuffer());
       payload = {
         fileName: fileName || file.name,
         mimeType: file.type || 'audio/mpeg',
         googleAccessToken,
-        audioBase64: bytes.toString('base64'),
+        audioBase64: encodeBase64(bytes),
       };
     } else {
       const body = await parseJsonBody<ReaderStudioExportDriveRequest>(request);

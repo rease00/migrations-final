@@ -14,7 +14,7 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
 } from '@aws-sdk/client-s3';
-import { createHash } from 'crypto';
+import { concatUint8Arrays, encodeBase64, encodeUtf8 } from '../server/bytes';
 
 export interface AudioCacheKey {
   bookId: string;
@@ -26,18 +26,31 @@ export interface AudioCacheKey {
 }
 
 export interface CachedAudio {
-  audioContent: Buffer;
+  audioContent: Uint8Array;
   contentType: string;
   cached: true;
 }
 
-function buildSettingsHash(key: AudioCacheKey): string {
-  const payload = [key.text, key.voice, String(key.speed), key.engine].join('|');
-  return createHash('sha256').update(payload).digest('hex');
+async function sha256Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', encodeUtf8(input));
+  return toHex(new Uint8Array(digest));
 }
 
-function buildR2Key(key: AudioCacheKey): string {
-  const hash = buildSettingsHash(key);
+function toHex(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.byteLength; i += 1) {
+    out += (bytes[i] ?? 0).toString(16).padStart(2, '0');
+  }
+  return out;
+}
+
+async function buildSettingsHash(key: AudioCacheKey): Promise<string> {
+  const payload = [key.text, key.voice, String(key.speed), key.engine].join('|');
+  return sha256Hex(payload);
+}
+
+async function buildR2Key(key: AudioCacheKey): Promise<string> {
+  const hash = await buildSettingsHash(key);
   const safeBookId = key.bookId.replace(/[^a-zA-Z0-9_-]/g, '');
   const safeChapterId = key.chapterId.replace(/[^a-zA-Z0-9_-]/g, '');
   return `audio/${safeBookId}/${safeChapterId}/${hash}.wav`;
@@ -48,10 +61,11 @@ function buildR2Key(key: AudioCacheKey): string {
  */
 export async function hasCachedAudio(key: AudioCacheKey): Promise<boolean> {
   try {
+    const r2Key = await buildR2Key(key);
     await r2Client.send(
       new HeadObjectCommand({
         Bucket: R2_BUCKET_NAME,
-        Key: buildR2Key(key),
+        Key: r2Key,
       })
     );
     return true;
@@ -66,10 +80,11 @@ export async function hasCachedAudio(key: AudioCacheKey): Promise<boolean> {
  */
 export async function getCachedAudio(key: AudioCacheKey): Promise<CachedAudio | null> {
   try {
+    const r2Key = await buildR2Key(key);
     const response = await r2Client.send(
       new GetObjectCommand({
         Bucket: R2_BUCKET_NAME,
-        Key: buildR2Key(key),
+        Key: r2Key,
       })
     );
 
@@ -82,7 +97,7 @@ export async function getCachedAudio(key: AudioCacheKey): Promise<CachedAudio | 
     }
 
     return {
-      audioContent: Buffer.concat(chunks),
+      audioContent: concatUint8Arrays(chunks),
       contentType: response.ContentType || 'audio/wav',
       cached: true,
     };
@@ -96,14 +111,15 @@ export async function getCachedAudio(key: AudioCacheKey): Promise<CachedAudio | 
  */
 export async function cacheAudio(
   key: AudioCacheKey,
-  audioContent: Buffer,
+  audioContent: Uint8Array,
   contentType: string = 'audio/wav'
 ): Promise<void> {
   try {
+    const r2Key = await buildR2Key(key);
     await r2Client.send(
       new PutObjectCommand({
         Bucket: R2_BUCKET_NAME,
-        Key: buildR2Key(key),
+        Key: r2Key,
         Body: audioContent,
         ContentType: contentType,
         Metadata: {
@@ -121,3 +137,7 @@ export async function cacheAudio(
     console.error('[r2AudioCache] Failed to cache audio:', err);
   }
 }
+
+// Re-export so consumers that still expect a base64 string can keep working
+// after the migration from `Buffer` to `Uint8Array`.
+export const audioContentToBase64 = encodeBase64;

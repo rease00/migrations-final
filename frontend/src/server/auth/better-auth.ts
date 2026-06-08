@@ -9,8 +9,18 @@ export function getBetterAuth(): any {
   if (_auth) return _auth
 
   const secret = process.env.BETTER_AUTH_SECRET;
-  if (!secret && process.env.NODE_ENV === "production") {
-    throw new Error("BETTER_AUTH_SECRET is required in production environment.");
+  const isProd = process.env.NODE_ENV === "production" || process.env.ENVIRONMENT === "production";
+  // SECURITY: require the secret in ALL environments. A predictable fallback
+  // was a critical vulnerability: any deployment missing BETTER_AUTH_SECRET
+  // would silently use a publicly-known secret, allowing session forgery.
+  if (!secret) {
+    throw new Error(
+      "BETTER_AUTH_SECRET is required. Set it in your environment or .env file. " +
+      "Generate one with: openssl rand -hex 32"
+    );
+  }
+  if (secret.length < 32 && isProd) {
+    throw new Error("BETTER_AUTH_SECRET must be at least 32 characters in production.");
   }
 
   const db = getDrizzleDb();
@@ -31,10 +41,11 @@ export function getBetterAuth(): any {
       "http://127.0.0.1:3102",
       "http://localhost:5173",
       "http://127.0.0.1:5173",
+      // Production origins from env (set these in deploy env, not hardcoded).
       ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL] : []),
       ...(process.env.PLAYWRIGHT_BASE_URL ? [process.env.PLAYWRIGHT_BASE_URL] : []),
     ],
-    secret: secret || "fallback_secret_for_local_dev_1234567890",
+    secret,
     socialProviders: {
       google: {
         clientId: process.env.GOOGLE_CLIENT_ID || "",

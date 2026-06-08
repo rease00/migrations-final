@@ -1,6 +1,5 @@
 import { VOICES } from '@/constants';
 import { ActiveTtsEngineKey, GenerationSettings, VoiceOption } from '@/types';
-import { getEngineDisplayName } from './engineDisplay';
 import { fetchTtsEngineVoices } from '@/shared/api/gatewayClient';
 
 const normalizeActiveEngine = (engine: GenerationSettings['engine']): ActiveTtsEngineKey =>

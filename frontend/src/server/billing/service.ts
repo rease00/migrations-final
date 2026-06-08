@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { encodeUtf8 } from '../bytes';
 import { eq, sql } from 'drizzle-orm';
 
 import type {
@@ -68,7 +69,6 @@ const stripePortalConfigurationId = (): string => readEnvValue(
 
 const vcConversionRate = (): number => readEnvNumber(
   process.env.VF_VC_CONVERSION_RATE,
-  process.env.NEXT_PUBLIC_VF_VC_CONVERSION_RATE,
 ) || 0;
 
 const currentIso = (): string => new Date().toISOString();
@@ -946,7 +946,10 @@ const verifyStripeSignature = (payload: string, signatureHeader: string, secret:
   if (!timestamp || !signature) return false;
   const signedPayload = `${timestamp}.${payload}`;
   const expected = createHmac('sha256', secret).update(signedPayload).digest('hex');
-  return timingSafeEqual(Buffer.from(signature, 'utf-8'), Buffer.from(expected, 'utf-8'));
+  const expectedBytes = encodeUtf8(expected);
+  const signatureBytes = encodeUtf8(signature);
+  if (expectedBytes.byteLength !== signatureBytes.byteLength) return false;
+  return timingSafeEqual(expectedBytes, signatureBytes);
 };
 
 const processCheckoutCompletion = async (session: Record<string, unknown>): Promise<void> => {

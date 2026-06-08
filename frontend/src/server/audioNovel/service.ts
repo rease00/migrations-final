@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { getCloudflareContext } from '../cfEnv';
 
 import { verifyFirebaseRequest } from '../auth/requestAuth';
 import { getFirebaseAdminFirestore } from '../firebaseAdmin';
@@ -45,6 +45,23 @@ const AUDIO_NOVEL_UNAUTHORIZED_ERROR = {
 };
 
 const activeJobPromises = new Map<string, Promise<void>>();
+
+// Concatenate a list of Uint8Array chunks into a single buffer.
+// V8-isolate–safe binary concatenation (replaces the Node-only helper).
+const concatUint8Arrays = (chunks: Uint8Array[]): Uint8Array => {
+  let totalLength = 0;
+  for (const chunk of chunks) {
+    if (chunk) totalLength += chunk.byteLength;
+  }
+  const merged = new Uint8Array(totalLength);
+  let offset = 0;
+  for (const chunk of chunks) {
+    if (!chunk) continue;
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+};
 
 const stripUndefinedRecordValues = <T extends Record<string, unknown>>(record: T): T => (
   Object.fromEntries(
@@ -143,7 +160,7 @@ const saveAudioNovelJobRecord = async (
 const buildAudioKey = (bookId: string, chapterId: string, hash: string): string => `audio/${bookId}/${chapterId}/${hash}.mp3`;
 const buildSyncKey = (bookId: string, chapterId: string, hash: string): string => `audio/${bookId}/${chapterId}/${hash}.sync.json`;
 
-const buildSyncMap = (runs: AudioNovelSpeakerRun[], buffers: Buffer[]): AudioNovelRunSyncEntry[] => {
+const buildSyncMap = (runs: AudioNovelSpeakerRun[], buffers: Uint8Array[]): AudioNovelRunSyncEntry[] => {
   const syncEntries: AudioNovelRunSyncEntry[] = [];
   let byteOffset = 0;
   for (let index = 0; index < runs.length; index += 1) {
@@ -275,13 +292,13 @@ const generatePublishedChapterAudio = async (
     })),
   );
 
-  const buffers: Buffer[] = [];
+  const buffers: Uint8Array[] = [];
   for (const run of runs) {
     const audio = await synthesizeAudioNovelRun(run, 'MP3', 5);
     buffers.push(audio);
   }
 
-  const stitched = Buffer.concat(buffers.filter((buffer) => buffer.length > 0));
+  const stitched = concatUint8Arrays(buffers.filter((buffer) => buffer.length > 0));
   if (stitched.length < 1_000) {
     throw new Error('GENERATION_FAILED');
   }
@@ -317,7 +334,7 @@ const resolveSyncEntries = async (syncKey: string): Promise<AudioNovelRunSyncEnt
   const record = await readAudioNovelObject(syncKey);
   if (!record?.body) return [];
   try {
-    const payload = JSON.parse(record.body.toString('utf8')) as AudioNovelRunSyncEntry[];
+    const payload = JSON.parse(new TextDecoder('utf-8', { fatal: false }).decode(record.body)) as AudioNovelRunSyncEntry[];
     return Array.isArray(payload) ? payload : [];
   } catch {
     return [];
@@ -544,7 +561,7 @@ export const streamAudioNovelLive = async (
   text: string,
   bookId: string | undefined,
   bookSource: string | undefined,
-  send: (payload: Buffer | Record<string, unknown>) => void,
+  send: (payload: Uint8Array | Record<string, unknown>) => void,
 ): Promise<void> => {
   const clean = sanitizeText(text);
   const validation = validateInput(clean);

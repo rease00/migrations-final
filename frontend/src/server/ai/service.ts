@@ -39,7 +39,7 @@ const parseJsonBody = async <T>(request: Request): Promise<T | null> => {
 
 export const handleAiGenerateTextRoute = async (request: Request): Promise<Response> => {
   try {
-    if (!isVertexTextConfigured()) {
+    if (!(await isVertexTextConfigured())) {
       return errorResponse(503, 'Vertex text service is not configured.');
     }
 

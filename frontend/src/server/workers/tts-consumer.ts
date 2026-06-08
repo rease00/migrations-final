@@ -1,9 +1,29 @@
 import { MultiProjectTtsRouter, type VertexProjectConfig } from '../services/tts-router'
 import { cleanupExpiredObjects } from '../services/r2-lifecycle'
 import { applyMetadataWatermark, type WatermarkPayload } from '../services/watermark'
-import { domainJobs, billingWebhookEvents } from '../db/schema'
+import { decodeBase64 } from '../bytes'
+import { domainJobs, billingWebhookEvents, kvStore } from '../db/schema'
 import { sql } from 'drizzle-orm'
 import { getDrizzleDb, type DrizzleDb } from '../db/drizzleClient'
+import {
+  assertVertexNotBlocked,
+  buildTtsSafetySettings,
+  extractVertexAudio,
+  VertexPolicyBlockError,
+} from '../services/vertex.server'
+
+/** Fetch with a configurable timeout (default 30s) to prevent hung connections */
+async function fetchWithTimeout(url: string, opts: RequestInit & { timeoutMs?: number } = {}): Promise<Response> {
+  const { timeoutMs = 30_000, ...rest } = opts;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...rest, signal: controller.signal });
+    return res;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 interface JobPayload {
   type: 'tts:batch' | 'novel:import' | 'billing:webhook' | 'studio:cleanup' | 'watermark:apply'
@@ -31,6 +51,55 @@ async function logFailedJob(db: DrizzleDb, job: JobPayload, error: string): Prom
   }).run().catch(() => {})
 }
 
+// =========================================================================
+// USER-FACING JOB CACHE (the table the UI polls for status)
+// =========================================================================
+// Mirrors the getCachedJob/setCachedJob pair in api.v2.tts.ts but lives in
+// the consumer so background jobs can write COMPLETED / FAILED states.
+// Policy blocks (GCP native safety) and soft warnings land here too.
+// =========================================================================
+const USER_JOB_CACHE_TTL_MS = 5 * 60 * 1000 // 5 minutes
+
+interface UserJobCacheState {
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
+  audioKey?: string
+  contentType?: string
+  audioBase64?: string
+  warning?: string | null
+  code?: string
+  error?: string
+  payload?: Record<string, unknown>
+  createdAt?: string
+}
+
+async function writeUserJobCache(
+  env: any,
+  uid: string,
+  jobId: string,
+  state: UserJobCacheState,
+): Promise<void> {
+  try {
+    const db = getDrizzleDb()
+    const value = JSON.stringify({ ...state, uid })
+    const expiresAt = new Date(Date.now() + USER_JOB_CACHE_TTL_MS)
+    const cacheKey = `tts-job:${uid}:${jobId}`
+    await db.insert(kvStore).values({
+      key: cacheKey,
+      value,
+      expiresAt,
+      updatedAt: new Date(),
+    }).onConflictDoUpdate({
+      target: kvStore.key,
+      set: { value, expiresAt, updatedAt: new Date() },
+    }).run()
+  } catch (err) {
+    // Never let a cache write failure propagate. The audio is already in
+    // R2; the worst case is the UI keeps polling for ~5min until the row
+    // expires. Logged for observability.
+    console.error('[tts-consumer] user job cache write failed:', (err as Error).message)
+  }
+}
+
 async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, env: any): Promise<void> {
   const text = String(job.payload.text || '')
   const voice = String(job.payload.voice || 'Kore')
@@ -38,6 +107,7 @@ async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, en
   const route = await router.getOptimalRoute('STANDARD')
   const token = await router.getAccessToken(route.saJson, `vertex:token:${route.projectIdx}`)
   const genId = String(job.payload.genId || `gen_${Date.now()}`)
+  const jobId = String(job.payload.jobId || job.payload.genId || genId)
   const body = {
     contents: [{ role: 'user', parts: [{ text }] }],
     generationConfig: {
@@ -46,11 +116,17 @@ async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, en
         voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } },
       },
     },
+    // GCP NATIVE SAFETY FILTER — Vertex / Gemini evaluates these categories
+    // BEFORE generating audio. A blocked request returns finishReason=SAFETY
+    // with empty content, so we never get billed for a rejected generation.
+    // Threshold can be relaxed via env VF_GCP_SAFETY_THRESHOLD.
+    safetySettings: buildTtsSafetySettings(env as Record<string, string | undefined>),
   }
-  const res = await fetch(route.endpoint, {
+  const res = await fetchWithTimeout(route.endpoint, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    timeoutMs: 60_000,
   })
   if (res.status === 429) {
     await router.onRoute429(route)
@@ -60,10 +136,15 @@ async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, en
     const errText = await res.text().catch(() => `${res.status}`)
     throw new Error(`TTS batch failed (${res.status}): ${errText}`)
   }
-  const data = await res.json() as { candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data: string; mimeType: string } }> } }> }
-  const audioPart = data.candidates?.[0]?.content?.parts?.[0]?.inlineData
-  if (!audioPart?.data) throw new Error('TTS returned empty audio')
-  const audioBuf = Buffer.from(audioPart.data, 'base64')
+  const data = await res.json()
+  // Surface GCP native policy block (or soft warning) to the user-facing
+  // job cache BEFORE we try to extract audio. Throws VertexPolicyBlockError
+  // on a hard block; returns a warning string when audio was produced but
+  // a category was flagged at MEDIUM/HIGH probability.
+  const warning = assertVertexNotBlocked(data as any)
+  const audio = extractVertexAudio(data as any)
+  if (!audio) throw new Error('TTS returned empty audio')
+  const audioBuf = decodeBase64(audio.data)
   const now = Date.now()
   const expiresAt = new Date(now + 24 * 60 * 60 * 1000).toISOString()
   const wmPayload: WatermarkPayload = {
@@ -73,11 +154,21 @@ async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, en
     engine: 'PRIME',
     voice,
   }
-  const watermarked = applyMetadataWatermark(audioBuf.buffer.slice(0, audioBuf.byteLength) as ArrayBuffer, wmPayload)
+  const watermarked = await applyMetadataWatermark(audioBuf.buffer.slice(0, audioBuf.byteLength) as ArrayBuffer, wmPayload)
   const r2Key = `audio/${job.uid}/studio/${genId}.wav`
   await env.AUDIO_BUCKET.put(r2Key, watermarked, {
     httpMetadata: { contentType: 'audio/wav' },
     customMetadata: { uid: job.uid, genId, engine: 'PRIME', voice, createdAt: new Date().toISOString(), expiresAt },
+  })
+  // Persist the user-facing job state (PENDING -> COMPLETED) so the UI
+  // polling endpoint can return the audio + any safety warning.
+  await writeUserJobCache(env, job.uid, jobId, {
+    status: 'completed',
+    audioKey: r2Key,
+    contentType: 'audio/wav',
+    warning,
+    payload: job.payload,
+    createdAt: job.createdAt,
   })
 }
 
@@ -96,20 +187,28 @@ async function handleNovelImport(job: JobPayload, router: MultiProjectTtsRouter,
         voiceConfig: { prebuiltVoiceConfig: { voiceName: String(job.payload.voice || 'Kore') } },
       },
     },
+    // GCP NATIVE SAFETY FILTER — same threshold as the studio path. Novel
+    // imports can be very long, so a single banned phrase in chapter 30
+    // would otherwise burn the whole book's Vertex quota. Safety runs at
+    // the model level on the FULL input.
+    safetySettings: buildTtsSafetySettings(env as Record<string, string | undefined>),
   }
-  const res = await fetch(route.endpoint, {
+  const res = await fetchWithTimeout(route.endpoint, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    timeoutMs: 60_000,
   })
   if (!res.ok) {
     const errText = await res.text().catch(() => `${res.status}`)
     throw new Error(`Novel TTS failed (${res.status}): ${errText}`)
   }
-  const data = await res.json() as { candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data: string; mimeType: string } }> } }> }
-  const audioPart = data.candidates?.[0]?.content?.parts?.[0]?.inlineData
-  if (!audioPart?.data) throw new Error('Novel TTS returned empty audio')
-  const audioBuf = Buffer.from(audioPart.data, 'base64')
+  const data = await res.json()
+  // Apply the same safety verdict / soft-warning handling as the studio path.
+  assertVertexNotBlocked(data as any)
+  const audio = extractVertexAudio(data as any)
+  if (!audio) throw new Error('Novel TTS returned empty audio')
+  const audioBuf = decodeBase64(audio.data)
   const audioKey = `audio/${job.uid}/novel/draft/${bookId}/${chapterId}.wav`
   await env.AUDIO_BUCKET.put(audioKey, audioBuf, {
     httpMetadata: { contentType: 'audio/wav' },
@@ -193,7 +292,7 @@ export async function handleTtsQueue(batch: any, env: any): Promise<void> {
             engine: 'PRIME',
             voice,
           }
-          const watermarked = applyMetadataWatermark(audioBuf, wmPayload)
+          const watermarked = await applyMetadataWatermark(audioBuf, wmPayload)
           await env.AUDIO_BUCKET.put(audioKey, watermarked, {
             httpMetadata: obj.httpMetadata,
             customMetadata: { ...obj.customMetadata, watermarkedAt: new Date().toISOString() },
@@ -207,10 +306,40 @@ export async function handleTtsQueue(batch: any, env: any): Promise<void> {
       message.ack()
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error)
+      // GCP NATIVE SAFETY BLOCK: don't retry — Vertex will refuse the same
+      // content every time. Write FAILED with code=policy_blocked so the UI
+      // can surface "Google flagged this content" and ack the message.
+      if (error instanceof VertexPolicyBlockError) {
+        const jobId = String((job.payload as any)?.jobId || (job.payload as any)?.genId || '')
+        if (jobId) {
+          await writeUserJobCache(env, job.uid, jobId, {
+            status: 'failed',
+            code: 'policy_blocked',
+            error: error.message,
+            warning: "Google's safety filter blocked this content. Please revise and try again.",
+            payload: job.payload,
+            createdAt: job.createdAt,
+          })
+        }
+        const db = getDrizzleDb()
+        await logFailedJob(db, job, `[policy_blocked] ${errMsg}`)
+        message.ack()
+        continue
+      }
       if (retryCount < 2) {
         const delayMs = delays[retryCount] ?? 5_000
         message.retry({ delaySeconds: delayMs > 0 ? Math.ceil(delayMs / 1000) : 1 })
       } else {
+        const jobId = String((job.payload as any)?.jobId || (job.payload as any)?.genId || '')
+        if (jobId) {
+          await writeUserJobCache(env, job.uid, jobId, {
+            status: 'failed',
+            code: 'tts_provider_error',
+            error: errMsg,
+            payload: job.payload,
+            createdAt: job.createdAt,
+          })
+        }
         const db = getDrizzleDb()
         await logFailedJob(db, job, errMsg)
         message.ack()

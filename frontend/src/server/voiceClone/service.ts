@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { getCloudflareContext } from '../cfEnv';
 
 // no import from next/server
 

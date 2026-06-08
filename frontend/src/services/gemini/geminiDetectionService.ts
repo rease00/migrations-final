@@ -174,6 +174,7 @@ export const fetchRemoteSpeakers = async (backendUrl: string): Promise<RemoteSpe
     
     return [];
   } catch (e) {
+    // kept for prod error visibility
     console.warn("Failed to fetch remote speakers:", e);
     throw e;
   }
@@ -194,6 +195,7 @@ export async function getCloneBase64(sampleUrl: string): Promise<string | null> 
     }
     return btoa(binary);
   } catch(e) {
+    // kept for prod error visibility
     console.warn("Clone base64 failed:", e);
     return null;
   }

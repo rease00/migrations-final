@@ -7,7 +7,16 @@ import {
   writeR2Object,
 } from '../../lib/r2.ts';
 
-const memoryObjectStore = new Map<string, { body: Buffer; contentType: string }>();
+const memoryObjectStore = new Map<string, { body: Uint8Array; contentType: string }>();
+
+const toUint8Array = (input: Uint8Array | string): Uint8Array => {
+  if (typeof input === 'string') {
+    return new TextEncoder().encode(input);
+  }
+  return input;
+};
+
+const decodeUtf8 = (input: Uint8Array): string => new TextDecoder('utf-8', { fatal: false }).decode(input);
 
 export const headAudioNovelObject = async (objectKey: string): Promise<boolean> => {
   const safeKey = normalizeR2ObjectKey(objectKey);
@@ -20,11 +29,11 @@ export const headAudioNovelObject = async (objectKey: string): Promise<boolean> 
 
 export const writeAudioNovelObject = async (
   objectKey: string,
-  body: Buffer | string,
+  body: Uint8Array | string,
   contentType: string,
 ): Promise<void> => {
   const safeKey = normalizeR2ObjectKey(objectKey);
-  const normalizedBody = typeof body === 'string' ? Buffer.from(body, 'utf8') : body;
+  const normalizedBody = toUint8Array(body);
   if (!safeKey) {
     throw new Error('objectKey is required.');
   }
@@ -39,7 +48,7 @@ export const writeAudioNovelObject = async (
 
 export const readAudioNovelObject = async (
   objectKey: string,
-): Promise<{ body: Buffer; contentType: string } | null> => {
+): Promise<{ body: Uint8Array; contentType: string } | null> => {
   const safeKey = normalizeR2ObjectKey(objectKey);
   if (!safeKey) return null;
 
@@ -49,6 +58,8 @@ export const readAudioNovelObject = async (
 
   return readR2Object(safeKey);
 };
+
+export const decodeAudioNovelObjectText = (body: Uint8Array): string => decodeUtf8(body);
 
 export const getAudioNovelSignedUrl = async (objectKey: string, expiresInSeconds: number = 10_800): Promise<string> => {
   return getR2SignedObjectUrl(objectKey, expiresInSeconds);

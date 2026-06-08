@@ -1,5 +1,7 @@
 import { createPrivateKey, createSign } from 'node:crypto'
 
+import { encodeBase64, encodeUtf8 } from '../bytes'
+
 export interface VertexProjectConfig {
   projectId: string
   saJson: string
@@ -38,9 +40,14 @@ const KV_COUNTER_TTL = 120
 const KV_BLOCK_TTL = 60
 const TOKEN_CACHE_TTL = 55 * 60
 
-const base64UrlEncode = (data: string | Buffer): string => {
-  const buf = typeof data === 'string' ? Buffer.from(data) : data
-  return buf.toString('base64url')
+const toBase64Url = (bytes: Uint8Array): string => encodeBase64(bytes)
+  .replace(/\+/g, '-')
+  .replace(/\//g, '_')
+  .replace(/=+$/g, '');
+
+const base64UrlEncode = (data: string | Uint8Array): string => {
+  const bytes = typeof data === 'string' ? encodeUtf8(data) : data;
+  return toBase64Url(bytes);
 }
 
 export class MultiProjectTtsRouter {
@@ -129,6 +136,7 @@ export class MultiProjectTtsRouter {
     const signature = sign.sign(privateKey)
     const signatureB64 = base64UrlEncode(signature)
     const assertion = `${headerB64}.${claimB64}.${signatureB64}`
+    const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 15_000);
     const res = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -136,7 +144,8 @@ export class MultiProjectTtsRouter {
         grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
         assertion,
       }),
-    })
+      signal: ac.signal,
+    }).finally(() => clearTimeout(timer))
     if (!res.ok) {
       const errText = await res.text().catch(() => '')
       throw new Error(`Failed to get Vertex access token: ${res.status} - ${errText}`)

@@ -49,10 +49,17 @@ export const extractBearerToken = (authorizationHeader: string): string => {
 
 export const readBearerToken = (request: Request): string => extractBearerToken(readHeaderValue(request.headers, 'authorization'));
 
+/**
+ * SECURITY: Dev header auth bypass is only ever allowed in non-production environments.
+ * Hard-fail in production regardless of env var configuration to prevent impersonation
+ * if VF_DEV_UID_HEADER_ENABLED is accidentally set in a prod deploy.
+ */
 const isDevUidHeaderEnabled = (): boolean => {
+  const nodeEnv = String(process.env.NODE_ENV || '').trim().toLowerCase();
+  if (nodeEnv === 'production' || nodeEnv === 'prod') return false;
+  if (typeof process !== 'undefined' && (process as any).env?.CF_PAGES === '1') return false;
   const configured = readEnvBoolean(
     process.env.VF_DEV_UID_HEADER_ENABLED,
-    process.env.NEXT_PUBLIC_ENABLE_DEV_UID_HEADER,
   );
   return configured === true;
 };
@@ -61,18 +68,19 @@ const resolveDevContext = (headers: HeaderSource): DecodedIdToken | null => {
   if (!isDevUidHeaderEnabled()) return null;
   const uid = readHeaderValue(headers, 'x-dev-uid');
   if (!uid) return null;
-  const email = readHeaderValue(headers, 'x-dev-email') || undefined;
-  const isAdmin = readHeaderValue(headers, 'x-dev-admin').toLowerCase() === 'true'
-    || readHeaderValue(headers, 'x-dev-role').toLowerCase() === 'admin';
+  // SECURITY: Dev context is never granted admin role even if x-dev-admin is true.
+  // Admin operations must use a real session, never a dev header.
+  const isAdmin = false;
+  const devEmail = readHeaderValue(headers, 'x-dev-email') || undefined;
   return {
     uid,
-    email,
+    email: devEmail,
     name: undefined,
     picture: undefined,
     email_verified: true,
     admin: isAdmin,
-    role: isAdmin ? 'admin' : 'dev',
-    roles: isAdmin ? ['admin'] : ['dev'],
+    role: 'dev',
+    roles: ['dev'],
   } as unknown as DecodedIdToken;
 };
 

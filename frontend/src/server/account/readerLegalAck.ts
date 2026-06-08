@@ -1,4 +1,4 @@
-import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { getCloudflareContext } from '../cfEnv';
 
 const READER_LEGAL_ACK_D1_TABLE = 'reader_legal_ack';
 const memoryReaderLegalAck = new Map<string, ReaderLegalAckRecord>();

@@ -1,16 +1,15 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { gunzipSync } from 'node:zlib';
 import { eq, sql, and, desc, asc } from 'drizzle-orm';
 
 import type { AccountBillingProfile, AccountEntitlements, AccountUserProfile, SupportConversation, SupportMessage } from '@services/accountService';
 import type { NotificationWireItem } from '@services/notificationService';
 
-import { BILLING_PLAN_ROWS } from '../../features/billing/catalog';
+import { SUBSCRIPTION_PLANS, normalizePlanKey as sharedNormalizePlanKey, getPlanConfig as sharedGetPlanConfig, type PlanKey, type PlanConfig } from '../../../../shared/plans';
 import type { ServerAuthedUserContext } from '../auth/requestAuth.ts';
 import { analyzeSupportRequest } from '../support/automation';
 import { db } from '../db/drizzleClient';
 import * as schema from '../db/schema';
-import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { getCloudflareContext } from '../cfEnv';
 import { getFirebaseAdminFirestore } from '../firebaseAdmin';
 import { readD1JsonRecord, writeD1JsonRecord, readD1JsonRows, ensureD1Schema } from '../d1/util';
 
@@ -106,111 +105,8 @@ const ACCOUNT_DELETE_CONFIRM_PHRASE = 'DELETE_MY_ACCOUNT';
 const USER_ID_PATTERN = /^[a-z0-9_]{4,24}$/;
 const USER_ID_RESERVED = new Set(['admin', 'api', 'billing', 'root', 'support', 'system', 'user']);
 
-type PlanConfig = {
-  key: 'free' | 'launcher' | 'starter' | 'creator' | 'pro' | 'scale';
-  name: 'Free' | 'Launcher' | 'Starter' | 'Creator' | 'Pro' | 'Scale';
-  monthlyVfLimit: number;
-  firstCycleInr: number;
-  recurringInr: number;
-  maxCharsPerGeneration: number;
-  allowedEngines: Array<'VECTOR' | 'PRIME'>;
-  tokenPackDiscountPercent: number;
-  vcTokenPackDiscountPercent: number;
-  earlyAccess: boolean;
-  ttsSuccessRpm: number;
-  status: string;
-};
-
-const PAID_PLAN_CONFIGS = Object.fromEntries(
-  BILLING_PLAN_ROWS.map((row) => [row.key, row])
-) as Record<'launcher' | 'starter' | 'creator' | 'pro' | 'scale', (typeof BILLING_PLAN_ROWS)[number]>;
-
-const PLAN_CONFIGS: Record<PlanConfig['key'], PlanConfig> = {
-  free: {
-    key: 'free',
-    name: 'Free',
-    monthlyVfLimit: 10_000,
-    firstCycleInr: 0,
-    recurringInr: 0,
-    maxCharsPerGeneration: 8_000,
-    allowedEngines: ['VECTOR'],
-    tokenPackDiscountPercent: 0,
-    vcTokenPackDiscountPercent: 0,
-    earlyAccess: false,
-    ttsSuccessRpm: 3,
-    status: 'free_active',
-  },
-  launcher: {
-    key: 'launcher',
-    name: 'Launcher',
-    monthlyVfLimit: PAID_PLAN_CONFIGS.launcher.vfCredits,
-    firstCycleInr: PAID_PLAN_CONFIGS.launcher.firstCycleInr,
-    recurringInr: PAID_PLAN_CONFIGS.launcher.recurringInr,
-    maxCharsPerGeneration: 9_000,
-    allowedEngines: ['VECTOR', 'PRIME'],
-    tokenPackDiscountPercent: 0,
-    vcTokenPackDiscountPercent: 0,
-    earlyAccess: false,
-    ttsSuccessRpm: 5,
-    status: 'active',
-  },
-  starter: {
-    key: 'starter',
-    name: 'Starter',
-    monthlyVfLimit: PAID_PLAN_CONFIGS.starter.vfCredits,
-    firstCycleInr: PAID_PLAN_CONFIGS.starter.firstCycleInr,
-    recurringInr: PAID_PLAN_CONFIGS.starter.recurringInr,
-    maxCharsPerGeneration: 10_000,
-    allowedEngines: ['VECTOR', 'PRIME'],
-    tokenPackDiscountPercent: 5,
-    vcTokenPackDiscountPercent: 0,
-    earlyAccess: false,
-    ttsSuccessRpm: 5,
-    status: 'active',
-  },
-  creator: {
-    key: 'creator',
-    name: 'Creator',
-    monthlyVfLimit: PAID_PLAN_CONFIGS.creator.vfCredits,
-    firstCycleInr: PAID_PLAN_CONFIGS.creator.firstCycleInr,
-    recurringInr: PAID_PLAN_CONFIGS.creator.recurringInr,
-    maxCharsPerGeneration: 10_000,
-    allowedEngines: ['VECTOR', 'PRIME'],
-    tokenPackDiscountPercent: 5,
-    vcTokenPackDiscountPercent: 0,
-    earlyAccess: false,
-    ttsSuccessRpm: 5,
-    status: 'active',
-  },
-  pro: {
-    key: 'pro',
-    name: 'Pro',
-    monthlyVfLimit: PAID_PLAN_CONFIGS.pro.vfCredits,
-    firstCycleInr: PAID_PLAN_CONFIGS.pro.firstCycleInr,
-    recurringInr: PAID_PLAN_CONFIGS.pro.recurringInr,
-    maxCharsPerGeneration: 10_000,
-    allowedEngines: ['VECTOR', 'PRIME'],
-    tokenPackDiscountPercent: 10,
-    vcTokenPackDiscountPercent: 5,
-    earlyAccess: false,
-    ttsSuccessRpm: 5,
-    status: 'active',
-  },
-  scale: {
-    key: 'scale',
-    name: 'Scale',
-    monthlyVfLimit: PAID_PLAN_CONFIGS.scale.vfCredits,
-    firstCycleInr: PAID_PLAN_CONFIGS.scale.firstCycleInr,
-    recurringInr: PAID_PLAN_CONFIGS.scale.recurringInr,
-    maxCharsPerGeneration: 15_000,
-    allowedEngines: ['VECTOR', 'PRIME'],
-    tokenPackDiscountPercent: 15,
-    vcTokenPackDiscountPercent: 5,
-    earlyAccess: true,
-    ttsSuccessRpm: 10,
-    status: 'active',
-  },
-};
+// Plan configuration is now imported from shared/plans.ts (single source of truth).
+const PLAN_CONFIGS = SUBSCRIPTION_PLANS;
 
 const asString = (value: unknown): string => String(value ?? '').trim();
 const asLower = (value: unknown): string => asString(value).toLowerCase();
@@ -257,17 +153,8 @@ const isAdminUser = (user: ServerAuthedUserContext): boolean => {
   return asLower(user.userData?.role) === 'admin';
 };
 
-const normalizePlanKey = (value: unknown): PlanConfig['key'] => {
-  const normalized = asLower(value);
-  if (normalized === 'launcher' || normalized === 'launch') return 'launcher';
-  if (normalized === 'starter') return 'starter';
-  if (normalized === 'creator') return 'creator';
-  if (normalized === 'pro') return 'pro';
-  if (normalized === 'scale' || normalized === 'plus' || normalized === 'pro_plus' || normalized === 'pro-plus') return 'scale';
-  return 'free';
-};
-
-const getPlanConfig = (value: unknown): PlanConfig => PLAN_CONFIGS[normalizePlanKey(value)];
+const normalizePlanKey = (value: unknown): PlanKey => sharedNormalizePlanKey(value);
+const getPlanConfig = (value: unknown): PlanConfig => sharedGetPlanConfig(value);
 
 const normalizeUserIdCandidate = (value: unknown): string => {
   let token = asLower(value)

@@ -200,6 +200,7 @@ export async function callGeminiWithFallback(
       }
       return text;
     } catch (error: any) {
+      // kept for prod error visibility
       console.warn(`[Gemini] ${model} failed.`, error);
       lastError = error;
       if (error.message?.includes("API key")) throw error;

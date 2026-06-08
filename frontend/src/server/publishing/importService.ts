@@ -1,4 +1,5 @@
 import { API_ROUTES } from '../../shared/api/routes';
+import { encodeBase64 } from '../bytes';
 
 const MAX_IMPORT_BYTES = 24 * 1024 * 1024;
 const PDF_MIN_TEXT_CHARS = 450;
@@ -85,11 +86,20 @@ const normalizeImportText = (raw: string): string => {
     .trim();
 };
 
-const decodeUtf8WithWarnings = (buffer: Buffer): { text: string; warnings: string[] } => {
+const decodeUtf8WithWarnings = (buffer: Uint8Array): { text: string; warnings: string[] } => {
   const decoder = new TextDecoder('utf-8', { fatal: false });
   const text = decoder.decode(buffer);
   const warnings = text.includes('\uFFFD') ? ['txt_decode_replaced_invalid_bytes'] : [];
   return { text, warnings };
+};
+
+// Decode a Uint8Array as latin1 (one char per byte).
+const decodeLatin1 = (buffer: Uint8Array): string => {
+  let s = '';
+  for (let i = 0; i < buffer.length; i += 1) {
+    s += String.fromCharCode(buffer[i]!);
+  }
+  return s;
 };
 
 const decodePdfLiteral = (value: string): string => {
@@ -122,8 +132,8 @@ const extractPdfPageText = (segment: string): string => {
   return normalizeImportText(fragments.join('\n'));
 };
 
-const extractPdfTextLayer = (buffer: Buffer): { text: string; pageStats: ImportPageStat[]; likelyScanned: boolean } => {
-  const raw = buffer.toString('latin1');
+const extractPdfTextLayer = (buffer: Uint8Array): { text: string; pageStats: ImportPageStat[]; likelyScanned: boolean } => {
+  const raw = decodeLatin1(buffer);
   const pageSegments = raw.split(/\/Type\s*\/Page\b/g).slice(1);
   const segments = pageSegments.length > 0 ? pageSegments : [raw];
   const pageStats: ImportPageStat[] = [];
@@ -154,7 +164,7 @@ const extractPdfTextLayer = (buffer: Buffer): { text: string; pageStats: ImportP
 };
 
 const extractGeminiText = async (
-  payload: Buffer,
+  payload: Uint8Array,
   mimeType: string,
   languageHint: string,
   label: string,
@@ -191,7 +201,7 @@ const extractGeminiText = async (
                   {
                     inlineData: {
                       mimeType,
-                      data: payload.toString('base64'),
+                      data: encodeBase64(payload),
                     },
                   },
                 ],
@@ -321,7 +331,7 @@ export const handlePublishingImportExtractRoute = async (request: Request): Prom
     return Response.json({ error: 'Unsupported file type. Use TXT, PDF, or image.' }, { status: 400 });
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
+  const buffer = new Uint8Array(await file.arrayBuffer());
   if (buffer.length === 0) {
     return Response.json({ error: 'Uploaded file is empty.' }, { status: 400 });
   }

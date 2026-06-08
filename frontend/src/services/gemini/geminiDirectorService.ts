@@ -248,9 +248,6 @@ IMPORTANT: Return ONLY valid JSON with NO additional text.`;
     const scriptText = String(json.script || text);
     const attributionGuard = enforceAttributionFidelity(text, scriptText);
     const finalScriptText = normalizeTitleHeadingLinesInner(text, attributionGuard.script);
-    if (attributionGuard.rewrites > 0) {
-      console.warn(`[ai-director] attribution_guard_rewrites=${attributionGuard.rewrites}`);
-    }
     const parsedFromScript = parseMultiSpeakerScript(finalScriptText);
     const castMap = new Map<string, {
       name: string;

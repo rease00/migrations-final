@@ -92,6 +92,7 @@ export async function applyStudioAudioMix(
           cursor += Math.max(0.1, musicBuffer.duration);
         }
       } catch (error) {
+        // kept for prod error visibility
         console.warn("[studioMixService] Failed to apply background music; continuing with speech only.", error);
       }
     }

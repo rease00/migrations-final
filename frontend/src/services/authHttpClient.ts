@@ -20,7 +20,7 @@ const NETWORK_FAILURE_HINTS = [
 ];
 
 const DEV_UID_HEADER_ENABLED = Boolean(readEnvBoolean(
-  process.env.NEXT_PUBLIC_ENABLE_DEV_UID_HEADER
+  import.meta.env.VITE_ENABLE_DEV_UID_HEADER,
 ));
 const isLikelyNetworkFetchFailure = (error: unknown): boolean => {
   const message = String((error as { message?: string })?.message || error || '').trim().toLowerCase();

@@ -1,4 +1,4 @@
-import { ActiveTtsEngineKey, GenerationSettings } from '@/types';
+import { ActiveTtsEngineKey } from '@/types';
 
 export type PrimaryTtsEngine = ActiveTtsEngineKey;
 

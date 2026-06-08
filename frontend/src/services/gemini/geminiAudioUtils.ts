@@ -31,7 +31,9 @@ export function getAudioContext(): AudioContext {
   
   // Attempt to resume if suspended (browser policy)
   if (audioContextInstance.state === 'suspended') {
-    audioContextInstance.resume().catch(err => console.warn("Auto-resume AudioContext:", err));
+    audioContextInstance.resume().catch(err => { // kept for prod error visibility
+      console.warn("Auto-resume AudioContext:", err);
+    });
   }
   
   return audioContextInstance;
@@ -44,6 +46,7 @@ export function cleanErrorMessage(error: unknown): string {
     const parsed = JSON.parse(msg);
     if (parsed.error && parsed.error.message) msg = parsed.error.message;
   } catch (parseError) {
+    // kept for prod error visibility
     console.warn("JSON parse in cleanErrorMessage failed:", parseError);
   }
   
@@ -89,6 +92,7 @@ export function extractJSON(text: string): unknown {
       return JSON.parse(jsonStr);
     }
   } catch (e) {
+    // kept for prod error visibility
     console.warn("JSON Extraction failed", e);
   }
   return null;

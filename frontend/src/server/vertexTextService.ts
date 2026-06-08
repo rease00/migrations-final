@@ -76,9 +76,10 @@ const extractCandidateText = (data: unknown): string => {
   ).trim();
 };
 
-export const isVertexTextConfigured = (): boolean => {
+export const isVertexTextConfigured = async (): Promise<boolean> => {
   try {
-    return resolveVertexServiceAccountPool().length > 0;
+    const pool = await resolveVertexServiceAccountPool();
+    return pool.length > 0;
   } catch {
     return false;
   }
@@ -129,7 +130,8 @@ export const translateTextWithVertex = async (
   const prompt = buildReaderModernizePrompt({ text, targetLanguage });
 
   let lastError: Error | null = null;
-  for (const credentials of resolveVertexServiceAccountPool()) {
+  const credentialsPool = await resolveVertexServiceAccountPool();
+  for (const credentials of credentialsPool) {
     try {
       const client = await getAuthClient(credentials);
       const response = await client.request<{
@@ -184,7 +186,8 @@ export const generateTextWithVertex = async (
   }
 
   let lastError: Error | null = null;
-  for (const credentials of resolveVertexServiceAccountPool()) {
+  const credentialsPool = await resolveVertexServiceAccountPool();
+  for (const credentials of credentialsPool) {
     try {
       const client = await getAuthClient(credentials);
       const response = await client.request<{

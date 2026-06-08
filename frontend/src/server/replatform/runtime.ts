@@ -14,7 +14,7 @@ export const CANONICAL_API_FAMILIES = Object.freeze({
 export const LEGACY_PROXY_BASE = '/api/backend';
 
 export const getReplatformRuntimeSummary = () => {
-  const nextRuntime = String(process.env.NEXT_RUNTIME || 'nodejs').trim() || 'nodejs';
+  const nextRuntime = String(process.env.VF_RUNTIME || 'nodejs').trim() || 'nodejs';
   const backend = resolveLegacyBackendSummary();
 
   return {

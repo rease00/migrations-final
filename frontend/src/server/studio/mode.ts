@@ -10,7 +10,6 @@ const normalizeMode = (value: string): StudioMode => {
 export const getStudioMode = (): StudioMode => normalizeMode(
   readEnvValue(
     process.env.VF_STUDIO_MODE,
-    process.env.NEXT_PUBLIC_STUDIO_MODE,
   ) || 'native'
 );
 

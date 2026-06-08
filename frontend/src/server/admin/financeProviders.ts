@@ -1,5 +1,26 @@
-import fs from 'node:fs';
-import path from 'node:path';
+// SSR/Worker safety: `node:fs` and `node:path` only exist in a Node.js
+// runtime. In Cloudflare Workers they are unavailable. We lazy-import them
+// inside `readModalReportPayload()` (only invoked when
+// `VF_ADMIN_MODAL_BILLING_REPORT_FILE` is set, which is a local-dev /
+// Node.js deployment scenario).
+type FsModule = typeof import('node:fs');
+type PathModule = typeof import('node:path');
+
+const isNodeRuntime = (): boolean =>
+  typeof process !== 'undefined' && !!(process as { versions?: { node?: string } }).versions?.node;
+
+const loadNodeFs = async (): Promise<{ fs: FsModule; path: PathModule } | null> => {
+  if (!isNodeRuntime()) return null;
+  try {
+    const [fsModule, pathModule] = await Promise.all([
+      import('node:fs') as Promise<FsModule>,
+      import('node:path') as Promise<PathModule>,
+    ]);
+    return { fs: fsModule, path: pathModule };
+  } catch {
+    return null;
+  }
+};
 
 import { GoogleAuth } from 'google-auth-library';
 
@@ -212,7 +233,7 @@ const buildSnapshotFromRows = (
 };
 
 const getGoogleAuthClient = async () => {
-  const credentials = resolveFirebaseAdminServiceAccount();
+  const credentials = await resolveFirebaseAdminServiceAccount();
   const auth = new GoogleAuth({
     ...getGoogleCloudAuthOptions(credentials),
     scopes: [CLOUD_PLATFORM_SCOPE],
@@ -230,16 +251,19 @@ const fetchGoogleAccessToken = async (): Promise<string> => {
   return accessToken;
 };
 
-const normalizeBigQueryProjectId = (): string => (
-  asString(
+const normalizeBigQueryProjectId = async (): Promise<string> => {
+  const explicit = asString(
     readEnvValue(
       process.env.VF_ADMIN_GCP_BILLING_PROJECT_ID,
       process.env.VF_GOOGLE_CLOUD_PROJECT,
       process.env.VF_GEMINI_VERTEX_PROJECT,
       process.env.GOOGLE_CLOUD_PROJECT,
     ),
-  ) || resolveFirebaseAdminServiceAccount().projectId
-);
+  );
+  if (explicit) return explicit;
+  const credentials = await resolveFirebaseAdminServiceAccount();
+  return credentials.projectId;
+};
 
 const executeBigQueryQuery = async (projectId: string, query: string): Promise<GcpBigQueryRow[]> => {
   const accessToken = await fetchGoogleAccessToken();
@@ -348,7 +372,7 @@ export const createOrUpdateGcpBudgetRecord = async (
   const normalizedWarning = Math.max(1, Math.min(99, asPositiveNumber(input.warningPct)));
   const normalizedCritical = Math.max(normalizedWarning, Math.min(200, asPositiveNumber(input.criticalPct || 100)));
   const body = {
-    displayName: asString(input.name) || 'V FLOW budget',
+    displayName: asString(input.name) || 'V FLOW AI budget',
     amount: {
       specifiedAmount: moneyToSpecifiedAmount(asPositiveNumber(input.amountInr)),
     },
@@ -405,7 +429,7 @@ export const syncGcpProviderSnapshot = async (): Promise<{ snapshot: ProviderSna
   }
 
   try {
-    const projectId = normalizeBigQueryProjectId();
+    const projectId = await normalizeBigQueryProjectId();
     const rows = await executeBigQueryQuery(projectId, `
       WITH base AS (
         SELECT
@@ -471,8 +495,15 @@ export const syncGcpProviderSnapshot = async (): Promise<{ snapshot: ProviderSna
 const readModalReportPayload = async (): Promise<Record<string, unknown> | null> => {
   const reportFile = asString(process.env.VF_ADMIN_MODAL_BILLING_REPORT_FILE);
   if (reportFile) {
-    const resolved = path.resolve(reportFile);
-    const raw = fs.readFileSync(resolved, 'utf8');
+    const nodeModules = await loadNodeFs();
+    if (!nodeModules) {
+      throw new Error(
+        `Cannot read VF_ADMIN_MODAL_BILLING_REPORT_FILE ("${reportFile}"): node:fs is not available in this runtime. ` +
+        'Use VF_ADMIN_MODAL_BILLING_REPORT_URL or run the worker in a Node.js environment.'
+      );
+    }
+    const resolved = nodeModules.path.resolve(reportFile);
+    const raw = nodeModules.fs.readFileSync(resolved, 'utf8');
     return JSON.parse(raw) as Record<string, unknown>;
   }
 

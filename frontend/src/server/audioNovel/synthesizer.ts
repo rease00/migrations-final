@@ -4,7 +4,7 @@ import { resolveCloudTtsApiEndpoint, resolveCloudTtsCredentialPool, type GoogleS
 import type { AudioNovelSpeakerRun } from './contracts.ts';
 
 const CLIENT_POOL_SIZE = 10;
-const SILENCE = Buffer.alloc(480);
+const SILENCE = new Uint8Array(480);
 const AUDIO_NOVEL_BIDI_PROMPT = 'Read the following in a clean, natural audiobook style with steady pacing.';
 
 type AudioNovelEncoding = 'LINEAR16' | 'MP3';
@@ -28,9 +28,9 @@ const buildClient = async (account: GoogleServiceAccount): Promise<TextToSpeechC
   });
 };
 
-const getClientPool = (): Array<Promise<TextToSpeechClient>> => {
+const getClientPool = async (): Promise<Array<Promise<TextToSpeechClient>>> => {
   if (clientPromises.length > 0) return clientPromises;
-  const credentials = resolveCloudTtsCredentialPool();
+  const credentials = await resolveCloudTtsCredentialPool();
   if (credentials.length === 0) {
     throw new Error('No Google Cloud TTS credentials configured.');
   }
@@ -41,14 +41,35 @@ const getClientPool = (): Array<Promise<TextToSpeechClient>> => {
 };
 
 const getClient = async (): Promise<TextToSpeechClient> => {
-  const pool = getClientPool();
+  const pool = await getClientPool();
   const clientPromise = pool[poolIndex % pool.length]!;
   poolIndex = (poolIndex + 1) % pool.length;
   return clientPromise;
 };
 
+const toUint8Array = (input: unknown): Uint8Array => {
+  if (!input) return new Uint8Array(0);
+  if (input instanceof Uint8Array) {
+    return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+  }
+  if (input instanceof ArrayBuffer) {
+    return new Uint8Array(input);
+  }
+  if (ArrayBuffer.isView(input as ArrayBufferView)) {
+    const view = input as ArrayBufferView;
+    return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+  }
+  if (typeof input === 'string') {
+    return new TextEncoder().encode(input);
+  }
+  if (Array.isArray(input)) {
+    return Uint8Array.from(input as number[]);
+  }
+  return new Uint8Array(0);
+};
+
 const validateAudio = (
-  buffer: Buffer,
+  buffer: Uint8Array,
   charCount: number,
   encoding: AudioNovelEncoding,
 ): 'valid' | 'truncated' | 'invalid' => {
@@ -72,7 +93,7 @@ export const synthesizeAudioNovelRun = async (
   run: AudioNovelSpeakerRun,
   encoding: AudioNovelEncoding,
   maxRetries: number,
-): Promise<Buffer> => {
+): Promise<Uint8Array> => {
   for (let attempt = 0; attempt < maxRetries; attempt += 1) {
     try {
       const client = await getClient();
@@ -94,15 +115,13 @@ export const synthesizeAudioNovelRun = async (
       } as never);
 
       const audioContent = response.audioContent;
-      const buffer = Buffer.isBuffer(audioContent)
-        ? audioContent
-        : Buffer.from((audioContent as Uint8Array | undefined) || []);
+      const buffer = toUint8Array(audioContent);
       const status = validateAudio(buffer, run.charCount, encoding);
       if (status === 'truncated' && attempt < maxRetries - 1) {
         continue;
       }
       if (status === 'invalid') {
-        return encoding === 'LINEAR16' ? SILENCE : Buffer.alloc(0);
+        return encoding === 'LINEAR16' ? SILENCE : new Uint8Array(0);
       }
       return buffer;
     } catch (error) {
@@ -114,18 +133,18 @@ export const synthesizeAudioNovelRun = async (
         await wait(Math.pow(2, attempt) * (isRateLimited ? 10_000 : 2_000));
         continue;
       }
-      return encoding === 'LINEAR16' ? SILENCE : Buffer.alloc(0);
+      return encoding === 'LINEAR16' ? SILENCE : new Uint8Array(0);
     }
   }
 
-  return encoding === 'LINEAR16' ? SILENCE : Buffer.alloc(0);
+  return encoding === 'LINEAR16' ? SILENCE : new Uint8Array(0);
 };
 
-export const getAudioNovelSilenceBuffer = (): Buffer => SILENCE;
+export const getAudioNovelSilenceBuffer = (): Uint8Array => SILENCE;
 
 export const streamAudioNovelBidi = async (
   runs: AudioNovelSpeakerRun[],
-  onChunk: (buffer: Buffer) => void,
+  onChunk: (buffer: Uint8Array) => void,
 ): Promise<{ responseChunkCount: number; totalBytes: number }> => {
   const safeRuns = runs.filter((run) => run.mergedText.trim().length > 0);
   if (safeRuns.length === 0) {
@@ -142,9 +161,7 @@ export const streamAudioNovelBidi = async (
   const completion = new Promise<void>((resolve, reject) => {
     stream.on('data', (response) => {
       const audioContent = response?.audioContent;
-      const buffer = Buffer.isBuffer(audioContent)
-        ? audioContent
-        : Buffer.from(audioContent || []);
+      const buffer = toUint8Array(audioContent);
       if (buffer.length <= 0) return;
       responseChunkCount += 1;
       totalBytes += buffer.length;
@@ -178,6 +195,7 @@ export const streamAudioNovelBidi = async (
       },
     });
   }
+
   stream.end();
 
   await completion;

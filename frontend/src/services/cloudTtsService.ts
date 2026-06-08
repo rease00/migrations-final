@@ -5,6 +5,12 @@
  * - Uses file-based service account credentials by default.
  * - Supports synchronous Gemini TTS synthesis for Studio fallback paths.
  * - Supports bidirectional streaming synthesis for Studio single-voice paths.
+ *
+ * All binary buffers are typed as `Uint8Array` so the same code runs on
+ * Cloudflare Workers without the `nodejs_compat` flag. The public result
+ * types still expose the value as `Uint8Array` (which `Buffer` extends in
+ * Node.js / `nodejs_compat`); existing callers that keep using Buffer-typed
+ * variables will work because the underlying data is a Uint8Array view.
  */
 
 import type { TextToSpeechClient } from '@google-cloud/text-to-speech';
@@ -17,6 +23,7 @@ import {
 import {
   getModelPolicyForEngine,
 } from '../server/tts/runtimePolicy';
+import { allocUint8, concatUint8Arrays, toUint8Array } from '../server/bytes';
 import { normalizeTtsLanguageCode } from './synthesisContractService';
 
 export type TtsEngine = 'VECTOR' | 'PRIME';
@@ -35,7 +42,7 @@ export interface CloudTtsSynthesizeParams {
 }
 
 export interface CloudTtsSynthesizeResult {
-  audioContent: Buffer;
+  audioContent: Uint8Array;
   contentType: string;
   model: string;
   projectId: string;
@@ -51,8 +58,8 @@ export interface CloudTtsBidiInputChunk {
 
 export interface CloudTtsBidiChunk {
   index: number;
-  pcmBuffer: Buffer;
-  wavBuffer: Buffer;
+  pcmBuffer: Uint8Array;
+  wavBuffer: Uint8Array;
 }
 
 export interface CloudTtsBidiStreamParams {
@@ -68,8 +75,8 @@ export interface CloudTtsBidiStreamParams {
 }
 
 export interface CloudTtsBidiStreamResult {
-  pcmChunks: Buffer[];
-  wavChunks: Buffer[];
+  pcmChunks: Uint8Array[];
+  wavChunks: Uint8Array[];
   inputChunks: CloudTtsBidiInputChunk[];
   responseChunkCount: number;
   totalBytes: number;
@@ -80,7 +87,7 @@ export interface CloudTtsBidiStreamResult {
 }
 
 export interface CloudTtsBidiSynthesizeResult extends CloudTtsBidiStreamResult {
-  audioContent: Buffer;
+  audioContent: Uint8Array;
   contentType: string;
 }
 
@@ -191,9 +198,9 @@ const buildClientEntry = async (
   account,
 });
 
-const getBidiClientPool = (): Array<Promise<{ client: TextToSpeechClient; account: GoogleServiceAccount }>> => {
+const getBidiClientPool = async (): Promise<Array<Promise<{ client: TextToSpeechClient; account: GoogleServiceAccount }>>> => {
   if (bidiClientEntries.length > 0) return bidiClientEntries;
-  const credentials = resolveCloudTtsCredentialPool();
+  const credentials = await resolveCloudTtsCredentialPool();
   if (credentials.length === 0) {
     throw new Error('No Google Cloud TTS credentials configured.');
   }
@@ -204,7 +211,7 @@ const getBidiClientPool = (): Array<Promise<{ client: TextToSpeechClient; accoun
 };
 
 const getBidiClientEntry = async (): Promise<{ client: TextToSpeechClient; account: GoogleServiceAccount }> => {
-  const pool = getBidiClientPool();
+  const pool = await getBidiClientPool();
   const entryPromise = pool[bidiPoolIndex % pool.length]!;
   bidiPoolIndex = (bidiPoolIndex + 1) % pool.length;
   return entryPromise;
@@ -231,34 +238,43 @@ const isModelUnavailableError = (err: unknown): boolean => {
   );
 };
 
-const buildLinear16WavHeader = (dataLength: number): Buffer => {
-  const header = Buffer.alloc(44);
+const buildLinear16WavHeader = (dataLength: number): Uint8Array => {
+  const header = allocUint8(44);
+  const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
   const blockAlign = PCM_CHANNEL_COUNT * PCM_BYTES_PER_SAMPLE;
   const byteRate = PCM_SAMPLE_RATE_HZ * blockAlign;
-  header.write('RIFF', 0);
-  header.writeUInt32LE(36 + dataLength, 4);
-  header.write('WAVE', 8);
-  header.write('fmt ', 12);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(PCM_CHANNEL_COUNT, 22);
-  header.writeUInt32LE(PCM_SAMPLE_RATE_HZ, 24);
-  header.writeUInt32LE(byteRate, 28);
-  header.writeUInt16LE(blockAlign, 32);
-  header.writeUInt16LE(16, 34);
-  header.write('data', 36);
-  header.writeUInt32LE(dataLength, 40);
+  writeAsciiInto(view, 0, 'RIFF');
+  view.setUint32(4, 36 + dataLength, true);
+  writeAsciiInto(view, 8, 'WAVE');
+  writeAsciiInto(view, 12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, PCM_CHANNEL_COUNT, true);
+  view.setUint32(24, PCM_SAMPLE_RATE_HZ, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeAsciiInto(view, 36, 'data');
+  view.setUint32(40, dataLength, true);
   return header;
 };
 
-export const buildLinear16WavBuffer = (pcmBuffer: Buffer): Buffer => {
-  const safe = Buffer.isBuffer(pcmBuffer) ? pcmBuffer : Buffer.from(pcmBuffer || []);
-  return Buffer.concat([buildLinear16WavHeader(safe.length), safe]);
+const writeAsciiInto = (view: DataView, offset: number, text: string): void => {
+  for (let i = 0; i < text.length; i += 1) {
+    view.setUint8(offset + i, text.charCodeAt(i));
+  }
 };
 
-export const aggregateLinear16PcmToWav = (pcmChunks: Buffer[]): Buffer => {
-  const safeChunks = pcmChunks.filter((chunk) => Buffer.isBuffer(chunk) && chunk.length > 0);
-  const pcm = Buffer.concat(safeChunks);
+export const buildLinear16WavBuffer = (pcmBuffer: Uint8Array): Uint8Array => {
+  const safe = toUint8Array(pcmBuffer);
+  return concatUint8Arrays([buildLinear16WavHeader(safe.byteLength), safe]);
+};
+
+export const aggregateLinear16PcmToWav = (pcmChunks: Uint8Array[]): Uint8Array => {
+  const safeChunks = pcmChunks
+    .map((chunk) => toUint8Array(chunk))
+    .filter((chunk) => chunk.byteLength > 0);
+  const pcm = concatUint8Arrays(safeChunks);
   return buildLinear16WavBuffer(pcm);
 };
 
@@ -391,7 +407,7 @@ const synthesizeGemini = async (
   client: TextToSpeechClient,
   params: CloudTtsSynthesizeParams,
   model: string,
-): Promise<Buffer> => {
+): Promise<Uint8Array> => {
   const text = sanitizeText(params.text);
   if (!text) {
     throw new Error('Text is empty after sanitization.');
@@ -433,10 +449,10 @@ const synthesizeGemini = async (
     throw new Error('Cloud TTS returned no audio content.');
   }
 
-  return Buffer.from(response.audioContent as Uint8Array);
+  return toUint8Array(response.audioContent);
 };
 
-const loadCredentialPool = (): GoogleServiceAccount[] => resolveCloudTtsCredentialPool();
+const loadCredentialPool = async (): Promise<GoogleServiceAccount[]> => resolveCloudTtsCredentialPool();
 
 export const streamBidirectionalSynthesize = async (
   params: CloudTtsBidiStreamParams,
@@ -462,17 +478,15 @@ export const streamBidirectionalSynthesize = async (
   let firstChunkAt = 0;
   let responseChunkCount = 0;
   let totalBytes = 0;
-  const pcmChunks: Buffer[] = [];
-  const wavChunks: Buffer[] = [];
+  const pcmChunks: Uint8Array[] = [];
+  const wavChunks: Uint8Array[] = [];
 
   const stream = (client as any).streamingSynthesize();
   const completion = new Promise<void>((resolve, reject) => {
-    stream.on('data', async (response: { audioContent?: Uint8Array | Buffer | null }) => {
+    stream.on('data', async (response: { audioContent?: Uint8Array | null }) => {
       const audioContent = response?.audioContent;
-      const pcmBuffer = Buffer.isBuffer(audioContent)
-        ? audioContent
-        : Buffer.from(audioContent || []);
-      if (pcmBuffer.length <= 0) return;
+      const pcmBuffer = toUint8Array(audioContent);
+      if (pcmBuffer.byteLength <= 0) return;
       if (firstChunkAt === 0) {
         firstChunkAt = Date.now();
       }
@@ -483,7 +497,7 @@ export const streamBidirectionalSynthesize = async (
         wavBuffer,
       };
       responseChunkCount += 1;
-      totalBytes += pcmBuffer.length;
+      totalBytes += pcmBuffer.byteLength;
       pcmChunks.push(pcmBuffer);
       wavChunks.push(wavBuffer);
       if (params.onChunk) {
@@ -554,7 +568,7 @@ export const synthesizeBidirectionalToWav = async (
 export const synthesize = async (
   params: CloudTtsSynthesizeParams,
 ): Promise<CloudTtsSynthesizeResult> => {
-  const pool = loadCredentialPool();
+  const pool = await loadCredentialPool();
   if (pool.length === 0) {
     throw new Error('No Google Cloud TTS credentials configured.');
   }
@@ -592,7 +606,7 @@ export const synthesize = async (
   );
 };
 
-export const isConfigured = (): boolean => loadCredentialPool().length > 0;
+export const isConfigured = async (): Promise<boolean> => (await loadCredentialPool()).length > 0;
 
 export {
   CLOUD_TTS_BIDI_TEXT_BYTE_CAP,

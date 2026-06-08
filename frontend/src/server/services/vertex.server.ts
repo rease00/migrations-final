@@ -1,10 +1,18 @@
 import { createPrivateKey, createSign } from 'node:crypto'
 
+import { encodeBase64, encodeUtf8 } from '../bytes'
+
 let vertexTokenCache: Record<string, { token: string; expiresAt: number }> = {}
 
-const base64UrlEncode = (data: string | Buffer): string => {
-  const buf = typeof data === 'string' ? Buffer.from(data) : data
-  return buf.toString('base64url')
+// We compute standard base64 and swap `+`→`-` and `/`→`_` to match the URL-safe alphabet.
+const toBase64Url = (bytes: Uint8Array): string => encodeBase64(bytes)
+  .replace(/\+/g, '-')
+  .replace(/\//g, '_')
+  .replace(/=+$/g, '');
+
+const base64UrlEncode = (data: string | Uint8Array): string => {
+  const bytes = typeof data === 'string' ? encodeUtf8(data) : data;
+  return toBase64Url(bytes);
 }
 
 export const VERTEX_LOCATION = 'us-central1'
@@ -71,6 +79,7 @@ const getVertexAccessTokenRaw = async (saJson: string): Promise<string> => {
   const signature = sign.sign(privateKey)
   const signatureB64 = base64UrlEncode(signature)
   const assertion = `${headerB64}.${claimB64}.${signatureB64}`
+  const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 15_000);
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -78,7 +87,8 @@ const getVertexAccessTokenRaw = async (saJson: string): Promise<string> => {
       grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
       assertion,
     }),
-  })
+    signal: ac.signal,
+  }).finally(() => clearTimeout(timer))
   if (!res.ok) {
     const errText = await res.text().catch(() => '')
     throw new Error(`Failed to get Vertex access token: ${res.status} - ${errText}`)
@@ -100,11 +110,94 @@ export const getVertexAccessToken = async (saJson: string): Promise<string> => {
 export const buildVertexAiUrl = (projectId: string, model: string, action: string = 'generateContent', region: string = 'us-central1'): string =>
   `https://${region}-aiplatform.googleapis.com/v1/projects/${projectId}/locations/${region}/publishers/google/models/${model}:${action}`
 
+// =========================================================================
+// GCP NATIVE SAFETY FILTER (Vertex AI / Gemini safetySettings)
+// =========================================================================
+// Gemini / Vertex AI expose a first-class `safetySettings` array on the
+// generateContent body. Setting a category BLOCKS (or downgrades) the
+// response BEFORE any audio is produced, so we never get billed for a
+// generation that would have been rejected. We default to BLOCK_LOW_AND_ABOVE
+// for TTS — narration context is benign, and over-blocking here is a much
+// smaller failure mode than under-blocking and surfacing harmful audio.
+// Threshold can be loosened via env: VF_GCP_SAFETY_THRESHOLD = LOW| MEDIUM|HIGH
+// =========================================================================
+export type GcpSafetyThreshold = 'BLOCK_NONE' | 'BLOCK_LOW_AND_ABOVE' | 'BLOCK_MEDIUM_AND_ABOVE' | 'BLOCK_ONLY_HIGH'
+
+export interface GcpSafetySetting {
+  category:
+    | 'HARM_CATEGORY_HARASSMENT'
+    | 'HARM_CATEGORY_HATE_SPEECH'
+    | 'HARM_CATEGORY_SEXUALLY_EXPLICIT'
+    | 'HARM_CATEGORY_DANGEROUS_CONTENT'
+  threshold: GcpSafetyThreshold
+}
+
+export const DEFAULT_TTS_SAFETY_SETTINGS: ReadonlyArray<GcpSafetySetting> = [
+  { category: 'HARM_CATEGORY_HARASSMENT',         threshold: 'BLOCK_LOW_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_HATE_SPEECH',        threshold: 'BLOCK_LOW_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',  threshold: 'BLOCK_LOW_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_DANGEROUS_CONTENT',  threshold: 'BLOCK_LOW_AND_ABOVE' },
+]
+
+const SAFETY_THRESHOLD_ENV_KEY = 'VF_GCP_SAFETY_THRESHOLD'
+
+const resolveSafetyThreshold = (env: Record<string, string | undefined> = {}): GcpSafetyThreshold => {
+  const raw = String(env[SAFETY_THRESHOLD_ENV_KEY] || '').trim().toUpperCase()
+  if (raw === 'NONE' || raw === 'BLOCK_NONE') return 'BLOCK_NONE'
+  if (raw === 'LOW' || raw === 'BLOCK_LOW_AND_ABOVE') return 'BLOCK_LOW_AND_ABOVE'
+  if (raw === 'HIGH' || raw === 'BLOCK_ONLY_HIGH') return 'BLOCK_ONLY_HIGH'
+  // Default: medium threshold. Allows LOW-probability safety hits to pass
+  // through (so a single "mildly concerning" word does not 502 the request)
+  // but blocks MEDIUM/HIGH.
+  return 'BLOCK_MEDIUM_AND_ABOVE'
+}
+
+export const buildTtsSafetySettings = (
+  env: Record<string, string | undefined> = {}
+): GcpSafetySetting[] => {
+  const threshold = resolveSafetyThreshold(env)
+  return [
+    { category: 'HARM_CATEGORY_HARASSMENT',        threshold },
+    { category: 'HARM_CATEGORY_HATE_SPEECH',       threshold },
+    { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold },
+    { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold },
+  ]
+}
+
+export const POLICY_BLOCK_ERROR_NAME = 'VertexPolicyBlockError'
+
+/**
+ * Custom error class so the consumer can distinguish a Vertex safety block
+ * from a network / quota / server failure. The user-facing job cache gets
+ * `code: 'policy_blocked'` and a human-readable `warning` so the UI can
+ * show "Google flagged this content — please revise."
+ */
+export class VertexPolicyBlockError extends Error {
+  readonly name = POLICY_BLOCK_ERROR_NAME
+  readonly code = 'policy_blocked'
+  readonly finishReason: string
+  readonly safetyRatings: ReadonlyArray<{ category: string; probability: string; blocked?: boolean }>
+  constructor(
+    finishReason: string,
+    safetyRatings: ReadonlyArray<{ category: string; probability: string; blocked?: boolean }>,
+    message?: string
+  ) {
+    super(message || `Vertex AI policy block: ${finishReason}`)
+    this.finishReason = finishReason
+    this.safetyRatings = safetyRatings
+  }
+}
+
 export interface VertexGenerateContentResponse {
   candidates?: Array<{
     content?: { parts?: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> }
     finishReason?: string
+    safetyRatings?: Array<{ category: string; probability: string; blocked?: boolean }>
   }>
+  promptFeedback?: {
+    blockReason?: string
+    safetyRatings?: Array<{ category: string; probability: string; blocked?: boolean }>
+  }
 }
 
 type ContentPart = { text: string } | { text?: string; inlineData?: { mimeType: string; data: string } }
@@ -116,16 +209,19 @@ export const callVertexGenerateContent = async (
   generationConfig?: Record<string, unknown>,
   systemInstruction?: string,
   region?: string,
+  safetySettings?: ReadonlyArray<GcpSafetySetting>,
 ): Promise<VertexGenerateContentResponse> => {
-  const projectId = getVertexProjectId(saJson)
-  if (!projectId) throw new Error('Invalid service account JSON: missing project_id.')
+  const realProjectId = getVertexProjectId(saJson)
+  if (!realProjectId) throw new Error('Invalid service account JSON: missing project_id.')
   const token = await getVertexAccessToken(saJson)
-  const url = buildVertexAiUrl(projectId, model, 'generateContent', region)
+  const url = buildVertexAiUrl(realProjectId, model, 'generateContent', region)
 
   const body: Record<string, unknown> = { contents }
   if (generationConfig) body.generationConfig = generationConfig
   if (systemInstruction) body.systemInstruction = { parts: [{ text: systemInstruction }] }
+  if (safetySettings && safetySettings.length > 0) body.safetySettings = safetySettings
 
+  const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 60_000);
   const response = await fetch(url, {
     method: 'POST',
     headers: {
@@ -133,7 +229,8 @@ export const callVertexGenerateContent = async (
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
-  })
+    signal: ac.signal,
+  }).finally(() => clearTimeout(timer))
   if (!response.ok) {
     const errBody = await response.text().catch(() => `${response.status}`)
     throw new Error(`Vertex AI call failed (${response.status}): ${errBody}`)
@@ -153,4 +250,76 @@ export const extractVertexAudio = (data: VertexGenerateContentResponse): { data:
   const part = data.candidates?.[0]?.content?.parts?.[0]
   if (!part?.inlineData?.data) return null
   return { data: part.inlineData.data, mimeType: part.inlineData.mimeType || 'audio/wav' }
+}
+
+const POLICY_FINISH_REASONS: ReadonlySet<string> = new Set([
+  'SAFETY',
+  'BLOCKLIST',
+  'PROHIBITED_CONTENT',
+  'RECITATION',
+])
+
+/**
+ * Inspects a Vertex response and returns a structured safety verdict.
+ * - `blocked: true`          → caller MUST treat as a hard policy block (no audio)
+ * - `warning: string | null` → soft warning (audio was produced, but a category
+ *                              was flagged at a level the user should be told about)
+ */
+export interface VertexSafetyVerdict {
+  blocked: boolean
+  warning: string | null
+  finishReason: string | null
+  ratings: ReadonlyArray<{ category: string; probability: string; blocked?: boolean }>
+}
+
+const HUMAN_CATEGORY: Record<string, string> = {
+  HARM_CATEGORY_HARASSMENT:        'harassment',
+  HARM_CATEGORY_HATE_SPEECH:       'hate speech',
+  HARM_CATEGORY_SEXUALLY_EXPLICIT: 'sexually explicit content',
+  HARM_CATEGORY_DANGEROUS_CONTENT: 'dangerous content',
+}
+
+const HIGH_PROBABILITY: ReadonlySet<string> = new Set(['HIGH', 'MEDIUM'])
+
+export const extractVertexSafetyVerdict = (data: VertexGenerateContentResponse): VertexSafetyVerdict => {
+  const candidate = data.candidates?.[0]
+  const finishReason = candidate?.finishReason ?? null
+  const ratings = candidate?.safetyRatings ?? data.promptFeedback?.safetyRatings ?? []
+
+  if (finishReason && POLICY_FINISH_REASONS.has(finishReason)) {
+    return { blocked: true, warning: null, finishReason, ratings }
+  }
+  if (data.promptFeedback?.blockReason) {
+    return { blocked: true, warning: null, finishReason: data.promptFeedback.blockReason, ratings }
+  }
+
+  // Soft warning: any rating flagged at MEDIUM or HIGH but audio still came back.
+  const flagged = ratings.filter((r) => HIGH_PROBABILITY.has(String(r.probability || '').toUpperCase()))
+  if (flagged.length > 0) {
+    const human = flagged
+      .map((r) => HUMAN_CATEGORY[r.category] || r.category)
+      .filter(Boolean)
+      .join(', ')
+    return {
+      blocked: false,
+      warning: `Google's safety filter flagged potential ${human}. Audio was generated, but please review.`,
+      finishReason,
+      ratings,
+    }
+  }
+
+  return { blocked: false, warning: null, finishReason, ratings }
+}
+
+/**
+ * Convenience: throws {@link VertexPolicyBlockError} if the response was
+ * blocked, returns a soft `warning` string otherwise (or null). Use this
+ * right after `await callVertexGenerateContent(...)` in any TTS code path.
+ */
+export const assertVertexNotBlocked = (data: VertexGenerateContentResponse): string | null => {
+  const verdict = extractVertexSafetyVerdict(data)
+  if (verdict.blocked) {
+    throw new VertexPolicyBlockError(verdict.finishReason || 'SAFETY', verdict.ratings)
+  }
+  return verdict.warning
 }

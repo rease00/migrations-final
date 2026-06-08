@@ -39,7 +39,7 @@ export async function writeAccountEntitlements(
 export async function deductVfFromBalance(
   db: DrizzleDb, uid: string, charCount: number, engine: string
 ): Promise<{ success: boolean; vfCost: number; remainingVf: number; source: 'plan' | 'paid' | 'split' | 'free_exception' }> {
-  const rate = ENGINE_VF_RATES[engine] || 1
+  const rate = ENGINE_VF_RATES[engine as keyof typeof ENGINE_VF_RATES] ?? 1
   const vfCost = Math.ceil(charCount * rate)
 
   const entitlements = await readAccountEntitlements(db, uid)

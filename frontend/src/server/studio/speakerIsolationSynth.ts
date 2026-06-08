@@ -5,6 +5,7 @@ import {
   buildSilencePcm,
   splitWavIntoLinePcmSegments,
 } from './speakerIsolationPcm';
+import { allocUint8, concatUint8Arrays } from '../bytes';
 
 interface SpeakerConfig {
   speaker: string;
@@ -41,7 +42,7 @@ interface SynthesisDiagnostics {
 }
 
 export interface SpeakerIsolationSynthesizeResult {
-  audioContent: Buffer;
+  audioContent: Uint8Array;
   contentType: 'audio/wav';
   lineCount: number;
   speakerCount: number;
@@ -177,7 +178,7 @@ const synthesizeWithRetry = async (
     pitch?: number | undefined;
   },
   diagnostics: SynthesisDiagnostics,
-): Promise<Buffer> => {
+): Promise<Uint8Array> => {
   const callGapMs = getInternalCallGapMs();
   let lastError: Error | null = null;
 
@@ -247,7 +248,7 @@ export const synthesizeSpeakerIsolationWav = async (
   let bitsPerSample = DEFAULT_BITS_PER_SAMPLE;
   let lastCallStartedAt = 0;
 
-  const lineAudioMap = new Map<number, Buffer>();
+  const lineAudioMap = new Map<number, Uint8Array>();
 
   for (const bucket of speakerBuckets.values()) {
     const now = Date.now();
@@ -286,7 +287,7 @@ export const synthesizeSpeakerIsolationWav = async (
 
     for (let index = 0; index < bucket.lines.length; index += 1) {
       const line = bucket.lines[index]!;
-      const segment = split.segments[index] || Buffer.alloc(0);
+      const segment = split.segments[index] || allocUint8(0);
       lineAudioMap.set(line.timelineIndex, segment);
     }
   }
@@ -296,7 +297,7 @@ export const synthesizeSpeakerIsolationWav = async (
     pauseMap.set(pause.timelineIndex, pause.durationMs);
   }
 
-  const stitchedPcmSegments: Buffer[] = [];
+  const stitchedPcmSegments: Uint8Array[] = [];
   for (let eventIndex = 0; eventIndex < timeline.eventOrder.length; eventIndex += 1) {
     const event = timeline.eventOrder[eventIndex]!;
 
@@ -319,7 +320,7 @@ export const synthesizeSpeakerIsolationWav = async (
     }
   }
 
-  const finalPcm = Buffer.concat(stitchedPcmSegments.filter((chunk) => Buffer.isBuffer(chunk) && chunk.length > 0));
+  const finalPcm = concatUint8Arrays(stitchedPcmSegments.filter((chunk) => chunk instanceof Uint8Array && chunk.length > 0));
   const audioContent = buildLinear16WavFromPcm(finalPcm, sampleRate, channels, bitsPerSample);
 
   return {

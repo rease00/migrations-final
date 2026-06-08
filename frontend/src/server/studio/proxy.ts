@@ -1,5 +1,3 @@
-import type { NextRequest } from 'next/server';
-
 import { proxyBackendRequest } from '@/shared/api/proxyBackendRequest';
 import { isStudioProxyMode } from './mode';
 
@@ -22,7 +20,7 @@ const withStudioCompatibilityHeaders = (response: Response): Response => {
 };
 
 export const proxyWhenStudioMode = async (
-  request: NextRequest,
+  request: Request,
   pathSegments: string[],
 ): Promise<Response | null> => {
   if (!isStudioProxyMode()) {
@@ -32,7 +30,7 @@ export const proxyWhenStudioMode = async (
 };
 
 export const proxyStudioCompatibilityRequest = async (
-  request: NextRequest,
+  request: Request,
   pathSegments: string[],
 ): Promise<Response> => {
   if (!isStudioCompatibilityPath(pathSegments)) {

@@ -1,6 +1,5 @@
 import { readJsonOrThrow } from '@/shared/api/httpClient';
 import { adminAuthFetch, toBaseUrl } from './base';
-import { OpsGuardianApprovalsPayload, OpsGuardianStatusPayload, DailyUsageResetStatusPayload } from './types';
 
 export const runOpsGuardianAction = async (baseUrl: string | undefined, action: string, input?: any): Promise<void> => {
   await adminAuthFetch(`${toBaseUrl(baseUrl)}/admin/ops/guardian/run`, {

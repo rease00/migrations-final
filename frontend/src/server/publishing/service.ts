@@ -1,4 +1,3 @@
-import type { NextRequest } from 'next/server';
 import { eq, and, desc } from 'drizzle-orm';
 
 import { db } from '../db/drizzleClient';
@@ -24,7 +23,7 @@ type ChapterUpsertInput = {
   generatedAt?: string;
 };
 
-const verifyRequest = async (request: NextRequest): Promise<{ uid: string }> => {
+const verifyRequest = async (request: Request): Promise<{ uid: string }> => {
   const authHeader = request.headers.get('authorization');
   if (!authHeader?.startsWith('Bearer ')) {
     throw new Error('Missing authorization');

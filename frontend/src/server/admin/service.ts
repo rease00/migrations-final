@@ -1,8 +1,6 @@
 // @ts-nocheck
 import { createHash, randomUUID } from 'node:crypto';
 
-import type { NextRequest } from 'next/server';
-
 import { proxyBackendRequest } from '@/shared/api/proxyBackendRequest';
 import { ACCOUNT_DELETE_CONFIRM_PHRASE } from '@services/accountService';
 import { handleVoiceCloneRoute } from '../voiceClone/service';
@@ -22,7 +20,7 @@ import { getReplatformRuntimeSummary } from '../replatform/runtime';
 import { readEnvBoolean, readEnvValue } from '../../shared/runtime/env';
 import { SUBSCRIPTION_PLANS } from '../../../../shared/plans';
 import { isAdminOpsProxyMode } from './mode';
-import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { getCloudflareContext } from '../cfEnv';
 
 type AnyRecord = Record<string, unknown>;
 
@@ -360,47 +358,47 @@ const DEFAULT_FINANCE_CASH_ACCOUNTS = Object.freeze([
 ]);
 
 const PLAN_META = {
-  Free: { 
-    plan: 'Free', 
-    monthlyVfLimit: SUBSCRIPTION_PLANS.free.monthlyVfLimit || 10_000, 
-    maxCharsPerGeneration: SUBSCRIPTION_PLANS.free.maxCharsPerGen, 
-    earlyAccess: SUBSCRIPTION_PLANS.free.earlyAccess, 
-    status: 'free_active' 
+  Free: {
+    plan: 'Free',
+    monthlyVfLimit: SUBSCRIPTION_PLANS.free.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.free.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.free.earlyAccess,
+    status: SUBSCRIPTION_PLANS.free.status,
   },
-  Launcher: { 
-    plan: 'Launcher', 
-    monthlyVfLimit: 25_000, 
-    maxCharsPerGeneration: 9_000, 
-    earlyAccess: false, 
-    status: 'active' 
+  Launcher: {
+    plan: 'Launcher',
+    monthlyVfLimit: SUBSCRIPTION_PLANS.launcher.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.launcher.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.launcher.earlyAccess,
+    status: SUBSCRIPTION_PLANS.launcher.status,
   },
-  Starter: { 
-    plan: 'Starter', 
-    monthlyVfLimit: SUBSCRIPTION_PLANS.starter.monthlyVfLimit, 
-    maxCharsPerGeneration: SUBSCRIPTION_PLANS.starter.maxCharsPerGen, 
-    earlyAccess: SUBSCRIPTION_PLANS.starter.earlyAccess, 
-    status: 'active' 
+  Starter: {
+    plan: 'Starter',
+    monthlyVfLimit: SUBSCRIPTION_PLANS.starter.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.starter.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.starter.earlyAccess,
+    status: SUBSCRIPTION_PLANS.starter.status,
   },
-  Creator: { 
-    plan: 'Creator', 
-    monthlyVfLimit: SUBSCRIPTION_PLANS.creator.monthlyVfLimit, 
-    maxCharsPerGeneration: SUBSCRIPTION_PLANS.creator.maxCharsPerGen, 
-    earlyAccess: SUBSCRIPTION_PLANS.creator.earlyAccess, 
-    status: 'active' 
+  Creator: {
+    plan: 'Creator',
+    monthlyVfLimit: SUBSCRIPTION_PLANS.creator.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.creator.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.creator.earlyAccess,
+    status: SUBSCRIPTION_PLANS.creator.status,
   },
-  Pro: { 
-    plan: 'Pro', 
-    monthlyVfLimit: SUBSCRIPTION_PLANS.pro.monthlyVfLimit, 
-    maxCharsPerGeneration: SUBSCRIPTION_PLANS.pro.maxCharsPerGen, 
-    earlyAccess: SUBSCRIPTION_PLANS.pro.earlyAccess, 
-    status: 'active' 
+  Pro: {
+    plan: 'Pro',
+    monthlyVfLimit: SUBSCRIPTION_PLANS.pro.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.pro.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.pro.earlyAccess,
+    status: SUBSCRIPTION_PLANS.pro.status,
   },
-  Scale: { 
-    plan: 'Scale', 
-    monthlyVfLimit: SUBSCRIPTION_PLANS.scale.monthlyVfLimit, 
-    maxCharsPerGeneration: SUBSCRIPTION_PLANS.scale.maxCharsPerGen, 
-    earlyAccess: SUBSCRIPTION_PLANS.scale.earlyAccess, 
-    status: 'active' 
+  Scale: {
+    plan: 'Scale',
+    monthlyVfLimit: SUBSCRIPTION_PLANS.scale.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.scale.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.scale.earlyAccess,
+    status: SUBSCRIPTION_PLANS.scale.status,
   },
 } as const;
 
@@ -679,7 +677,6 @@ const getAdminAccountProfile = async (uid: string, userData: AnyRecord | null): 
 
 const isDevUidHeaderEnabled = (): boolean => Boolean(readEnvBoolean(
   process.env.VF_DEV_UID_HEADER_ENABLED,
-  process.env.NEXT_PUBLIC_ENABLE_DEV_UID_HEADER,
 ));
 
 const buildDefaultAdminActor = (uid: string, userData: AnyRecord | null, source = 'native_admin_default'): AnyRecord => ({

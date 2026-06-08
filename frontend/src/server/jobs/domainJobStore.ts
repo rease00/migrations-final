@@ -1,4 +1,4 @@
-import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { getCloudflareContext } from '../cfEnv';
 
 const DOMAIN_JOB_D1_TABLE = 'domain_jobs';
 const memoryDomainJobs = new Map<string, DomainJobRecord<any, any, any>>();

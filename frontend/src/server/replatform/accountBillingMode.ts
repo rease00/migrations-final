@@ -10,7 +10,6 @@ const normalizeMode = (value: string): AccountBillingMode => {
 export const getAccountBillingMode = (): AccountBillingMode => normalizeMode(
   readEnvValue(
     process.env.VF_ACCOUNT_BILLING_MODE,
-    process.env.NEXT_PUBLIC_ACCOUNT_BILLING_MODE,
   ) || 'native'
 );
 
