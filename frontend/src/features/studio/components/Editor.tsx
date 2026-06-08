@@ -1,10 +1,9 @@
 import React, { Suspense, lazy } from 'react';
 import { SectionCard } from '@/components/SectionCard';
-import { EMOTIONS, LANGUAGES } from '@/constants';
+import { EMOTIONS } from '@/constants';
 import type { StudioEditorMode } from '@/types';
 import type { StudioDirectorPreviewState } from '../../../app/workspace/studioTypes';
 import { describeStudioDirectorModeState } from '../../../app/workspace/studioUtils';
-import { StudioTranslateBar } from '@/components/StudioTranslateBar';
 
 const BlockScriptEditor = lazy(async () => {
   const module = await import('@/components/studio/BlockScriptEditor');

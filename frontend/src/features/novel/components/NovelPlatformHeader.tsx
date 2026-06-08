@@ -1,4 +1,3 @@
-'use client';
 import React from 'react';
 import { BookOpen, Mic, PenSquare, FileText, Sparkles } from 'lucide-react';
 
@@ -28,7 +27,7 @@ export const NovelPlatformHeader: React.FC<NovelPlatformHeaderProps> = ({
         <div className="flex flex-col min-w-0">
           <span className="text-sm font-bold text-white leading-tight">Novel/Book</span>
           {projectName && (
-            <span className="text-[10px] text-slate-400 truncate max-w-[140px]">{projectName}</span>
+            <span className="text-xs text-slate-400 truncate max-w-[140px]">{projectName}</span>
           )}
         </div>
       </div>

@@ -5,6 +5,7 @@ import {
   type AdminUserVcGrantRecord,
   type AdminUserTimeline,
 } from '../../services/adminService';
+import { useConfirmDialog } from '@/ui/useConfirmDialog';
 
 export type ToastKind = 'success' | 'error' | 'info';
 
@@ -94,6 +95,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
   handleSaveUser,
   handleSaveAllUsers,
 }) => {
+  const { confirm: confirmAction, ConfirmDialog } = useConfirmDialog();
   return (
     <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -136,7 +138,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
             <div className="space-y-2">
               <div className="rounded-lg border border-gray-200 bg-white p-2">
                 <div className="font-semibold text-gray-800">{userTimeline.summary.email || userTimeline.summary.uid}</div>
-                <div className="text-[11px] text-gray-500">{userTimeline.summary.plan} • {userTimeline.snapshot.accountStatus || 'active'}</div>
+                <div className="text-xs text-gray-500">{userTimeline.summary.plan} • {userTimeline.snapshot.accountStatus || 'active'}</div>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-lg border border-gray-200 bg-white p-2">Open support: <strong>{asNumber(userTimeline.snapshot.openSupport)}</strong></div>
@@ -225,7 +227,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                     <tr key={row.uid} className="border-t border-gray-100 align-top">
                       <td className="px-2 py-2">
                         <div className="font-semibold text-gray-800">Email: {row.email || '-'}</div>
-                        <div className="text-[11px] text-gray-500">UID: {row.uid}</div>
+                        <div className="text-xs text-gray-500">UID: {row.uid}</div>
                       </td>
                       <td className="px-2 py-2">
                         <select
@@ -246,24 +248,24 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                             </option>
                           ))}
                         </select>
-                        <div className="mt-1 text-[10px] text-gray-500">
+                        <div className="mt-1 text-xs text-gray-500">
                           Cap: {Math.max(0, Number(row.limits?.maxCharsPerGeneration || 0)).toLocaleString()} chars
                           {row.features?.earlyAccess ? ' • Early access' : ''}
                         </div>
                       </td>
                       <td className="px-2 py-2">
-                        <div className="text-[11px] text-gray-700">Paid VF: {effectivePaidBalance.toLocaleString()}</div>
-                        <div className="text-[11px] text-gray-700">Free VFF: {effectiveVffBalance.toLocaleString()}</div>
+                        <div className="text-xs text-gray-700">Paid VF: {effectivePaidBalance.toLocaleString()}</div>
+                        <div className="text-xs text-gray-700">Free VFF: {effectiveVffBalance.toLocaleString()}</div>
                         <div className="mt-2 border-t border-gray-100 pt-2">
-                          <div className="text-[11px] font-semibold text-gray-800">VC wallet</div>
-                          <div className="text-[11px] text-gray-700">VC free: {vcFreeBalance.toLocaleString()}</div>
-                          <div className="text-[11px] text-gray-700">VC granted: {vcGrantedBalance.toLocaleString()}</div>
-                          <div className="text-[11px] text-gray-700">VC paid: {vcPaidBalance.toLocaleString()}</div>
-                          <div className="text-[11px] font-semibold text-gray-800">VC spendable: {vcSpendableBalance.toLocaleString()}</div>
+                          <div className="text-xs font-semibold text-gray-800">VC wallet</div>
+                          <div className="text-xs text-gray-700">VC free: {vcFreeBalance.toLocaleString()}</div>
+                          <div className="text-xs text-gray-700">VC granted: {vcGrantedBalance.toLocaleString()}</div>
+                          <div className="text-xs text-gray-700">VC paid: {vcPaidBalance.toLocaleString()}</div>
+                          <div className="text-xs font-semibold text-gray-800">VC spendable: {vcSpendableBalance.toLocaleString()}</div>
                         </div>
                         <div className="mt-1 flex items-center gap-1">
                           <button
-                            className="rounded border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700"
+                            className="rounded border border-emerald-200 px-1.5 py-0.5 text-xs font-semibold text-emerald-700"
                             onClick={() => {
                               setUserDraft(row.uid, (previous) => ({
                                 ...previous,
@@ -275,7 +277,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                             +1k paid
                           </button>
                           <button
-                            className="rounded border border-indigo-200 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700"
+                            className="rounded border border-indigo-200 px-1.5 py-0.5 text-xs font-semibold text-indigo-700"
                             onClick={() => {
                               setUserDraft(row.uid, (previous) => ({
                                 ...previous,
@@ -288,7 +290,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                           </button>
                         </div>
                         {(paidDelta !== 0 || vffDelta !== 0) && (
-                          <div className="mt-1 text-[10px] text-amber-700">
+                          <div className="mt-1 text-xs text-amber-700">
                             Pending: {paidDelta !== 0 ? `${paidDelta > 0 ? '+' : ''}${paidDelta.toLocaleString()} paid` : ''}
                             {paidDelta !== 0 && vffDelta !== 0 ? ', ' : ''}
                             {vffDelta !== 0 ? `${vffDelta > 0 ? '+' : ''}${vffDelta.toLocaleString()} VFF` : ''}
@@ -296,12 +298,12 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                         )}
                         <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-2">
                           <div className="mb-1 flex items-center justify-between gap-2">
-                            <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-700">VC grant</div>
+                            <div className="text-xs font-semibold uppercase tracking-wide text-gray-700">VC grant</div>
                             <button
                               onClick={() => {
                                 void loadUserVcGrantHistory(row.uid);
                               }}
-                              className="rounded border border-gray-200 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700"
+                              className="rounded border border-gray-200 px-1.5 py-0.5 text-xs font-semibold text-gray-700"
                               disabled={!canBillingRead || isVcGrantBusy}
                             >
                               {isSaving === `vc_history_${row.uid}` ? 'Loading...' : 'History'}
@@ -322,7 +324,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                               }}
                               inputMode="decimal"
                               placeholder="VC amount"
-                              className="h-8 rounded border border-gray-200 bg-white px-2 text-[11px]"
+                              className="h-8 rounded border border-gray-200 bg-white px-2 text-xs"
                               disabled={!canBillingWrite}
                             />
                             <input
@@ -338,14 +340,14 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                                 }));
                               }}
                               placeholder="Grant note"
-                              className="h-8 rounded border border-gray-200 bg-white px-2 text-[11px]"
+                              className="h-8 rounded border border-gray-200 bg-white px-2 text-xs"
                               disabled={!canBillingWrite}
                             />
                             <button
                               onClick={() => {
                                 void handleGrantUserVc(row);
                               }}
-                              className="rounded border border-indigo-200 bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                              className="rounded border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                               disabled={!canBillingWrite || isVcGrantBusy}
                             >
                               {isSaving === `vc_grant_${row.uid}` ? 'Granting...' : 'Grant VC'}
@@ -354,7 +356,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                           {vcGrantHistory.length > 0 && (
                             <div className="mt-2 space-y-1">
                               {vcGrantHistory.slice(0, 3).map((grant) => (
-                                <div key={grant.id} className="rounded border border-gray-200 bg-white px-2 py-1 text-[10px] text-gray-600">
+                                <div key={grant.id} className="rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-600">
                                   <div className="font-semibold text-gray-700">
                                     +{Number(grant.amount || 0).toLocaleString()} VC
                                   </div>
@@ -367,12 +369,12 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                         </div>
                       </td>
                       <td className="px-2 py-2">
-                        <div className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusBadgeTone}`}>
+                        <div className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${statusBadgeTone}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${statusDotTone}`} />
                           {isActiveUser ? 'Active' : 'Inactive'}
                         </div>
                         <div className={`mt-1 h-1.5 w-16 rounded-full border ${statusBarTone}`} />
-                        <div className="mt-1 text-[11px] text-gray-500">{row.admin ? 'Admin' : 'User'}</div>
+                        <div className="mt-1 text-xs text-gray-500">{row.admin ? 'Admin' : 'User'}</div>
                       </td>
                       <td className="px-2 py-2">
                         <div className="flex flex-wrap items-center gap-1">
@@ -380,7 +382,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                             onClick={() => {
                               void loadUserTimelineSafely(row.uid);
                             }}
-                            className="rounded border border-indigo-200 px-2 py-1 text-[10px] font-semibold text-indigo-700"
+                            className="rounded border border-indigo-200 px-2 py-1 text-xs font-semibold text-indigo-700"
                             disabled={!canUsersRead}
                           >
                             Inspect
@@ -398,7 +400,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                               void navigator.clipboard?.writeText(payload);
                               onToast('Copied user diagnostic bundle.', 'success');
                             }}
-                            className="rounded border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-700"
+                            className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
                             disabled={!canUsersRead}
                           >
                             Copy diag
@@ -411,7 +413,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                                 return nextDisabled === row.disabled ? rest : { ...rest, disabled: nextDisabled };
                               });
                             }}
-                            className="rounded border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-700"
+                            className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
                             disabled={!canUsersWrite}
                           >
                             {effectiveDisabled ? 'Unlock' : 'Lock'}
@@ -421,7 +423,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                               void handleSaveUser(row);
                             }}
                             disabled={!canUsersWrite || !isRowDirty || Boolean(isSaving)}
-                            className="rounded border border-emerald-200 px-2 py-1 text-[10px] font-semibold text-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="rounded border border-emerald-200 px-2 py-1 text-xs font-semibold text-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             Save
                           </button>
@@ -434,7 +436,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                                 onToast('Password reset.', 'success');
                               });
                             }}
-                            className="rounded border border-blue-200 px-2 py-1 text-[10px] font-semibold text-blue-700"
+                            className="rounded border border-blue-200 px-2 py-1 text-xs font-semibold text-blue-700"
                             disabled={!canUsersWrite}
                           >
                             Reset pass
@@ -446,14 +448,20 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                                 onToast('Sessions revoked.', 'success');
                               });
                             }}
-                            className="rounded border border-amber-200 px-2 py-1 text-[10px] font-semibold text-amber-700"
+                            className="rounded border border-amber-200 px-2 py-1 text-xs font-semibold text-amber-700"
                             disabled={!canUsersWrite}
                           >
                             Revoke
                           </button>
                           <button
-                            onClick={() => {
-                              if (!window.confirm(`Delete ${row.email || row.uid}? This cannot be undone.`)) return;
+                            onClick={async () => {
+                              const ok = await confirmAction({
+                                title: `Delete ${row.email || row.uid}?`,
+                                description: 'This action cannot be undone. The user account and all related data will be permanently removed.',
+                                confirmLabel: 'Delete user',
+                                variant: 'danger',
+                              });
+                              if (!ok) return;
                               void withSaving(`delete_${row.uid}`, async () => {
                                 await deleteAdminUser(row.uid);
                                 onToast('User deleted.', 'success');
@@ -461,20 +469,20 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                                 await reloadUsersSafely(search);
                               });
                             }}
-                            className="rounded border border-red-200 px-2 py-1 text-[10px] font-semibold text-red-700"
+                            className="rounded border border-red-200 px-2 py-1 text-xs font-semibold text-red-700"
                             disabled={!canUsersWrite}
                           >
                             Delete
                           </button>
                         </div>
                         {isRowSaving && (
-                          <div className="mt-1 inline-flex items-center gap-1 text-[10px] text-indigo-600">
+                          <div className="mt-1 inline-flex items-center gap-1 text-xs text-indigo-600">
                             <Loader2 size={11} className="animate-spin" />
                             Saving
                           </div>
                         )}
                         {!isRowSaving && isRowDirty && (
-                          <div className="mt-1 text-[10px] text-amber-700">
+                          <div className="mt-1 text-xs text-amber-700">
                             Unsaved changes
                           </div>
                         )}
@@ -486,6 +494,7 @@ export const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
           </table>
         </div>
       )}
+      {ConfirmDialog}
     </section>
   );
 };

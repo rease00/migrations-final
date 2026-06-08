@@ -72,7 +72,7 @@ rows={5}
           </div>
           
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className={`text-[8px] font-black uppercase tracking-[0.2em] opacity-40 max-w-[200px] leading-tight`}>System telemetry is automatically attached to this ticket.</p>
+            <p className={`text-xs font-black uppercase tracking-[0.2em] opacity-40 max-w-[200px] leading-tight`}>System telemetry is automatically attached to this ticket.</p>
             <button
               onClick={handleSendSupport}
               disabled={isSendingSupport || !(supportText || '').trim()}
@@ -101,12 +101,12 @@ rows={5}
             <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-6 text-center shadow-inner">
               <ShieldAlert size={24} className="mx-auto mb-2 text-rose-500 opacity-40" />
               <p className="text-base font-black text-rose-400 uppercase tracking-widest">Link Failure</p>
-              <button onClick={() => loadSupportData(true, { force: true })} className="mt-6 inline-flex h-9 items-center px-5 rounded-lg border border-rose-500/30 text-[9px] font-black uppercase tracking-[0.2em] text-rose-500 hover:bg-rose-500 hover:text-white transition-all">Reconnect Sync</button>
+              <button onClick={() => loadSupportData(true, { force: true })} className="mt-6 inline-flex h-9 items-center px-5 rounded-lg border border-rose-500/30 text-xs font-black uppercase tracking-[0.2em] text-rose-500 hover:bg-rose-500 hover:text-white transition-all">Reconnect Sync</button>
             </div>
           ) : (supportConversationCards?.length || 0) === 0 ? (
             <div className={`rounded-xl border p-10 text-center ${isDarkUi ? 'border-white/5 bg-black/10' : 'border-slate-100 bg-slate-50'} shadow-inner`}>
               <MessageSquareText size={24} className="mx-auto mb-3 opacity-10" />
-              <p className={`text-[10px] font-black uppercase tracking-[0.3em] opacity-30`}>Zero historical records.</p>
+              <p className={`text-xs font-black uppercase tracking-[0.3em] opacity-30`}>Zero historical records.</p>
             </div>
           ) : (
             <div className="grid gap-1.5">
@@ -120,15 +120,15 @@ rows={5}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <button onClick={() => setHighlightedConversationId(conv.conversationId)} className={`text-[10px] font-black tracking-widest uppercase transition-all ${active ? 'text-cyan-400' : 'text-white/40 group-hover:text-cyan-400'}`}>
+                        <button onClick={() => setHighlightedConversationId(conv.conversationId)} className={`text-xs font-black tracking-widest uppercase transition-all ${active ? 'text-cyan-400' : 'text-white/40 group-hover:text-cyan-400'}`}>
                           Ref: {conv.conversationId.slice(0, 12).toUpperCase()}
                         </button>
-                        <p className={`mt-1 text-[9px] font-bold uppercase tracking-widest opacity-40`}>Synced {formatDateTime(conv.lastUpdated)}</p>
+                        <p className={`mt-1 text-xs font-bold uppercase tracking-widest opacity-40`}>Synced {formatDateTime(conv.lastUpdated)}</p>
                       </div>
                       <StatusBadge isDarkUi={isDarkUi} tone={conv.statusTone} label={conv.statusLabel} />
                     </div>
                     {conv.canReopen && (
-                      <button onClick={() => handleMarkUnresolved(conv.conversationId)} className="mt-5 inline-flex h-7 items-center px-3 rounded border border-cyan-500/30 bg-cyan-500/5 text-[8px] font-black uppercase tracking-widest text-cyan-400 hover:bg-cyan-500 hover:text-white transition-all shadow-sm">
+                      <button onClick={() => handleMarkUnresolved(conv.conversationId)} className="mt-5 inline-flex h-7 items-center px-3 rounded border border-cyan-500/30 bg-cyan-500/5 text-xs font-black uppercase tracking-widest text-cyan-400 hover:bg-cyan-500 hover:text-white transition-all shadow-sm">
                         Reopen Case
                       </button>
                     )}

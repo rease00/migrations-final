@@ -1,4 +1,3 @@
-"use client";
 
 import { useEffect } from "react";
 
@@ -27,6 +26,7 @@ export function ServiceWorkerRegistrar(): null {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((err) => {
         // SW registration failure must never break the app.
         if (typeof console !== "undefined") {
+          // kept for prod error visibility
           console.warn("[sw] registration failed", err);
         }
       });

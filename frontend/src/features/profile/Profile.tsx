@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { AppScreen } from '@/types';
 import { RedesignedAccountView } from '../account/AccountCommandCenter';

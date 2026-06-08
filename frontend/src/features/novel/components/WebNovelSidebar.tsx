@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router';
-import { LayoutDashboard, BookOpen, PenSquare, Mic, Sparkles } from 'lucide-react';
+import { LayoutDashboard, BookOpen, Mic, Sparkles } from 'lucide-react';
 import { cn } from '@/ui/cn';
 
 export function WebNovelSidebar() {
@@ -34,7 +34,7 @@ export function WebNovelSidebar() {
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.to || (item.to === '/novel' && location.pathname === '/novel/');
-          
+
           return (
             <NavLink
               key={item.to}
@@ -47,10 +47,11 @@ export function WebNovelSidebar() {
                   : "text-slate-500 hover:text-slate-200 hover:bg-white/[0.05]"
               )}
               title={item.label}
+              aria-label={item.label}
             >
-              <Icon size={20} className="transition-transform group-hover:scale-110" />
+              <Icon size={20} className="transition-transform group-hover:scale-110" aria-hidden="true" />
               {isActive && (
-                <span className="absolute left-0 w-1 h-4 bg-violet-400 rounded-r-full" />
+                <span aria-hidden="true" className="absolute left-0 w-1 h-4 bg-violet-400 rounded-r-full" />
               )}
             </NavLink>
           );
@@ -63,8 +64,9 @@ export function WebNovelSidebar() {
           onClick={() => navigate('/app/studio')}
           className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:text-cyan-400 hover:bg-cyan-500/10 transition-all duration-200"
           title="Switch to Studio"
+          aria-label="Switch to Studio"
         >
-          <Mic size={18} />
+          <Mic size={18} aria-hidden="true" />
         </button>
       </div>
     </aside>

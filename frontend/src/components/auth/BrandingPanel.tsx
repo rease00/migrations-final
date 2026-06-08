@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { BrandLogo } from '../BrandLogo';
 
@@ -16,7 +14,7 @@ export function BrandingPanel() {
         <BrandLogo size="md" tone="light" />
 
         <h2 className="vf-auth-brand-headline">
-          V Flow AI<br />Voice Cloning &amp; Multi-Speaker TTS
+          V FLOW AI<br />Voice Cloning &amp; Multi-Speaker TTS
         </h2>
 
         <div className="vf-auth-feature-list">

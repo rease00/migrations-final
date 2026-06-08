@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FastForward, Loader2, Pause, Play, Rewind, SkipBack, SkipForward, Timer } from 'lucide-react';
 
@@ -614,11 +612,11 @@ export function MiniPlayer({
         <span
           data-testid="reader-compact-transport"
           title={transportStatus}
-          className="ml-0.5 max-w-[5.5rem] truncate text-[10px] text-[var(--vf-reader-muted)]"
+          className="ml-0.5 max-w-[5.5rem] truncate text-xs text-[var(--vf-reader-muted)]"
         >
           {compactTransportLabel}
         </span>
-        <span className="text-[10px] text-[var(--vf-reader-muted)]">{ttsSettings.speed.toFixed(1)}x</span>
+        <span className="text-xs text-[var(--vf-reader-muted)]">{ttsSettings.speed.toFixed(1)}x</span>
       </div>
     );
   }
@@ -627,7 +625,7 @@ export function MiniPlayer({
     <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-sm backdrop-blur-sm">
       {/* Progress */}
       <div className="space-y-1">
-        <div className="flex justify-between text-[11px] font-medium text-[var(--vf-color-text-muted)]">
+        <div className="flex justify-between text-xs font-medium text-[var(--vf-color-text-muted)]">
           <span>{formatTime(playbackState.currentTime)}</span>
           <span>
             Chunk {playbackState.currentChunkIndex + 1}/{playbackState.totalChunks}
@@ -704,7 +702,7 @@ export function MiniPlayer({
       </div>
 
       {/* Speed + Sleep */}
-      <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.03] px-2.5 py-1.5 text-[11px]">
+      <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.03] px-2.5 py-1.5 text-xs">
         <span className="font-semibold text-[var(--vf-color-text-muted)]">{ttsSettings.speed.toFixed(1)}x</span>
         <button
           onClick={cycleSleepTimer}
@@ -716,7 +714,7 @@ export function MiniPlayer({
           title="Sleep timer"
           aria-label={sleepMinutes !== null ? `Sleep timer: ${Math.floor(sleepRemaining / 60)} minutes ${sleepRemaining % 60} seconds remaining` : 'Sleep timer: off'}
         >
-          <Timer size={13} strokeWidth={2.5} />
+          <Timer size={13} strokeWidth={1.5} />
           {sleepMinutes !== null
             ? `${Math.floor(sleepRemaining / 60)}:${(sleepRemaining % 60).toString().padStart(2, '0')}`
             : 'Sleep'}
@@ -724,9 +722,9 @@ export function MiniPlayer({
       </div>
 
       {/* Source info */}
-      <div className="flex items-start justify-between gap-3 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2.5 py-2 text-[11px]">
+      <div className="flex items-start justify-between gap-3 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2.5 py-2 text-xs">
         <div className="min-w-0">
-          <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-[var(--vf-color-text-muted)]">
+          <div className="truncate text-xs font-semibold uppercase tracking-wider text-[var(--vf-color-text-muted)]">
             {playbackSourceLabel}
           </div>
           <div
@@ -737,7 +735,7 @@ export function MiniPlayer({
           </div>
           <div
             data-testid="reader-transport-status"
-            className={`mt-0.5 text-[11px] ${
+            className={`mt-0.5 text-xs ${
               playbackError
                 ? 'text-amber-400'
                 : 'text-[var(--vf-color-text-muted)]'
@@ -746,7 +744,7 @@ export function MiniPlayer({
             {transportStatus}
           </div>
         </div>
-        <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] font-medium text-[var(--vf-color-text)]">
+        <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--vf-color-text)]">
           <input
             type="checkbox"
             checked={playbackState.isPreloading}

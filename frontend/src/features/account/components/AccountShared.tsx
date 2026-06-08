@@ -13,21 +13,18 @@ import {
   Sparkles, 
   Sun, 
   Wallet, 
-  ChevronRight,
-  ShieldAlert
 } from 'lucide-react';
 import { EngineLogo } from '@/components/EngineLogo';
 import { GenerationSettings, VfUsageWindow } from '@/types';
 import { AccountBillingSummary } from '@services/accountService';
 import { getEngineDisplayName } from '@services/engineDisplay';
 
-import { AccountTabKey } from '../model/tabs';
-
 export const ENGINE_ORDER: GenerationSettings['engine'][] = ['VECTOR', 'PRIME'];
 
 export const surfaceClass = (isDarkUi: boolean): string =>
   isDarkUi
-    ? 'border-white/5 bg-[#0a0e14]/60 backdrop-blur-3xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] ring-1 ring-white/10'
+    ? 'border-white/5 bg-[color:var(--vf-color-bg-deep)]/60 backdrop-blur-3xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] ring-1 ring-white/10'
+    // DE-003: hex → token (was #0a0e14)
     : 'border-slate-200/60 bg-white/90 backdrop-blur-2xl shadow-[0_32px_60px_-16px_rgba(15,23,42,0.1)] ring-1 ring-slate-200/50';
 
 export const mutedClass = (isDarkUi: boolean): string => (isDarkUi ? 'text-slate-400' : 'text-slate-500');
@@ -39,7 +36,7 @@ export const cardInsetClass = (isDarkUi: boolean): string =>
     : 'border-slate-200/40 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.8),transparent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] ring-1 ring-slate-200/20';
 
 export const labelClass = (isDarkUi: boolean): string =>
-  `text-[9px] font-black uppercase tracking-[0.25em] ${isDarkUi ? 'text-cyan-500/60' : 'text-cyan-600/50'}`;
+  `text-xs font-black uppercase tracking-[0.25em] ${isDarkUi ? 'text-cyan-500/60' : 'text-cyan-600/50'}`;
 
 export const formatNumber = (value: number): string => new Intl.NumberFormat('en-IN').format(Math.max(0, Number(value || 0)));
 export const formatCompactNumber = (value: number): string =>
@@ -129,7 +126,7 @@ export const StatusBadge: React.FC<{ isDarkUi: boolean; tone: 'success' | 'warni
     neutral: isDarkUi ? 'border-white/10 bg-white/5 text-slate-400' : 'border-slate-200 bg-slate-100 text-slate-600'
   };
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider ${tones[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-black uppercase tracking-wider ${tones[tone]}`}>
       <span className={`h-1 w-1 rounded-full ${tone === 'success' ? 'bg-emerald-500 animate-pulse' : tone === 'warning' ? 'bg-amber-500' : 'bg-slate-400'}`} />
       {label}
     </span>
@@ -142,7 +139,7 @@ export const AccountSummaryStrip: React.FC<{ isDarkUi: boolean; items: Array<{ i
       <div key={item.id} className={`rounded-lg border px-3 py-2 ${cardInsetClass(isDarkUi)}`}>
         <div className={labelClass(isDarkUi)}>{item.label}</div>
         <div className={`mt-0.5 text-[12px] font-bold leading-tight ${isDarkUi ? 'text-white' : 'text-slate-950'}`}>{item.value}</div>
-        <div className={`mt-0.5 line-clamp-1 text-[10px] leading-tight opacity-50`}>{item.detail}</div>
+        <div className={`mt-0.5 line-clamp-1 text-xs leading-tight opacity-50`}>{item.detail}</div>
       </div>
     ))}
   </div>
@@ -156,7 +153,7 @@ export const PreferenceToggle: React.FC<{ isDarkUi: boolean; title: string; deta
   <button type="button" onClick={onToggle} className={`flex w-full items-center justify-between rounded-xl border px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2 sm:px-3 sm:py-2 ${cardInsetClass(isDarkUi)} ${isDarkUi ? 'hover:bg-white/[0.06]' : 'hover:bg-white'}`}>
     <div className="pr-4">
       <div className={`text-[12px] font-semibold sm:text-[13px] ${isDarkUi ? 'text-slate-100' : 'text-slate-900'}`}>{title}</div>
-      <div className={`mt-0.5 text-[11px] leading-4 sm:text-[12px] ${subduedClass(isDarkUi)}`}>{detail}</div>
+      <div className={`mt-0.5 text-xs leading-4 sm:text-[12px] ${subduedClass(isDarkUi)}`}>{detail}</div>
     </div>
     <div className={`relative h-5 w-8 rounded-full transition sm:h-6 sm:w-10 ${checked ? (isDarkUi ? 'bg-cyan-400' : 'bg-cyan-500') : (isDarkUi ? 'bg-slate-700' : 'bg-slate-300')}`}>
       <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition sm:h-5 sm:w-5 ${checked ? 'left-3.5 sm:left-4' : 'left-0.5'}`} />
@@ -169,7 +166,7 @@ export const MetricCard: React.FC<{ isDarkUi: boolean; icon: React.ReactNode; ey
     <div className={`mb-1.5 inline-flex h-6 w-6 items-center justify-center rounded-lg border sm:h-8 sm:w-8 ${cardInsetClass(isDarkUi)} ${isDarkUi ? 'text-cyan-200' : 'text-cyan-800'}`}>{icon}</div>
     <p className={labelClass(isDarkUi)}>{eyebrow}</p>
     <div className={`mt-0.5 text-[13px] font-semibold leading-4 sm:mt-1 sm:text-[14px] ${isDarkUi ? 'text-white' : 'text-slate-950'}`}>{title}</div>
-    <div className={`mt-0.5 text-[11px] leading-4 sm:mt-1 sm:text-[12px] ${subduedClass(isDarkUi)}`}>{detail}</div>
+    <div className={`mt-0.5 text-xs leading-4 sm:mt-1 sm:text-[12px] ${subduedClass(isDarkUi)}`}>{detail}</div>
   </div>
 );
 
@@ -180,16 +177,16 @@ export const WindowCard: React.FC<{ title: string; data: VfUsageWindow; isDarkUi
         <p className={labelClass(isDarkUi)}>{title}</p>
         <h3 className={`mt-0.5 text-[13px] font-semibold sm:mt-1 sm:text-base ${isDarkUi ? 'text-white' : 'text-slate-950'}`}>{formatNumber(data.totalVf)} VF</h3>
       </div>
-      <div className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold sm:px-2.5 sm:py-1 sm:text-[11px] ${cardInsetClass(isDarkUi)} ${mutedClass(isDarkUi)}`}>{formatCompactNumber(data.totalChars)} chars</div>
+      <div className={`rounded-full border px-2 py-0.5 text-xs font-semibold sm:px-2.5 sm:py-1 sm:text-xs ${cardInsetClass(isDarkUi)} ${mutedClass(isDarkUi)}`}>{formatCompactNumber(data.totalChars)} chars</div>
     </div>
     <div className="space-y-1.5">
       {ENGINE_ORDER.map((engine) => (
         <div key={engine} className={`flex items-center justify-between rounded-lg border px-2 py-1 sm:px-2.5 sm:py-1 ${cardInsetClass(isDarkUi)}`}>
           <div className={`flex items-center gap-2 ${mutedClass(isDarkUi)}`}>
             <EngineLogo engine={engine} size="sm" variant="ringed" />
-            <span className="text-[11px] font-medium sm:text-[12px]">{getEngineDisplayName(engine)}</span>
+            <span className="text-xs font-medium sm:text-[12px]">{getEngineDisplayName(engine)}</span>
           </div>
-          <span className={`text-[11px] font-semibold sm:text-[12px] ${isDarkUi ? 'text-cyan-200' : 'text-cyan-800'}`}>{formatNumber(data.byEngine[engine]?.vf || 0)} VF</span>
+          <span className={`text-xs font-semibold sm:text-[12px] ${isDarkUi ? 'text-cyan-200' : 'text-cyan-800'}`}>{formatNumber(data.byEngine[engine]?.vf || 0)} VF</span>
         </div>
       ))}
     </div>

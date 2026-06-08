@@ -1,4 +1,3 @@
-"use client";
 
 import { useUiV2Flag } from "./UiV2FlagContext";
 import type { UiV2Flag } from "./uiV2";

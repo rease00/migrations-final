@@ -278,6 +278,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
           body: JSON.stringify({ item: normalizedItem }),
         }, { requireAuth: true });
       } catch (err) {
+        // kept for prod error visibility
         console.warn('Failed to persist history item', err);
       }
     };

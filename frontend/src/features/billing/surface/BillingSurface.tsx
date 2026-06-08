@@ -1,20 +1,14 @@
-'use client';
-
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowLeftRight, ArrowRight, BookOpen, Coins, CreditCard, Sparkles, Wallet } from 'lucide-react';
+import { useNavigation } from 'react-router';
+import { ArrowLeft, ArrowLeftRight, BookOpen, Coins, CreditCard, Sparkles } from 'lucide-react';
 import type { BillingPlanKey, TokenPackKey, VnTokenPackKey } from '@/services/accountService';
-import { BrandLogo } from '@/components/BrandLogo';
-import { cn } from '@/ui/cn';
 import { useBillingActions } from '../hooks/useBillingActions';
 import { BILLING_PLAN_ROWS, BILLING_TOKEN_PACK_ROWS, BILLING_VC_PACK_ROWS, BILLING_VN_PACK_ROWS, type BillingVcPackCatalogKey } from '../catalog';
 import { useManagedTabs } from '../../../shared/ui/tabs';
 import { LegalLinks } from '../../legal/LegalLinks';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router';
 import { resolveLoginPath, resolveSafeInternalNextPath, type AuthRouteMode } from '../../../app/navigation';
-import {
-  SIGNUP_DISABLED_MARKETING_DETAIL,
-  SIGNUP_DISABLED_TITLE,
-} from '../../../shared/auth/signupLock';
+
 import {
   BILLING_CHECKOUT_LOCK_MESSAGE,
   BILLING_CHECKOUT_LOCK_TITLE,
@@ -264,6 +258,8 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
     if ((visibleTabs as readonly string[]).includes(initialTab)) return initialTab;
     return source === 'novels' ? 'vn' : 'plans';
   });
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
   const [selectedPack, setSelectedPack] = useState<TokenPackKey>(defaultTokenPackKey);
   const [selectedVcPack, setSelectedVcPack] = useState<BillingVcPackCatalogKey>(defaultVcPackKey);
   const [selectedVnPack, setSelectedVnPack] = useState<VnTokenPackKey>('vn_standard');
@@ -292,6 +288,19 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
     }
     setBillingCheckoutLocked(isLocked);
   }, []);
+
+  // Accessibility: close the auth prompt modal on Escape.
+  useEffect(() => {
+    if (!authPrompt) return;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setAuthPrompt(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [authPrompt]);
 
   const selectedPackSummary = useMemo(
     () => BILLING_TOKEN_PACK_ROWS.find((item) => item.key === selectedPack) || BILLING_TOKEN_PACK_ROWS[1] || BILLING_TOKEN_PACK_ROWS[0] || FALLBACK_TOKEN_PACK,
@@ -667,7 +676,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
   if (mode === 'public' && billingCheckoutLocked) {
     return (
       <div 
-        className="vf-billing-shell vf-billing-surface vf-billing-surface--public min-h-screen bg-[color:var(--vf-bg)] text-[color:var(--vf-text)] font-sans selection:bg-[color:var(--vf-accent-primary)]/30 flex flex-col items-center justify-center p-6 text-center relative"
+        className="vf-billing-shell vf-billing-surface vf-billing-surface--public min-h-[100dvh] bg-[color:var(--vf-bg)] text-[color:var(--vf-text)] font-sans selection:bg-[color:var(--vf-accent-primary)]/30 flex flex-col items-center justify-center p-6 text-center relative"
         data-billing-mode="public"
         data-billing-state="coming-soon"
         data-vf-brand-theme="aurora"
@@ -684,7 +693,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
           </div>
           
           <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl mb-6">
-            Pricing is coming soon.
+            Pricing details available at launch.
           </h1>
           
           <p className="text-lg text-slate-400 mb-4 font-medium">
@@ -720,7 +729,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
 
   if (!isAuthenticated && mode === 'app') {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center p-8 bg-[color:var(--vf-bg)] text-[color:var(--vf-text)]">
+      <div className="flex min-h-[40dvh] items-center justify-center p-8 bg-[color:var(--vf-bg)] text-[color:var(--vf-text)]">
         <div className="max-w-md text-center">
           <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5 border border-white/10 mb-6">
             <CreditCard size={32} className="text-slate-400" />
@@ -748,9 +757,10 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
   }
 
   return (
-    <div 
-      className={`vf-billing-shell vf-billing-surface vf-billing-surface--${mode} min-h-screen overflow-x-hidden bg-[color:var(--vf-bg)] text-[color:var(--vf-text)] font-sans selection:bg-[color:var(--vf-accent-primary)]/30`}
+    <div
+      className={`vf-billing-shell vf-billing-surface vf-billing-surface--${mode} min-h-[100dvh] overflow-x-hidden bg-[color:var(--vf-bg)] text-[color:var(--vf-text)] font-sans selection:bg-[color:var(--vf-accent-primary)]/30`}
       data-billing-mode={mode}
+      aria-busy={isRouteLoading || Boolean(loadingKey)}
     >
       {/* Background Ambience */}
       <div className="pointer-events-none fixed inset-0 z-0">
@@ -758,7 +768,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-cyan-500/5 blur-[120px] rounded-full" />
       </div>
 
-      <div className={`relative z-10 mx-auto w-full ${mode === 'app' ? 'max-w-7xl px-4 pb-8 pt-4 sm:px-6 sm:pt-6' : 'flex-1 max-w-6xl px-4 pb-12 pt-12 sm:px-6 lg:px-8'}`}>
+      <div className={`relative z-10 mx-auto w-full ${mode === 'app' ? 'max-w-7xl 2xl:max-w-[1400px] px-4 pb-8 pt-4 sm:px-6 sm:pt-6' : 'flex-1 max-w-6xl 2xl:max-w-[1400px] px-4 pb-12 pt-12 sm:px-6 lg:px-8'}`}>
         
         {/* Header section */}
         {mode === 'public' ? (
@@ -885,7 +895,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
                         : 'border-white/10 hover:border-white/20 hover:bg-white/[0.02]'
                     }`}>
                       {isFeatured && (
-                        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-cyan-500 px-4 py-1 text-[10px] font-bold uppercase tracking-widest text-black shadow-lg shadow-cyan-500/20">
+                        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-cyan-500 px-4 py-1 text-xs font-bold uppercase tracking-widest text-black shadow-lg shadow-cyan-500/20">
                           Most Popular
                         </div>
                       )}
@@ -1080,9 +1090,9 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
 
       {/* Auth Modal */}
       {authPrompt && (
-        <div role="dialog" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 py-6" onClick={() => setAuthPrompt(null)}>
+        <div role="dialog" aria-modal="true" aria-labelledby="billing-auth-prompt-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 py-6" onClick={() => setAuthPrompt(null)}>
           <div className="w-full max-w-md rounded-3xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm p-8 shadow-2xl text-[color:var(--vf-text)]" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-2xl font-semibold text-[color:var(--vf-text)]">Continue with sign-in</h2>
+            <h2 id="billing-auth-prompt-title" className="text-2xl font-semibold text-[color:var(--vf-text)]">Continue with sign-in</h2>
             <p className="mt-3 text-sm text-slate-400">{authPrompt.message}</p>
             <div className="mt-8 flex flex-col gap-3">
               <button

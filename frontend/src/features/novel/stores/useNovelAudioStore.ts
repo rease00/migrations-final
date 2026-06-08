@@ -45,6 +45,7 @@ export const useNovelAudioStore = create<NovelAudioState>((set) => {
       if (storedSpeed) initialSpeed = parseFloat(storedSpeed) || 1.0;
       if (storedVolume) initialVolume = parseFloat(storedVolume) || 0.8;
     } catch (e) {
+      // kept for prod error visibility
       console.warn('Failed to load initial audiobook player state from local storage', e);
     }
   }

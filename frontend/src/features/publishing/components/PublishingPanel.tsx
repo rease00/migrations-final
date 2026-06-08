@@ -1,6 +1,5 @@
-'use client';
-
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigation } from 'react-router';
 import type { KycStatus, PublishingEligibility, PublishedBook } from '../model/types';
 import { KycVerification } from './KycVerification';
 import { PublisherAgreementView } from './PublisherAgreementView';
@@ -20,7 +19,9 @@ import {
   Loader2,
   ChevronRight,
   BarChart3,
+  RefreshCw,
 } from 'lucide-react';
+import { EmptyState } from '@/ui/EmptyState';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -102,6 +103,8 @@ export function PublishingPanel({
   const [isLoading, setIsLoading] = useState(true);
   const [publishedBook, setPublishedBook] = useState<PublishedBook | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [titleError, setTitleError] = useState<string | null>(null);
 
   // Publish form state
   const [formTitle, setFormTitle] = useState(novelTitle);
@@ -112,6 +115,25 @@ export function PublishingPanel({
   const [formFullNovelPrice, setFormFullNovelPrice] = useState<number | ''>('');
   const [formTags, setFormTags] = useState('');
   const [isPublishing, setIsPublishing] = useState(false);
+
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
+
+  const refetch = useCallback(() => {
+    setError(null);
+    setReloadKey((k) => k + 1);
+  }, []);
+
+  const handleTitleBlur = useCallback(() => {
+    const trimmed = formTitle.trim();
+    if (!trimmed) {
+      setTitleError('Title is required to publish.');
+    } else if (trimmed.length < 3) {
+      setTitleError('Title must be at least 3 characters.');
+    } else {
+      setTitleError(null);
+    }
+  }, [formTitle]);
 
   // ── Load status on mount ────────────────────────────────────────────────
 
@@ -146,7 +168,7 @@ export function PublishingPanel({
 
     load();
     return () => { cancelled = true; };
-  }, [novelProjectId, novelTitle]);
+  }, [novelProjectId, novelTitle, reloadKey]);
 
   // ── Eligibility ─────────────────────────────────────────────────────────
 
@@ -202,9 +224,60 @@ export function PublishingPanel({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-6 h-6 animate-spin text-indigo-500" />
+      <div
+        role="status"
+        aria-live="polite"
+        aria-label="Loading publishing status"
+        className="flex items-center justify-center py-10"
+      >
+        <Loader2 className="w-6 h-6 animate-spin text-indigo-500" aria-hidden="true" />
         <span className="ml-2 text-sm text-gray-500">Loading publishing status…</span>
+      </div>
+    );
+  }
+
+  // ── Top-level error state ──────────────────────────────────────────────
+
+  if (error) {
+    return (
+      <div
+        role="alert"
+        aria-live="assertive"
+        className="bg-white rounded-2xl shadow-sm border border-rose-200 p-6 flex flex-col items-center gap-4 text-center"
+      >
+        <div className="h-12 w-12 rounded-full bg-rose-100 flex items-center justify-center">
+          <AlertCircle className="w-6 h-6 text-rose-600" aria-hidden="true" />
+        </div>
+        <div>
+          <h3 className="text-base font-semibold text-rose-900">Couldn't load publishing status</h3>
+          <p className="mt-1 text-sm text-rose-700/80">{error}</p>
+        </div>
+        <button
+          type="button"
+          onClick={refetch}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-rose-600 text-white text-sm font-medium rounded-lg hover:bg-rose-700 transition-colors"
+        >
+          <RefreshCw className="w-4 h-4" aria-hidden="true" />
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  // ── Empty chapters state ──────────────────────────────────────────────
+
+  if (chapters.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+        <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2 mb-4">
+          <BookOpen className="w-5 h-5 text-indigo-600" />
+          Publishing
+        </h2>
+        <EmptyState
+          icon={<BookOpen className="w-10 h-10" aria-hidden="true" />}
+          title="No chapters to publish"
+          description="Add at least one chapter to your novel before publishing. The minimum character count will be calculated automatically."
+        />
       </div>
     );
   }
@@ -279,10 +352,22 @@ export function PublishingPanel({
               id="pub-title"
               type="text"
               value={formTitle}
-              onChange={(e) => setFormTitle(e.target.value)}
+              onChange={(e) => {
+                setFormTitle(e.target.value);
+                if (titleError) setTitleError(null);
+              }}
+              onBlur={handleTitleBlur}
               maxLength={200}
+              aria-required="true"
+              aria-invalid={Boolean(titleError)}
+              aria-describedby={titleError ? 'pub-title-error' : undefined}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
+            {titleError && (
+              <p id="pub-title-error" role="alert" className="mt-1 text-xs text-rose-600">
+                {titleError}
+              </p>
+            )}
           </div>
 
           {/* Description */}
@@ -379,13 +464,13 @@ export function PublishingPanel({
           <button
             type="button"
             onClick={handlePublish}
-            disabled={isPublishing || !formTitle.trim()}
+            disabled={isPublishing || !formTitle.trim() || Boolean(titleError)}
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {isPublishing ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             ) : (
-              <Rocket className="w-4 h-4" />
+              <Rocket className="w-4 h-4" aria-hidden="true" />
             )}
             {isPublishing ? 'Publishing…' : 'Publish'}
           </button>
@@ -403,9 +488,21 @@ export function PublishingPanel({
         Publishing
       </h2>
 
+      {isRouteLoading && (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-label="Loading next view"
+          className="flex items-center gap-2 text-xs text-indigo-600"
+        >
+          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+          Loading…
+        </div>
+      )}
+
       {error && (
         <div className="p-3 text-sm text-red-700 bg-red-50 rounded-lg flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
           {error}
         </div>
       )}

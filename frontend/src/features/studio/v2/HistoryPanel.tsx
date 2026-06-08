@@ -1,7 +1,8 @@
-"use client";
 
 import { useState } from "react";
-import { History, Play, Pause, Download, Trash2, Copy, Check } from "lucide-react";
+import { useNavigation } from "react-router";
+import { History, Download, Trash2, Copy, Check } from "lucide-react";
+import { EmptyState } from "@/ui/EmptyState";
 
 export interface HistoryItem {
   id: string;
@@ -24,6 +25,8 @@ export function HistoryPanel({
   onDeleteItem,
 }: HistoryPanelProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === "loading";
 
   const handleCopy = (item: HistoryItem, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -41,21 +44,23 @@ export function HistoryPanel({
   };
 
   return (
-    <div className="flex h-full flex-col p-4 gap-4 overflow-y-auto">
+    <div
+      className="flex h-full flex-col p-4 gap-4 overflow-y-auto"
+      aria-busy={isRouteLoading}
+    >
       <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--vf-color-text-muted)] flex items-center gap-1.5">
-        <History className="h-4 w-4 text-[var(--aurora-2)]" />
+        <History className="h-4 w-4 text-[var(--aurora-2)]" aria-hidden="true" />
         Generation History
       </h3>
 
       <div className="flex-1 space-y-2">
         {items.length === 0 ? (
-          <div className="text-center py-10 bg-white/3 rounded-xl border border-dashed border-white/5">
-            <History className="h-8 w-8 text-white/20 mx-auto mb-2" />
-            <p className="text-xs text-[var(--vf-color-text-muted)]">No generations yet</p>
-            <p className="text-[10px] text-[var(--vf-color-text-muted)]/60 mt-1 max-w-[200px] mx-auto">
-              Your audio syntheses will be captured here for easy retrieval.
-            </p>
-          </div>
+          <EmptyState
+            icon={<History className="h-8 w-8" aria-hidden="true" />}
+            title="No generations yet"
+            description="Your audio syntheses will be captured here for easy retrieval."
+            className="py-10"
+          />
         ) : (
           items.map((item) => (
             <div
@@ -67,12 +72,12 @@ export function HistoryPanel({
                 <span className="text-xs font-semibold text-[var(--vf-color-text)] truncate max-w-[170px]">
                   {item.text}
                 </span>
-                <span className="text-[9px] bg-[var(--aurora-2)]/10 text-[var(--aurora-2)] px-1.5 py-0.5 rounded font-mono shrink-0">
+                <span className="text-xs bg-[var(--aurora-2)]/10 text-[var(--aurora-2)] px-1.5 py-0.5 rounded font-mono shrink-0">
                   {item.duration}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-[10px] text-[var(--vf-color-text-muted)] mt-1">
+              <div className="flex items-center justify-between text-xs text-[var(--vf-color-text-muted)] mt-1">
                 <span className="opacity-80">Voice: {item.voiceName}</span>
                 <span className="opacity-60">{item.timestamp}</span>
               </div>

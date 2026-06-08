@@ -23,15 +23,15 @@ export const StudioTranslateBar: React.FC<StudioTranslateBarProps> = ({
   const isPhone = layoutMode === 'phone';
   const isTablet = layoutMode === 'tablet';
   const selectSizeClass = isPhone
-    ? 'min-h-8 w-[clamp(5.5rem,24vw,6.25rem)] px-2 py-1 text-[10px]'
+    ? 'min-h-8 w-[clamp(5.5rem,24vw,6.25rem)] px-2 py-1 text-xs'
     : isTablet
-      ? 'min-h-10 w-[clamp(7rem,18vw,8.75rem)] px-2.5 py-1.5 text-[11px]'
-      : 'min-h-10 w-[clamp(8rem,16vw,10.5rem)] px-3 py-1.5 text-[11px]';
+      ? 'min-h-10 w-[clamp(7rem,18vw,8.75rem)] px-2.5 py-1.5 text-xs'
+      : 'min-h-10 w-[clamp(8rem,16vw,10.5rem)] px-3 py-1.5 text-xs';
   const runButtonClass = isPhone
-    ? 'min-h-8 px-2 py-1 text-[10px]'
+    ? 'min-h-8 px-2 py-1 text-xs'
     : isTablet
-      ? 'min-h-10 px-3 py-1.5 text-[11px]'
-      : 'min-h-10 px-3 py-1.5 text-[11px]';
+      ? 'min-h-10 px-3 py-1.5 text-xs'
+      : 'min-h-10 px-3 py-1.5 text-xs';
   const containerClass = isPhone
     ? 'inline-flex items-center gap-1 px-0.5 py-0'
     : 'inline-flex items-center gap-1.5 px-1.5 py-0.5';

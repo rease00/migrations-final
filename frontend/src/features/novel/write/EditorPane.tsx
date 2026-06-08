@@ -1,9 +1,8 @@
-'use client';
-import React, { useRef, useCallback, useEffect, useState, useMemo } from 'react';
-import { Save, Zap, Wand2, Send, AlertCircle, Maximize2, Minimize2, Eye, EyeOff, Mic } from 'lucide-react';
+import React, { useRef, useCallback, useEffect, useState } from 'react';
+import { useNavigation } from 'react-router';
+import { Save, Wand2, Send, Maximize2, Minimize2, Mic } from 'lucide-react';
 import { useChapterEditor } from '../hooks/useChapterEditor';
 import { ProofreadCluster } from '@/components/ProofreadCluster';
-import { WritingStatusBar } from './WritingStatusBar';
 import type { GenerationSettings } from '@/types';
 
 type ViewMode = 'source' | 'adapted';
@@ -86,6 +85,8 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
   });
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [sessionStartWordCount] = useState(() => wordCount(chapterText));
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
   const [selectedText, setSelectedText] = useState('');
 
   useEffect(() => {
@@ -156,15 +157,15 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
             <Minimize2 size={14} />
           </button>
           <div className="w-px h-3 bg-white/20" />
-          <span className="text-[10px] text-slate-500">{wc.toLocaleString()} words</span>
-          <span className="text-[10px] text-slate-600">·</span>
-          <span className="text-[10px] text-slate-500">{readingTime(wc)}</span>
+          <span className="text-xs text-slate-500">{wc.toLocaleString()} words</span>
+          <span className="text-xs text-slate-600">·</span>
+          <span className="text-xs text-slate-500">{readingTime(wc)}</span>
           {isDirty && (
-            <span className="text-[10px] text-amber-400">Unsaved</span>
+            <span className="text-xs text-amber-400">Unsaved</span>
           )}
           <button
             onClick={() => { saveNow(); onToast('Saved', 'success'); }}
-            className="p-1 rounded text-[10px] text-slate-500 hover:text-white transition-colors"
+            className="p-1 rounded text-xs text-slate-500 hover:text-white transition-colors"
           >
             Save
           </button>
@@ -189,7 +190,10 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full bg-slate-950/40 relative rounded-3xl border border-white/5 shadow-2xl backdrop-blur-3xl ring-1 ring-white/10 overflow-hidden">
+    <div
+      className="flex flex-col h-full bg-slate-950/40 relative rounded-3xl border border-white/5 shadow-2xl backdrop-blur-3xl ring-1 ring-white/10 overflow-hidden"
+      aria-busy={isRouteLoading}
+    >
       {/* Toolbar */}
       <div className="shrink-0 flex items-center gap-1.5 px-4 py-2 border-b border-white/5 flex-wrap bg-slate-950/60 backdrop-blur-md">
         {/* Source / Adapted toggle */}
@@ -198,7 +202,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
             <button
               key={mode}
               onClick={() => setViewMode(mode)}
-              className={`px-4 py-1 text-[10px] rounded-full transition-all duration-500 font-black uppercase tracking-widest ${
+              className={`px-4 py-1 text-xs rounded-full transition-all duration-500 font-black uppercase tracking-widest ${
                 viewMode === mode
                   ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-[0_0_15px_rgba(79,70,229,0.4)] scale-105'
                   : 'text-slate-400 hover:text-slate-200'
@@ -214,7 +218,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
         {/* Actions - Chips */}
         <button
           onClick={() => { saveNow(); onToast('Saved', 'success'); }}
-          className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${
+          className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest transition-all duration-300 ${
             isDirty
               ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 shadow-[0_0_20px_rgba(99,102,241,0.15)] hover:bg-indigo-600/30'
               : 'bg-slate-900/60 text-slate-500 border border-white/5 hover:text-slate-300 hover:bg-slate-800'
@@ -229,7 +233,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
         <button
           onClick={handleAdapt}
           disabled={isAdapting || !chapterText.trim()}
-          className="group flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white transition-all duration-300 shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:shadow-[0_0_30px_rgba(168,85,247,0.5)] hover:scale-105 active:scale-95 disabled:opacity-40 disabled:grayscale disabled:cursor-not-allowed"
+          className="group flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white transition-all duration-300 shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:shadow-[0_0_30px_rgba(168,85,247,0.5)] hover:scale-105 active:scale-95 disabled:opacity-40 disabled:grayscale disabled:cursor-not-allowed"
           title="Adapt this chapter"
         >
           {isAdapting ? (
@@ -256,7 +260,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
             title="Switch to Studio"
           >
             <Mic size={14} className="text-[#4f7cff]" />
-            <span className="text-[10px] font-bold uppercase tracking-wider hidden md:inline">Studio</span>
+            <span className="text-xs font-bold uppercase tracking-wider hidden md:inline">Studio</span>
           </button>
         )}
 
@@ -290,8 +294,8 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
       <div className="shrink-0 flex items-center justify-between px-5 py-2.5 border-t border-white/5 bg-slate-950/80 backdrop-blur-xl">
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
-            <span className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-600 mb-0.5">Stats</span>
-            <div className="flex items-center gap-3 font-mono text-[10px] font-black text-slate-400 uppercase tracking-widest">
+            <span className="text-xs font-black uppercase tracking-[0.2em] text-slate-600 mb-0.5">Stats</span>
+            <div className="flex items-center gap-3 font-mono text-xs font-black text-slate-400 uppercase tracking-widest">
               <span>{wc.toLocaleString()} Words</span>
               <span className="text-slate-700">|</span>
               <span>{cc.toLocaleString()} / 8,000 Chars</span>
@@ -302,7 +306,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
             <button 
               onClick={() => { if (adaptedOutput.trim()) updateChapterText(adaptedOutput); }} 
               disabled={!adaptedOutput.trim()}
-              className="text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-indigo-400 transition-all disabled:opacity-20"
+              className="text-xs font-black uppercase tracking-widest text-slate-500 hover:text-indigo-400 transition-all disabled:opacity-20"
             >
               Apply Adapted
             </button>
@@ -312,7 +316,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
         {onSendToStudio && (chapterText.trim() || adaptedOutput.trim()) && (
           <button
             onClick={onSendToStudio}
-            className="flex items-center gap-2.5 px-6 py-2 rounded-full bg-gradient-to-r from-rose-500 via-rose-600 to-rose-700 text-white text-[11px] font-black uppercase tracking-[0.15em] shadow-[0_0_30px_rgba(225,29,72,0.3)] hover:shadow-[0_0_40px_rgba(225,29,72,0.5)] ring-1 ring-white/20 transition-all"
+            className="flex items-center gap-2.5 px-6 py-2 rounded-full bg-gradient-to-r from-rose-500 via-rose-600 to-rose-700 text-white text-xs font-black uppercase tracking-[0.15em] shadow-[0_0_30px_rgba(225,29,72,0.3)] hover:shadow-[0_0_40px_rgba(225,29,72,0.5)] ring-1 ring-white/20 transition-all"
           >
             <Send size={14} className="animate-in slide-in-from-left-2 duration-500" />
             Generate Audio

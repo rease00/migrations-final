@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import type { GenerationSettings, MemoryEntry, MemoryEntryKind, ProjectMemoryLedger, ChapterMemorySummary } from '@/types';
+import type { GenerationSettings, MemoryEntry, MemoryEntryKind, ProjectMemoryLedger } from '@/types';
 import { generateTextContent } from '@services/geminiService';
 import { useNovelEditor, type LocalNovelChapter, emptyLedger, createLocalId } from '../contexts/NovelEditorContext';
 

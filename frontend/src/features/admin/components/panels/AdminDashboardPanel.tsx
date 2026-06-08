@@ -1,22 +1,26 @@
 import React from 'react';
 import { Shield } from 'lucide-react';
-import { Card } from '@/ui/Card';
 import { asNumber, formatDate } from '@/components/adminPanelHelpers';
 
-interface TodayDashboardProps {
-  dashboardSummary: any;
-  isLoadingDashboardSummary: boolean;
+export interface AdminDashboardPanelProps {
+  adminApiBaseUrl: string;
+  onToast: (message: string, kind?: 'success' | 'error' | 'info') => void;
+  dashboardSummary: any | null;
   supportQueues: any[];
+  isLoadingDashboardSummary: boolean;
   isLoadingSupportQueues: boolean;
-  onNavigate: (tab: string) => void;
+  onRefreshSupportQueues: () => void;
+  onOpenSafety: () => void;
+  onOpenRuntime: () => void;
 }
 
-export const TodayDashboard: React.FC<TodayDashboardProps> = ({
+export const AdminDashboardPanel: React.FC<AdminDashboardPanelProps> = ({
   dashboardSummary,
-  isLoadingDashboardSummary,
   supportQueues,
+  isLoadingDashboardSummary,
   isLoadingSupportQueues,
-  onNavigate,
+  onOpenSafety,
+  onOpenRuntime,
 }) => {
   return (
     <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
@@ -30,7 +34,7 @@ export const TodayDashboard: React.FC<TodayDashboardProps> = ({
             Fast signal for health, spend, backlog, incidents, and risky changes.
           </div>
         </div>
-        <div className={`rounded px-2 py-1 text-[11px] font-semibold ${
+        <div className={`rounded px-2 py-1 text-xs font-semibold ${
           dashboardSummary?.health?.status === 'critical'
             ? 'bg-red-100 text-red-700'
             : dashboardSummary?.health?.status === 'warning'
@@ -63,8 +67,8 @@ export const TodayDashboard: React.FC<TodayDashboardProps> = ({
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="font-semibold text-gray-800">Incident and anomaly watch</div>
             <button
-              onClick={() => onNavigate('safety')}
-              className="rounded border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-700 hover:bg-white"
+              onClick={() => { onOpenSafety(); }}
+              className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
             >
               Open Safety
             </button>
@@ -73,13 +77,13 @@ export const TodayDashboard: React.FC<TodayDashboardProps> = ({
             {(dashboardSummary?.incidents || []).slice(0, 3).map((incident: any) => (
               <div key={incident.incidentId} className="rounded-lg border border-gray-200 bg-white p-2">
                 <div className="font-semibold text-gray-800">{incident.title}</div>
-                <div className="text-[11px] text-gray-500">{incident.severity} • {incident.status}</div>
+                <div className="text-xs text-gray-500">{incident.severity} &bull; {incident.status}</div>
               </div>
             ))}
             {(dashboardSummary?.anomalies || []).slice(0, 3).map((anomaly: any) => (
               <div key={anomaly.id} className="rounded-lg border border-amber-200 bg-amber-50 p-2">
                 <div className="font-semibold text-amber-800">{anomaly.title}</div>
-                <div className="text-[11px] text-amber-700">{anomaly.detail}</div>
+                <div className="text-xs text-amber-700">{anomaly.detail}</div>
               </div>
             ))}
             {(dashboardSummary?.incidents || []).length === 0 && (dashboardSummary?.anomalies || []).length === 0 && (
@@ -91,8 +95,8 @@ export const TodayDashboard: React.FC<TodayDashboardProps> = ({
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="font-semibold text-gray-800">Queues and recent risky actions</div>
             <button
-              onClick={() => onNavigate('runtime')}
-              className="rounded border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-700 hover:bg-white"
+              onClick={() => { onOpenRuntime(); }}
+              className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
             >
               Open Runtime
             </button>
@@ -107,24 +111,24 @@ export const TodayDashboard: React.FC<TodayDashboardProps> = ({
             <div className="rounded-lg border border-gray-200 bg-white p-2">
               <div className="mb-1 font-semibold text-gray-800">Queue preview</div>
               {isLoadingSupportQueues ? (
-                <div className="text-[11px] text-gray-500">Refreshing queues...</div>
+                <div className="text-xs text-gray-500">Refreshing queues...</div>
               ) : supportQueues.length > 0 ? (
                 <div className="space-y-1">
-                  {supportQueues.slice(0, 4).map((queue) => (
-                    <div key={queue.queue} className="flex items-center justify-between gap-2 text-[11px] text-gray-600">
+                  {supportQueues.slice(0, 4).map((queue: any) => (
+                    <div key={queue.queue} className="flex items-center justify-between gap-2 text-xs text-gray-600">
                       <span>{queue.queue}</span>
                       <strong>{asNumber(queue.count)}</strong>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-[11px] text-gray-500">No queue preview loaded.</div>
+                <div className="text-xs text-gray-500">No queue preview loaded.</div>
               )}
             </div>
             {(dashboardSummary?.recentRiskyActions || []).slice(0, 4).map((eventItem: any) => (
               <div key={String(eventItem.eventId || eventItem.sequence || eventItem.ts)} className="rounded-lg border border-gray-200 bg-white p-2">
                 <div className="font-semibold text-gray-800">{eventItem.action}</div>
-                <div className="text-[11px] text-gray-500">{eventItem.resourceType} • {formatDate(eventItem.ts)}</div>
+                <div className="text-xs text-gray-500">{eventItem.resourceType} &bull; {formatDate(eventItem.ts)}</div>
               </div>
             ))}
           </div>

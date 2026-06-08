@@ -1,10 +1,9 @@
-'use client';
-
-import React from 'react';
+import React, { useMemo } from 'react';
 
 import { Heart } from 'lucide-react';
 import type { Book } from '../features/library/model/types';
 import { getBookCover } from '@services/bookDiscoveryService';
+import { cfImage } from '@/lib/cfImage';
 
 interface BookCardProps {
   book: Book;
@@ -22,6 +21,10 @@ export const BookCard: React.FC<BookCardProps> = ({
   isOffline = false,
 }) => {
   const coverUrl = getBookCover(book);
+  const optimizedCoverUrl = useMemo(
+    () => cfImage(coverUrl, { width: 400, quality: 80, fit: 'cover' }),
+    [coverUrl],
+  );
   const authors =
     (book.authors ?? [])
       .map((a) => a.name?.split(',').reverse().join(' ').trim())
@@ -39,15 +42,18 @@ export const BookCard: React.FC<BookCardProps> = ({
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#0a0e14]">
         <img
-          src={coverUrl}
+          src={optimizedCoverUrl}
           alt={book.title}
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
           loading="lazy"
+          decoding="async"
+          width={400}
+          height={600}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0a0e14]/80 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
         
         <div className="absolute inset-0 flex items-end justify-between p-2.5">
-          <span className="text-[9px] font-black uppercase tracking-widest text-white/90 bg-black/40 backdrop-blur-md px-2 py-1 rounded-md border border-white/5 shadow-inner">
+          <span className="text-xs font-black uppercase tracking-widest text-white/90 bg-black/40 backdrop-blur-md px-2 py-1 rounded-md border border-white/5 shadow-inner">
             {book.download_count
               ? book.download_count >= 1000
                 ? `${(book.download_count / 1000).toFixed(0)}k`
@@ -69,10 +75,10 @@ export const BookCard: React.FC<BookCardProps> = ({
       </div>
 
       <div className="p-2.5 sm:p-3 flex flex-col flex-grow bg-gradient-to-b from-transparent to-black/20">
-        <h3 className="mb-1 line-clamp-2 text-[10px] sm:text-[11px] font-black uppercase tracking-tight text-white/90 leading-tight transition-colors group-hover:text-[var(--lp-accent)]">
+        <h3 className="mb-1 line-clamp-2 text-xs sm:text-xs font-black uppercase tracking-tight text-white/90 leading-tight transition-colors group-hover:text-[var(--lp-accent)]">
           {book.title}
         </h3>
-        <p className="line-clamp-1 text-[8px] sm:text-[9px] font-bold uppercase tracking-wider text-white/30 group-hover:text-white/50 transition-colors">
+        <p className="line-clamp-1 text-xs sm:text-xs font-bold uppercase tracking-wider text-white/30 group-hover:text-white/50 transition-colors">
           {authors}
         </p>
       </div>

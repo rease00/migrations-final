@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, Loader2, BookOpen, User } from 'lucide-react';
 import { createLibrarianChat } from '../services/librarianService';
@@ -11,7 +9,7 @@ export function AILibrarian() {
     {
       id: 'welcome',
       role: 'model',
-      text: "Hello! I am the V Flow Librarian. I can help you discover great books, analyze themes, or discuss literary history. What are you in the mood for today?",
+      text: "Hello! I am the V FLOW AI Librarian. I can help you discover great books, analyze themes, or discuss literary history. What are you in the mood for today?",
       timestamp: Date.now()
     }
   ]);
@@ -96,13 +94,13 @@ export function AILibrarian() {
   };
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-140px)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--vf-text-muted)] bg-[var(--vf-surface)] shadow-xl md:h-[600px]">
+    <div className="mx-auto flex h-[calc(100dvh-140px)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--vf-text-muted)] bg-[var(--vf-surface)] shadow-xl md:h-[600px]">
       <div className="flex items-center gap-3 bg-[var(--vf-surface-soft)] p-4 text-white">
         <div className="rounded-full bg-blue-300/20 p-2">
           <Sparkles className="w-5 h-5" />
         </div>
         <div>
-          <h2 className="font-serif font-bold text-lg">V Flow Librarian</h2>
+          <h2 className="font-serif font-bold text-lg">V FLOW AI Librarian</h2>
           <p className="text-blue-200 text-xs">Powered by Gemini</p>
         </div>
       </div>
@@ -168,9 +166,10 @@ export function AILibrarian() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask for recommendations or literary analysis..."
+            aria-label="Ask AI Librarian for recommendations or literary analysis"
             className="flex-1 rounded-xl border border-[var(--vf-text)] bg-[var(--vf-surface-soft)] px-4 py-3 text-slate-100 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
-          <button 
+          <button
             type="submit"
             disabled={!input.trim() || isLoading}
             className="rounded-xl bg-blue-600 px-6 py-3 font-medium text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"

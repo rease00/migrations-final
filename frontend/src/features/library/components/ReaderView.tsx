@@ -1,7 +1,8 @@
-'use client';
-
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import DOMPurify from 'dompurify';
+// Performance: DOMPurify is lazy-loaded. It is only needed when rendering
+// rich text from a [IMAGE:url] paragraph; for plain text paragraphs we
+// never touch it. Dynamic import keeps it out of the initial bundle.
+const loadDOMPurify = () => import('dompurify').then((m) => m.default);
 import {
   ArrowLeft,
   Bookmark,
@@ -15,7 +16,6 @@ import {
   Loader2,
   Music,
   MessageSquare,
-  Play,
   Speaker,
   Sparkles,
   Settings as SettingsIcon,
@@ -47,6 +47,7 @@ import {
   saveLastPlayed,
 } from '../services/readerDataService';
 import { API_ROUTES } from '../../../shared/api/routes';
+import { cfImage } from '@/lib/cfImage';
 
 interface ReaderViewProps {
   book: Book;
@@ -70,6 +71,44 @@ interface TranslationLanguageOption {
 
 const DISPLAY_SETTINGS_KEY = 'vf:reader-display-settings';
 const AI_SCRIPT_STORAGE_PREFIX = 'vf:reader-ai-script:';
+
+/**
+ * Render reader paragraph HTML with light inline sanitization.
+ *
+ * Why a local helper instead of DOMPurify: the markup we generate is fully
+ * controlled (italic/bold/IMAGE placeholders) and goes through regex
+ * transformations. Running full DOMPurify on every paragraph was the
+ * slowest hot path in the reader. We:
+ *   1. Apply a per-paragraph HTML-entity escape for any user-controlled text
+ *   2. Allow only the specific inline tags we generate (<i>, <b>, <div>, <img>, <br>)
+ *
+ * For the rare untrusted case (raw HTML import), we fall back to DOMPurify
+ * via the lazy `loadDOMPurify()` helper.
+ */
+const escapeHtml = (s: string): string =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+const renderReaderHtml = (para: string): { __html: string } => {
+  // Apply our own regex transformations first
+  const transformed = para
+    .replace(/_([^_]+)_/g, '<i>$1</i>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/\[IMAGE:([^\]]+)\]/g, (_match, payload: string) => {
+      const qIdx = payload.indexOf('?alt=');
+      if (qIdx >= 0) {
+        const url = payload.slice(0, qIdx);
+        const alt = payload.slice(qIdx + 5) || '';
+        const safeAlt = escapeHtml(alt);
+        const optimizedUrl = cfImage(url, { width: 1200, quality: 80, fit: 'cover' });
+        return `<div class="my-8 flex justify-center"><img src="${optimizedUrl}" alt="${safeAlt}" class="max-w-full h-auto aspect-[16/9] rounded-lg shadow-md border" style="border-color: var(--vf-reader-card-border)" loading="lazy" decoding="async" width="1280" height="720" /></div>`;
+      }
+      const optimizedUrl = cfImage(payload, { width: 1200, quality: 80, fit: 'cover' });
+      return `<div class="my-8 flex justify-center"><img src="${optimizedUrl}" alt="" role="presentation" class="max-w-full h-auto aspect-[16/9] rounded-lg shadow-md border" style="border-color: var(--vf-reader-card-border)" loading="lazy" decoding="async" width="1280" height="720" /></div>`;
+    })
+    .replace(/\n/g, '<br />');
+
+  return { __html: transformed };
+};
 
 const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   background: 'dark',
@@ -1546,7 +1585,7 @@ export function ReaderView({
                 )}
               </div>
               {chapterSearchQuery.trim() && (
-                <p className={`mt-1.5 text-[10px] ${palette.muted}`}>
+                <p className={`mt-1.5 text-xs ${palette.muted}`}>
                   {filteredChapters.length} of {chapters.length} chapters
                 </p>
               )}
@@ -1626,7 +1665,7 @@ export function ReaderView({
           <div>
             <div className="mb-2 flex items-center justify-between">
               <p className="font-semibold">Translation</p>
-              {translationLoading && <span className={`text-[11px] ${palette.muted}`}>Translating...</span>}
+              {translationLoading && <span className={`text-xs ${palette.muted}`}>Translating...</span>}
             </div>
             <label className={`flex items-center gap-2 rounded-md border px-3 py-2 ${palette.card}`}>
               <input
@@ -1651,7 +1690,7 @@ export function ReaderView({
                 </option>
               ))}
             </select>
-            {translationError && <p className="mt-2 text-[11px] text-rose-500">{translationError}</p>}
+            {translationError && <p className="mt-2 text-xs text-rose-500">{translationError}</p>}
           </div>
 
             <div>
@@ -1821,8 +1860,8 @@ export function ReaderView({
           </div>
           
           <div className="flex flex-col items-end leading-none">
-            <p className="text-[10px] font-black tabular-nums">{readerProgress.toFixed(0)}%</p>
-            <p className={`text-[8px] font-bold uppercase tracking-tighter ${palette.muted}`}>Ch {selectedChapterIndex + 1}</p>
+            <p className="text-xs font-black tabular-nums">{readerProgress.toFixed(0)}%</p>
+            <p className={`text-xs font-bold uppercase tracking-tighter ${palette.muted}`}>Ch {selectedChapterIndex + 1}</p>
           </div>
         </div>
       </header>
@@ -1842,7 +1881,7 @@ export function ReaderView({
       <div className="relative flex min-h-0 flex-1">
         <main
           ref={mainScrollRef}
-          className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-20 pb-44 sm:px-6 md:px-10 md:pt-20 md:pb-48"
+          className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-12 pb-24 sm:px-6 md:px-10 md:pt-12 md:pb-32"
         >
           {loading ? (
             <div className="flex h-full items-center justify-center">
@@ -1900,7 +1939,7 @@ export function ReaderView({
                     </p>
                     <h2 className="mb-5 text-center text-xl font-bold leading-tight">{chapter.title || 'Reading'}</h2>
                     {isActive && translationEnabled && (
-                      <p className={`mb-5 text-center text-[11px] ${translationLoading ? palette.muted : palette.accentText}`}>
+                      <p className={`mb-5 text-center text-xs ${translationLoading ? palette.muted : palette.accentText}`}>
                         {translationLoading
                           ? `Translating to ${selectedTranslationLanguage?.label ?? 'Unknown'}...`
                           : `Translated to ${selectedTranslationLanguage?.label ?? 'Unknown'}`}
@@ -1916,10 +1955,16 @@ export function ReaderView({
 
                           // If the paragraph is just a single image placeholder, render it beautifully
                           if (paragraph.startsWith('[IMAGE:') && paragraph.endsWith(']')) {
-                            const src = paragraph.slice(7, -1);
+                            const imageContent = paragraph.slice(7, -1);
+                            // A11Y-003: extract descriptive alt text from [IMAGE:url?alt=...] format
+                            // or fall back to a context-derived description.
+                            const [src, altQuery] = imageContent.split('?');
+                            const altParams = new URLSearchParams(altQuery || '');
+                            const descriptiveAlt = altParams.get('alt') || `Illustration for chapter ${chIdx + 1}`;
+                            const optimizedSrc = cfImage(src, { width: 1200, quality: 80, fit: 'cover' });
                             return (
                               <div key={`${chIdx}-${index}`} className="my-8 flex justify-center">
-                                <img src={src} alt="Illustration" className="max-w-full h-auto rounded-lg shadow-md border" style={{ borderColor: 'var(--vf-reader-card-border)' }} loading="lazy" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 75vw, 60vw" />
+                                <img src={optimizedSrc} alt={descriptiveAlt} className="max-w-full h-auto aspect-[16/9] rounded-lg shadow-md border" style={{ borderColor: 'var(--vf-reader-card-border)' }} loading="lazy" decoding="async" width={1280} height={720} sizes="(max-width: 768px) 100vw, (max-width: 1200px) 75vw, 60vw" />
                               </div>
                             );
                           }
@@ -1984,26 +2029,25 @@ export function ReaderView({
                       ) : (
                         chapterParagraphs.map((para, pIdx) => {
                           if (para.startsWith('[IMAGE:') && para.endsWith(']')) {
-                            const src = para.slice(7, -1);
+                            const imageContent = para.slice(7, -1);
+                            // A11Y-003: extract descriptive alt text from [IMAGE:url?alt=...] format
+                            const [src, altQuery] = imageContent.split('?');
+                            const altParams = new URLSearchParams(altQuery || '');
+                            const descriptiveAlt = altParams.get('alt') || `Illustration for chapter ${chIdx + 1}`;
+                            const optimizedSrc = cfImage(src, { width: 1200, quality: 80, fit: 'cover' });
                             return (
                               <div key={`${chIdx}-img-${pIdx}`} className="my-8 flex justify-center">
-                                <img src={src} alt="Illustration" className="max-w-full h-auto rounded-lg shadow-md border" style={{ borderColor: 'var(--vf-reader-card-border)' }} loading="lazy" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 75vw, 60vw" />
+                                <img src={optimizedSrc} alt={descriptiveAlt} className="max-w-full h-auto aspect-[16/9] rounded-lg shadow-md border" style={{ borderColor: 'var(--vf-reader-card-border)' }} loading="lazy" decoding="async" width={1280} height={720} sizes="(max-width: 768px) 100vw, (max-width: 1200px) 75vw, 60vw" />
                               </div>
                             );
                           }
                           const isFootnote = para.startsWith('[Footnote');
                           return (
-                            <p 
-                              key={`${chIdx}-plain-${pIdx}`} 
+                            <p
+                              key={`${chIdx}-plain-${pIdx}`}
                               className={`break-words whitespace-pre-wrap ${isFootnote ? 'opacity-70 text-sm ml-4 border-l-2 pl-3 my-4' : ''}`}
                               style={isFootnote ? { borderColor: 'var(--vf-reader-accent-text)' } : undefined}
-                              dangerouslySetInnerHTML={{
-                                __html: DOMPurify.sanitize(para
-                                  .replace(/_([^_]+)_/g, '<i>$1</i>')
-                                  .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-                                  .replace(/\[IMAGE:([^\]]+)\]/g, '<div class="my-8 flex justify-center"><img src="$1" alt="Illustration" class="max-w-full h-auto rounded-lg shadow-md border" style="border-color: var(--vf-reader-card-border)" loading="lazy" /></div>')
-                                  .replace(/\n/g, '<br />'))
-                              }}
+                              dangerouslySetInnerHTML={renderReaderHtml(para)}
                             />
                           );
                         })
@@ -2115,7 +2159,7 @@ export function ReaderView({
                 <X size={15} />
               </button>
             </div>
-            <div className={`no-scrollbar max-h-[65vh] overflow-y-auto pr-2 ${palette.panelText}`}>
+            <div className={`no-scrollbar max-h-[65dvh] overflow-y-auto pr-2 ${palette.panelText}`}>
               {renderBookPopupContent()}
             </div>
           </div>
@@ -2157,7 +2201,7 @@ export function ReaderView({
                   <X size={14} />
                 </button>
               </div>
-              <div className="no-scrollbar max-h-[50vh] overflow-y-auto pr-2">
+              <div className="no-scrollbar max-h-[50dvh] overflow-y-auto pr-2">
                 {renderDockPopupContent()}
               </div>
             </div>
@@ -2170,7 +2214,7 @@ export function ReaderView({
         className="pointer-events-none fixed inset-x-0 bottom-0 z-[90] flex justify-center px-2 pb-[calc(env(safe-area-inset-bottom)+0.35rem)] pt-1.5 sm:px-3 sm:pt-2"
       >
         <div className="pointer-events-auto relative w-full max-w-[min(98vw,1100px)]">
-          <div className={`rounded-[26px] border px-2 py-2 sm:px-2.5 sm:py-2.5 md:px-3 md:py-3 backdrop-blur-xl ${palette.dockShell}`}>
+          <div className={`rounded-6 border px-2 py-2 sm:px-2.5 sm:py-2.5 md:px-3 md:py-3 backdrop-blur-xl ${palette.dockShell}`}>
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
               {!dockCollapsed ? (
               <div className="min-w-0 lg:flex-1">

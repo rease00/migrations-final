@@ -107,15 +107,15 @@ const asVectorDemoManifest = vectorDemoManifestJson as VectorDemoManifest;
 const asMultiSpeakerManifest = vectorMultiDemoManifestJson as MultiSpeakerManifest;
 
 /**
- * When NEXT_PUBLIC_DEMO_AUDIO_BASE is set (e.g. an R2 public bucket URL),
+ * When VITE_DEMO_AUDIO_BASE is set (e.g. an R2 public bucket URL),
  * rewrite `/audio/…` paths to serve from the CDN instead of the origin.
  * Falls back to the local public path when the env var is empty.
  *
- * Example: NEXT_PUBLIC_DEMO_AUDIO_BASE=https://pub-xxx.r2.dev/demo-audio
+ * Example: VITE_DEMO_AUDIO_BASE=https://pub-xxx.r2.dev/demo-audio
  *   /audio/vector-demo/morning-brief-en.wav
  *   → https://pub-xxx.r2.dev/demo-audio/vector-demo/morning-brief-en.wav
  */
-const DEMO_AUDIO_BASE = (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_DEMO_AUDIO_BASE || '').replace(/\/+$/, '');
+const DEMO_AUDIO_BASE = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_DEMO_AUDIO_BASE || '').replace(/\/+$/, '');
 
 export const resolveDemoAudioSrc = (localPath: string): string => {
   if (!DEMO_AUDIO_BASE) return localPath;

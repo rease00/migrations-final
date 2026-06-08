@@ -1,14 +1,14 @@
-'use client'
-
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useNavigation } from 'react-router'
+import { motion, AnimatePresence } from 'motion/react'
 import {
   Clock, Search, Download, Trash2, Copy, RefreshCw, ChevronDown, ChevronUp,
   Filter, X, Music, Play, Square, AlertCircle, CheckCircle, Loader2,
-  HardDrive, FileDown, Share2
+  Share2
 } from 'lucide-react'
 import { useUser } from '@/contexts/UserContext'
 import type { HistoryItem } from '@/types'
+import { EmptyState } from '@/ui/EmptyState'
 
 const MAX_PREVIEW_CHARS = 80
 const ITEMS_PER_PAGE = 50
@@ -94,7 +94,7 @@ function AudioPlayer({ url }: { url: string }) {
       <span className="w-16 h-1 bg-zinc-700 rounded-full overflow-hidden">
         <span className="block h-full bg-violet-400 rounded-full transition-all" style={{ width: `${progress * 100}%` }} />
       </span>
-      <span className="text-[10px] text-zinc-400">30s</span>
+      <span className="text-xs text-zinc-400">30s</span>
     </button>
   )
 }
@@ -142,6 +142,8 @@ function DownloadButton({ url, label }: { url?: string; label?: string }) {
 
 export default function HistoryPage() {
   const { history, loadHistory, clearHistory, user } = useUser()
+  const navigation = useNavigation()
+  const isRouteLoading = navigation.state === 'loading'
   const [displayCount, setDisplayCount] = useState(ITEMS_PER_PAGE)
   const [searchQuery, setSearchQuery] = useState('')
   const [engineFilter, setEngineFilter] = useState<EngineFilter>('all')
@@ -151,10 +153,31 @@ export default function HistoryPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [showClearConfirm, setShowClearConfirm] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  const retryLoad = useCallback(() => {
+    setLoadError(null)
+    setIsLoading(true)
+    setReloadKey((k) => k + 1)
+  }, [])
 
   useEffect(() => {
-    loadHistory(200).finally(() => setIsLoading(false))
-  }, [loadHistory])
+    let cancelled = false
+    setLoadError(null)
+    loadHistory(200)
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : 'Failed to load history.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [loadHistory, reloadKey])
 
   const filtered = useMemo(() => {
     if (!Array.isArray(history)) return []
@@ -220,10 +243,59 @@ export default function HistoryPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[color:var(--vf-color-bg)] flex items-center justify-center">
+      <div
+        className="min-h-[100dvh] bg-[color:var(--vf-color-bg)] flex items-center justify-center"
+        role="status"
+        aria-live="polite"
+        aria-label="Loading history"
+      >
         <div className="flex flex-col items-center gap-3">
-          <Loader2 size={28} className="text-violet-400 animate-spin" />
+          <Loader2 aria-hidden="true" size={28} className="text-violet-400 animate-spin" />
           <span className="text-[color:var(--vf-color-text-muted)] text-sm">Loading history...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (isRouteLoading && !loadError) {
+    return (
+      <div
+        className="min-h-[100dvh] bg-[color:var(--vf-color-bg)] flex items-center justify-center"
+        role="status"
+        aria-live="polite"
+        aria-label="Loading next page"
+      >
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 aria-hidden="true" size={28} className="text-violet-400 animate-spin" />
+          <span className="text-[color:var(--vf-color-text-muted)] text-sm">Loading…</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div
+        className="min-h-[100dvh] bg-[color:var(--vf-color-bg)] flex items-center justify-center p-6"
+        role="alert"
+        aria-live="assertive"
+      >
+        <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-rose-500/30 bg-rose-500/5 p-6 text-center">
+          <div className="h-12 w-12 rounded-full bg-rose-500/15 flex items-center justify-center">
+            <AlertCircle aria-hidden="true" className="h-6 w-6 text-rose-300" />
+          </div>
+          <div>
+            <h2 className="text-base font-semibold text-rose-100">Couldn't load history</h2>
+            <p className="mt-1 text-sm text-rose-200/80">{loadError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={retryLoad}
+            className="inline-flex items-center gap-2 rounded-lg border border-rose-400/40 bg-rose-400/10 px-4 py-2 text-sm font-semibold text-rose-100 transition hover:bg-rose-400/20"
+          >
+            <RefreshCw aria-hidden="true" className="h-4 w-4" />
+            Try again
+          </button>
         </div>
       </div>
     )
@@ -234,7 +306,7 @@ export default function HistoryPage() {
   const failedCount = Array.isArray(history) ? history.filter((h) => String(h.status || '').toLowerCase() === 'failed').length : 0
 
   return (
-    <div className="min-h-screen bg-transparent text-[color:var(--vf-color-text)] p-4 sm:p-6 max-w-6xl mx-auto">
+    <div className="min-h-[100dvh] bg-transparent text-[color:var(--vf-color-text)] p-4 sm:p-6 max-w-6xl mx-auto">
       <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
         <div className="flex items-center justify-between mb-5">
           <div>
@@ -258,7 +330,7 @@ export default function HistoryPage() {
               <Filter size={13} />
               Filters
               {activeFilterCount > 0 && (
-                <span className="ml-0.5 w-4 h-4 rounded-full bg-violet-500 text-[10px] text-white flex items-center justify-center font-medium">
+                <span className="ml-0.5 w-4 h-4 rounded-full bg-violet-500 text-xs text-white flex items-center justify-center font-medium">
                   {activeFilterCount}
                 </span>
               )}
@@ -302,12 +374,12 @@ export default function HistoryPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] uppercase tracking-wider text-zinc-500 mr-1">Engine</span>
+                    <span className="text-xs uppercase tracking-wider text-zinc-500 mr-1">Engine</span>
                     {(['all', 'VECTOR', 'PRIME'] as EngineFilter[]).map((opt) => (
                       <button
                         key={opt}
                         onClick={() => setEngineFilter(opt)}
-                        className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                           engineFilter === opt
                             ? opt === 'VECTOR' ? 'bg-blue-500/20 text-blue-300' : opt === 'PRIME' ? 'bg-purple-500/20 text-purple-300' : 'bg-violet-500/20 text-violet-300'
                             : 'bg-zinc-800/50 text-zinc-500 hover:text-zinc-300'
@@ -319,12 +391,12 @@ export default function HistoryPage() {
                   </div>
                   <div className="w-px h-6 bg-zinc-700/50 self-center" />
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] uppercase tracking-wider text-zinc-500 mr-1">Status</span>
+                    <span className="text-xs uppercase tracking-wider text-zinc-500 mr-1">Status</span>
                     {(['all', 'completed', 'failed'] as StatusFilter[]).map((opt) => (
                       <button
                         key={opt}
                         onClick={() => setStatusFilter(opt)}
-                        className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                           statusFilter === opt
                             ? opt === 'completed' ? 'bg-emerald-500/20 text-emerald-300' : opt === 'failed' ? 'bg-red-500/20 text-red-300' : 'bg-violet-500/20 text-violet-300'
                             : 'bg-zinc-800/50 text-zinc-500 hover:text-zinc-300'
@@ -336,12 +408,12 @@ export default function HistoryPage() {
                   </div>
                   <div className="w-px h-6 bg-zinc-700/50 self-center" />
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] uppercase tracking-wider text-zinc-500 mr-1">Date</span>
+                    <span className="text-xs uppercase tracking-wider text-zinc-500 mr-1">Date</span>
                     {(['today', '7d', '30d', 'all'] as DateFilter[]).map((opt) => (
                       <button
                         key={opt}
                         onClick={() => setDateFilter(opt)}
-                        className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                           dateFilter === opt
                             ? 'bg-violet-500/20 text-violet-300'
                             : 'bg-zinc-800/50 text-zinc-500 hover:text-zinc-300'
@@ -358,25 +430,47 @@ export default function HistoryPage() {
         </AnimatePresence>
 
         {filtered.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center justify-center py-20 text-center"
-          >
-            <div className="w-14 h-14 rounded-full bg-zinc-800/50 flex items-center justify-center mb-4">
-              <Music size={24} className="text-zinc-600" />
-            </div>
-            <p className="text-zinc-400 text-sm font-medium">
-              {searchQuery || engineFilter !== 'all' || statusFilter !== 'all' || dateFilter !== 'all'
+          <EmptyState
+            icon={<Music aria-hidden="true" />}
+            title={
+              searchQuery || engineFilter !== 'all' || statusFilter !== 'all' || dateFilter !== 'all'
                 ? 'No results match your filters'
-                : 'No generation history yet'}
-            </p>
-            <p className="text-zinc-600 text-xs mt-1">
-              {searchQuery || engineFilter !== 'all' || statusFilter !== 'all' || dateFilter !== 'all'
-                ? 'Try adjusting your search or filters'
-                : 'Generate some audio to see it here'}
-            </p>
-          </motion.div>
+                : 'No generation history yet'
+            }
+            description={
+              searchQuery || engineFilter !== 'all' || statusFilter !== 'all' || dateFilter !== 'all'
+                ? 'Try clearing search terms or adjusting filters.'
+                : 'Generate audio from Studio or your novels and your history will appear here.'
+            }
+            {...(searchQuery || engineFilter !== 'all' || statusFilter !== 'all' || dateFilter !== 'all'
+              ? {
+                  action: (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('')
+                        setEngineFilter('all')
+                        setStatusFilter('all')
+                        setDateFilter('all')
+                      }}
+                      className="inline-flex items-center gap-2 rounded-lg border border-violet-400/40 bg-violet-400/10 px-3 py-1.5 text-xs font-semibold text-violet-200 transition hover:bg-violet-400/20"
+                    >
+                      Clear filters
+                    </button>
+                  ),
+                }
+              : {
+                  action: (
+                    <a
+                      href="/app/studio"
+                      className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+                    >
+                      Open Studio
+                    </a>
+                  ),
+                })}
+            className="py-12"
+          />
         ) : (
           <>
             <div className="space-y-2">
@@ -404,7 +498,7 @@ export default function HistoryPage() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1 flex-wrap">
                               {item.engine && (
-                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                                <span className={`text-xs font-semibold px-1.5 py-0.5 rounded ${
                                   item.engine === 'VECTOR'
                                     ? 'bg-blue-500/15 text-blue-300'
                                     : 'bg-purple-500/15 text-purple-300'
@@ -413,7 +507,7 @@ export default function HistoryPage() {
                                 </span>
                               )}
                               <StatusIcon size={12} className={statusInfo!.color} />
-                              <span className="text-[11px] text-zinc-500 truncate">{item.voiceName}</span>
+                              <span className="text-xs text-zinc-500 truncate">{item.voiceName}</span>
                             </div>
                             <p className="text-sm text-zinc-300 leading-relaxed line-clamp-1">
                               {item.text.length > MAX_PREVIEW_CHARS
@@ -421,12 +515,12 @@ export default function HistoryPage() {
                                 : item.text}
                             </p>
                             <div className="flex items-center gap-3 mt-1.5">
-                              <span className="text-[10px] text-zinc-600">{formatTimestamp(item.timestamp)}</span>
+                              <span className="text-xs text-zinc-600">{formatTimestamp(item.timestamp)}</span>
                               {item.chars != null && (
-                                <span className="text-[10px] text-zinc-600">{item.chars.toLocaleString()} chars</span>
+                                <span className="text-xs text-zinc-600">{item.chars.toLocaleString()} chars</span>
                               )}
                               {item.duration && (
-                                <span className="text-[10px] text-zinc-600">{item.duration}</span>
+                                <span className="text-xs text-zinc-600">{item.duration}</span>
                               )}
                             </div>
                           </div>
@@ -460,12 +554,12 @@ export default function HistoryPage() {
                               {item.complianceMetadata && (
                                 <div className="flex flex-wrap gap-2">
                                   {item.complianceMetadata.invisibleWatermarkApplied && (
-                                    <span className="text-[10px] text-zinc-500 flex items-center gap-1">
+                                    <span className="text-xs text-zinc-500 flex items-center gap-1">
                                       <CheckCircle size={10} className="text-emerald-500" /> Watermarked
                                     </span>
                                   )}
                                   {item.complianceMetadata.audioScrubbedForLiability && (
-                                    <span className="text-[10px] text-zinc-500 flex items-center gap-1">
+                                    <span className="text-xs text-zinc-500 flex items-center gap-1">
                                       <CheckCircle size={10} className="text-emerald-500" /> Scrubbed
                                     </span>
                                   )}
@@ -523,7 +617,7 @@ export default function HistoryPage() {
               </motion.div>
             )}
 
-            <div className="mt-3 text-center text-[10px] text-zinc-600">
+            <div className="mt-3 text-center text-xs text-zinc-600">
               Showing {displayed.length} of {filtered.length} items
             </div>
           </>

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouteLoaderData } from 'react-router';
 import { useUser } from '@/contexts/UserContext';
 import { useNotifications } from '@/shared/notifications/NotificationProvider';
 import { useBillingActions } from '@/features/billing/hooks/useBillingActions';
 import { APP_ROUTE_PATHS } from '@/app/navigation';
-import { 
-  fetchAccountEntitlements, 
-  fetchAccountProfile, 
+import {
+  fetchAccountEntitlements,
+  fetchAccountProfile,
   fetchAccountBillingSummary,
   fetchMySupportConversations,
   upsertAccountProfile,
@@ -20,34 +21,43 @@ import {
   type SupportConversation,
 } from '@services/accountService';
 
-import { 
-  readStorageString, 
-  writeStorageString, 
-  readStorageJson 
+import {
+  readStorageString,
+  writeStorageString,
+  readStorageJson
 } from '@/shared/storage/localStore';
 import { STORAGE_KEYS } from '@/shared/storage/keys';
-import { UI_BRAND_THEME_CONFIGS, type UiBrandThemeId } from '@/shared/theme/brandThemes';
-import { applyBrandThemeToDocument, applyThemeModeToDocument } from '@/shared/theme/themeDom';
+import { type UiBrandThemeId } from '@/shared/theme/brandThemes';
+import {
+  applyBrandThemeToDocument,
+  applyFontScaleToDocument,
+  applyMotionLevelToDocument,
+  applyStaticModeToDocument,
+  applyThemeModeToDocument,
+  type ResolvedUiThemeMode,
+  type UiThemeMode,
+} from '@/shared/theme/themeDom';
+import { writeThemeCookie } from '@/shared/theme/themeCookie';
 import { sanitizeUiText } from '@/shared/ui/terminology';
-import { 
-  resolveAccountTabFromSearch, 
+import type { RootLoaderData } from '../../../../app/root';
+import {
+  resolveAccountTabFromSearch,
   DEFAULT_ACCOUNT_TAB,
   shouldLazyLoadAccountTab,
   normalizeAccountTab,
-  type AccountTabKey 
+  type AccountTabKey
 } from '../model/tabs';
-import { 
-  ThemeChoice, 
-  SupportLoadState, 
-  SupportLoadOptions, 
-  BillingProfileSaveState, 
+import {
+  ThemeChoice,
+  SupportLoadState,
+  SupportLoadOptions,
+  BillingProfileSaveState,
   ReadersWorkspaceSnapshot,
 } from '../model/types';
 import { consumeBillingReturnState } from '../services/billingReturnState';
-import { NOTIFICATION_DEEP_LINK_EVENT, readNotificationDeepLink } from '@/shared/notifications/deepLink';
-import { 
-  normalizePlanKey, 
-  toPlanName, 
+import {
+  normalizePlanKey,
+  toPlanName,
   buildFallbackBillingSummary,
   EMPTY_ACCOUNT_BILLING_PROFILE,
   normalizeBillingProfileDraft,
@@ -61,6 +71,32 @@ import { statusToneFromConversation, statusToneFromPriority, describePaymentMeth
 import { getBillingActionVisibility } from '@/components/account/accountCenterLayout';
 
 const EAGER_ACCOUNT_TABS: AccountTabKey[] = ['account'];
+
+const SUPPORTED_THEME_CHOICES: ReadonlySet<ThemeChoice> = new Set<ThemeChoice>(['light', 'dark', 'system']);
+const SUPPORTED_BRAND_CHOICES: ReadonlySet<UiBrandThemeId> = new Set<UiBrandThemeId>([
+  'vflow',
+  'neon',
+  'aurora',
+  'sunset',
+  'emerald',
+  'midnight',
+]);
+
+const normalizeThemeChoice = (value: string | null | undefined): ThemeChoice => {
+  const token = String(value || '').trim().toLowerCase();
+  if (SUPPORTED_THEME_CHOICES.has(token as ThemeChoice)) {
+    return token as ThemeChoice;
+  }
+  return 'system';
+};
+
+const normalizeBrandChoice = (value: string | null | undefined): UiBrandThemeId => {
+  const token = String(value || '').trim().toLowerCase();
+  if (SUPPORTED_BRAND_CHOICES.has(token as UiBrandThemeId)) {
+    return token as UiBrandThemeId;
+  }
+  return 'vflow';
+};
 
 export function useAccountData(initialTab?: AccountTabKey) {
   const {
@@ -77,25 +113,45 @@ export function useAccountData(initialTab?: AccountTabKey) {
     refreshEntitlements,
   } = useUser();
 
+  // Read the SSR-resolved theme from the root loader. This is the
+  // single source of truth for the initial render; localStorage is
+  // only consulted on the client when the loader data is unavailable
+  // (e.g., during a hot reload that hasn't re-run the loader).
+  const rootData = useRouteLoaderData<RootLoaderData>('root');
+
   const hasSessionIdentity = Boolean(String(user.uid || '').trim());
   const { emit, prefs, setPrefs } = useNotifications();
   const baseUrl = '/api/v1';
   const billingActions = useBillingActions({ baseUrl, returnPath: APP_ROUTE_PATHS.billing });
 
   const [themeChoice, setThemeChoiceState] = useState<ThemeChoice>(() => {
+    if (rootData) {
+      return normalizeThemeChoice(rootData.themeMode as UiThemeMode);
+    }
     if (typeof window === 'undefined') return 'system';
-    const saved = readStorageString(STORAGE_KEYS.uiTheme);
-    return (saved === 'light' || saved === 'dark' || saved === 'system') ? saved : 'system';
+    return normalizeThemeChoice(readStorageString(STORAGE_KEYS.uiTheme));
   });
 
   const [brandThemeChoice, setBrandThemeChoiceState] = useState<UiBrandThemeId>(() => {
+    if (rootData) {
+      return normalizeBrandChoice(rootData.brandTheme);
+    }
     if (typeof window === 'undefined') return 'vflow';
-    const saved = readStorageString(STORAGE_KEYS.uiBrandTheme);
-    return (saved === 'vflow' || saved === 'neon' || saved === 'aurora' || saved === 'sunset' || saved === 'emerald') ? saved : 'vflow';
+    return normalizeBrandChoice(readStorageString(STORAGE_KEYS.uiBrandTheme));
   });
 
-  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('dark');
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedUiThemeMode>(
+    () => (rootData?.resolvedTheme ?? 'dark') as ResolvedUiThemeMode,
+  );
   const [hasMounted, setHasMounted] = useState(false);
+
+  // Pick up loader data when it arrives after initial mount.
+  useEffect(() => {
+    if (!rootData) return;
+    setThemeChoiceState(normalizeThemeChoice(rootData.themeMode as UiThemeMode));
+    setBrandThemeChoiceState(normalizeBrandChoice(rootData.brandTheme));
+    setResolvedTheme(rootData.resolvedTheme as ResolvedUiThemeMode);
+  }, [rootData]);
 
   // Sync resolved theme with system/choice
   useEffect(() => {
@@ -110,19 +166,39 @@ export function useAccountData(initialTab?: AccountTabKey) {
     return () => media.removeEventListener('change', update);
   }, [themeChoice]);
 
+  // Keep the document attribute set in sync with the loader-resolved
+  // values (the root.tsx <html> attrs are already correct, but the
+  // body-level classes need to match).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    applyThemeModeToDocument(document, themeChoice as UiThemeMode, resolvedTheme);
+    applyBrandThemeToDocument(document, brandThemeChoice);
+    if (rootData) {
+      applyMotionLevelToDocument(document, rootData.motionLevel);
+      applyStaticModeToDocument(document, rootData.staticMode);
+      const cleanupFont = applyFontScaleToDocument(document, rootData.fontScale);
+      return () => {
+        cleanupFont();
+      };
+    }
+    return undefined;
+  }, [themeChoice, resolvedTheme, brandThemeChoice, rootData]);
+
   const isDarkUi = resolvedTheme === 'dark';
 
   const setThemeChoice = useCallback((choice: ThemeChoice) => {
     setThemeChoiceState(choice);
     writeStorageString(STORAGE_KEYS.uiTheme, choice);
+    writeThemeCookie('theme', choice);
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const resolved = choice === 'system' ? (media.matches ? 'dark' : 'light') : choice as 'light' | 'dark';
-    applyThemeModeToDocument(document, choice, resolved);
+    applyThemeModeToDocument(document, choice as UiThemeMode, resolved);
   }, []);
 
   const setBrandThemeChoice = useCallback((id: UiBrandThemeId) => {
     setBrandThemeChoiceState(id);
     writeStorageString(STORAGE_KEYS.uiBrandTheme, id);
+    writeThemeCookie('brand', id);
     applyBrandThemeToDocument(document, id);
   }, []);
   

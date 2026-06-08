@@ -12,10 +12,10 @@ import {
   Save,
   Wand2,
 } from 'lucide-react';
-import { Button } from './Button';
 import { ProofreadCluster } from './ProofreadCluster';
 import { LANGUAGES } from '../constants';
 import { useUser } from '../contexts/UserContext';
+import { useConfirmDialog } from '@/ui/useConfirmDialog';
 import {
   ChapterMemorySummary,
   ChapterVersionSnapshot,
@@ -283,6 +283,7 @@ const writeLocalSnapshot = async (snapshot: LocalNovelWorkspaceSnapshot): Promis
     });
   } catch (error) {
     // Ignore local persistence failures (quota/private mode) so editor interactions keep working.
+    // kept for prod error visibility
     console.warn('Failed to persist local novel snapshot.', error);
   }
 };
@@ -360,6 +361,7 @@ type MobileToolsTab = 'adaptation' | 'memory' | 'settings' | 'publish';
 
 export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, onToast, onSendToStudio }) => {
   const { width, isPhone, isTablet, isDesktop } = useWorkspaceViewport();
+  const { confirm: confirmAction, ConfirmDialog } = useConfirmDialog();
   const layoutMode = isPhone ? 'phone' : isTablet ? 'tablet' : 'desktop';
   const isTightPhone = isPhone && width < 460;
   const [mobileEditorPane, setMobileEditorPane] = useState<'source' | 'adapted'>('source');
@@ -962,8 +964,14 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
     onToast('Novel renamed.', 'success');
   };
 
-  const handleDeleteNovel = (project: NovelProject): void => {
-    if (!window.confirm(`Delete "${project.name}" and all chapters?`)) return;
+  const handleDeleteNovel = async (project: NovelProject): Promise<void> => {
+    const ok = await confirmAction({
+      title: `Delete "${project.name}"?`,
+      description: 'This will permanently remove the novel and all of its chapters, memory, and adaptations. This cannot be undone.',
+      confirmLabel: 'Delete novel',
+      variant: 'danger',
+    });
+    if (!ok) return;
     setProjects((previous) => previous.filter((item) => item.id !== project.id));
     setChaptersByProjectId((previous) => { const next = { ...previous }; delete next[project.id]; return next; });
     setMemoryLedgerByProjectId((previous) => { const next = { ...previous }; delete next[project.id]; return next; });
@@ -1010,9 +1018,15 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
     return true;
   };
 
-  const handleDeleteChapter = (chapter: NovelChapter): void => {
+  const handleDeleteChapter = async (chapter: NovelChapter): Promise<void> => {
     if (!selectedProjectId) return;
-    if (!window.confirm(`Delete "${chapter.name}"?`)) return;
+    const ok = await confirmAction({
+      title: `Delete "${chapter.name}"?`,
+      description: 'This chapter and its adaptation history will be permanently removed.',
+      confirmLabel: 'Delete chapter',
+      variant: 'danger',
+    });
+    if (!ok) return;
     setChaptersByProjectId((previous) => ({ ...previous, [selectedProjectId]: (previous[selectedProjectId] || []).filter((item) => item.id !== chapter.id) }));
     setAdaptationStateByProjectId((previous) => ({ ...previous, [selectedProjectId]: (previous[selectedProjectId] || []).filter((item) => item.chapterId !== chapter.id) }));
     setChapterSummariesByProjectId((previous) => ({ ...previous, [selectedProjectId]: (previous[selectedProjectId] || []).filter((item) => item.chapterId !== chapter.id) }));
@@ -1108,9 +1122,15 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
     onToast('Adapted chapter saved.', 'success');
   };
 
-  const handleRevertVersion = (version: ChapterVersionSnapshot): void => {
+  const handleRevertVersion = async (version: ChapterVersionSnapshot): Promise<void> => {
     if (!selectedProjectId || !selectedChapterId) return;
-    if (!window.confirm(`Revert chapter to snapshot "${version.label}"?`)) return;
+    const ok = await confirmAction({
+      title: `Revert to snapshot "${version.label}"?`,
+      description: 'The current chapter text will be replaced. A new snapshot is recorded before the revert so you can recover.',
+      confirmLabel: 'Revert chapter',
+      variant: 'primary',
+    });
+    if (!ok) return;
     const now = new Date().toISOString();
     setChaptersByProjectId((previous) => patchChapterMeta(previous, selectedProjectId, selectedChapterId, {
       text: version.sourceText,
@@ -1308,9 +1328,9 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
   const canConnectDrive = driveState.status !== 'checking' && driveState.status !== 'connected';
   const connectLabel = driveState.status === 'needs_google_identity' ? 'Link Google Account' : driveState.status === 'needs_login' ? 'Login with Google' : 'Reconnect Google Drive';
   const novelCountLabel = `${projects.length} novel${projects.length === 1 ? '' : 's'}`;
-  const phoneChipControlClassName = 'min-h-9 rounded-full px-2.5 text-[10px] font-semibold';
-  const phoneInputClassName = 'min-h-9 rounded-xl px-2.5 text-[11px]';
-  const phoneSectionTitleClassName = 'text-[10px] font-bold uppercase tracking-wide text-gray-500';
+  const phoneChipControlClassName = 'min-h-9 rounded-full px-2.5 text-xs font-semibold';
+  const phoneInputClassName = 'min-h-9 rounded-xl px-2.5 text-xs';
+  const phoneSectionTitleClassName = 'text-xs font-bold uppercase tracking-wide text-gray-500';
   const toolbarButtonClassName = isPhone
     ? `inline-flex w-full items-center justify-center gap-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${phoneChipControlClassName}`
     : isTablet
@@ -1322,30 +1342,30 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
       ? 'mb-2 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-1 text-left'
       : 'mb-2 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-1 text-left';
   const compactActionButtonClassName = isPhone
-    ? 'inline-flex min-h-9 items-center justify-center rounded-full px-2 text-[10px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+    ? 'inline-flex min-h-9 items-center justify-center rounded-full px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
     : isTablet
-      ? 'inline-flex min-h-10 items-center justify-center rounded-lg px-2.5 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+      ? 'inline-flex min-h-10 items-center justify-center rounded-lg px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
       : 'inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
   const pillActionButtonClassName = isPhone
-    ? 'inline-flex min-h-8 items-center justify-center rounded-full px-2.5 text-[10px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+    ? 'inline-flex min-h-8 items-center justify-center rounded-full px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
     : isTablet
-      ? 'inline-flex min-h-10 items-center justify-center rounded-full px-3 text-[10px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
-      : 'inline-flex min-h-10 items-center justify-center rounded-full px-3 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+      ? 'inline-flex min-h-10 items-center justify-center rounded-full px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+      : 'inline-flex min-h-10 items-center justify-center rounded-full px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
   const headerSegmentButtonClassName = isPhone
-    ? 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full px-2.5 text-[10px] font-semibold text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50'
+    ? 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50'
     : isTablet
-      ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-3 text-[10px] font-semibold text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50'
-      : 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-3 text-[11px] font-semibold text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50';
+      ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50'
+      : 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50';
   const headerPrimaryActionButtonClassName = isPhone
-    ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-indigo-600 px-3 text-[10px] font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50'
+    ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-indigo-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50'
     : isTablet
-      ? 'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-indigo-600 px-3.5 text-[11px] font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50'
+      ? 'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-indigo-600 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50'
       : 'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-indigo-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50';
   const cacheBadgeClassName = isPhone
-    ? 'rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9px] font-semibold text-emerald-700'
+    ? 'rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700'
     : isTablet
-      ? 'rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700'
-      : 'rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 text-[10px] font-semibold text-emerald-700';
+      ? 'rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700'
+      : 'rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 text-xs font-semibold text-emerald-700';
   const workspaceRootClassName = isPhone
     ? 'mx-auto flex min-h-[100dvh] w-full flex-col animate-in fade-in pb-1'
     : isTablet
@@ -1362,7 +1382,7 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
       ? 'text-2xl font-bold tracking-tight text-gray-900'
       : 'text-[2rem] font-bold tracking-tight text-gray-900';
   const workspaceDescriptionClassName = isPhone
-    ? 'text-[11px] text-gray-500'
+    ? 'text-xs text-gray-500'
     : isTablet
       ? 'max-w-2xl text-sm text-gray-500'
       : 'max-w-xl text-sm text-gray-500';
@@ -1384,9 +1404,9 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
     ? 'grid grid-cols-2 gap-1 border-b border-gray-100 bg-white px-1.5 py-1'
     : 'grid grid-cols-2 gap-2 border-b border-gray-100 bg-white px-3 py-2';
   const workspaceEditorPaneHeaderClassName = isPhone
-    ? 'border-b border-gray-100 bg-gray-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-gray-500'
+    ? 'border-b border-gray-100 bg-gray-50 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-gray-500'
     : isTablet
-      ? 'border-b border-gray-100 bg-gray-50 px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-gray-500'
+      ? 'border-b border-gray-100 bg-gray-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-gray-500'
       : 'border-b border-gray-100 bg-gray-50 px-5 py-2.5 text-[12px] font-bold uppercase tracking-wide text-gray-500';
   const workspaceEditorTextareaClassName = isPhone
     ? 'h-[220px] p-2.5 resize-none outline-none text-[12px] leading-relaxed text-gray-800 font-serif'
@@ -1428,7 +1448,7 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
       : 'md:col-start-2 md:row-start-2 xl:col-start-3 xl:row-start-1 xl:row-span-1';
 
   const inspectorTabButtonClassName = (tab: MobileToolsTab): string => [
-    isPhone ? 'min-h-8 rounded-full px-2 text-[10px]' : 'min-h-10 rounded-full px-4 text-[11px]',
+    isPhone ? 'min-h-8 rounded-full px-2 text-xs' : 'min-h-10 rounded-full px-4 text-xs',
     'font-semibold transition-colors',
     mobileToolsTab === tab ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-600',
   ].join(' ');
@@ -1448,8 +1468,8 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
 
   const adaptationSectionContent = (
     <div className="space-y-3 rounded-xl border border-gray-100 bg-white p-3">
-      <h4 className="text-[11px] font-bold uppercase tracking-wider text-indigo-600/70">Adaptation</h4>
-      <p className="text-[11px] text-gray-700">
+      <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600/70">Adaptation</h4>
+      <p className="text-xs text-gray-700">
         {selectedProject
           ? 'Chapter adaptation tools are available from the active chapter workflow.'
           : 'Select a novel to view adaptation tools.'}
@@ -1486,7 +1506,7 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
       onToast={onToast}
     />
   ) : (
-    <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-3 py-8 text-center text-[11px] text-gray-400">
+    <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-3 py-8 text-center text-xs text-gray-400">
       Select a novel to access publishing tools.
     </div>
   );
@@ -1576,7 +1596,7 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
                   <span className={cacheBadgeClassName} title="Saved in browser cache. Clearing browser storage removes this workspace.">
                     Browser cache autosave
                   </span>
-                  <span className="rounded-full border border-gray-200 bg-white px-3 py-0.5 text-[10px] font-semibold text-gray-500">
+                  <span className="rounded-full border border-gray-200 bg-white px-3 py-0.5 text-xs font-semibold text-gray-500">
                     {selectedChapterId ? 'Chapter state stays local' : 'Select a chapter to edit'}
                   </span>
                 </div>
@@ -1599,8 +1619,8 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
             </div>
           </div>
           <div className={workspaceEditorTabsClassName} data-testid="novel-editor-tabs">
-            <button type="button" onClick={() => setMobileEditorPane('source')} className={`rounded-full px-3 font-semibold transition-colors ${mobileEditorPane === 'source' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'} ${isPhone ? 'min-h-8 text-[10px]' : 'min-h-11 text-sm'}`}>Source</button>
-            <button type="button" onClick={() => setMobileEditorPane('adapted')} className={`rounded-full px-3 font-semibold transition-colors ${mobileEditorPane === 'adapted' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'} ${isPhone ? 'min-h-8 text-[10px]' : 'min-h-11 text-sm'}`}>Adapted</button>
+            <button type="button" onClick={() => setMobileEditorPane('source')} className={`rounded-full px-3 font-semibold transition-colors ${mobileEditorPane === 'source' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'} ${isPhone ? 'min-h-8 text-xs' : 'min-h-11 text-sm'}`}>Source</button>
+            <button type="button" onClick={() => setMobileEditorPane('adapted')} className={`rounded-full px-3 font-semibold transition-colors ${mobileEditorPane === 'adapted' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'} ${isPhone ? 'min-h-8 text-xs' : 'min-h-11 text-sm'}`}>Adapted</button>
           </div>
           <div className="flex min-h-0 flex-1 flex-col">
             <div className={`flex min-h-0 flex-1 flex-col border-gray-100 ${mobileEditorPane !== 'source' ? 'hidden' : ''}`}>
@@ -1615,7 +1635,7 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
           <div className={workspaceEditorFooterClassName}>
             <div className="flex items-center gap-2">
               {sourceAndAdaptedSame && (
-                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
                   Source and adapted panes currently match
                 </span>
               )}
@@ -1641,7 +1661,7 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
             </button>
             <div className="mt-8 flex flex-col gap-3 items-center">
               <Wand2 size={16} className="text-gray-400 group-hover:text-indigo-500 transition-colors" />
-              <span className="[writing-mode:vertical-lr] text-[9px] font-black uppercase tracking-[0.2em] text-gray-400 group-hover:text-indigo-600 select-none transition-colors">Inspector</span>
+              <span className="[writing-mode:vertical-lr] text-xs font-black uppercase tracking-[0.2em] text-gray-400 group-hover:text-indigo-600 select-none transition-colors">Inspector</span>
             </div>
             <div className="absolute bottom-4 h-1 w-1 rounded-full bg-indigo-500 opacity-0 group-hover:opacity-100 transition-all group-hover:scale-[2]" />
           </div>
@@ -1678,7 +1698,7 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
                       <Wand2 size={16} className="text-indigo-600" />
                       <h3 className="text-sm font-bold text-gray-800">Inspector</h3>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-gray-500">Adaptation, memory, ledger, and drive.</p>
+                    <p className="mt-0.5 text-xs text-gray-500">Adaptation, memory, ledger, and drive.</p>
                   </div>
                 </div>
                 {inspectorTabBarContent}
@@ -1700,6 +1720,7 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
         onToast={onToast}
         toNovelPublicError={toNovelPublicError}
       />
+      {ConfirmDialog}
     </div>
   );
 };

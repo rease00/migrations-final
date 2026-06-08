@@ -1,12 +1,10 @@
-"use client";
 
 import { useCallback, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import { Card } from "@/ui/Card";
-import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { fadeIn } from "@/ui/motion";
-import { AlignLeft, Columns, Wand2, Plus, Sparkles, Trash2, Clock } from "lucide-react";
+import { AlignLeft, Columns, Sparkles, Trash2, Clock } from "lucide-react";
 import type { StudioEditorMode } from "@/types";
 
 interface EditorPaneProps {
@@ -206,10 +204,10 @@ export function EditorPane({
             })}
 
             {!text.trim() && (
-              <div className="text-center py-16">
+              <div className="text-center py-10">
                 <Columns className="h-8 w-8 text-white/20 mx-auto mb-2" />
                 <p className="text-xs text-[var(--vf-color-text-muted)]">No blocks structured yet</p>
-                <p className="text-[10px] text-[var(--vf-color-text-muted)]/50 mt-1 max-w-[240px] mx-auto">
+                <p className="text-xs text-[var(--vf-color-text-muted)]/50 mt-1 max-w-[240px] mx-auto">
                   Type your script in Editor using the format: <code>[Speaker]: dialogue</code> to generate visual drag blocks.
                 </p>
               </div>
@@ -230,7 +228,7 @@ export function EditorPane({
 
       {/* Footer stats bar */}
       <div className="flex items-center justify-end px-4 py-2 border-t border-white/5 bg-white/[0.01]">
-        <span className="text-[10px] font-mono tabular-nums text-[var(--vf-color-text-muted)]/70">
+        <span className="text-xs font-mono tabular-nums text-[var(--vf-color-text-muted)]/70">
           {wordCount.toLocaleString()} words · {charCount.toLocaleString()}/{MAX_CHARS.toLocaleString()} chars
         </span>
       </div>

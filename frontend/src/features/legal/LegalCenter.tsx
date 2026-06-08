@@ -12,7 +12,7 @@ const legalDocs = getLegalDocuments();
 
 export const LegalCenter: React.FC<LegalCenterProps> = ({ activeDocument }) => {
   return (
-    <div className="min-h-screen bg-[linear-gradient(170deg,#f8fcff_0%,#f4f7ff_48%,#eef7ff_100%)] text-gray-900">
+    <div className="min-h-[100dvh] bg-[linear-gradient(170deg,#f8fcff_0%,#f4f7ff_48%,#eef7ff_100%)] text-gray-900">
       <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
         <header className="rounded-3xl border border-white/70 bg-white/80 p-6 shadow-xl shadow-sky-100/60 backdrop-blur">
           <div className="flex flex-wrap items-center justify-between gap-4">

@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FileUp, Loader2 } from 'lucide-react';
 import { UploadDropzone } from './ui/UploadDropzone';
 import { NovelImportExtractDiagnostics } from '../types';
 import { extractNovelTextFromFile, splitImportedTextToChapters } from '../services/novelImportService';
@@ -227,11 +226,11 @@ export const ImportModal: React.FC<ImportModalProps> = ({
               <div className="mt-2 max-h-24 space-y-1 overflow-y-auto custom-scrollbar">
                 {importFiles.map((file) => (
                   <div key={`${file.name}_${file.size}_${file.lastModified}`} className="flex items-center justify-between rounded-md border border-gray-200 bg-white px-2 py-1">
-                    <span className="truncate text-[11px] text-gray-700">{file.name}</span>
+                    <span className="truncate text-xs text-gray-700">{file.name}</span>
                     <button
                       type="button"
                       onClick={() => setImportFiles((prev) => prev.filter((item) => !(item.name === file.name && item.size === file.size && item.lastModified === file.lastModified)))}
-                      className="ml-2 text-[11px] font-semibold text-red-600 hover:text-red-700"
+                      className="ml-2 text-xs font-semibold text-red-600 hover:text-red-700"
                       aria-label={`Remove ${file.name}`}
                     >
                       Remove
@@ -260,7 +259,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           </div>
           
           {importFiles.length > 0 && (
-            <div className="text-[11px] text-gray-500 mb-2">{importFiles.length} file(s) selected</div>
+            <div className="text-xs text-gray-500 mb-2">{importFiles.length} file(s) selected</div>
           )}
           
           {importDiagnostics && (
@@ -281,7 +280,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
             {importPreviewChapters.map((chapter) => (
               <div key={chapter.id} className="p-2 border border-gray-200 rounded-lg bg-gray-50">
                 {chapter.sourceFileName && (
-                  <div className="mb-1 text-[10px] font-semibold text-gray-500">{chapter.sourceFileName}</div>
+                  <div className="mb-1 text-xs font-semibold text-gray-500">{chapter.sourceFileName}</div>
                 )}
                 <input
                   value={chapter.title}

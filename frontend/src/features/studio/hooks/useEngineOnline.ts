@@ -2,7 +2,6 @@ import { useCallback, useRef } from 'react';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
 import { useRuntimeStore } from '@/features/studio/stores/useRuntimeStore';
 import { GenerationSettings, VoiceOption } from '@/types';
-import { resolveEngineToken } from '@/app/workspace/mainAppHelpers';
 import { getEngineDisplayName } from '@services/engineDisplay';
 import { mergeRuntimeStatus, normalizeEngineRuntimeState, throwIfSignalAborted } from '@/app/workspace/studioUtils';
 import { ENGINE_ORDER } from '@/app/workspace/studioTypes';

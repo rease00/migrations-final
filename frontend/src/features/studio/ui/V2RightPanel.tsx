@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, Mic2, Bot, Sliders, Music, Globe, History, ChevronRight, ChevronLeft } from 'lucide-react';
 import { GenerationSettings, ActiveTtsEngineKey } from '@/types';
 import { VoicePickerDrawer } from '@/features/studio/v2/VoicePickerDrawer';
@@ -103,11 +103,11 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
   }, [isPhone, v2RightPanelOpen]);
 
   const drawerContent = (
-    <div className="w-[340px] max-h-[calc(100vh-80px)] rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] shadow-[0_8px_40px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden">
-      <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-[color:var(--vf-border)]/40">
+    <div className="w-[260px] max-h-[calc(100dvh-80px)] sm:w-[280px] md:w-[300px] lg:w-[320px] xl:w-[360px] 2xl:w-[400px] rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] shadow-[0_8px_40px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between px-3 pt-2.5 pb-2 shrink-0 border-b border-[color:var(--vf-border)]/40">
         <div className="flex items-center gap-2">
           <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+          <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--vf-text-muted)]">
             {v2RightActiveTab === "voices"
               ? "VOICES PANEL"
               : `${v2RightActiveTab.toUpperCase()} PANEL`}
@@ -116,12 +116,12 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
         <button
           id="v2-close-right-panel-desktop"
           onClick={() => setV2RightPanelOpen(false)}
-          className="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition-all cursor-pointer"
+          className="p-1 rounded-lg hover:bg-white/10 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition-all cursor-pointer"
         >
           <X size={16} />
         </button>
       </div>
-      <div className="flex-1 overflow-y-auto p-2 pb-12 md:p-4 overflow-x-hidden studio-scrollbar">
+      <div className="flex-1 overflow-y-auto p-1.5 pb-10 md:p-2.5 overflow-x-hidden studio-scrollbar">
         {v2RightActiveTab === "voices" && (
           <VoicePickerDrawer
             selectedVoiceId={settings.voiceId}
@@ -278,7 +278,7 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
                     title={tab.label}
                   >
                     <tab.icon className={`h-4 w-4 transition-transform duration-300 ${isActive && v2RightPanelOpen ? 'scale-110 drop-shadow-[0_0_6px_var(--vf-accent-primary-glow)]' : ''}`} />
-                    <span className="text-[7.5px] mt-0.5 font-bold tracking-wide scale-90">{tab.label}</span>
+                    <span className="text-xs mt-0.5 font-bold tracking-wide scale-90">{tab.label}</span>
                     {isActive && v2RightPanelOpen && (
                       <motion.div
                         layoutId="activeRailBorder"
@@ -314,26 +314,26 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
       {isPhone && typeof window !== "undefined" && createPortal(
         <AnimatePresence>
           {v2RightPanelOpen && (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center pointer-events-none">
+            <div className="fixed inset-0 z-[60] flex items-center justify-center pointer-events-none p-3">
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setV2RightPanelOpen(false)}
-                className="fixed inset-0 bg-black/60 z-30 pointer-events-auto cursor-pointer"
+                className="fixed inset-0 bg-black/40 z-30 pointer-events-auto cursor-pointer"
               />
               <motion.div
                 key={`mainapp-v2-popup-${v2RightActiveTab}`}
-                initial={{ opacity: 0, scale: 0.9, y: 15 }}
+                initial={{ opacity: 0, scale: 0.96, y: 12 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9, y: 15 }}
-                transition={{ type: "spring", damping: 25, stiffness: 220 }}
-                className="relative w-[90vw] max-w-[400px] h-[75vh] rounded-2xl border border-[color:var(--vf-accent-primary)]/20 shadow-[0_20px_50px_rgba(0,0,0,0.7)] z-40 flex flex-col overflow-hidden vf-glow-card text-[color:var(--vf-text)] pointer-events-auto"
+                exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                transition={{ type: "spring", damping: 26, stiffness: 240 }}
+                className="relative w-full max-h-[68dvh] h-auto sm:max-h-[72dvh] md:max-h-[76dvh] md:max-w-[420px] lg:max-w-[480px] xl:max-w-[520px] rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/95 shadow-[0_24px_64px_rgba(0,0,0,0.55)] z-40 flex flex-col overflow-hidden text-[color:var(--vf-text)] pointer-events-auto"
               >
-                <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-[color:var(--vf-border)]/40 relative">
+                <div className="flex items-center justify-between px-3 pt-2.5 pb-2 shrink-0 border-b border-[color:var(--vf-border)]/40 relative">
                   <div className="flex items-center gap-2">
                     <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--vf-text-muted)]">
                       {v2RightActiveTab === "voices"
                         ? "VOICES PANEL"
                         : `${v2RightActiveTab.toUpperCase()} PANEL`}
@@ -342,12 +342,12 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
                   <button
                     id="v2-close-right-panel"
                     onClick={() => setV2RightPanelOpen(false)}
-                    className="p-1 rounded-lg hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] cursor-pointer"
+                    className="p-1 rounded-lg text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] cursor-pointer"
                   >
                     <X size={16} />
                   </button>
                 </div>
-                <div className="flex-1 overflow-y-auto p-2 pb-12 md:p-4 overflow-x-hidden studio-scrollbar">
+                <div className="flex-1 overflow-y-auto p-1.5 pb-10 md:p-2.5 overflow-x-hidden studio-scrollbar">
                   {v2RightActiveTab === "voices" && (
                     <VoicePickerDrawer
                       selectedVoiceId={settings.voiceId}

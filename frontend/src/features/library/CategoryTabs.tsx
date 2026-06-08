@@ -1,6 +1,4 @@
-'use client';
-
-import React, { useState, useCallback } from 'react';
+import React from 'react';
 
 export type LibrarySortTab = 'new' | 'popular' | 'all';
 export type PopularPeriod = 'week' | 'month';

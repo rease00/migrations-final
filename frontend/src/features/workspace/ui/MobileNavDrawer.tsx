@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { Sparkles, X, Mic, Mic2, Lock, BookOpen, ArrowLeftRight, Settings, User } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { X, Mic, Mic2, Lock, BookOpen, ArrowLeftRight, Settings, User } from 'lucide-react';
 import { WorkspaceTab as Tab } from '@/features/workspace/model/tabs';
 
 interface MobileNavDrawerProps {
@@ -50,23 +50,23 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsMobileMenuOpen(false)}
-            className="fixed inset-0 bg-black/60 z-50 pointer-events-auto cursor-pointer"
+            className="fixed inset-0 bg-black z-50 pointer-events-auto cursor-pointer"
           />
           <motion.aside
             initial={prefersReducedMotion ? { opacity: 0 } : { x: "-100%" }}
             animate={{ opacity: 1, x: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { x: "-100%" }}
             transition={prefersReducedMotion ? { duration: 0.1 } : { type: "spring", bounce: 0, duration: 0.35 }}
-            className="fixed top-0 left-0 h-full w-64 bg-[color:var(--vf-surface)] border-r border-[color:var(--vf-border)]/40 z-50 flex flex-col p-5 text-white shadow-2xl"
+            className="vf-mobile-drawer fixed top-0 left-0 h-full w-[min(85vw,20rem)] bg-[color:var(--vf-surface)] border-r border-[color:var(--vf-border)] z-50 flex flex-col p-5 text-white"
           >
             <div className="flex items-center justify-between mb-8">
               <div className="flex items-center gap-2">
-                <img src="/brand-logo.svg" alt="VFlow Studio Logo" className="h-5 w-5 object-contain" />
-                <span className="font-bold text-sm tracking-wider bg-gradient-to-r from-cyan-400 to-indigo-300 bg-clip-text text-transparent">VFlow Studio</span>
+                <img src="/brand-logo.svg" alt="V FLOW AI logo" className="h-5 w-5 object-contain" width={20} height={20} loading="eager" fetchPriority="high" decoding="async" />
+                <span className="font-bold text-sm tracking-wider text-cyan-400">V FLOW AI</span>
               </div>
               <button
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-1 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition"
+                className="p-1 rounded-lg text-slate-400 hover:text-white transition"
               >
                 <X size={18} />
               </button>
@@ -87,10 +87,10 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                       setIsMobileMenuOpen(false);
                       void router.push(item.route);
                     }}
-                    className={`flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                    className={`flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer ${
                       isCurrent
-                        ? "bg-gradient-to-r from-cyan-500/20 to-indigo-500/10 text-cyan-400 border border-cyan-500/25 shadow-md"
-                        : "text-slate-300 hover:bg-white/5 hover:text-white"
+                        ? "bg-cyan-950 text-cyan-300 border border-cyan-700"
+                        : "text-slate-300 hover:text-white"
                     }`}
                   >
                     <item.icon className="h-5 w-5" />
@@ -107,10 +107,10 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                     setIsMobileMenuOpen(false);
                     void router.push('/app/admin');
                   }}
-                  className={`flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                  className={`flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer ${
                     activeTab === Tab.ADMIN
-                      ? "bg-gradient-to-r from-purple-500/20 to-indigo-500/10 text-purple-400 border border-purple-500/25"
-                      : "text-slate-300 hover:bg-white/5 hover:text-white"
+                      ? "bg-purple-950 text-purple-300 border border-purple-700"
+                      : "text-slate-300 hover:text-white"
                   }`}
                 >
                   <Lock className="h-5 w-5" />
@@ -119,20 +119,20 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
               )}
             </nav>
 
-            <div className="border-t border-white/5 pt-4 flex flex-col gap-2.5 mt-auto">
+            <div className="border-t border-slate-700 pt-4 flex flex-col gap-2.5 mt-auto">
               <button
                 type="button"
                 onClick={() => {
                   setIsMobileMenuOpen(false);
                   void router.push("/app/library");
                 }}
-                className="flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-violet-600/20 via-indigo-600/15 to-transparent text-violet-300 border border-violet-500/20 hover:border-violet-400/40 hover:from-violet-600/30 transition-all shadow-[0_0_12px_rgba(139,92,246,0.1)] group cursor-pointer animate-fade-in"
+                className="flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold bg-violet-950 text-violet-300 border border-violet-700 group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <BookOpen size={16} className="text-violet-400 group-hover:scale-110 transition-transform" />
+                  <BookOpen size={16} className="text-violet-400" />
                   <span>Novels Platform</span>
                 </div>
-                <ArrowLeftRight size={14} className="text-violet-400 animate-pulse group-hover:rotate-180 transition-transform duration-500" />
+                <ArrowLeftRight size={14} className="text-violet-400" />
               </button>
 
               <button
@@ -141,7 +141,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                   setIsMobileMenuOpen(false);
                   setShowSettings(true);
                 }}
-                className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 transition-all cursor-pointer"
+                className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:text-white transition cursor-pointer"
               >
                 <Settings className="h-5 w-5" />
                 <span>Workspace Settings</span>
@@ -153,7 +153,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                   setIsMobileMenuOpen(false);
                   void router.push("/app/profile");
                 }}
-                className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 transition-all cursor-pointer"
+                className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:text-white transition cursor-pointer"
               >
                 <User className="h-5 w-5" />
                 <span>Account Profile</span>

@@ -1,6 +1,4 @@
-'use client';
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 
 import {
   X,
@@ -14,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { Book } from '../features/library/model/types';
 import { getBookCover, getBookDownloadLink } from '@services/bookDiscoveryService';
+import { cfImage } from '@/lib/cfImage';
 
 interface BookDetailProps {
   book: Book;
@@ -47,6 +46,10 @@ export const BookDetail: React.FC<BookDetailProps> = ({
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const coverUrl = getBookCover(book);
+  const optimizedCoverUrl = useMemo(
+    () => cfImage(coverUrl, { width: 560, quality: 80, fit: 'cover' }),
+    [coverUrl],
+  );
   const authors =
     (book.authors ?? [])
       .map((a) => a.name.split(',').reverse().join(' ').trim())
@@ -66,6 +69,49 @@ export const BookDetail: React.FC<BookDetailProps> = ({
     setAnalysis(result);
     setAnalyzing(false);
   };
+
+  // Accessibility: Manage focus trap, restore focus on unmount, handle Escape.
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const closeButtonRef = React.useRef<HTMLButtonElement>(null);
+  const previouslyFocusedRef = React.useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    // Save currently focused element to restore on close.
+    previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
+    // Move focus to the close button.
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      // Simple focus trap: Tab cycles within the dialog.
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0]!;
+        const last = focusable[focusable.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      // Restore focus to the element that opened the dialog.
+      previouslyFocusedRef.current?.focus?.();
+    };
+  }, [onClose]);
 
   const handleSaveOffline = async () => {
     setSaving(true);
@@ -87,18 +133,30 @@ export const BookDetail: React.FC<BookDetailProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 md:p-8 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 md:p-8 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
       <div
-        className="w-full max-w-5xl h-[90vh] rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row relative
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="book-detail-title"
+        className="w-full max-w-5xl max-h-[90dvh] overflow-y-auto rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row relative
                    bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-color-border)]"
       >
+        <h2 id="book-detail-title" className="sr-only">
+          {book.title} by {authors}
+        </h2>
         <button
+          ref={closeButtonRef}
           onClick={onClose}
+          aria-label="Close book details"
           className="absolute top-4 right-4 z-10 p-2 rounded-full
                       bg-slate-800 hover:bg-slate-700
                      text-slate-400 transition-colors shadow-sm"
         >
-          <X className="w-6 h-6" />
+          <X className="w-6 h-6" aria-hidden="true" />
         </button>
 
         {/* Left Column: Image & Actions */}
@@ -109,10 +167,13 @@ export const BookDetail: React.FC<BookDetailProps> = ({
           <div className="aspect-[2/3] w-48 md:w-full max-w-[280px] shadow-xl rounded-lg overflow-hidden mb-6 rotate-1 hover:rotate-0 transition-transform duration-500">
             <div className="relative h-full w-full">
               <img
-                src={coverUrl}
+                src={optimizedCoverUrl}
                 alt={book.title}
                 className="absolute inset-0 h-full w-full object-cover"
                 loading="lazy"
+                decoding="async"
+                width={560}
+                height={840}
               />
             </div>
           </div>

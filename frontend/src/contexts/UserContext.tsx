@@ -1,7 +1,5 @@
-'use client';
-
 import React, { createContext, useCallback, useContext, useEffect, useMemo, ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 import {
   CharacterProfile,
   UserContextType,
@@ -44,9 +42,7 @@ const CANONICAL_API_BASE = '/api/v2';
 
 export const buildEmailVerificationActionSettings = (): { url: string; handleCodeInApp: false } | undefined => {
   const isProd = typeof process !== 'undefined' && process.env?.NODE_ENV === 'production';
-  const configured = typeof process !== 'undefined'
-    ? String(process.env?.NEXT_PUBLIC_AUTH_EMAIL_VERIFY_CONTINUE_URL || '').trim()
-    : '';
+  const configured = String(import.meta.env.VITE_AUTH_EMAIL_VERIFY_CONTINUE_URL || '').trim();
   
   if (isProd && !configured) {
     return undefined;

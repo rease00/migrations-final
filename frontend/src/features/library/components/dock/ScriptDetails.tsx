@@ -1,6 +1,5 @@
-'use client';
-
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useNavigation } from 'react-router';
 import {
   BookOpen,
   X,
@@ -90,6 +89,8 @@ export function ScriptDetails({
 }: ScriptDetailsProps) {
   const [showPanel, setShowPanel] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>('play');
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
 
   // AI Script
   const [aiScript, setAiScript] = useState('');
@@ -238,7 +239,10 @@ export function ScriptDetails({
 
   return (
     <>
-      <div className="space-y-2 rounded-xl border border-[var(--vf-text-muted)] bg-[var(--vf-surface)] p-3">
+      <div
+        className="space-y-2 rounded-xl border border-[var(--vf-text-muted)] bg-[var(--vf-surface)] p-3"
+        aria-busy={isRouteLoading || aiLoading}
+      >
         <h3 className="text-sm font-semibold text-slate-100">Script</h3>
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
           {chapterTitle}
@@ -267,11 +271,11 @@ export function ScriptDetails({
           {activeTab === 'raw' && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--vf-border)]/60 px-2 py-0.5 text-[10px] font-medium text-blue-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--vf-border)]/60 px-2 py-0.5 text-xs font-medium text-blue-300">
                   <Layers size={10} />
                   {detectedLanguage}
                 </span>
-                <span className="text-[10px] text-slate-500">
+                <span className="text-xs text-slate-500">
                   {currentText.length.toLocaleString()} chars
                 </span>
               </div>
@@ -292,7 +296,7 @@ export function ScriptDetails({
               <div className="flex gap-1">
                 <button
                   onClick={() => setAiSubTab('script')}
-                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
                     aiSubTab === 'script'
                       ? 'bg-purple-500/20 text-purple-300'
                       : 'text-slate-400 hover:text-slate-200'
@@ -303,7 +307,7 @@ export function ScriptDetails({
                 </button>
                 <button
                   onClick={() => setAiSubTab('director')}
-                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
                     aiSubTab === 'director'
                       ? 'bg-amber-500/20 text-amber-300'
                       : 'text-slate-400 hover:text-slate-200'
@@ -346,7 +350,7 @@ export function ScriptDetails({
                   {aiScript && !aiLoading && (
                     <>
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] text-slate-500">AI Annotated</span>
+                        <span className="text-xs text-slate-500">AI Annotated</span>
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => {
@@ -356,7 +360,7 @@ export function ScriptDetails({
                               }
                               setIsEditingAi(!isEditingAi);
                             }}
-                            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-slate-400 hover:bg-[var(--vf-border)] hover:text-slate-200"
+                            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-slate-400 hover:bg-[var(--vf-border)] hover:text-slate-200"
                             title={isEditingAi ? 'Save edits' : 'Edit script'}
                           >
                             {isEditingAi ? <Check size={10} /> : <Pencil size={10} />}
@@ -364,7 +368,7 @@ export function ScriptDetails({
                           </button>
                           <button
                             onClick={generateAiScript}
-                            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-slate-400 hover:bg-[var(--vf-border)] hover:text-slate-200"
+                            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-slate-400 hover:bg-[var(--vf-border)] hover:text-slate-200"
                             title="Regenerate"
                           >
                             <RefreshCw size={10} />
@@ -398,7 +402,7 @@ export function ScriptDetails({
 
               {aiSubTab === 'director' && (
                 <div className="space-y-2">
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-slate-400">
                     Provide direction for how the AI should annotate the script.
                     E.g. &quot;Make the narrator sound ominous&quot; or &quot;Add dramatic pauses before reveals&quot;.
                   </p>
@@ -429,10 +433,10 @@ export function ScriptDetails({
             <div className="space-y-2">
               <div className="rounded-md border border-[var(--vf-text-muted)]/50 bg-[var(--vf-bg)] p-2">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                  <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
                     Playback Source
                   </span>
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-xs text-slate-500">
                     {selectedPlaybackSource?.label || 'Raw'}
                   </span>
                 </div>
@@ -441,7 +445,7 @@ export function ScriptDetails({
                     <button
                       key={option.id}
                       onClick={() => onPreferredPlaybackSourceChange?.(option.id)}
-                      className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                      className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
                         preferredPlaybackSource === option.id
                           ? 'bg-[var(--vf-border)] text-white'
                           : 'text-slate-400 hover:bg-[var(--vf-surface-soft)] hover:text-slate-200'
@@ -452,7 +456,7 @@ export function ScriptDetails({
                     </button>
                   ))}
                 </div>
-                <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
+                <p className="mt-2 text-xs leading-relaxed text-slate-400">
                   {selectedPlaybackSource?.description}
                 </p>
               </div>
@@ -472,10 +476,10 @@ export function ScriptDetails({
                 <div className="space-y-3 rounded-md border border-[var(--vf-text-muted)]/50 bg-[var(--vf-bg)] p-2">
                   <div>
                     <div className="mb-1 flex items-center justify-between">
-                      <label htmlFor="chunk-size-slider" className="text-[10px] font-medium text-slate-400">
+                      <label htmlFor="chunk-size-slider" className="text-xs font-medium text-slate-400">
                         Chunk Size
                       </label>
-                      <span className="text-[10px] font-mono text-blue-300">
+                      <span className="text-xs font-mono text-blue-300">
                         {chunkSize} chars
                       </span>
                     </div>
@@ -490,7 +494,7 @@ export function ScriptDetails({
                       className="w-full accent-blue-500"
                       title="Chunk size"
                     />
-                    <div className="flex justify-between text-[9px] text-slate-600">
+                    <div className="flex justify-between text-xs text-slate-600">
                       <span>500</span>
                       <span>4500</span>
                     </div>
@@ -498,10 +502,10 @@ export function ScriptDetails({
 
                   <div>
                     <div className="mb-1 flex items-center justify-between">
-                      <label htmlFor="pregen-count-slider" className="text-[10px] font-medium text-slate-400">
+                      <label htmlFor="pregen-count-slider" className="text-xs font-medium text-slate-400">
                         Pre-generation Queue
                       </label>
-                      <span className="text-[10px] font-mono text-blue-300">
+                      <span className="text-xs font-mono text-blue-300">
                         {pregenCount} chunks
                       </span>
                     </div>
@@ -516,7 +520,7 @@ export function ScriptDetails({
                       className="w-full accent-blue-500"
                       title="Pre-generation queue count"
                     />
-                    <div className="flex justify-between text-[9px] text-slate-600">
+                    <div className="flex justify-between text-xs text-slate-600">
                       <span>1</span>
                       <span>5</span>
                     </div>
@@ -525,10 +529,10 @@ export function ScriptDetails({
               )}
 
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-medium text-slate-400">
+                <span className="text-xs font-medium text-slate-400">
                   {chunks.length} chunk{chunks.length !== 1 ? 's' : ''} total
                 </span>
-                <span className="text-[10px] text-slate-500">
+                <span className="text-xs text-slate-500">
                   {preferredPlaybackSource === 'cached'
                     ? 'CDN ready'
                     : `Queue: ${Math.min(pregenCount, chunks.length)}`}
@@ -543,15 +547,15 @@ export function ScriptDetails({
                   >
                     <div className="mb-1 flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
-                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-blue-500/20 text-[9px] font-bold text-blue-300">
+                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-blue-500/20 text-xs font-bold text-blue-300">
                           {i + 1}
                         </span>
-                        <span className="text-[10px] font-medium text-slate-400">
+                        <span className="text-xs font-medium text-slate-400">
                           {chunk.length} chars
                         </span>
                       </span>
                       <div className="flex items-center gap-1">
-                        <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-medium text-emerald-300">
+                        <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-xs font-medium text-emerald-300">
                           {preferredPlaybackSource === 'cached' ? 'CDN' : 'Ready'}
                         </span>
                         <button
@@ -563,14 +567,14 @@ export function ScriptDetails({
                         </button>
                       </div>
                     </div>
-                    <p className="line-clamp-2 text-[11px] leading-relaxed text-slate-400">
+                    <p className="line-clamp-2 text-xs leading-relaxed text-slate-400">
                       {chunk}
                     </p>
                   </div>
                 ))}
 
                 {chunks.length > pregenCount && (
-                  <div className="flex items-center justify-center gap-1 rounded-md border border-dashed border-[var(--vf-text-muted)]/30 p-2 text-[10px] text-slate-500">
+                  <div className="flex items-center justify-center gap-1 rounded-md border border-dashed border-[var(--vf-text-muted)]/30 p-2 text-xs text-slate-500">
                     <Layers size={10} />
                     +{chunks.length - pregenCount} more chunk
                     {chunks.length - pregenCount !== 1 ? 's' : ''} queued
@@ -585,11 +589,11 @@ export function ScriptDetails({
       {/* Full-screen modal */}
       {showPanel && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setShowPanel(false)}>
-          <div className="flex h-[80vh] w-full max-w-3xl flex-col rounded-xl border border-[var(--vf-text-muted)] bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-2xl">
+          <div className="flex max-h-[80dvh] w-full max-w-3xl flex-col rounded-xl border border-[var(--vf-text-muted)] bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-2xl overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[var(--vf-text)] px-4 py-3">
               <div className="flex items-center gap-3">
                 <h2 className="text-sm font-semibold text-slate-100">{chapterTitle}</h2>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--vf-border)]/60 px-2 py-0.5 text-[10px] font-medium text-blue-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--vf-border)]/60 px-2 py-0.5 text-xs font-medium text-blue-300">
                   <Layers size={10} />
                   {detectedLanguage}
                 </span>
@@ -822,7 +826,7 @@ export function ScriptDetails({
                             className="w-full accent-blue-500"
                             title="Chunk size"
                           />
-                          <div className="flex justify-between text-[10px] text-slate-600">
+                          <div className="flex justify-between text-xs text-slate-600">
                             <span>500</span>
                             <span>4500</span>
                           </div>
@@ -843,7 +847,7 @@ export function ScriptDetails({
                             className="w-full accent-blue-500"
                             title="Pre-generation queue count"
                           />
-                          <div className="flex justify-between text-[10px] text-slate-600">
+                          <div className="flex justify-between text-xs text-slate-600">
                             <span>1</span>
                             <span>5</span>
                           </div>
@@ -878,7 +882,7 @@ export function ScriptDetails({
                           <div className="mb-1.5 flex items-center justify-between">
                             <span className="flex items-center gap-2">
                               <span
-                                className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
+                                className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${
                                   isQueued
                                     ? 'bg-blue-500/20 text-blue-300'
                                     : 'bg-slate-700/40 text-slate-500'
@@ -892,7 +896,7 @@ export function ScriptDetails({
                             </span>
                             <div className="flex items-center gap-1.5">
                               <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                                   isQueued
                                     ? 'bg-emerald-500/20 text-emerald-300'
                                     : 'bg-slate-700/30 text-slate-500'

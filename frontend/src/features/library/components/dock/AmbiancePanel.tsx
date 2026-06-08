@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Music, Volume2, VolumeX } from 'lucide-react';
 import type { AmbianceTrack } from '../../model/types';

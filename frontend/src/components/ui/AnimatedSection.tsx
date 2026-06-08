@@ -1,5 +1,3 @@
-'use client';
-
 import React, { ReactNode } from 'react';
 import { useIntersectionObserver } from '@/shared/hooks/useIntersectionObserver';
 

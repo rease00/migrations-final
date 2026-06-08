@@ -1,4 +1,3 @@
-'use client';
 import React, { useMemo } from 'react';
 import { useAccountData } from './hooks/useAccountData';
 import { AccountTabKey } from './model/tabs';

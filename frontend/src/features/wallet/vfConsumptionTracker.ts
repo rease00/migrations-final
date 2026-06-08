@@ -1,6 +1,4 @@
-'use client';
-
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 const VF_SESSION_TOAST_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
 const TOAST_DURATION_MS = 3000;

@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 
 interface Props {
@@ -26,7 +24,7 @@ class LandingErrorBoundaryImpl extends React.Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center p-4">
+        <div className="flex min-h-[100dvh] items-center justify-center p-4">
           <div className="text-center">
             <h2 className="mb-2 text-2xl font-bold text-red-600">Something went wrong</h2>
             <p className="mb-4 text-gray-600">We&apos;re experiencing technical difficulties. Please try again later.</p>

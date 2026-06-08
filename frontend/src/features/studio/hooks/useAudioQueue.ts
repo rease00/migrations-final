@@ -1,10 +1,6 @@
 import { useCallback } from 'react';
-import type { StudioQueueItem, StudioQueueState } from '@/types';
+import type { StudioQueueState } from '@/types';
 import { useAudioStore } from '@/features/studio/stores/useAudioStore';
-import { useStudioStore } from '@/features/studio/stores/useStudioStore';
-import { STORAGE_KEYS } from '../../../shared/storage/keys';
-import { writeStorageJson, readStorageJson } from '../../../shared/storage/localStore';
-import { normalizeStoredStudioQueueState, computeStudioQueueMasterOrder } from '../model/queue';
 
 export function useAudioQueue() {
   const studioQueueState = useAudioStore((s) => s.studioQueueState);

@@ -47,12 +47,12 @@ export const TelemetrySparkline: React.FC<TelemetrySparklineProps> = ({
       role="img"
       aria-label={title || 'Telemetry sparkline'}
     >
-      <line x1="0" y1={baseline} x2={width} y2={baseline} className="stroke-current opacity-15" strokeWidth="1" />
+      <line x1="0" y1={baseline} x2={width} y2={baseline} className="stroke-current opacity-15" strokeWidth="1.5" />
       <polyline
         points={points}
         fill="none"
         className="stroke-current"
-        strokeWidth={compact ? '1.75' : '2'}
+        strokeWidth={compact ? '1.5' : '1.5'}
         strokeLinecap="round"
         strokeLinejoin="round"
       />

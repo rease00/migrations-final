@@ -1,4 +1,3 @@
-"use client";
 
 import { useState } from "react";
 import { Globe, Wand2, Loader2, Check } from "lucide-react";
@@ -38,11 +37,11 @@ export function TranslatePanel({
       let suffix = "";
       const selected = LANGUAGES.find((l) => l.code === targetLang)?.name ?? "Spanish";
       if (targetLang === "es") {
-        suffix = "\n\n[Traducción al Español]\nEste es tu script traducido con V Flow AI.";
+        suffix = "\n\n[Traducción al Español]\nEste es tu script traducido con V FLOW AI.";
       } else if (targetLang === "fr") {
-        suffix = "\n\n[Traduction Française]\nCeci est votre script traduit avec V Flow AI.";
+        suffix = "\n\n[Traduction Française]\nCeci est votre script traduit avec V FLOW AI.";
       } else {
-        suffix = `\n\n[Translated to ${selected}]\nThis is your script translated with V Flow AI.`;
+        suffix = `\n\n[Translated to ${selected}]\nThis is your script translated with V FLOW AI.`;
       }
 
       onApplyTranslation(currentText + suffix);
@@ -83,10 +82,10 @@ export function TranslatePanel({
       <div className="flex-1 flex flex-col justify-between">
         <div className="space-y-3">
           <h4 className="text-xs font-semibold text-[var(--vf-color-text-muted)]">Translation Settings</h4>
-          <p className="text-[11px] text-[var(--vf-color-text-muted)]/60 leading-relaxed">
-            V Flow AI utilizes advanced translation models to accurately localize scripts while preserving speaker dialogue blocks and contextual annotations.
+          <p className="text-xs text-[var(--vf-color-text-muted)]/60 leading-relaxed">
+            V FLOW AI utilizes advanced translation models to accurately localize scripts while preserving speaker dialogue blocks and contextual annotations.
           </p>
-          <div className="bg-white/3 border border-white/5 rounded-xl p-3 text-[10px] text-[var(--vf-color-text-muted)]/80">
+          <div className="bg-white/3 border border-white/5 rounded-xl p-3 text-xs text-[var(--vf-color-text-muted)]/80">
             <strong>Format Note:</strong> Multi-speaker prefixes like <code>[Narrator]:</code> will be kept intact so dialogue synthesis mapping works correctly.
           </div>
         </div>

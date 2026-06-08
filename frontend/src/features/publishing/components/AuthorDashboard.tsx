@@ -1,16 +1,16 @@
-'use client';
-
 import React, { useEffect, useState, useCallback } from 'react';
+import { useNavigation } from 'react-router';
 import {
   BookOpen,
   TrendingUp,
   ArrowUpFromLine,
-  Eye,
   Star,
   RefreshCw,
+  AlertCircle,
 } from 'lucide-react';
 import type { WithdrawalRequest, VnTransaction } from '@/types';
 import { fetchVnTransactions, fetchVnBalance } from '@services/vnTokenService';
+import { EmptyState } from '@/ui/EmptyState';
 
 /* ─── Types ─── */
 
@@ -51,10 +51,21 @@ export default function AuthorDashboard({
   const [vnBalance, setVnBalance] = useState(0);
   const [recentTxns, setRecentTxns] = useState<VnTransaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
+
+  const reloadWallet = useCallback(() => {
+    setWalletError(null);
+    setReloadKey((k) => k + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setWalletError(null);
     Promise.all([fetchVnBalance(), fetchVnTransactions(10)])
       .then(([bal, txns]) => {
         if (!cancelled) {
@@ -62,14 +73,19 @@ export default function AuthorDashboard({
           setRecentTxns(txns);
         }
       })
-      .catch(() => {})
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          const msg = err instanceof Error ? err.message : 'Failed to load wallet data.';
+          setWalletError(msg);
+        }
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   const totalEarnings = books.reduce((s, b) => s + b.totalEarnings, 0);
   const totalReads = books.reduce((s, b) => s + b.totalReads, 0);
@@ -80,7 +96,7 @@ export default function AuthorDashboard({
       : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-busy={isRouteLoading}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-bold text-slate-100 sm:text-xl">Author Dashboard</h1>
@@ -95,8 +111,29 @@ export default function AuthorDashboard({
         )}
       </div>
 
+      {walletError && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/5 px-4 py-3 text-sm text-rose-200"
+        >
+          <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+          <div className="flex-1">
+            <p className="font-semibold text-rose-100">Couldn't load wallet</p>
+            <p className="mt-0.5 text-xs text-rose-200/80">{walletError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={reloadWallet}
+            className="shrink-0 rounded-md border border-rose-400/40 px-2 py-1 text-xs font-semibold text-rose-100 transition hover:bg-rose-400/10"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-busy={loading}>
         <StatCard icon={<BookOpen className="h-5 w-5 text-indigo-400" />} label="Total Reads" value={fmt(totalReads)} />
         <StatCard icon={<TrendingUp className="h-5 w-5 text-emerald-400" />} label="Earnings" value={`${fmt(totalEarnings)} VN`} />
         <StatCard icon={<Star className="h-5 w-5 text-amber-400" />} label="Avg Rating" value={avgRating.toFixed(1)} />
@@ -119,13 +156,12 @@ export default function AuthorDashboard({
           <h2 className="text-sm font-semibold text-slate-200">Your Books</h2>
         </div>
         {books.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
-            <BookOpen className="h-8 w-8 text-slate-500 mb-3 animate-pulse" />
-            <p className="text-xs text-slate-300 font-semibold uppercase tracking-wider">No published books yet</p>
-            <p className="text-[10px] text-slate-500 mt-1 max-w-xs leading-relaxed uppercase">
-              Go to "My Work" to write your chapters and publish them to start earning VN tokens.
-            </p>
-          </div>
+          <EmptyState
+            icon={<BookOpen aria-hidden="true" />}
+            title="No published books yet"
+            description='Head over to "My Work" to write chapters and publish them to start earning VN tokens.'
+            className="py-10"
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
@@ -169,7 +205,12 @@ export default function AuthorDashboard({
           <h2 className="text-sm font-semibold text-slate-200">Withdrawal History</h2>
         </div>
         {withdrawals.length === 0 ? (
-          <p className="px-4 py-6 text-center text-xs text-slate-500">No withdrawals yet</p>
+          <EmptyState
+            icon={<ArrowUpFromLine aria-hidden="true" />}
+            title="No withdrawals yet"
+            description="Once you earn VN tokens, you can request a withdrawal here."
+            className="py-8"
+          />
         ) : (
           <ul className="divide-y divide-slate-800/30">
             {withdrawals.map((w) => (
@@ -178,7 +219,7 @@ export default function AuthorDashboard({
                   <p className="text-xs font-medium text-slate-200">
                     {fmt(w.vnAmount)} VN → ₹{fmt(w.netAmount)}
                   </p>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Fee: ₹{fmt(w.platformFee)} | {new Date(w.createdAt).toLocaleDateString('en-IN')}
                   </p>
                 </div>
@@ -199,7 +240,7 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
     <div className="rounded-xl border border-slate-700/50 bg-slate-800/50 px-3 py-3 sm:px-4">
       <div className="flex items-center gap-2">
         {icon}
-        <span className="text-[11px] text-slate-400">{label}</span>
+        <span className="text-xs text-slate-400">{label}</span>
       </div>
       <p className="mt-1 text-lg font-bold text-slate-100">{value}</p>
     </div>
@@ -214,7 +255,7 @@ function StatusBadge({ status }: { status: string }) {
     failed: 'bg-red-900/40 text-red-400',
   };
   return (
-    <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${styles[status] ?? 'bg-slate-800 text-slate-400'}`}>
+    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${styles[status] ?? 'bg-slate-800 text-slate-400'}`}>
       {status}
     </span>
   );

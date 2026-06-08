@@ -1,7 +1,5 @@
-'use client';
 import React from 'react';
 import type { GenerationSettings } from '@/types';
-import { NovelEditorProvider } from '../contexts/NovelEditorContext';
 import { NovelBookPlatform } from './NovelBookPlatform';
 
 type ToastFn = (msg: string, type?: 'success' | 'error' | 'info') => void;

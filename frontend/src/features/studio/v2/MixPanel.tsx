@@ -1,7 +1,6 @@
-"use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Music, Play, Pause, Volume2, HelpCircle } from "lucide-react";
+import { Music, Play, Pause, Volume2 } from "lucide-react";
 import { Slider } from "@/ui/Slider";
 
 export interface BackgroundMusicTrack {
@@ -103,7 +102,7 @@ export function MixPanel({
             disabled={!selectedTrackId}
             onValueChange={(val) => val[0] != null && onVolumeChange(val[0])}
           />
-          <p className="text-[10px] text-[var(--vf-color-text-muted)]/60">
+          <p className="text-xs text-[var(--vf-color-text-muted)]/60">
             Sets the blend ratio of background audio underneath speech elements.
           </p>
         </div>
@@ -131,7 +130,7 @@ export function MixPanel({
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold truncate">{t.name}</p>
-                  <p className="text-[10px] opacity-60 mt-0.5">{t.genre}</p>
+                  <p className="text-xs opacity-60 mt-0.5">{t.genre}</p>
                 </div>
 
                 <button

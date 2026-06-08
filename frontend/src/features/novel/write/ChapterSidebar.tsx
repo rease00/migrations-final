@@ -1,6 +1,7 @@
-'use client';
-import React, { useState, useCallback, useRef } from 'react';
-import { Plus, BookOpen, ChevronRight, GripVertical, Copy, Split, Merge, MoreHorizontal } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { useNavigation } from 'react-router';
+import { Plus, BookOpen, ChevronRight, GripVertical, Copy } from 'lucide-react';
+import { EmptyState } from '@/ui/EmptyState';
 import type { LocalNovelChapter } from '../contexts/NovelEditorContext';
 import { useNovelEditor } from '../contexts/NovelEditorContext';
 
@@ -20,7 +21,7 @@ const adaptationBadge = (status: AdaptationStatus | undefined) => {
   const info = map[status];
   if (!info) return null;
   return (
-    <span className={`text-[9px] px-1.5 py-0.5 rounded border ${info.className}`}>
+    <span className={`text-xs px-1.5 py-0.5 rounded border ${info.className}`}>
       {info.label}
     </span>
   );
@@ -56,6 +57,8 @@ export const ChapterSidebar: React.FC<ChapterSidebarProps> = ({ onSendToStudio }
     reorderChapters,
     duplicateChapter,
   } = useNovelEditor();
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
 
   const [newTitle, setNewTitle] = useState('');
   const [isCreating, setIsCreating] = useState(false);
@@ -149,17 +152,25 @@ export const ChapterSidebar: React.FC<ChapterSidebarProps> = ({ onSendToStudio }
           {selectedProject.name}
         </p>
         <div className="flex items-center justify-between mt-0.5">
-          <p className="text-[10px] text-slate-500">{chapters.length} chapter{chapters.length !== 1 ? 's' : ''}</p>
-          <p className="text-[10px] text-slate-600">
+          <p className="text-xs text-slate-500">{chapters.length} chapter{chapters.length !== 1 ? 's' : ''}</p>
+          <p className="text-xs text-slate-600">
             {chapters.reduce((sum, c) => sum + wordCount(c.text), 0).toLocaleString()} total words
           </p>
         </div>
       </div>
 
       {/* Chapter list */}
-      <div className="flex-1 overflow-y-auto min-h-0 py-1">
+      <div
+        className="flex-1 overflow-y-auto min-h-0 py-1"
+        aria-busy={isRouteLoading}
+      >
         {chapters.length === 0 ? (
-          <p className="text-xs text-slate-500 text-center py-6">No chapters yet</p>
+          <EmptyState
+            icon={<BookOpen aria-hidden="true" size={20} />}
+            title="No chapters yet"
+            description="Click &quot;New chapter&quot; above to start writing."
+            className="py-6"
+          />
         ) : (
           chapters.map((ch) => {
             const wc = wordCount(ch.text);
@@ -220,7 +231,7 @@ export const ChapterSidebar: React.FC<ChapterSidebarProps> = ({ onSendToStudio }
                     )}
                     <div className="flex items-center gap-1.5 mt-0.5">
                       {wc > 0 && (
-                        <span className="text-[9px] text-slate-600">{wc.toLocaleString()} words</span>
+                        <span className="text-xs text-slate-600">{wc.toLocaleString()} words</span>
                       )}
                       {adaptationBadge(ch.adaptationStatus)}
                     </div>

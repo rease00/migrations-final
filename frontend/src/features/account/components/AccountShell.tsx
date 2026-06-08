@@ -1,8 +1,6 @@
 import React from 'react';
 import { 
   cardInsetClass, 
-  labelClass, 
-  StatusBadge,
   surfaceClass
 } from './AccountShared';
 import { 
@@ -73,7 +71,7 @@ export const AccountShell: React.FC<AccountShellProps> = ({
                 <h1 className="text-lg font-black tracking-tighter transition-all text-white">
                   Account Center
                 </h1>
-                <p className={`text-[10px] font-bold uppercase tracking-widest ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>{userEmail}</p>
+                <p className={`text-xs font-bold uppercase tracking-widest ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>{userEmail}</p>
              </div>
           </div>
           <div className="flex items-center gap-3">
@@ -84,7 +82,7 @@ export const AccountShell: React.FC<AccountShellProps> = ({
              >
                 <RotateCw size={14} />
              </button>
-             <div className={`flex items-center gap-2 px-3 py-1 rounded-full border text-[9px] font-black uppercase tracking-[0.2em] ${cardInsetClass(isDarkUi)} shadow-inner`}>
+             <div className={`flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-black uppercase tracking-[0.2em] ${cardInsetClass(isDarkUi)} shadow-inner`}>
                 <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
                 {planName}
              </div>
@@ -101,7 +99,7 @@ export const AccountShell: React.FC<AccountShellProps> = ({
                <button
                  key={tab.key}
                  onClick={() => setTab(tab.key)}
-                 className={`group flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] font-black transition-all whitespace-nowrap lg:w-full ${
+                 className={`group flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-black transition-all whitespace-nowrap lg:w-full ${
                    active 
                     ? (isDarkUi ? 'bg-slate-950/80 text-white shadow-xl ring-1 ring-white/10' : 'bg-slate-900 text-white shadow-md')
                     : (isDarkUi ? 'text-slate-500 hover:bg-white/5 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800')
@@ -110,7 +108,7 @@ export const AccountShell: React.FC<AccountShellProps> = ({
                  <span className={`p-1 rounded-lg transition-all ${active ? 'bg-cyan-500 text-white shadow-[0_0_15px_rgba(6,182,212,0.4)] scale-110' : 'bg-black/10 opacity-40 group-hover:opacity-100 group-hover:scale-105 group-hover:text-cyan-400'}`}>
                     {React.cloneElement(tab.icon as React.ReactElement, { size: 12 } as any)}
                  </span>
-                 <span className="tracking-tight uppercase tracking-widest text-[10px]">{tab.label}</span>
+                 <span className="tracking-tight uppercase tracking-widest text-xs">{tab.label}</span>
                  {active && <ChevronRight size={14} className="ml-auto hidden lg:block opacity-30" />}
                </button>
              );
@@ -119,8 +117,8 @@ export const AccountShell: React.FC<AccountShellProps> = ({
            <div className="mt-4 pt-4 border-t border-white/5 hidden lg:block" />
            
            <button
-             onClick={() => { if (confirm('Initiate sign-out sequence?')) window.location.href = '/logout'; }}
-             className={`group flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[10px] font-black transition-all whitespace-nowrap lg:w-full text-rose-500/60 hover:text-rose-500 hover:bg-rose-500/5 hover:border-rose-500/20 border border-transparent`}
+             onClick={() => { window.location.href = '/logout'; }}
+             className={`group flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-black transition-all whitespace-nowrap lg:w-full text-rose-500/60 hover:text-rose-500 hover:bg-rose-500/5 hover:border-rose-500/20 border border-transparent`}
            >
               <span className="p-1.5 rounded-lg bg-rose-500/5 opacity-40 group-hover:opacity-100 group-hover:scale-105 transition-all">
                  <LogOut size={14} />

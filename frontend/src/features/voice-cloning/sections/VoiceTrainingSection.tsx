@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronDown, ChevronUp, RefreshCw, CheckCircle2, Sparkles } from 'lucide-react';
-import { Button } from '@/components/Button';
+import { Button } from '@/ui/Button';
 import { UnifiedAudioDropzone } from '../UnifiedAudioDropzone';
 import { VoiceCloneTaskProgressCard } from '../VoiceCloneTaskProgressCard';
 import { formatVoiceCloneStatusRetryDelayLabel } from '../voiceCloneStatusRetry';
@@ -108,7 +108,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
         </div>
 
         {showRuntimeDiagnosticsUi ? (
-          <section className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[10px] leading-4 text-slate-800 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-xs sm:leading-5">
+          <section className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs leading-4 text-slate-800 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-xs sm:leading-5">
             <button
               type="button"
               className="flex w-full items-center justify-between gap-2 text-left"
@@ -116,12 +116,12 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
               aria-expanded={showRuntimeDiagnostics}
             >
               <div>
-                <div className="text-[9px] uppercase tracking-wide text-slate-500 sm:text-[10px]">Runtime diagnostics</div>
+                <div className="text-xs uppercase tracking-wide text-slate-500 sm:text-xs">Runtime diagnostics</div>
                 <div className="mt-0.5 text-[12px] font-semibold text-slate-900 sm:text-[13px]">
                   {isLoadingOpenVoiceStatus ? 'Checking availability...' : openVoiceProviderStatus.readyLabel}
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 sm:text-[11px]">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 sm:text-xs">
                 {showRuntimeDiagnostics ? 'Hide details' : 'Show details'}
                 {showRuntimeDiagnostics ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               </span>
@@ -129,19 +129,19 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
 
             {showRuntimeDiagnostics ? (
               <div className="mt-2.5 space-y-2">
-                <div className="grid gap-1.5 text-[10px] text-slate-700 sm:grid-cols-3 sm:text-[11px]">
+                <div className="grid gap-1.5 text-xs text-slate-700 sm:grid-cols-3 sm:text-xs">
                   <div>
-                    <div className="text-[10px] uppercase tracking-wide text-slate-500 sm:text-[11px]">Provider</div>
+                    <div className="text-xs uppercase tracking-wide text-slate-500 sm:text-xs">Provider</div>
                     <div className="mt-0.5 font-semibold text-slate-900">
                       {isLoadingOpenVoiceStatus ? 'Loading...' : openVoiceProviderStatus.activeProviderLabel}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] uppercase tracking-wide text-slate-500 sm:text-[11px]">Readiness</div>
+                    <div className="text-xs uppercase tracking-wide text-slate-500 sm:text-xs">Readiness</div>
                     <div className="mt-0.5 font-semibold text-slate-900">{openVoiceProviderStatus.readyLabel}</div>
                   </div>
                   <div>
-                    <div className="text-[10px] uppercase tracking-wide text-slate-500 sm:text-[11px]">Device</div>
+                    <div className="text-xs uppercase tracking-wide text-slate-500 sm:text-xs">Device</div>
                     <div className="mt-0.5 font-semibold text-slate-900">{openVoiceProviderStatus.device}</div>
                   </div>
                 </div>
@@ -150,7 +150,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
                   <Button
                     type="button"
                     variant="secondary"
-                    icon={<RefreshCw size={14} className={isLoadingOpenVoiceStatus ? 'animate-spin' : ''} />}
+                    leftIcon={<RefreshCw size={14} className={isLoadingOpenVoiceStatus ? 'animate-spin' : ''} />}
                     disabled={isLoadingOpenVoiceStatus}
                     onClick={() => {
                       void refreshVoiceCloneStatus(true);
@@ -159,7 +159,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
                     {isLoadingOpenVoiceStatus ? 'Checking Availability...' : 'Check Availability'}
                   </Button>
                   {!isVoiceCloneRuntimeReady ? (
-                    <span className="text-[10px] text-slate-500 sm:text-[11px]">
+                    <span className="text-xs text-slate-500 sm:text-xs">
                       Availability checks auto-retry every {formatVoiceCloneStatusRetryDelayLabel(openVoiceStatusRetryDelayMs)} while the provider is not ready.
                     </span>
                   ) : null}
@@ -170,13 +170,13 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
         ) : null}
 
         {showRuntimeDiagnosticsUi && openVoiceStatusError ? (
-          <div className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-2 text-[10px] leading-4 text-gray-700 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm sm:leading-5">
+          <div className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-2 text-xs leading-4 text-gray-700 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm sm:leading-5">
             {openVoiceStatusError}
           </div>
         ) : null}
 
         {!isCloneConsentPersisted ? (
-          <div className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-2 text-[10px] leading-4 text-gray-800 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-xs sm:leading-5">
+          <div className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-2 text-xs leading-4 text-gray-800 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-xs sm:leading-5">
             <p className="font-semibold text-gray-900">Voice-cloning safety and consent</p>
             <p className="mt-1 leading-4 text-gray-700 sm:hidden">
               Confirm you own this voice and have permission to clone or convert it. Non-consensual use is prohibited.
@@ -194,7 +194,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
             </div>
             <div className="mt-2 grid gap-1.5 sm:mt-3 sm:grid-cols-2 sm:gap-2">
               <label
-                className={`group relative flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] transition sm:min-h-11 sm:gap-3 sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm ${
+                className={`group relative flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition sm:min-h-11 sm:gap-3 sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm ${
                   cloneConsentAccepted
                     ? 'border-cyan-400/55 bg-cyan-500/10 text-slate-100 shadow-[0_0_0_1px_rgba(34,211,238,0.15)]'
                     : 'border-white/10 bg-white/[0.03] text-slate-200 hover:border-cyan-400/35 hover:bg-white/[0.06]'
@@ -204,6 +204,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
                   checked={cloneConsentAccepted}
                   onChange={(event) => setCloneConsentAccepted(event.target.checked)}
                   type="checkbox"
+                  aria-required="true"
                   className="peer absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
                 />
                 <span
@@ -219,7 +220,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
                 <span className="pointer-events-none relative z-10 pt-0.5 leading-4">I confirm I own this voice or have explicit permission to clone it.</span>
               </label>
               <label
-                className={`group relative flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] transition sm:min-h-11 sm:gap-3 sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm ${
+                className={`group relative flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition sm:min-h-11 sm:gap-3 sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm ${
                   cloneSafetyAccepted
                     ? 'border-cyan-400/55 bg-cyan-500/10 text-slate-100 shadow-[0_0_0_1px_rgba(34,211,238,0.15)]'
                     : 'border-white/10 bg-white/[0.03] text-slate-200 hover:border-cyan-400/35 hover:bg-white/[0.06]'
@@ -229,6 +230,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
                   checked={cloneSafetyAccepted}
                   onChange={(event) => setCloneSafetyAccepted(event.target.checked)}
                   type="checkbox"
+                  aria-required="true"
                   className="peer absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
                 />
                 <span
@@ -260,15 +262,15 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
         ) : null}
 
         <form className={`flex flex-col gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 sm:rounded-2xl sm:px-3.5 sm:py-3 sm:flex-row sm:items-center sm:justify-between ${isWorkspaceLayout ? 'vf-voice-clone-actionbar' : ''}`} onSubmit={handleSubmit}>
-          <div className="text-[10px] leading-4 text-slate-500 sm:text-[11px] sm:leading-5">
+          <div className="text-xs leading-4 text-slate-500 sm:text-xs sm:leading-5">
             Seed VC is billed by the backend and uses the same two-file conversion flow with upgraded conversion behavior.
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
               className="sm:min-w-36"
               disabled={!canStartCloning}
-              isLoading={isCloning}
-              icon={!isCloning ? <Sparkles size={14} /> : undefined}
+              loading={isCloning}
+              leftIcon={!isCloning ? <Sparkles size={14} /> : undefined}
               type="submit"
               variant="primary"
             >
@@ -279,7 +281,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
 
         {errorMessage ? (
           <div
-            className={`rounded-lg px-2 py-1.5 text-[10px] sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm ${
+            className={`rounded-lg px-2 py-1.5 text-xs sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm ${
               /cancelled|canceled/i.test(errorMessage)
                 ? 'border border-slate-200 bg-slate-50 text-slate-700'
                 : 'border border-rose-200 bg-rose-50 text-rose-800'

@@ -41,7 +41,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </button>
 
         {!isPhone && detectedLang && (
-          <span className="vf-toolbar-tag text-[10px] font-bold border px-2 py-1 rounded-md uppercase">
+          <span className="vf-toolbar-tag text-xs font-bold border px-2 py-1 rounded-md uppercase">
             {detectedLang}
           </span>
         )}

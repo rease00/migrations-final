@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Mic2, Upload, X } from 'lucide-react';
 import type { ClonedVoice } from '@/types';
-import { Button } from '@/components/Button';
+import { Button } from '@/ui/Button';
 import { fileToBase64, fetchUrlToBase64, base64ToArrayBuffer } from '../../shared/audio/base64';
 import { getSharedAudioContext } from '../../shared/audio/audioContext';
 import { renderVoiceClone } from './api';
@@ -323,7 +323,7 @@ export const VoiceCloneModal: React.FC<VoiceCloneModalProps> = ({
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
-              <Mic2 size={18} />
+              <Mic2 aria-hidden="true" size={18} />
             </div>
             <div>
               <h2 id="voice-clone-modal-title" className="text-lg font-semibold">
@@ -342,14 +342,14 @@ export const VoiceCloneModal: React.FC<VoiceCloneModalProps> = ({
             onClick={onClose}
             type="button"
           >
-            <X size={18} />
+            <X aria-hidden="true" size={18} />
           </button>
         </div>
 
         <div className="space-y-5 px-6 py-5">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
             <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
-              <CheckCircle2 size={16} className="text-emerald-600" />
+              <CheckCircle2 aria-hidden="true" size={16} className="text-emerald-600" />
               <span>{currentSourceLabel}</span>
             </div>
             <p className="mt-1 text-xs text-slate-500">
@@ -367,8 +367,8 @@ export const VoiceCloneModal: React.FC<VoiceCloneModalProps> = ({
                   </p>
                 </div>
                 <Button
-                  icon={<Upload size={14} />}
-                  isLoading={isSubmitting}
+                  leftIcon={<Upload size={14} />}
+                  loading={isSubmitting}
                   onClick={() => fileInputRef.current?.click()}
                   size="sm"
                   type="button"
@@ -385,6 +385,10 @@ export const VoiceCloneModal: React.FC<VoiceCloneModalProps> = ({
                 onChange={handleFileChange}
                 ref={fileInputRef}
                 type="file"
+                aria-label="Reference audio file"
+                aria-required="true"
+                aria-invalid={Boolean(submitError && /file|reference/i.test(submitError))}
+                aria-describedby={submitError && /file|reference/i.test(submitError) ? 'voice-clone-error' : undefined}
               />
 
               <div className="mt-4 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
@@ -400,9 +404,9 @@ export const VoiceCloneModal: React.FC<VoiceCloneModalProps> = ({
             </div>
 
             {submitError ? (
-              <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
+              <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert" id="voice-clone-error">
                 <div className="flex items-center gap-2">
-                  <AlertCircle size={16} />
+                  <AlertCircle aria-hidden="true" size={16} />
                   <span>{submitError}</span>
                 </div>
               </div>
@@ -426,8 +430,8 @@ export const VoiceCloneModal: React.FC<VoiceCloneModalProps> = ({
                 Cancel
               </Button>
               <Button
-                fullWidth
-                isLoading={isSubmitting}
+                className="w-full"
+                loading={isSubmitting}
                 size="md"
                 type="submit"
                 variant="primary"

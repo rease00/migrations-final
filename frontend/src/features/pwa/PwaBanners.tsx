@@ -1,4 +1,3 @@
-"use client";
 
 import { useEffect } from "react";
 import {
@@ -41,7 +40,7 @@ export function PwaInstallBanner() {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth={2}
+          strokeWidth={1.5}
           className="h-5 w-5 text-white"
           aria-hidden
         >

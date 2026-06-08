@@ -34,7 +34,7 @@ export const ActivitySection: React.FC<ActivitySectionProps> = ({
       ) : activityRows.length === 0 ? (
         <div className={`rounded-xl border p-10 text-center ${cardInsetClass(isDarkUi)}`}>
           <Activity size={32} className="mx-auto mb-4 opacity-10" />
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] opacity-20">No production events logged.</p>
+          <p className="text-xs font-black uppercase tracking-[0.4em] opacity-20">No production events logged.</p>
         </div>
       ) : (
         <div className="grid gap-2">
@@ -51,7 +51,7 @@ export const ActivitySection: React.FC<ActivitySectionProps> = ({
                     <div className={`text-sm font-black truncate tracking-tighter ${isDarkUi ? 'text-white' : 'text-slate-950'}`}>
                       {item.voiceLabel}
                     </div>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[9px] font-black uppercase tracking-widest opacity-40">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-widest opacity-40">
                       <span className="flex items-center gap-1.5"><Clock size={12} className="text-cyan-500" /> {item.timestampLabel}</span>
                       <span className="h-1 w-1 rounded-full bg-slate-500/50" />
                       <span className="flex items-center gap-1.5"><Sparkles size={12} className="text-cyan-500" /> {item.engineLabel}</span>

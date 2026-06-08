@@ -155,7 +155,7 @@ export const EngineRuntimeStrip: React.FC<EngineRuntimeStripProps> = ({
           >
             <EngineLogo engine={engine} size="sm" variant="filled" withGlow={isActive || pending} />
             <span
-              className={`vf-runtime-chip__label inline-flex items-center gap-1 ${dense ? 'text-[9px] tracking-[0.05em]' : 'text-[10px] tracking-[0.08em]'} font-black ${
+              className={`vf-runtime-chip__label inline-flex items-center gap-1 ${dense ? 'text-xs tracking-[0.05em]' : 'text-xs tracking-[0.08em]'} font-black ${
                 resolvedTheme === 'dark' ? 'text-slate-100' : 'text-slate-700'
               }`}
             >
@@ -173,7 +173,7 @@ export const EngineRuntimeStrip: React.FC<EngineRuntimeStripProps> = ({
       })}
       {readOnly && !dense ? (
         <span
-          className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+          className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${
             compact ? 'max-w-[6.5rem] justify-center' : 'max-w-[18rem]'
           } ${
             resolvedTheme === 'dark'

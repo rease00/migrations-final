@@ -1,7 +1,6 @@
-"use client";
 
 import { useLocation } from "react-router";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import { Wand2, X, Download, Pause, Play, AlertTriangle } from "lucide-react";
 import { cn } from "@/ui/cn";
 import { GlassPanel } from "@/ui/GlassPanel";
@@ -99,7 +98,7 @@ export function GenerationIndicator() {
                   : label}
               </p>
               {voiceName && status !== "error" && (
-                <p className="text-[10px] text-[var(--vf-color-text-muted)]">{voiceName}</p>
+                <p className="text-xs text-[var(--vf-color-text-muted)]">{voiceName}</p>
               )}
             </div>
 
@@ -154,7 +153,7 @@ export function GenerationIndicator() {
             <a
               href="/app/studio"
               aria-label="Open Studio"
-              className="shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold text-[var(--vf-color-text-muted)] hover:text-[var(--aurora-1)] transition-colors border border-white/10 hover:border-[var(--aurora-1)]/30"
+              className="shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold text-[var(--vf-color-text-muted)] hover:text-[var(--aurora-1)] transition-colors border border-white/10 hover:border-[var(--aurora-1)]/30"
             >
               Studio
             </a>

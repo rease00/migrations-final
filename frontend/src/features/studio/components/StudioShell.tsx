@@ -79,7 +79,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
   propertiesPanelProps,
 }) => {
   return (
-    <div className="vf-studio-focus-wrap xl:min-h-[calc(100vh-12rem)] flex items-start justify-center">
+    <div className="vf-studio-focus-wrap xl:min-h-[calc(100dvh-12rem)] flex items-start justify-center">
       <div className={`vf-studio-grid w-full grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] ${isPhone ? 'gap-3' : 'gap-4 xl:gap-5'} animate-in fade-in duration-300`}>
         <div className="vf-studio-main min-w-0">
           <Toolbar

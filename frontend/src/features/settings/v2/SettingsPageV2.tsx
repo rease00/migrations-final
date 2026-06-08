@@ -1,4 +1,3 @@
-"use client";
 
 import {
   User,
@@ -354,7 +353,7 @@ function DeveloperPanel() {
     <Card elevation={1} className="space-y-3">
       <h3 className="text-sm font-semibold text-[var(--vf-color-text-primary)]">Developer</h3>
       <p className="text-xs text-[var(--vf-color-text-muted)]">
-        API keys and webhook configuration — coming soon.
+        API keys and webhook configuration.
       </p>
     </Card>
   );

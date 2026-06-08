@@ -1,6 +1,6 @@
 import React from 'react';
 import { Mic2, Coins, Sparkles } from 'lucide-react';
-import { Button } from '@/components/Button';
+import { Button } from '@/ui/Button';
 import { SectionCard } from '@/components/SectionCard';
 import { UnifiedAudioDropzone } from '../UnifiedAudioDropzone';
 import { VoiceCloneTaskProgressCard } from '../VoiceCloneTaskProgressCard';
@@ -82,13 +82,13 @@ export const CloningInterface: React.FC<CloningInterfaceProps> = (props) => {
               <h2 className="text-[14px] font-semibold text-slate-900 sm:text-[15px]">
                 Seed VC v2
               </h2>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50/60 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 backdrop-blur-sm sm:px-3 sm:py-1 transition-all duration-300 hover:bg-indigo-100/80 shadow-sm" data-testid="vc-balance-badge">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50/60 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 backdrop-blur-sm sm:px-3 sm:py-1 transition-all duration-300 hover:bg-indigo-100/80 shadow-sm" data-testid="vc-balance-badge">
                 <Coins size={12} className="text-indigo-500 animate-pulse" />
                 <span>VC Balance:</span>
                 <span className="font-bold font-mono text-indigo-900">{vcSpendableBalance.toLocaleString()} VC</span>
               </div>
             </div>
-            <p className="mt-0.5 max-w-2xl text-[10px] leading-4 text-slate-600 sm:text-[11px] sm:leading-5">
+            <p className="mt-0.5 max-w-2xl text-xs leading-4 text-slate-600 sm:text-xs sm:leading-5">
               Seed VC v2 keeps the same two-file workflow and is tuned for stronger source-trait suppression with better accent transfer.
             </p>
           </div>
@@ -122,7 +122,7 @@ export const CloningInterface: React.FC<CloningInterfaceProps> = (props) => {
         </div>
 
         {!isCloneConsentPersisted ? (
-          <div className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-2 text-[10px] leading-4 text-gray-800 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-xs sm:leading-5">
+          <div className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-2 text-xs leading-4 text-gray-800 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-xs sm:leading-5">
             <p className="font-semibold text-gray-900">Voice-cloning safety and consent</p>
             <div className="hidden sm:block">
               <p className="mt-1 leading-6 text-gray-700">
@@ -163,14 +163,14 @@ export const CloningInterface: React.FC<CloningInterfaceProps> = (props) => {
         ) : null}
 
         <form className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pt-2" onSubmit={handleSubmit}>
-          <div className="text-[10px] leading-4 text-slate-500 sm:text-[11px] sm:leading-5">
+          <div className="text-xs leading-4 text-slate-500 sm:text-xs sm:leading-5">
             Seed VC v2 is billed by the backend and uses the same two-file conversion flow.
           </div>
           <Button
             className="sm:min-w-36"
             disabled={!canStartCloning}
-            isLoading={isCloning}
-            icon={!isCloning ? <Sparkles size={14} /> : undefined}
+            loading={isCloning}
+            leftIcon={!isCloning ? <Sparkles size={14} /> : undefined}
             type="submit"
             variant="primary"
           >
@@ -179,7 +179,7 @@ export const CloningInterface: React.FC<CloningInterfaceProps> = (props) => {
         </form>
 
         {errorMessage ? (
-          <div className="rounded-lg px-2 py-1.5 text-[10px] sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm border border-rose-200 bg-rose-50 text-rose-800" role="alert">
+          <div className="rounded-lg px-2 py-1.5 text-xs sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm border border-rose-200 bg-rose-50 text-rose-800" role="alert">
             {errorMessage}
           </div>
         ) : null}

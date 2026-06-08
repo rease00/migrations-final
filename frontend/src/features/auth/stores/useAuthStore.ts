@@ -12,7 +12,15 @@ const BLANK_USER: UserProfile = {
   adminActor: null,
 };
 
-const sessionUserToProfile = (user: any): UserProfile => ({
+interface SessionUser {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  role?: string | null;
+  [key: string]: unknown;
+}
+
+const sessionUserToProfile = (user: SessionUser): UserProfile => ({
   uid: user.id,
   googleId: user.id,
   name: user.name || user.email || 'V FLOW AI User',
@@ -67,8 +75,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return { ok: true };
       }
       return { ok: false, error: 'Sign-in failed. Please check your credentials.' };
-    } catch (error: any) {
-      return { ok: false, error: error.message || 'Sign-in failed.' };
+    } catch (error: unknown) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Sign-in failed.' };
     }
   },
 
@@ -85,8 +93,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return { ok: true };
       }
       return { ok: false, error: 'Registration failed.' };
-    } catch (error: any) {
-      return { ok: false, error: error.message || 'Registration failed.' };
+    } catch (error: unknown) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Registration failed.' };
     }
   },
 
@@ -98,15 +106,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       await authClient.requestPasswordReset({ email, redirectTo: '/app/reset-password' });
       return { ok: true };
-    } catch (error: any) {
-      return { ok: false, error: error.message || 'Password reset request failed.' };
+    } catch (error: unknown) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Password reset request failed.' };
     }
   },
 
   signOutUser: async () => {
     try {
       await authClient.signOut();
-    } catch (e) {
+    } catch (e: unknown) {
+      // kept for prod error visibility
       console.warn('[useAuthStore] signout failed', e);
     }
     get().clearAuthState();
@@ -119,8 +128,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         callbackURL: '/app',
       });
       return { ok: true };
-    } catch (error: any) {
-      return { ok: false, error: error.message || 'Google sign-in failed.' };
+    } catch (error: unknown) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Google sign-in failed.' };
     }
   },
 
@@ -155,6 +164,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ user: BLANK_USER, sessionCookieReady: false, authReady: true });
       }
     } catch (error) {
+      // kept for prod error visibility
       console.warn('[useAuthStore] session bootstrap failed', error);
       set({ user: BLANK_USER, sessionCookieReady: false, authReady: true });
     }

@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useCallback } from 'react';
 import type { KycStatus } from '../model/types';
 import {

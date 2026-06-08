@@ -1,8 +1,8 @@
 import React, { Suspense, lazy, useState } from "react";
+import { RouteLoadingFallback } from "@/ui/RouteLoadingFallback";
 import {
   Clock,
   Users,
-  Loader2,
   Mic2,
   Bot,
   Sliders,
@@ -10,7 +10,6 @@ import {
   Globe,
   History,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   GenerationSettings,
   StudioEditorMode,
@@ -167,7 +166,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
             {/* Editor Center Area */}
             <div className="flex-1 min-h-0 relative">
               {studioDirectorPreview ? (
-                <Suspense fallback={null}>
+                <Suspense fallback={<RouteLoadingFallback variant="panel" label="Loading director preview…" />}>
                   <DirectorPreview
                     sourceText={studioDirectorPreview.sourceText}
                     previewText={studioDirectorPreview.previewText}
@@ -233,7 +232,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
 
             {/* Snap Controls: single compact row inside card at the very bottom */}
             <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 shrink-0 border-t border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/40 backdrop-blur-md z-20">
-              <span className="font-mono text-[10px] text-[color:var(--vf-text-muted)] tabular-nums shrink-0">
+              <span className="font-mono text-xs text-[color:var(--vf-text-muted)] tabular-nums shrink-0">
                 {text.length.toLocaleString()} /{" "}
                 {maxCharsPerGeneration.toLocaleString()} chars
               </span>
@@ -253,7 +252,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                     )
                   }
                   title={`Queue mode: ${isStudioQueueModeEnabled ? "ON" : "OFF"}`}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider transition-all duration-150 disabled:opacity-40 cursor-pointer ${
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-bold uppercase tracking-wider transition-all duration-150 disabled:opacity-40 cursor-pointer ${
                     isStudioQueueModeEnabled
                       ? "border-[color:var(--vf-accent-primary)]/35 bg-[color:var(--vf-accent-primary-soft)]/10 text-[color:var(--vf-accent-primary)] shadow-[0_0_8px_var(--vf-accent-primary-glow)]"
                       : "border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/50 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-border)]"
@@ -271,7 +270,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                     toggleStudioMultiSpeaker();
                   }}
                   title={`Multi-speaker: ${isStudioMultiSpeakerEnabled ? "ON" : "OFF"}`}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer ${
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer ${
                     isStudioMultiSpeakerEnabled
                       ? "border-[color:var(--vf-accent-secondary)]/35 bg-[color:var(--vf-accent-secondary-soft)]/10 text-[color:var(--vf-accent-secondary)] shadow-[0_0_8px_var(--vf-accent-secondary-glow)]"
                       : "border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/50 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-border)]"
@@ -306,13 +305,13 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                   {
                     id: "voices" as const,
                     icon: Mic2,
-                    label: isStudioMultiSpeakerEnabled ? "Cast" : "Voice",
+                    label: isStudioMultiSpeakerEnabled ? "Cast" : "Voices",
                   },
-                  { id: "presets" as const, icon: Bot, label: "Preset" },
-                  { id: "settings" as const, icon: Sliders, label: "Tune" },
-                  { id: "mix" as const, icon: Music, label: "Mix" },
-                  { id: "translate" as const, icon: Globe, label: "Trans" },
-                  { id: "history" as const, icon: History, label: "Hist" },
+                  { id: "presets" as const, icon: Bot, label: "Presets" },
+                  { id: "settings" as const, icon: Sliders, label: "Settings" },
+                  { id: "mix" as const, icon: Music, label: "Mixing" },
+                  { id: "translate" as const, icon: Globe, label: "Translate" },
+                  { id: "history" as const, icon: History, label: "History" },
                 ].map((tab) => {
                   const isActive =
                     v2RightActiveTab === tab.id && v2RightPanelOpen;
@@ -328,9 +327,9 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                           setV2RightPanelOpen(true);
                         }
                       }}
-                      className={`flex items-center justify-center shrink-0 w-[5.5rem] gap-1.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all duration-300 transform active:scale-95 border cursor-pointer ${
+                      className={`vf-rail-tab flex items-center justify-center shrink-0 min-w-[5.5rem] gap-1.5 rounded-xl text-xs whitespace-nowrap transition-all duration-300 transform active:scale-95 border cursor-pointer ${
                         isActive
-                          ? "bg-gradient-to-r from-[color:var(--vf-accent-primary)]/20 to-[color:var(--vf-accent-secondary)]/10 text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/45 shadow-[0_0_16px_var(--vf-accent-primary-glow)] backdrop-blur-lg"
+                          ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/45 shadow-[0_0_16px_var(--vf-accent-primary-glow)]"
                           : "bg-[color:var(--vf-surface-soft)]/20 text-[color:var(--vf-text-muted)] border-[color:var(--vf-border)]/30 hover:bg-[color:var(--vf-surface-soft)]/40 hover:text-[color:var(--vf-text)]"
                       }`}
                     >
@@ -342,7 +341,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                             : "text-[color:var(--vf-text-muted)]"
                         }
                       />
-                      <span>{tab.label}</span>
+                      <span className="vf-rail-label">{tab.label}</span>
                     </button>
                   );
                 })}
@@ -357,7 +356,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
           >
             {/* Collapsible detailed Visual Audio Player (remains mounted to preserve playback stream state) */}
             <div className="w-full relative z-10">
-              <Suspense fallback={null}>
+              <Suspense fallback={<RouteLoadingFallback variant="inline" label="Loading player…" />}>
                 <div
                   className={cn(
                     "w-full transition-all duration-300 ease-in-out origin-bottom overflow-hidden",
@@ -461,7 +460,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
 
             {generationTiming && (
               <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[color:var(--vf-accent-primary)]/90 font-mono mt-1">
-                <span className="font-bold uppercase tracking-wider bg-[color:var(--vf-accent-primary)]/10 px-2 py-0.5 rounded text-[10px]">
+                <span className="font-bold uppercase tracking-wider bg-[color:var(--vf-accent-primary)]/10 px-2 py-0.5 rounded text-xs">
                   {generationTiming.mode === "queue" ? "Queue" : "Run"}
                 </span>
                 <span>

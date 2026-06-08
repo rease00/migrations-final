@@ -84,13 +84,15 @@ export const fetchBooks = async (
 
     return (await response.json()) as GutendexResponse;
   } catch (error) {
+    // kept for prod error visibility
     console.warn('Error fetching books:', error);
     return { count: 0, next: null, previous: null, results: [] };
   }
 };
 
 export const getBookCover = (book: Book): string => {
-  return book.formats['image/jpeg'] || 'https://picsum.photos/200/300';
+  // TODO: return a static placeholder asset (e.g. /images/placeholder-cover.png) once the asset is added to /public.
+  return book.formats['image/jpeg'] || '';
 };
 
 export const getBookDownloadLink = (
@@ -157,6 +159,7 @@ export const resolveBookTextLink = async (book: Book): Promise<string | null> =>
         if (txt) return txt;
       }
     } catch (error) {
+      // kept for prod error visibility
       console.warn('Failed to resolve fallback text link via Gutendex', error);
     }
   }

@@ -2,7 +2,7 @@ import React from 'react';
 import { useUiStore } from '@/features/workspace/stores/useUiStore';
 import { UI_BRAND_THEME_CONFIGS, UI_BRAND_THEME_ORDER, type UiBrandThemeId } from '@/shared/theme/brandThemes';
 import { Sparkles, Type } from 'lucide-react';
-import { cardInsetClass, subduedClass } from '../AccountShared';
+import { cardInsetClass } from '../AccountShared';
 import type { ThemeChoice } from '../../model/types';
 
 interface PreferencesSectionProps {
@@ -81,7 +81,7 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
             </div>
             <div>
               <h2 className={`text-sm font-black tracking-tighter ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>Appearance Settings</h2>
-              <p className={`mt-0.5 text-[10px] font-bold ${isDarkUi ? 'text-slate-400/80' : 'text-slate-500/80'} tracking-tight`}>
+              <p className={`mt-0.5 text-xs font-bold ${isDarkUi ? 'text-slate-400/80' : 'text-slate-500/80'} tracking-tight`}>
                 Configure and persist your custom workspace colors, theme overrides, and UI scales.
               </p>
             </div>
@@ -90,13 +90,13 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
       </div>
 
       <div>
-        <h3 className={`text-[8px] font-black uppercase tracking-[0.3em] px-1 ${isDarkUi ? 'text-white/30' : 'text-slate-900/30'}`}>Appearance</h3>
+        <h3 className={`text-xs font-black uppercase tracking-[0.3em] px-1 ${isDarkUi ? 'text-white/30' : 'text-slate-900/30'}`}>Appearance</h3>
       </div>
 
       <div className={`rounded-xl border p-4 space-y-4 ${cardInsetClass(isDarkUi)} shadow-xl`}>
         {/* Interface Theme */}
         <div>
-          <div className={`mb-2 text-[10px] font-bold uppercase tracking-[0.16em] ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div className={`mb-2 text-xs font-bold uppercase tracking-[0.16em] ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>
             Interface Theme
           </div>
           <div className="grid grid-cols-3 gap-1 bg-black/10 dark:bg-white/5 p-1 rounded-xl">
@@ -124,7 +124,7 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
 
         {/* Brand Palette */}
         <div>
-          <div className={`mb-2 text-[10px] font-bold uppercase tracking-[0.16em] ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div className={`mb-2 text-xs font-bold uppercase tracking-[0.16em] ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>
             Brand Palette
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -155,16 +155,16 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
               );
             })}
           </div>
-          <div className={`mt-2 text-[10px] ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>
+          <div className={`mt-2 text-xs ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>
             Active: {activeThemeLabel} · {brandLabel}
           </div>
         </div>
 
         {/* UI Scale */}
         <div className="space-y-2.5 pt-1.5 border-t border-white/5">
-          <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-[0.16em]">
+          <div className="flex justify-between items-center text-xs font-bold uppercase tracking-[0.16em]">
             <span className="flex items-center gap-1.5 text-slate-400"><Type size={12}/> UI Scale</span>
-            <span className="bg-indigo-500/15 text-indigo-400 px-2 py-0.5 rounded text-[10px] font-bold tracking-normal">{Math.round(uiFontScale * 100)}%</span>
+            <span className="bg-indigo-500/15 text-indigo-400 px-2 py-0.5 rounded text-xs font-bold tracking-normal">{Math.round(uiFontScale * 100)}%</span>
           </div>
           <div className="grid grid-cols-5 gap-1 bg-black/10 dark:bg-white/5 p-1 rounded-xl">
             {([0.8, 0.9, 1.0, 1.1, 1.2] as const).map((scale) => {
@@ -175,7 +175,7 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
                   key={scale}
                   type="button"
                   onClick={() => handleFontScaleChange(scale)}
-                  className={`py-1 text-[10px] font-bold rounded-lg transition-all duration-200 cursor-pointer ${
+                  className={`py-1 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer ${
                     active
                       ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/25 shadow-sm'
                       : isDarkUi

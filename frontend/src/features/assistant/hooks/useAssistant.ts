@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useAssistantStore } from '@/features/assistant/stores/useAssistantStore';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
-import { GenerationSettings, StudioEditorMode } from '@/types';
 import { AssistantRequestOptions, AssistantQuickAction, AssistantApplyMode } from '@/app/workspace/studioTypes';
 import { sanitizeUiText } from '@/shared/ui/terminology';
 import { formatFrontendError } from '@/shared/errors/formatFrontendError';

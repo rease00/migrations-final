@@ -45,6 +45,26 @@ export interface UiState {
   setUiFontScale: (scale: number | ((prev: number) => number)) => void;
 }
 
+/**
+ * Theme initial values.
+ *
+ * The store is created with safe default values (`'dark'`, `'vflow'`,
+ * `'rich'`, `false`, `1.0`). The actual SSR-resolved values are
+ * injected by `ThemeStoreHydration` in `app/root.tsx`, which reads the
+ * root loader data and copies it into the store on first render. This
+ * keeps the store module-scope-free (no `localStorage` reads at
+ * initialization) so it remains safe for both the Node dev server and
+ * the Cloudflare Worker isolate.
+ *
+ * The non-theme fields (`viewportHeight`, `sidebarMode`, `studioRailTab`)
+ * still read from `localStorage` because they're UI-state-only and have
+ * no SSR representation.
+ */
+const DEFAULT_UI_THEME: UiTheme = 'dark';
+const DEFAULT_UI_BRAND_THEME: UiBrandThemeId = 'vflow';
+const DEFAULT_UI_MOTION_LEVEL: UiMotionLevel = 'rich';
+const DEFAULT_UI_FONT_SCALE = 1.0;
+
 export const useUiStore = create<UiState>((set) => ({
   viewportHeight: typeof window === 'undefined' ? 0 : Math.max(0, Math.round(window.innerHeight || 0)),
   activeTab: Tab.STUDIO, // Set default, initialized by MainApp component
@@ -56,29 +76,12 @@ export const useUiStore = create<UiState>((set) => ({
   mountedWorkspaceTabs: {},
   showSettings: false,
   expandedHistoryItemKey: null,
-  uiTheme: typeof window === 'undefined' ? 'dark' : (() => {
-    const saved = readStorageString(STORAGE_KEYS.uiTheme);
-    if (saved === 'dark' || saved === 'light' || saved === 'system') return saved;
-    return 'dark';
-  })(),
+  uiTheme: DEFAULT_UI_THEME,
   resolvedTheme: 'dark',
-  uiBrandTheme: typeof window === 'undefined' ? 'vflow' : (() => {
-    const saved = readStorageString(STORAGE_KEYS.uiBrandTheme);
-    return saved === 'vflow' || saved === 'neon' || saved === 'aurora' || saved === 'sunset' || saved === 'emerald' ? saved : 'vflow';
-  })(),
-  uiMotionLevel: typeof window === 'undefined' ? 'rich' : (() => {
-    const saved = readStorageString(STORAGE_KEYS.uiMotionLevel);
-    if (saved === 'off' || saved === 'rich' || saved === 'balanced') return saved;
-    return 'rich'; // Basic fallback, MainApp handles settings override
-  })(),
-  uiStaticMode: typeof window === 'undefined' ? false : (() => {
-    const saved = readStorageString(STORAGE_KEYS.uiStaticMode);
-    return saved === 'true';
-  })(),
-  uiFontScale: typeof window === 'undefined' ? 1.0 : (() => {
-    const saved = Number(readStorageString(STORAGE_KEYS.uiFontScale));
-    return Number.isFinite(saved) && saved >= 0.7 && saved <= 1.5 ? saved : 1.0;
-  })(),
+  uiBrandTheme: DEFAULT_UI_BRAND_THEME,
+  uiMotionLevel: DEFAULT_UI_MOTION_LEVEL,
+  uiStaticMode: false,
+  uiFontScale: DEFAULT_UI_FONT_SCALE,
 
   // Actions
   setViewportHeight: (height) => set((state) => ({ viewportHeight: typeof height === 'function' ? height(state.viewportHeight) : height })),

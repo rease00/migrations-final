@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { useNavigation } from 'react-router';
 import { ArrowRight, Lock, Plus, Trash2, Unlock } from 'lucide-react';
+import { EmptyState } from '../ui/EmptyState';
 import {
   ChapterMemorySummary,
   ChapterVersionSnapshot,
@@ -34,6 +36,9 @@ export const MemoryLedgerPanel: React.FC<MemoryLedgerPanelProps> = ({
   const [memoryDraftSource, setMemoryDraftSource] = useState('');
   const [memoryDraftAdapted, setMemoryDraftAdapted] = useState('');
 
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
+
   const filteredMemoryRows = useMemo(() => {
     const rows = memoryTab === 'character' ? (selectedLedger.characters || []) : (selectedLedger.places || []);
     const needle = memoryFilter.trim().toLowerCase();
@@ -57,10 +62,10 @@ export const MemoryLedgerPanel: React.FC<MemoryLedgerPanelProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" aria-busy={isRouteLoading}>
       {/* Chapter Summary Section */}
       <div className="space-y-2">
-        <h4 className="text-[11px] font-bold uppercase tracking-wider text-indigo-600/70">Chapter Summary</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600/70">Chapter Summary</h4>
         {selectedChapterSummary ? (
           <div className="space-y-2 text-xs text-gray-700">
             <p className="rounded-xl border border-indigo-100 bg-indigo-50/30 p-3 leading-relaxed shadow-sm">
@@ -68,21 +73,21 @@ export const MemoryLedgerPanel: React.FC<MemoryLedgerPanelProps> = ({
             </p>
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-lg bg-gray-50/50 p-2 border border-gray-100">
-                <p className="text-[10px] font-bold text-gray-500 mb-1 uppercase">Characters</p>
-                <p className="text-[11px] text-gray-700 leading-tight">
+                <p className="text-xs font-bold text-gray-500 mb-1 uppercase">Characters</p>
+                <p className="text-xs text-gray-700 leading-tight">
                   {selectedChapterSummary.newCharacters.length > 0 ? selectedChapterSummary.newCharacters.join(', ') : 'None'}
                 </p>
               </div>
               <div className="rounded-lg bg-gray-50/50 p-2 border border-gray-100">
-                <p className="text-[10px] font-bold text-gray-500 mb-1 uppercase">Places</p>
-                <p className="text-[11px] text-gray-700 leading-tight">
+                <p className="text-xs font-bold text-gray-500 mb-1 uppercase">Places</p>
+                <p className="text-xs text-gray-700 leading-tight">
                   {selectedChapterSummary.newPlaces.length > 0 ? selectedChapterSummary.newPlaces.join(', ') : 'None'}
                 </p>
               </div>
             </div>
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-3 py-4 text-center text-[11px] text-gray-400">
+          <p className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-3 py-4 text-center text-xs text-gray-400">
             Run adaptation to generate chapter summary.
           </p>
         )}
@@ -91,11 +96,11 @@ export const MemoryLedgerPanel: React.FC<MemoryLedgerPanelProps> = ({
       {/* Memory Ledger Section */}
       <div className="pt-2 border-t border-gray-100">
         <div className="mb-3 flex items-center justify-between">
-          <h4 className="text-[11px] font-bold uppercase tracking-wider text-indigo-600/70">Memory Ledger</h4>
+          <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600/70">Memory Ledger</h4>
           <div className="flex bg-gray-100 rounded-full p-0.5">
             <button
               onClick={() => setMemoryTab('character')}
-              className={`rounded-full px-2.5 py-0.5 text-[9px] font-bold transition-all ${
+              className={`rounded-full px-2.5 py-0.5 text-xs font-bold transition-all ${
                 memoryTab === 'character' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
@@ -103,7 +108,7 @@ export const MemoryLedgerPanel: React.FC<MemoryLedgerPanelProps> = ({
             </button>
             <button
               onClick={() => setMemoryTab('place')}
-              className={`rounded-full px-2.5 py-0.5 text-[9px] font-bold transition-all ${
+              className={`rounded-full px-2.5 py-0.5 text-xs font-bold transition-all ${
                 memoryTab === 'place' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
@@ -118,14 +123,14 @@ export const MemoryLedgerPanel: React.FC<MemoryLedgerPanelProps> = ({
               value={memoryDraftSource}
               onChange={(e) => setMemoryDraftSource(e.target.value)}
               placeholder="Source..."
-              className="min-w-0 flex-1 bg-transparent px-1 text-[11px] font-medium outline-none placeholder:text-gray-400"
+              className="min-w-0 flex-1 bg-transparent px-1 text-xs font-medium outline-none placeholder:text-gray-400"
             />
             <ArrowRight size={10} className="text-indigo-300" />
             <input
               value={memoryDraftAdapted}
               onChange={(e) => setMemoryDraftAdapted(e.target.value)}
               placeholder="Adapted..."
-              className="min-w-0 flex-1 bg-transparent px-1 text-[11px] font-bold text-indigo-600 outline-none placeholder:text-gray-400"
+              className="min-w-0 flex-1 bg-transparent px-1 text-xs font-bold text-indigo-600 outline-none placeholder:text-gray-400"
             />
             <button
               onClick={addMemoryTagRow}
@@ -140,13 +145,22 @@ export const MemoryLedgerPanel: React.FC<MemoryLedgerPanelProps> = ({
             value={memoryFilter} 
             onChange={(e) => setMemoryFilter(e.target.value)} 
             placeholder="Filter recordings..." 
-            className="w-full rounded-lg border border-gray-100 bg-white px-2.5 py-1.5 text-[10px] outline-none focus:border-indigo-200 transition-colors" 
+            className="w-full rounded-lg border border-gray-100 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-indigo-200 transition-colors" 
           />
         </div>
 
         <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-1">
           {filteredMemoryRows.length === 0 && (
-            <p className="py-4 text-center text-[11px] text-gray-400">No {memoryTab} tags found.</p>
+            <EmptyState
+              icon={<ArrowRight aria-hidden="true" size={20} />}
+              title={memoryFilter ? `No ${memoryTab} matches` : `No ${memoryTab} tags yet`}
+              description={
+                memoryFilter
+                  ? 'Try clearing the filter to see all tags.'
+                  : 'Add a source-to-adapted name mapping to keep this character/place consistent across chapters.'
+              }
+              className="py-6"
+            />
           )}
           {filteredMemoryRows.map((row) => (
             <div
@@ -159,7 +173,7 @@ export const MemoryLedgerPanel: React.FC<MemoryLedgerPanelProps> = ({
                   onChange={(e) => onUpdateMemoryRow(memoryTab, row.id, { sourceName: e.target.value })}
                   title="Source name"
                   aria-label="Source name"
-                  className="min-w-0 flex-1 bg-transparent text-[11px] font-medium text-gray-600 outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-xs font-medium text-gray-600 outline-none"
                 />
                 <ArrowRight size={10} className="text-gray-300" />
                 <input
@@ -167,13 +181,13 @@ export const MemoryLedgerPanel: React.FC<MemoryLedgerPanelProps> = ({
                   onChange={(e) => onUpdateMemoryRow(memoryTab, row.id, { adaptedName: e.target.value })}
                   title="Adapted name"
                   aria-label="Adapted name"
-                  className="min-w-0 flex-1 bg-transparent text-[11px] font-bold text-indigo-700 outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-xs font-bold text-indigo-700 outline-none"
                 />
               </div>
               <div className="mt-2 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity">
                 <button
                   onClick={() => onUpdateMemoryRow(memoryTab, row.id, { locked: !row.locked })}
-                  className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold transition-colors ${
+                  className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold transition-colors ${
                     row.locked ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-50 text-gray-500'
                   }`}
                 >
@@ -196,9 +210,16 @@ export const MemoryLedgerPanel: React.FC<MemoryLedgerPanelProps> = ({
 
       {/* Version History Section */}
       <div className="pt-2 border-t border-gray-100">
-        <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-indigo-600/70">Version History</h4>
+        <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-600/70">Version History</h4>
         <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1.5 pr-1">
-          {selectedChapterVersions.length === 0 && <p className="text-[10px] text-gray-400">No snapshots yet.</p>}
+          {selectedChapterVersions.length === 0 && (
+            <EmptyState
+              icon={<ArrowRight aria-hidden="true" size={20} />}
+              title="No snapshots yet"
+              description="Saved versions of this chapter will appear here so you can revert if needed."
+              className="py-6"
+            />
+          )}
           {selectedChapterVersions.slice(0, 10).map((row) => (
             <div
               key={row.id}
@@ -206,12 +227,12 @@ export const MemoryLedgerPanel: React.FC<MemoryLedgerPanelProps> = ({
             >
               <div className="flex items-center justify-between gap-1.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[10px] font-bold text-gray-700">{row.label}</p>
-                  <p className="text-[9px] text-gray-400">{new Date(row.timestamp).toLocaleTimeString()}</p>
+                  <p className="truncate text-xs font-bold text-gray-700">{row.label}</p>
+                  <p className="text-xs text-gray-400">{new Date(row.timestamp).toLocaleTimeString()}</p>
                 </div>
                 <button
                   onClick={() => onRevertVersion(row)}
-                  className="rounded-full bg-indigo-50 px-2 py-1 text-[9px] font-bold text-indigo-600 hover:bg-indigo-100 transition-colors"
+                  className="rounded-full bg-indigo-50 px-2 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-100 transition-colors"
                 >
                   Revert
                 </button>

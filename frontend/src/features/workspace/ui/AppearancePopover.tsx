@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { X, Sun, Monitor, Moon, Type, ZapOff, Zap as ZapOn } from 'lucide-react';
 import { UI_BRAND_THEME_CONFIGS, UI_BRAND_THEME_ORDER, type UiBrandThemeId } from '@/shared/theme/brandThemes';
 import type { UiTheme } from '@/app/workspace/studioTypes';
@@ -53,7 +53,7 @@ function AppearancePanel({
     <div className="p-3 space-y-4">
       {/* Interface Theme */}
       <div>
-        <div className="mb-2 text-[9px] font-bold uppercase tracking-widest text-[color:var(--vf-text-muted)]">
+        <div className="mb-2 text-xs font-bold uppercase tracking-widest text-[color:var(--vf-text-muted)]">
           Interface Mode
         </div>
         <div className="flex bg-black/10 dark:bg-white/5 p-0.5 rounded-lg gap-0.5">
@@ -65,7 +65,7 @@ function AppearancePanel({
                 key={mode}
                 type="button"
                 onClick={() => setUiTheme(mode)}
-                className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-bold rounded-md capitalize transition-all cursor-pointer border ${
+                className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-xs font-bold rounded-md capitalize transition-all cursor-pointer border ${
                   active
                     ? 'bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/30 shadow-sm'
                     : 'text-[color:var(--vf-text-muted)] border-transparent hover:bg-[color:var(--vf-surface-soft)] hover:text-[color:var(--vf-text)]'
@@ -81,7 +81,7 @@ function AppearancePanel({
 
       {/* Color Palette (6 items in grid) */}
       <div>
-        <div className="mb-2 text-[9px] font-bold uppercase tracking-widest text-[color:var(--vf-text-muted)]">
+        <div className="mb-2 text-xs font-bold uppercase tracking-widest text-[color:var(--vf-text-muted)]">
           Brand Style
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -111,7 +111,7 @@ function AppearancePanel({
                 >
                   {active && <div className="w-1 h-1 rounded-full bg-white" />}
                 </div>
-                <span className={`text-[9px] font-bold truncate ${active ? 'text-[color:var(--vf-accent-primary)]' : 'text-[color:var(--vf-text-muted)]'}`}>
+                <span className={`text-xs font-bold truncate ${active ? 'text-[color:var(--vf-accent-primary)]' : 'text-[color:var(--vf-text-muted)]'}`}>
                   {theme.label.split(' ')[0]}
                 </span>
               </button>
@@ -124,11 +124,11 @@ function AppearancePanel({
       <div className="pt-1 border-t border-[color:var(--vf-border)]/20">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-[color:var(--vf-text)] flex items-center gap-1.5">
+            <span className="text-xs font-bold text-[color:var(--vf-text)] flex items-center gap-1.5">
               {uiStaticMode ? <ZapOff size={11} className="text-amber-500" /> : <ZapOn size={11} className="text-cyan-400" />}
               Performance Mode
             </span>
-            <span className="text-[8px] text-[color:var(--vf-text-muted)]">
+            <span className="text-xs text-[color:var(--vf-text-muted)]">
               {uiStaticMode ? 'Static (Lowest GPU)' : 'Live (GPU Intensive)'}
             </span>
           </div>
@@ -137,7 +137,7 @@ function AppearancePanel({
               setUiStaticMode(!uiStaticMode);
               showToast(uiStaticMode ? 'Full effects enabled' : 'Static mode enabled', 'success');
             }}
-            className={`px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-tighter transition-all cursor-pointer border ${
+            className={`px-2 py-1 rounded-md text-xs font-black uppercase tracking-tighter transition-all cursor-pointer border ${
               uiStaticMode
                 ? 'bg-amber-500/10 text-amber-500 border-amber-500/30'
                 : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
@@ -150,7 +150,7 @@ function AppearancePanel({
 
       {/* UI Scale */}
       <div className="pt-3 border-t border-[color:var(--vf-border)]/20">
-        <div className="mb-2 flex items-center justify-between text-[9px] font-bold uppercase tracking-widest text-[color:var(--vf-text-muted)]">
+        <div className="mb-2 flex items-center justify-between text-xs font-bold uppercase tracking-widest text-[color:var(--vf-text-muted)]">
           <span className="flex items-center gap-1.5"><Type size={11} /> Viewport Scale</span>
           <span className="text-[color:var(--vf-accent-primary)] font-black">{Math.round(uiFontScale * 100)}%</span>
         </div>
@@ -162,7 +162,7 @@ function AppearancePanel({
                 key={scale}
                 type="button"
                 onClick={() => setUiFontScale(scale)}
-                className={`py-1 text-[9px] font-bold rounded transition-all cursor-pointer border ${
+                className={`py-1 text-xs font-bold rounded transition-all cursor-pointer border ${
                   active
                     ? 'bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/30'
                     : 'text-[color:var(--vf-text-muted)] border-transparent hover:text-[color:var(--vf-text)]'
@@ -229,10 +229,10 @@ export const AppearancePopover: React.FC<AppearancePopoverProps> = (props) => {
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
             transition={prefersReducedMotion ? { duration: 0.1 } : { type: 'spring', stiffness: 500, damping: 35 }}
             style={{ right: rightOffset }}
-            className="fixed top-[58px] z-[101] w-[260px] max-h-[calc(100vh-80px)] overflow-y-auto rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/95 backdrop-blur-md shadow-2xl overflow-hidden"
+            className="fixed top-[58px] z-[101] w-[260px] max-h-[calc(100dvh-80px)] overflow-y-auto rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/95 backdrop-blur-md shadow-2xl overflow-hidden"
           >
             <div className="flex items-center justify-between px-3 pt-2.5 pb-1 border-b border-[color:var(--vf-border)]/10">
-              <span className="text-[9px] font-black uppercase tracking-[0.15em] text-[color:var(--vf-text-muted)] opacity-80">
+              <span className="text-xs font-black uppercase tracking-[0.15em] text-[color:var(--vf-text-muted)] opacity-80">
                 Settings / UI
               </span>
               <button

@@ -21,11 +21,11 @@
 @media (min-width: 768px) {
   :root {
     --lp-gutter: 2rem;
-    --lp-section-gap: 5rem;
+    --lp-section-gap: 4rem;
   }
 
   .lp-hero__inner { grid-template-columns: 1fr 1fr; align-items: center; gap: 2.25rem; }
-  .lp-hero { padding-top: 3.5rem; }
+  .lp-hero { padding-top: 2rem; }
 
   .lp-faq-grid { grid-template-columns: 1fr 1fr; }
   .lp-steps { grid-template-columns: repeat(3, 1fr); }
@@ -42,7 +42,7 @@
 @media (min-width: 1024px) {
   :root {
     --lp-gutter: 2.5rem;
-    --lp-section-gap: 5.5rem;
+    --lp-section-gap: 4.5rem;
   }
 
   .lp-features__grid { grid-template-columns: repeat(4, 1fr); }

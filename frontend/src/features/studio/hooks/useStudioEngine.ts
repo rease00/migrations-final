@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import type { GenerationSettings, VoiceOption } from '@/types';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
 import { useRuntimeStore } from '@/features/studio/stores/useRuntimeStore';
-import { resolveEngineToken } from '../../../app/workspace/mainAppHelpers';
 import { getEngineDisplayName } from '@services/engineDisplay';
 
 export function useStudioEngine() {

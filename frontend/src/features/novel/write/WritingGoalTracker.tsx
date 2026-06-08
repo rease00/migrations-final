@@ -1,6 +1,6 @@
-'use client';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Target, Flame, TrendingUp, Trophy, Sparkles } from 'lucide-react';
+import { useNavigation } from 'react-router';
+import { Flame, TrendingUp, Trophy, Sparkles } from 'lucide-react';
 
 interface WritingGoalTrackerProps {
   currentWordCount: number;
@@ -60,6 +60,26 @@ export const WritingGoalTracker: React.FC<WritingGoalTrackerProps> = ({
   const prevGoalMetRef = useRef(false);
   const [isEditingGoal, setIsEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState(String(dailyGoal));
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
+  const [goalError, setGoalError] = useState<string | null>(null);
+
+  const validateGoal = useCallback((value: string): string | null => {
+    const parsed = Number(value);
+    if (!value.trim()) return 'Daily goal is required.';
+    if (!Number.isFinite(parsed) || parsed <= 0) return 'Enter a positive number.';
+    if (parsed > 100000) return 'Daily goal must be 100,000 or less.';
+    return null;
+  }, []);
+
+  const handleGoalBlur = useCallback(() => {
+    setGoalError(validateGoal(goalInput));
+  }, [goalInput, validateGoal]);
+
+  const handleGoalChange = useCallback((value: string) => {
+    setGoalInput(value);
+    if (goalError) setGoalError(null);
+  }, [goalError]);
 
   const wordsWrittenThisSession = Math.max(0, currentWordCount - sessionStartWordCount);
 
@@ -96,10 +116,16 @@ export const WritingGoalTracker: React.FC<WritingGoalTrackerProps> = ({
   }, [totalWordsToday, goalMet]);
 
   const handleSaveGoal = () => {
+    const goalValidation = validateGoal(goalInput);
+    if (goalValidation) {
+      setGoalError(goalValidation);
+      return;
+    }
     const parsed = parseInt(goalInput, 10);
     if (Number.isFinite(parsed) && parsed > 0) {
       setDailyGoal(parsed);
       saveGoal(parsed);
+      setGoalError(null);
     }
     setIsEditingGoal(false);
   };
@@ -108,29 +134,41 @@ export const WritingGoalTracker: React.FC<WritingGoalTrackerProps> = ({
   const strokeDashoffset = circumference * (1 - goalProgress);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" aria-busy={isRouteLoading}>
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Daily Goal</h4>
         <button
           onClick={() => { setGoalInput(String(dailyGoal)); setIsEditingGoal(true); }}
-          className="text-[10px] text-slate-500 hover:text-slate-300 transition-colors"
+          className="text-xs text-slate-500 hover:text-slate-300 transition-colors"
         >
           Edit
         </button>
       </div>
 
       {isEditingGoal && (
-        <div className="flex items-center gap-2">
-          <input
-            autoFocus
-            type="number"
-            value={goalInput}
-            onChange={e => setGoalInput(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') handleSaveGoal(); if (e.key === 'Escape') setIsEditingGoal(false); }}
-            className="w-24 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus:border-blue-500"
-          />
-          <span className="text-xs text-slate-500">words</span>
-          <button onClick={handleSaveGoal} className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-500 text-white rounded transition-colors">Save</button>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <input
+              autoFocus
+              type="number"
+              value={goalInput}
+              onChange={e => handleGoalChange(e.target.value)}
+              onBlur={handleGoalBlur}
+              onKeyDown={e => { if (e.key === 'Enter') handleSaveGoal(); if (e.key === 'Escape') setIsEditingGoal(false); }}
+              aria-label="Daily word goal"
+              aria-required="true"
+              aria-invalid={Boolean(goalError)}
+              aria-describedby={goalError ? 'daily-goal-error' : undefined}
+              className="w-24 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus:border-blue-500"
+            />
+            <span className="text-xs text-slate-500">words</span>
+            <button onClick={handleSaveGoal} className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-500 text-white rounded transition-colors">Save</button>
+          </div>
+          {goalError && (
+            <p id="daily-goal-error" role="alert" className="text-xs text-rose-300">
+              {goalError}
+            </p>
+          )}
         </div>
       )}
 
@@ -138,11 +176,11 @@ export const WritingGoalTracker: React.FC<WritingGoalTrackerProps> = ({
       <div className="flex items-center gap-4">
         <div className="relative w-16 h-16 shrink-0">
           <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
-            <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="4" />
+            <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1.5" />
             <circle
               cx="32" cy="32" r="28" fill="none"
               stroke={goalMet ? '#10b981' : '#3b82f6'}
-              strokeWidth="4"
+              strokeWidth="1.5"
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={strokeDashoffset}
@@ -150,14 +188,14 @@ export const WritingGoalTracker: React.FC<WritingGoalTrackerProps> = ({
             />
           </svg>
           <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-[11px] font-bold text-white">{Math.round(goalProgress * 100)}%</span>
+            <span className="text-xs font-bold text-white">{Math.round(goalProgress * 100)}%</span>
           </div>
         </div>
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium text-white">{totalWordsToday.toLocaleString()} / {dailyGoal.toLocaleString()}</p>
-          <p className="text-[10px] text-slate-500">{wordsWrittenThisSession.toLocaleString()} words this session</p>
+          <p className="text-xs text-slate-500">{wordsWrittenThisSession.toLocaleString()} words this session</p>
           {goalMet && (
-            <p className="text-[10px] text-emerald-400 flex items-center gap-1">
+            <p className="text-xs text-emerald-400 flex items-center gap-1">
               <Trophy size={10} /> Goal reached!
             </p>
           )}
@@ -169,14 +207,14 @@ export const WritingGoalTracker: React.FC<WritingGoalTrackerProps> = ({
         <div className="bg-slate-800/60 rounded-lg p-2.5 border border-white/5">
           <div className="flex items-center gap-1.5 mb-1">
             <Flame size={11} className="text-orange-400" />
-            <span className="text-[10px] text-slate-500">Streak</span>
+            <span className="text-xs text-slate-500">Streak</span>
           </div>
           <p className="text-sm font-semibold text-white">{streak} day{streak !== 1 ? 's' : ''}</p>
         </div>
         <div className="bg-slate-800/60 rounded-lg p-2.5 border border-white/5">
           <div className="flex items-center gap-1.5 mb-1">
             <TrendingUp size={11} className="text-blue-400" />
-            <span className="text-[10px] text-slate-500">Session</span>
+            <span className="text-xs text-slate-500">Session</span>
           </div>
           <p className="text-sm font-semibold text-white">{wordsWrittenThisSession.toLocaleString()} words</p>
         </div>

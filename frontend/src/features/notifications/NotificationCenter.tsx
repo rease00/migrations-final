@@ -1,8 +1,8 @@
-'use client';
-
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
-import { Bell, Check, CheckCheck, X } from 'lucide-react';
+import { useNavigation } from 'react-router';
+import { Bell, CheckCheck, X } from 'lucide-react';
 import type { AppNotification } from '../../shared/notifications/types';
+import { EmptyState } from '../../ui/EmptyState';
 
 interface NotificationCenterProps {
   notifications: AppNotification[];
@@ -20,6 +20,8 @@ export default function NotificationCenter({
   onNavigate,
 }: NotificationCenterProps) {
   const [open, setOpen] = useState(false);
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => n.readAt === null).length,
@@ -30,7 +32,16 @@ export default function NotificationCenter({
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [open]);
 
   const handleToggle = useCallback(() => setOpen((v) => !v), []);
@@ -53,7 +64,7 @@ export default function NotificationCenter({
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -69,7 +80,12 @@ export default function NotificationCenter({
           />
 
           <div className="fixed inset-x-0 top-0 z-50 h-full sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:h-auto sm:w-96 sm:inset-x-auto">
-            <div className="flex h-full flex-col bg-[color:var(--vf-surface)] sm:max-h-96 sm:rounded-2xl sm:border sm:border-slate-700/60 sm:shadow-2xl">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Notifications"
+              className="flex h-full flex-col bg-[color:var(--vf-surface)] sm:max-h-96 sm:rounded-2xl sm:border sm:border-slate-700/60 sm:shadow-2xl"
+            >
               {/* Header */}
               <div className="flex items-center justify-between border-b border-slate-700/50 px-4 py-3">
                 <h3 className="text-sm font-semibold text-slate-100">Notifications</h3>
@@ -94,9 +110,17 @@ export default function NotificationCenter({
               </div>
 
               {/* List */}
-              <div className="flex-1 overflow-y-auto">
+              <div
+                className="flex-1 overflow-y-auto"
+                aria-busy={isRouteLoading}
+              >
                 {notifications.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-slate-500">No notifications</p>
+                  <EmptyState
+                    icon={<Bell aria-hidden="true" />}
+                    title="You're all caught up"
+                    description="New notifications will appear here as soon as something needs your attention."
+                    className="py-10"
+                  />
                 ) : (
                   <ul>
                     {notifications.map((n) => (
@@ -118,10 +142,10 @@ export default function NotificationCenter({
 
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-medium text-slate-200">{n.title}</p>
-                          <p className="mt-0.5 text-[11px] text-slate-400 line-clamp-2">
+                          <p className="mt-0.5 text-xs text-slate-400 line-clamp-2">
                             {n.message}
                           </p>
-                          <p className="mt-1 text-[10px] text-slate-500">
+                          <p className="mt-1 text-xs text-slate-500">
                             {formatRelativeTime(n.createdAt)}
                           </p>
                         </div>

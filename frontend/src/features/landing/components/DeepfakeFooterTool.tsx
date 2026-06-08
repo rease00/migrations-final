@@ -1,4 +1,3 @@
-'use client';
 import React, { useState, useRef } from 'react';
 import { ShieldCheck, Upload, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import {
@@ -109,7 +108,7 @@ export const DeepfakeFooterTool: React.FC = () => {
                             </p>
                             <button 
                                 onClick={() => setResult(null)}
-                                className="text-center text-[10px] font-bold uppercase tracking-wider text-emerald-400/60 hover:text-emerald-400"
+                                className="text-center text-xs font-bold uppercase tracking-wider text-emerald-400/60 hover:text-emerald-400"
                             >
                                 Check another file
                             </button>
@@ -125,7 +124,7 @@ export const DeepfakeFooterTool: React.FC = () => {
                             <p className="text-xs text-rose-300/80">{error}</p>
                             <button 
                                 onClick={() => setError(null)}
-                                className="mt-2 text-left text-[10px] font-bold uppercase tracking-wider text-rose-400"
+                                className="mt-2 text-left text-xs font-bold uppercase tracking-wider text-rose-400"
                             >
                                 Try again
                             </button>

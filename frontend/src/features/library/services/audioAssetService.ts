@@ -57,7 +57,9 @@ const ASSET_CATALOG: AudioAssetMetadata[] = [
 ];
 
 // R2 base URL — to be configured when R2 bucket is set up
-const R2_BASE_URL = process.env.NEXT_PUBLIC_R2_AUDIO_URL || '';
+const R2_BASE_URL =
+  import.meta.env.VITE_R2_AUDIO_URL ||
+  '';
 
 export function getAssetCatalog(): AudioAssetMetadata[] {
   return ASSET_CATALOG;

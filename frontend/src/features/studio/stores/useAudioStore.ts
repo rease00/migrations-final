@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { StudioQueueState, StudioQueueItem } from '@/types';
+import type { StudioQueueState } from '@/types';
 import type { LiveAudioChunkItem } from '@/app/workspace/studioTypes';
 import { STORAGE_KEYS } from '@/shared/storage/keys';
 import { readStorageJson, writeStorageJson } from '@/shared/storage/localStore';

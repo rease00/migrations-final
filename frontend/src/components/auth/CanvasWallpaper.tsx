@@ -1,45 +1,33 @@
-'use client';
-
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
+import { useCanvasGating } from '@/shared/hooks/useCanvasGating';
 
 export function CanvasWallpaper() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animIdRef = useRef<number | null>(null);
+  const particlesRef = useRef<{ x: number; y: number; vx: number; vy: number; size: number; alpha: number }[]>([]);
+  const runningRef = useRef(false);
+  const lastFrameTimeRef = useRef(0);
 
-  useEffect(() => {
+  const startAnim = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || runningRef.current) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animId: number;
-    let particles: { x: number; y: number; vx: number; vy: number; size: number; alpha: number }[] = [];
-
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-
-    const init = () => {
-      resize();
-      particles = [];
-      for (let i = 0; i < 60; i++) {
-        particles.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          vx: (Math.random() - 0.5) * 0.35,
-          vy: (Math.random() - 0.5) * 0.35,
-          size: Math.random() * 2 + 1,
-          alpha: Math.random() * 0.4 + 0.1,
-        });
-      }
-    };
+    runningRef.current = true;
 
     const colors = ['#46e7c7', '#4f7cff', '#7c6aff'];
 
-    const draw = () => {
+    const draw = (timestamp: number) => {
+      if (!runningRef.current) return;
+      if (timestamp - lastFrameTimeRef.current < 42) {
+        animIdRef.current = requestAnimationFrame(draw);
+        return;
+      }
+      lastFrameTimeRef.current = timestamp;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i]!;
+      for (let i = 0; i < particlesRef.current.length; i++) {
+        const p = particlesRef.current[i]!;
         p.x += p.vx;
         p.y += p.vy;
         if (p.x < 0) p.x = canvas.width;
@@ -53,8 +41,8 @@ export function CanvasWallpaper() {
         ctx.fillStyle = `${hue}${Math.round(p.alpha * 200).toString(16).padStart(2, '0')}`;
         ctx.fill();
 
-        for (let j = i + 1; j < particles.length; j++) {
-          const p2 = particles[j]!;
+        for (let j = i + 1; j < particlesRef.current.length; j++) {
+          const p2 = particlesRef.current[j]!;
           const dx = p.x - p2.x;
           const dy = p.y - p2.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
@@ -68,21 +56,63 @@ export function CanvasWallpaper() {
           }
         }
       }
-      animId = requestAnimationFrame(draw);
+      animIdRef.current = requestAnimationFrame(draw);
     };
 
-    init();
-    draw();
-    window.addEventListener('resize', resize);
-    return () => {
-      cancelAnimationFrame(animId);
-      window.removeEventListener('resize', resize);
+    draw(performance.now());
+  }, []);
+
+  const stopAnim = useCallback(() => {
+    runningRef.current = false;
+    if (animIdRef.current !== null) {
+      cancelAnimationFrame(animIdRef.current);
+      animIdRef.current = null;
+    }
+  }, []);
+
+  useCanvasGating({
+    id: 'canvas-wallpaper',
+    canvasRef,
+    onStart: startAnim,
+    onStop: stopAnim,
+    maxDpr: 2,
+  });
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
     };
+
+    const initParticles = () => {
+      resize();
+      particlesRef.current = [];
+      for (let i = 0; i < 60; i++) {
+        particlesRef.current.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: (Math.random() - 0.5) * 0.35,
+          size: Math.random() * 2 + 1,
+          alpha: Math.random() * 0.4 + 0.1,
+        });
+      }
+    };
+
+    initParticles();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
   }, []);
 
   return (
-    <div className="vf-wall" aria-hidden="true">
-      <canvas ref={canvasRef} className="vf-wall-canvas" aria-hidden="true" />
+    <div className="vf-live-wallpaper vf-wall" aria-hidden="true">
+      <canvas ref={canvasRef} className="vf-live-canvas-wallpaper__canvas vf-wall-canvas" aria-hidden="true" />
       <div className="vf-wall-grain" />
     </div>
   );

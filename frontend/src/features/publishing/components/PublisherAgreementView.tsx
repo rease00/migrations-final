@@ -1,7 +1,5 @@
-'use client';
-
 import React, { useState, useRef, useCallback } from 'react';
-import type { PublisherAgreement, AgreementTerms, AgreementSection } from '../model/types';
+import type { PublisherAgreement, AgreementTerms } from '../model/types';
 import { FileText, CheckCircle2, ScrollText, Loader2 } from 'lucide-react';
 import { signAgreement as submitPublisherAgreement } from '../services/publishingService';
 
@@ -116,7 +114,7 @@ export function PublisherAgreementView({ onSigned }: PublisherAgreementViewProps
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className="max-h-[60vh] overflow-y-auto p-6 space-y-6"
+        className="max-h-[60dvh] overflow-y-auto p-6 space-y-6"
       >
         {AGREEMENT_TERMS.sections.map((section, i) => (
           <div key={i}>

@@ -1,7 +1,5 @@
-'use client';
-
 import React, { useState, useEffect, useCallback } from 'react';
-import { LayoutDashboard, PenSquare, Briefcase, Sparkles, Loader2, ArrowRight } from 'lucide-react';
+import { LayoutDashboard, PenSquare, Briefcase, Loader2, ArrowRight } from 'lucide-react';
 import type { GenerationSettings } from '@/types';
 import { NovelEditorProvider, useNovelEditor } from '../contexts/NovelEditorContext';
 import { ProjectListPage } from '../write/ProjectListPage';
@@ -74,7 +72,7 @@ const CreatorWorkspaceInner: React.FC<CreatorWorkspaceInnerProps> = ({
       <div className="flex items-center justify-center h-full min-h-[400px]">
         <div className="flex flex-col items-center gap-4">
           <div className="w-10 h-10 border-2 border-white/5 border-t-violet-500 rounded-full animate-spin shadow-[0_0_15px_rgba(139,92,246,0.2)]" />
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40">Synchronizing Creator Workspace</p>
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-white/40">Synchronizing Creator Workspace</p>
         </div>
       </div>
     );
@@ -93,7 +91,7 @@ const CreatorWorkspaceInner: React.FC<CreatorWorkspaceInnerProps> = ({
             <button
               key={id}
               onClick={() => setSubTab(id)}
-              className={`flex items-center gap-2 px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all duration-300 ${
+              className={`flex items-center gap-2 px-4 py-2 text-xs font-black uppercase tracking-widest rounded-lg transition-all duration-300 ${
                 subTab === id
                   ? 'bg-violet-600 text-white shadow-lg shadow-violet-600/20'
                   : 'text-white/40 hover:text-white/80 hover:bg-white/5'
@@ -106,7 +104,7 @@ const CreatorWorkspaceInner: React.FC<CreatorWorkspaceInnerProps> = ({
         </div>
 
         {selectedProject && subTab === 'writing' && (
-          <div className="flex items-center gap-2.5 text-[9px] font-bold uppercase tracking-widest text-white/30 bg-white/5 px-3 py-1.5 rounded-lg border border-white/5">
+          <div className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-widest text-white/30 bg-white/5 px-3 py-1.5 rounded-lg border border-white/5">
             <span className="text-violet-400">{selectedProject.name}</span>
           </div>
         )}
@@ -117,9 +115,9 @@ const CreatorWorkspaceInner: React.FC<CreatorWorkspaceInnerProps> = ({
         {subTab === 'dashboard' && (
           <div className="max-w-4xl mx-auto w-full px-4 py-2">
             {loadingDashboard ? (
-              <div className="flex items-center justify-center py-20 gap-3">
+              <div className="flex items-center justify-center py-12 gap-3">
                 <Loader2 className="h-5 w-5 animate-spin text-violet-400" />
-                <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">Loading Stats...</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-white/30">Loading Stats...</span>
               </div>
             ) : (
               <AuthorDashboard
@@ -142,7 +140,7 @@ const CreatorWorkspaceInner: React.FC<CreatorWorkspaceInnerProps> = ({
                 onBack={() => setSubTab('my-work')}
               />
             ) : (
-              <div className="flex flex-col items-center justify-center py-20 text-center max-w-md mx-auto gap-6 px-4">
+              <div className="flex flex-col items-center justify-center py-12 text-center max-w-md mx-auto gap-6 px-4">
                 <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center shadow-inner">
                   <PenSquare size={28} className="text-violet-400" />
                 </div>
@@ -154,7 +152,7 @@ const CreatorWorkspaceInner: React.FC<CreatorWorkspaceInnerProps> = ({
                 </div>
                 <button
                   onClick={() => setSubTab('my-work')}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all shadow-lg shadow-violet-600/20 active:scale-[0.98]"
+                  className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-lg shadow-violet-600/20 active:scale-[0.98]"
                 >
                   Go to My Work
                   <ArrowRight size={12} />

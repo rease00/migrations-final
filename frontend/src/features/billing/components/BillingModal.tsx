@@ -1,8 +1,6 @@
-'use client';
-
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useCallback, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useOptionalUser } from '@/features/auth/context/UserContext';
 import { BillingSurface } from '../surface/BillingSurface';
 
@@ -38,6 +36,48 @@ export function BillingModal({ isOpen, onClose, source = 'studio' }: BillingModa
     }
   }, [userCtx]);
 
+  // Accessibility: focus management, Escape handler, focus trap, restore on close.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
+    // Slight delay to allow AnimatePresence to mount the dialog before focusing.
+    const focusTimer = window.setTimeout(() => closeButtonRef.current?.focus(), 50);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0]!;
+        const last = focusable[focusable.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('keydown', handleKeyDown);
+      previouslyFocusedRef.current?.focus?.();
+    };
+  }, [isOpen, onClose]);
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -53,22 +93,30 @@ export function BillingModal({ isOpen, onClose, source = 'studio' }: BillingModa
 
           {/* Modal body */}
           <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="billing-modal-title"
             initial={{ opacity: 0, scale: 0.97, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 20 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-5xl h-[88vh] max-h-[820px] bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-border)]/40 rounded-[2rem] shadow-[0_40px_96px_rgba(0,0,0,0.9)] overflow-hidden z-10 flex flex-col"
+            className="relative w-full max-w-5xl h-[min(88dvh,820px)] bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-border)]/40 rounded-[2rem] shadow-[0_40px_96px_rgba(0,0,0,0.9)] overflow-hidden z-10 flex flex-col"
           >
+            <h2 id="billing-modal-title" className="sr-only">
+              Billing and subscription
+            </h2>
             {/* Holographic top sheen */}
             <div className="absolute top-0 left-10 right-10 h-1px bg-gradient-to-r from-cyan-500/0 via-cyan-400/50 to-indigo-500/0 z-20 pointer-events-none" />
 
             {/* Header Close button */}
             <button
+              ref={closeButtonRef}
               onClick={onClose}
+              aria-label="Close billing"
               className="absolute top-4 right-4 md:top-6 md:right-6 p-2.5 rounded-full border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/90 backdrop-blur-sm text-slate-400 hover:text-white hover:bg-[color:var(--vf-surface)]/80 hover:scale-110 active:scale-95 transition-all z-50 shadow-[0_8px_20px_rgba(0,0,0,0.3)] duration-200"
-              title="Close Billing"
             >
-              <X className="h-4.5 w-4.5" />
+              <X className="h-4.5 w-4.5" aria-hidden="true" />
             </button>
 
             {/* Billing content container */}

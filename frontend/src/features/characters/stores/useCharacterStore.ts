@@ -117,6 +117,7 @@ export const useCharacterStore = create<CharactersState>((set, get) => ({
       emitCharacterSyncWarning(
         'Voice preset changed locally, but cloud sync failed. You can continue and retry later.'
       );
+      // kept for prod error visibility
       console.warn('[CharacterStore] updateCharacter sync failed', result.error);
     });
   },
@@ -135,6 +136,7 @@ export const useCharacterStore = create<CharactersState>((set, get) => ({
       emitCharacterSyncWarning(
         'Character removed locally, but cloud sync failed. You can continue and retry later.'
       );
+      // kept for prod error visibility
       console.warn('[CharacterStore] deleteCharacter sync failed', result.error);
     });
   },

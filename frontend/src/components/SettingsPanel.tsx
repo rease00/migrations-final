@@ -1,6 +1,6 @@
 import React from 'react';
 import { CloudDownload, CloudUpload, FolderOpen, Loader2 } from 'lucide-react';
-import { Button } from './Button';
+import { Button } from '@/ui/Button';
 import { DriveConnectionState, NovelProject } from '../types';
 
 export interface SettingsPanelProps {
@@ -51,9 +51,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     <div className="space-y-4">
       {/* Cloud Sync Section */}
       <div className="space-y-3">
-        <h4 className="text-[11px] font-bold uppercase tracking-wider text-indigo-600/70">Cloud Sync (Drive)</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600/70">Cloud Sync (Drive)</h4>
         <div className="rounded-xl border border-indigo-100 bg-indigo-50/30 p-3 shadow-sm">
-          <p className="mb-3 text-[11px] text-gray-600 leading-relaxed font-medium">{driveState.message}</p>
+          <p className="mb-3 text-xs text-gray-600 leading-relaxed font-medium">{driveState.message}</p>
           <div className="grid grid-cols-1 gap-2">
             <Button
               onClick={onDriveConnectAction}
@@ -74,14 +74,14 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 <button
                   onClick={() => { void onUploadCurrentNovelToDrive(); }}
                   disabled={isUploadingToDrive || !selectedProjectId}
-                  className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 transition-all disabled:opacity-50"
+                  className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition-all disabled:opacity-50"
                 >
                   {isUploadingToDrive ? <Loader2 size={12} className="animate-spin" /> : <CloudUpload size={14} />} Upload
                 </button>
                 <button
                   onClick={() => { void onDownloadNovelFromDrive(); }}
                   disabled={isDownloadingFromDrive}
-                  className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 transition-all disabled:opacity-50"
+                  className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-all disabled:opacity-50"
                 >
                   {isDownloadingFromDrive ? <Loader2 size={12} className="animate-spin" /> : <CloudDownload size={14} />} Download
                 </button>
@@ -93,7 +93,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
       {/* Local Strategy Section */}
       <div className="pt-2 border-t border-gray-100">
-        <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-indigo-600/70">Local Strategy</h4>
+        <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-600/70">Local Strategy</h4>
         <div className="rounded-xl border border-gray-100 bg-gray-50/50 p-3">
           <div className="flex items-start gap-2.5">
             <div
@@ -102,16 +102,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               }`}
             />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold text-gray-800">{boundLocalFolderName || 'No local folder bound'}</p>
+              <p className="text-xs font-bold text-gray-800">{boundLocalFolderName || 'No local folder bound'}</p>
               {localFolderStatus && localFolderStatus !== 'No local folder bound.' && (
-                <p className="mt-0.5 text-[10px] text-gray-500 leading-normal">{localFolderStatus}</p>
+                <p className="mt-0.5 text-xs text-gray-500 leading-normal">{localFolderStatus}</p>
               )}
             </div>
           </div>
           <button
             onClick={() => { void onBindLocalFolder(); }}
             disabled={isBindingLocalFolder}
-            className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white py-2 text-[10px] font-bold text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50"
+            className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white py-2 text-xs font-bold text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50"
           >
             {isBindingLocalFolder ? <Loader2 size={12} className="animate-spin" /> : <FolderOpen size={12} />}
             Bind Different Folder
@@ -121,24 +121,24 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
       {/* Novel Metadata Section */}
       <div className="pt-2 border-t border-gray-100">
-        <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-indigo-600/70">Novel Metadata</h4>
+        <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-600/70">Novel Metadata</h4>
         <div className="rounded-xl border border-gray-100 bg-white p-3 space-y-3">
           <div>
-            <p className="text-[10px] font-bold text-gray-500 uppercase mb-1">Created</p>
-            <p className="text-[11px] text-gray-700">
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1">Created</p>
+            <p className="text-xs text-gray-700">
               {selectedProject?.createdTime ? new Date(selectedProject.createdTime).toLocaleDateString() : 'N/A'}
             </p>
           </div>
           <div className="flex gap-2">
             <button
               onClick={() => selectedProject && onRenameNovel(selectedProject)}
-              className="flex-1 rounded-lg border border-gray-200 py-1.5 text-[10px] font-bold text-gray-600 hover:bg-gray-50"
+              className="flex-1 rounded-lg border border-gray-200 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-50"
             >
               Rename Novel
             </button>
             <button
               onClick={() => selectedProject && onDeleteNovel(selectedProject)}
-              className="flex-1 rounded-lg border border-red-100 py-1.5 text-[10px] font-bold text-red-600 hover:bg-red-50"
+              className="flex-1 rounded-lg border border-red-100 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50"
             >
               Delete Permanently
             </button>

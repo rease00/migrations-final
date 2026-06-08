@@ -1,6 +1,5 @@
-'use client';
-
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { cfImage } from '@/lib/cfImage';
 
 interface OptimizedAvatarProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'src'> {
   src: string | null | undefined;
@@ -30,17 +29,23 @@ export const OptimizedAvatar: React.FC<OptimizedAvatarProps> = ({
     setImageError(true);
   }, []);
 
+  const optimizedSrc = useMemo(
+    () => cfImage(src, { width: typeof width === 'number' ? width : 80, quality: quality ?? 80 }),
+    [src, width, quality],
+  );
+
   return (
     <div className={containerClassName}>
-      {!imageError && src ? (
+      {!imageError && optimizedSrc ? (
         <img
-          src={src}
+          src={optimizedSrc}
           alt={alt}
           width={width}
           height={height}
           className={className}
           onError={handleError}
           loading="lazy"
+          decoding="async"
           {...props}
         />
       ) : (

@@ -1,6 +1,5 @@
-'use client';
 import React from 'react';
-import { Clock, Type, AlignLeft, Save, AlertCircle } from 'lucide-react';
+import { Clock, Type, Save, AlertCircle } from 'lucide-react';
 
 interface WritingStatusBarProps {
   wordCount: number;
@@ -31,7 +30,7 @@ export const WritingStatusBar: React.FC<WritingStatusBarProps> = ({
   onChangeTheme,
 }) => {
   return (
-    <div className="shrink-0 flex items-center justify-between px-4 py-1.5 border-t border-white/10 text-[10px] text-slate-500 bg-slate-900/60 backdrop-blur-sm">
+    <div className="shrink-0 flex items-center justify-between px-4 py-1.5 border-t border-white/10 text-xs text-slate-500 bg-slate-900/60 backdrop-blur-sm">
       <div className="flex items-center gap-3">
         <span className="flex items-center gap-1" title="Word count">
           <Type size={9} />
@@ -72,7 +71,7 @@ export const WritingStatusBar: React.FC<WritingStatusBarProps> = ({
 
         <button
           onClick={onToggleZen}
-          className={`px-1.5 py-0.5 rounded text-[9px] transition-colors ${
+          className={`px-1.5 py-0.5 rounded text-xs transition-colors ${
             isZenMode ? 'bg-blue-600 text-white' : 'text-slate-500 hover:text-white hover:bg-white/10'
           }`}
           title="Zen mode (Ctrl+Shift+F)"

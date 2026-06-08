@@ -6,8 +6,8 @@ import {
   StatusBadge,
   AccountSummaryStrip
 } from '../AccountShared';
-import { BookOpen, Mic, PenSquare, History as HistoryIcon, Coins, Sparkles, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/Button';
+import { BookOpen, Mic, PenSquare, History as HistoryIcon, Coins, ArrowRight } from 'lucide-react';
+import { Button } from '@/ui/Button';
 
 interface AccountSectionProps {
   isDarkUi: boolean;
@@ -71,18 +71,18 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               {userDisplayName.slice(0, 1).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <h2 className={`text-sm font-black tracking-tight truncate ${isDarkUi ? 'text-white' : 'text-slate-950'}`}>{userDisplayName}</h2>
+              <h2 className="text-sm font-black tracking-tight truncate text-vf-text">{userDisplayName}</h2>
               <div className="flex items-center gap-3 mt-1">
-                 <p className={`text-[10px] font-bold opacity-50 truncate max-w-[150px]`}>{userEmail}</p>
+                 <p className={`text-xs font-bold opacity-50 truncate max-w-[150px]`}>{userEmail}</p>
                  <StatusBadge isDarkUi={isDarkUi} tone="success" label={accountStatus} />
               </div>
             </div>
           </div>
           <div className="flex items-center sm:flex-col sm:items-end gap-2 shrink-0">
-             <div className={`px-3 py-1 rounded-lg border font-black uppercase tracking-widest text-[9px] shadow-sm transition-all duration-300 group-hover/identity:border-cyan-400/50 ${isDarkUi ? 'border-cyan-500/20 bg-cyan-500/10 text-cyan-400' : 'border-cyan-600 bg-cyan-600 text-white'}`}>
+             <div className={`px-3 py-1 rounded-lg border font-black uppercase tracking-widest text-xs shadow-sm transition-all duration-300 group-hover/identity:border-cyan-400/50 ${isDarkUi ? 'border-cyan-500/20 bg-cyan-500/10 text-cyan-400' : 'border-cyan-600 bg-cyan-600 text-white'}`}>
                 {planName}
              </div>
-             <p className={`text-[9px] font-bold uppercase tracking-widest opacity-30`}>Est. {memberSinceLabel}</p>
+             <p className={`text-xs font-bold uppercase tracking-widest opacity-30`}>Est. {memberSinceLabel}</p>
           </div>
         </div>
         
@@ -94,7 +94,7 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
       {/* Infrastructure Governance */}
       <div className="space-y-4">
          <div className="flex items-center justify-between px-1">
-            <h3 className={`text-[8px] font-black uppercase tracking-[0.3em] ${isDarkUi ? 'text-white/30' : 'text-slate-900/30'}`}>System Platforms</h3>
+            <h3 className="text-xs font-black uppercase tracking-[0.3em] text-vf-text-muted">System Platforms</h3>
             <div className="h-px flex-1 ml-4 bg-gradient-to-r from-white/10 to-transparent" />
          </div>
          <div className="grid gap-3 lg:grid-cols-2">
@@ -107,8 +107,8 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
                     <Mic size={15} />
                   </div>
                   <div>
-                    <h4 className={`text-sm font-black tracking-tight ${isDarkUi ? 'text-white' : 'text-slate-950'}`}>Audio Studio</h4>
-                    <p className={`text-[10px] font-bold opacity-40 uppercase tracking-tighter`}>Production Pipeline</p>
+                    <h4 className="text-sm font-black tracking-tight text-vf-text">Audio Studio</h4>
+                    <p className={`text-xs font-bold opacity-40 uppercase tracking-tighter`}>Production Pipeline</p>
                   </div>
                 </div>
                 <button
@@ -122,11 +122,11 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               <div className="mt-4 grid gap-2 grid-cols-2">
                  <div className={`p-2 rounded-lg border border-white/5 bg-black/10 backdrop-blur-3xl transition-all group-hover:border-white/10`}>
                     <div className={labelClass(isDarkUi)}>Registry</div>
-                    <div className="text-[11px] font-black truncate mt-1 text-white/80 tracking-tight">{allowedEngineSummary}</div>
+                    <div className="text-xs font-black truncate mt-1 text-white/80 tracking-tight">{allowedEngineSummary}</div>
                  </div>
                  <div className={`p-2 rounded-lg border border-white/5 bg-black/10 backdrop-blur-3xl transition-all group-hover:border-white/10`}>
                     <div className={labelClass(isDarkUi)}>Metrics</div>
-                    <div className="text-[11px] font-black truncate mt-1 text-white/80 tracking-tight">{recentActivity.length} Runs Total</div>
+                    <div className="text-xs font-black truncate mt-1 text-white/80 tracking-tight">{recentActivity.length} Runs Total</div>
                  </div>
               </div>
             </div>
@@ -140,8 +140,8 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
                     <BookOpen size={15} />
                   </div>
                   <div>
-                    <h4 className={`text-sm font-black tracking-tight ${isDarkUi ? 'text-white' : 'text-slate-950'}`}>Novels Hub</h4>
-                    <p className={`text-[10px] font-bold opacity-40 uppercase tracking-tighter`}>Immersive Runtime</p>
+                    <h4 className="text-sm font-black tracking-tight text-vf-text">Novels Hub</h4>
+                    <p className={`text-xs font-bold opacity-40 uppercase tracking-tighter`}>Immersive Runtime</p>
                   </div>
                 </div>
                 <button
@@ -155,11 +155,11 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               <div className="mt-4 grid gap-2 grid-cols-2">
                  <div className={`p-2 rounded-lg border border-white/5 bg-black/10 backdrop-blur-3xl transition-all group-hover:border-white/10`}>
                     <div className={labelClass(isDarkUi)}>Inventory</div>
-                    <div className="text-[11px] font-black truncate mt-1 text-white/80 tracking-tight">{readersFavoritesSummary}</div>
+                    <div className="text-xs font-black truncate mt-1 text-white/80 tracking-tight">{readersFavoritesSummary}</div>
                  </div>
                  <div className={`p-2 rounded-lg border border-white/5 bg-black/10 backdrop-blur-3xl transition-all group-hover:border-white/10`}>
                     <div className={labelClass(isDarkUi)}>Runtime</div>
-                    <div className="text-[11px] font-black truncate mt-1 text-white/80 tracking-tight">{readersSnapshot.selectedProjectId ? 'Active Link' : 'Standby'}</div>
+                    <div className="text-xs font-black truncate mt-1 text-white/80 tracking-tight">{readersSnapshot.selectedProjectId ? 'Active Link' : 'Standby'}</div>
                  </div>
               </div>
             </div>
@@ -168,13 +168,13 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
 
       {/* Quick Ops */}
       <div className="flex flex-wrap gap-2 pt-2 border-t border-white/5">
-        <button onClick={() => setTab('billing')} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-[8px] font-black uppercase tracking-widest transition-all duration-300 hover:bg-white/5 ${cardInsetClass(isDarkUi)} hover:border-cyan-500/20 hover:scale-105 active:scale-95`}>
+        <button onClick={() => setTab('billing')} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-black uppercase tracking-widest transition-all duration-300 hover:bg-white/5 ${cardInsetClass(isDarkUi)} hover:border-cyan-500/20 hover:scale-105 active:scale-95`}>
            <Coins size={12} className="text-cyan-500" /> Audit
         </button>
-        <button onClick={() => setTab('preferences')} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-[8px] font-black uppercase tracking-widest transition-all duration-300 hover:bg-white/5 ${cardInsetClass(isDarkUi)} hover:border-cyan-500/20 hover:scale-105 active:scale-95`}>
+        <button onClick={() => setTab('preferences')} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-black uppercase tracking-widest transition-all duration-300 hover:bg-white/5 ${cardInsetClass(isDarkUi)} hover:border-cyan-500/20 hover:scale-105 active:scale-95`}>
            <PenSquare size={12} className="text-cyan-500" /> Logic
         </button>
-        <button onClick={() => setTab('support')} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-[8px] font-black uppercase tracking-widest transition-all duration-300 hover:bg-white/5 ${cardInsetClass(isDarkUi)} hover:border-cyan-500/20 hover:scale-105 active:scale-95`}>
+        <button onClick={() => setTab('support')} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-black uppercase tracking-widest transition-all duration-300 hover:bg-white/5 ${cardInsetClass(isDarkUi)} hover:border-cyan-500/20 hover:scale-105 active:scale-95`}>
            <HistoryIcon size={12} className="text-cyan-500" /> Core
         </button>
       </div>

@@ -59,8 +59,8 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
     : 'border-cyan-100/70 bg-cyan-50/60';
   const headingToneClass = isDarkUi ? 'text-cyan-300' : 'text-cyan-600';
   const summaryToneClass = isDarkUi ? 'text-cyan-100/80' : 'text-cyan-700';
-  const surfaceClass = isDarkUi ? 'border-slate-700 bg-slate-950/80' : 'border-cyan-200 bg-white';
-  const mutedSurfaceClass = isDarkUi ? 'border-slate-700 bg-slate-950/90 text-slate-300' : 'border-cyan-200 bg-white/90 text-cyan-800';
+  const surfaceClass = isDarkUi ? 'border-slate-700 bg-slate-950/80' : 'border-[color:var(--vf-border)] bg-vf-surface';
+  const mutedSurfaceClass = isDarkUi ? 'border-slate-700 bg-slate-950/90 text-slate-300' : 'border-[color:var(--vf-border)] bg-vf-surface/90 text-vf-text-muted';
   const queueModeBadgeClass = isQueueModeEnabled
     ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
     : (isDarkUi ? 'border-slate-700 bg-slate-950 text-slate-400' : 'border-gray-200 bg-white text-gray-500');
@@ -78,7 +78,7 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
             <h3 className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${headingToneClass}`}>
               <Waves size={14} /> Queue
             </h3>
-            <p className={`mt-1 text-[10px] font-semibold uppercase tracking-wide ${summaryToneClass}`}>
+            <p className={`mt-1 text-xs font-semibold uppercase tracking-wide ${summaryToneClass}`}>
               {summaryLabel || (queueEligible ? `${draftPartCount || 0} parts ready` : 'Single-run mode')}
             </p>
           </div>
@@ -90,16 +90,16 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
             <h3 className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${headingToneClass}`}>
               <Waves size={14} /> Queue
             </h3>
-            <p className={`mt-1 text-[10px] font-semibold uppercase tracking-wide ${summaryToneClass}`}>
+            <p className={`mt-1 text-xs font-semibold uppercase tracking-wide ${summaryToneClass}`}>
               {summaryLabel || (queueEligible ? `${draftPartCount || 0} parts ready` : 'Single-run mode')}
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className={`rounded-md border px-2 py-1 text-[10px] font-bold ${isDarkUi ? 'border-cyan-500/30 bg-slate-950 text-cyan-200' : 'border-cyan-200 bg-white text-cyan-700'}`}>
+            <span className={`rounded-md border px-2 py-1 text-xs font-bold ${isDarkUi ? 'border-cyan-500/30 bg-slate-950 text-cyan-200' : 'border-cyan-200 bg-white text-cyan-700'}`}>
               {hasItems ? `${completedCount}/${sortedItems.length} done` : `${planCap.toLocaleString()} cap`}
             </span>
             {failedCount > 0 && (
-              <span className={`rounded-md border px-2 py-1 text-[10px] font-bold ${isDarkUi ? 'border-rose-500/30 bg-slate-950 text-rose-300' : 'border-rose-200 bg-white text-rose-600'}`}>
+              <span className={`rounded-md border px-2 py-1 text-xs font-bold ${isDarkUi ? 'border-rose-500/30 bg-slate-950 text-rose-300' : 'border-rose-200 bg-white text-rose-600'}`}>
                 {failedCount} failed
               </span>
             )}
@@ -110,7 +110,7 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
       {(!isPhone || isOpen || isEmbedded) && (
         <div className={isPhone ? 'space-y-3' : 'space-y-3'}>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${queueModeBadgeClass}`}>
+            <span className={`rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${queueModeBadgeClass}`}>
               {isQueueModeEnabled ? 'Queue mode on' : 'Queue mode off'}
             </span>
             {hasItems && failedCount > 0 && (
@@ -118,7 +118,7 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
                 type="button"
                 onClick={onResumeQueue}
                 disabled={isGenerating}
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wide disabled:opacity-60 ${
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-bold uppercase tracking-wide disabled:opacity-60 ${
                   isDarkUi
                     ? 'border-cyan-500/30 bg-slate-950 text-cyan-200'
                     : 'border-cyan-200 bg-white text-cyan-700'
@@ -133,7 +133,7 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
                 type="button"
                 onClick={onClearQueue}
                 disabled={isGenerating}
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wide disabled:opacity-60 ${
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-bold uppercase tracking-wide disabled:opacity-60 ${
                   isDarkUi
                     ? 'border-rose-500/30 bg-slate-950 text-rose-300'
                     : 'border-rose-200 bg-white text-rose-600'
@@ -146,13 +146,13 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
           </div>
 
           {!queueEligible && !hasItems && (
-            <div className={`rounded-2xl border border-dashed px-3 py-4 text-[11px] ${mutedSurfaceClass}`}>
+            <div className={`rounded-2xl border border-dashed px-3 py-4 text-xs ${mutedSurfaceClass}`}>
               Queue mode is intended for scripts above the per-generation cap. Short scripts still use the normal single-run flow.
             </div>
           )}
 
           {queueEligible && !hasItems && (
-            <div className={`rounded-2xl border border-dashed px-3 py-4 text-[11px] ${mutedSurfaceClass}`}>
+            <div className={`rounded-2xl border border-dashed px-3 py-4 text-xs ${mutedSurfaceClass}`}>
               This script will split into approximately <span className="font-bold">{draftPartCount}</span> parts at the current plan cap of <span className="font-bold">{planCap.toLocaleString()}</span> chars.
             </div>
           )}
@@ -190,10 +190,10 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
                         <GripVertical size={14} className={`mt-0.5 shrink-0 ${isDarkUi ? 'text-cyan-300' : 'text-cyan-500'}`} />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${isDarkUi ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-200' : 'border-cyan-200 bg-cyan-50 text-cyan-700'}`}>
+                            <span className={`rounded-full border px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${isDarkUi ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-200' : 'border-cyan-200 bg-cyan-50 text-cyan-700'}`}>
                               {item.label}
                             </span>
-                            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                            <span className={`rounded-full border px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${
                               isCompleted
                                 ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                                 : isFailed
@@ -206,11 +206,11 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
                             }`}>
                               {item.status}
                             </span>
-                            <span className={`text-[10px] font-semibold ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
+                            <span className={`text-xs font-semibold ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
                               {item.charCount.toLocaleString()} chars
                             </span>
                           </div>
-                          <p className={`mt-2 line-clamp-2 text-[11px] ${isDarkUi ? 'text-slate-300' : 'text-gray-600'}`}>
+                          <p className={`mt-2 line-clamp-2 text-xs ${isDarkUi ? 'text-slate-300' : 'text-gray-600'}`}>
                             {item.sourceText}
                           </p>
                         </div>
@@ -248,7 +248,7 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
                     )}
 
                     {item.error && (
-                      <div className="mt-2 text-[10px] font-medium text-rose-600">
+                      <div className="mt-2 text-xs font-medium text-rose-600">
                         {item.error}
                       </div>
                     )}

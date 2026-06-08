@@ -1,6 +1,6 @@
 import React from 'react';
 import { SectionCard } from '@/components/SectionCard';
-import { Button } from '@/components/Button';
+import { Button } from '@/ui/Button';
 import { VoiceClonePreviewPlayer } from '../VoiceClonePreviewPlayer';
 import { formatDuration, formatTrimSeconds } from '../voiceCloneUtils';
 
@@ -65,20 +65,20 @@ export const StemResultCard: React.FC<StemResultCardProps> = ({
       <div className="flex items-start justify-between gap-2.5 sm:gap-3">
         <div>
           <h3 className="text-[14px] font-semibold text-slate-900 sm:text-[15px]">Extraction result</h3>
-          <p className="mt-0.5 text-[10px] leading-4 text-slate-600 sm:text-[11px] sm:leading-5">
+          <p className="mt-0.5 text-xs leading-4 text-slate-600 sm:text-xs sm:leading-5">
             Voice and background stems are ready to preview and download.
           </p>
-          <p className="mt-0.5 text-[10px] text-slate-500 sm:text-[11px]">
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-xs">
             Processed duration: {formatDuration(stemResult.durationSec)}
           </p>
-          <p className="mt-0.5 text-[10px] text-slate-500 sm:text-[11px]">
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-xs">
             VC used: {Math.max(0, Number(stemResult.consumedVcUnits || 0)).toFixed(2)} units
             {Number(stemResult.chargedInr || 0) > 0
               ? ` | Cost: Rs ${Math.max(0, Number(stemResult.chargedInr || 0)).toFixed(2)}`
               : ''}
           </p>
         </div>
-        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 sm:px-2.5 sm:py-1 sm:text-[11px]">
+        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 sm:px-2.5 sm:py-1 sm:text-xs">
           Ready
         </span>
       </div>
@@ -87,18 +87,18 @@ export const StemResultCard: React.FC<StemResultCardProps> = ({
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="text-[12px] font-semibold text-slate-800 sm:text-sm">Trim both stems together</div>
-            <p className="mt-0.5 text-[10px] text-slate-500 sm:text-xs">
+            <p className="mt-0.5 text-xs text-slate-500 sm:text-xs">
               Apply one trim range to the vocals and background outputs at the same time.
             </p>
           </div>
-          <div className="text-[10px] text-slate-500 sm:text-[11px]">
+          <div className="text-xs text-slate-500 sm:text-xs">
             Duration: {formatDuration(stemResult.durationSec)}
           </div>
         </div>
 
         <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
           <label className="block">
-            <span className="mb-1 block text-[10px] font-medium text-slate-600 sm:text-[11px]">Trim start (seconds)</span>
+            <span className="mb-1 block text-xs font-medium text-slate-600 sm:text-xs">Trim start (seconds)</span>
             <input
               className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12px] text-slate-900 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm"
               disabled={isVoiceCloneActionBusy}
@@ -111,7 +111,7 @@ export const StemResultCard: React.FC<StemResultCardProps> = ({
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[10px] font-medium text-slate-600 sm:text-[11px]">Trim end (seconds)</span>
+            <span className="mb-1 block text-xs font-medium text-slate-600 sm:text-xs">Trim end (seconds)</span>
             <input
               className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12px] text-slate-900 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm"
               disabled={isVoiceCloneActionBusy}
@@ -127,7 +127,7 @@ export const StemResultCard: React.FC<StemResultCardProps> = ({
             <Button
               className="w-full"
               disabled={!canApplyStemTrim}
-              isLoading={isTrimmingStems}
+              loading={isTrimmingStems}
               type="button"
               variant="primary"
               onClick={handleApplyStemTrim}
@@ -137,7 +137,7 @@ export const StemResultCard: React.FC<StemResultCardProps> = ({
           </div>
         </div>
 
-        <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-500 sm:text-[11px]">
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 sm:text-xs">
           {trimmedStemResult ? (
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 sm:px-2.5 sm:py-1">
               Trim applied: {formatTrimSeconds(trimmedStemResult.startSec)}s - {formatTrimSeconds(trimmedStemResult.endSec)}s
@@ -148,7 +148,7 @@ export const StemResultCard: React.FC<StemResultCardProps> = ({
         </div>
 
         {stemTrimValidationMessage || stemTrimErrorMessage ? (
-          <div className="mt-2.5 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-[10px] text-rose-800 sm:rounded-xl sm:text-sm" role="alert">
+          <div className="mt-2.5 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs text-rose-800 sm:rounded-xl sm:text-sm" role="alert">
             {stemTrimErrorMessage || stemTrimValidationMessage}
           </div>
         ) : null}

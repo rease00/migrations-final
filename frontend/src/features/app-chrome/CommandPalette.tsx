@@ -1,8 +1,7 @@
-"use client";
 
 import { useEffect, useState, useCallback } from "react";
 import { Command } from "cmdk";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Mic2,
   BookOpen,
@@ -158,7 +157,7 @@ export function CommandPalette() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: -8 }}
               transition={{ type: "spring", stiffness: 400, damping: 36 }}
-              className="fixed left-1/2 top-[12vh] z-[9997] w-full max-w-lg -translate-x-1/2 px-4"
+              className="fixed left-1/2 top-[12dvh] z-[9997] w-full max-w-lg -translate-x-1/2 px-4"
             >
               <Command
                 className={cn(
@@ -202,7 +201,7 @@ export function CommandPalette() {
                   </CommandGroup>
                 </Command.List>
 
-                <div className="flex items-center justify-between border-t border-[color:var(--vf-border)]/40 px-4 py-2 text-[10px] text-[var(--vf-color-text-muted)]">
+                <div className="flex items-center justify-between border-t border-[color:var(--vf-border)]/40 px-4 py-2 text-xs text-[var(--vf-color-text-muted)]">
                   <span className="flex items-center gap-1">
                     <Kbd>↑↓</Kbd> navigate
                   </span>
@@ -236,7 +235,7 @@ function CommandGroup({
   return (
     <Command.Group
       heading={
-        <div className="flex items-center gap-1.5 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-[var(--vf-color-text-muted)]">
+        <div className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold uppercase tracking-widest text-[var(--vf-color-text-muted)]">
           {icon}
           {label}
         </div>
@@ -288,7 +287,7 @@ function Kbd({
   return (
     <kbd
       className={cn(
-        "inline-flex h-5 items-center rounded border border-white/15 bg-white/8 px-1.5 font-mono text-[10px] text-[var(--vf-color-text-muted)]",
+        "inline-flex h-5 items-center rounded border border-white/15 bg-white/8 px-1.5 font-mono text-xs text-[var(--vf-color-text-muted)]",
         className,
       )}
     >

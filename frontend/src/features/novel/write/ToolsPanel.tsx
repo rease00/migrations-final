@@ -1,4 +1,3 @@
-'use client';
 import React, { useState } from 'react';
 import { X, Wand2, BookMarked, Clock, RefreshCw, Upload, Sparkles, Target, FileText, ListTree } from 'lucide-react';
 import type { GenerationSettings } from '@/types';
@@ -109,7 +108,7 @@ export const ToolsPanel: React.FC<ToolsPanelProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1 px-2 py-1.5 text-[10px] rounded-lg transition-colors whitespace-nowrap ${
+                className={`flex items-center gap-1 px-2 py-1.5 text-xs rounded-lg transition-colors whitespace-nowrap ${
                   activeTab === tab.id
                     ? 'bg-blue-600 text-white'
                     : 'text-slate-400 hover:text-white hover:bg-white/10'
@@ -220,20 +219,20 @@ export const ToolsPanel: React.FC<ToolsPanelProps> = ({
                       className="bg-slate-800/60 rounded-lg p-3 border border-white/5 hover:border-white/15 transition-colors"
                     >
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-mono text-slate-500">{String(idx + 1).padStart(2, '0')}</span>
+                        <span className="text-xs font-mono text-slate-500">{String(idx + 1).padStart(2, '0')}</span>
                         <span className="text-xs font-medium text-white truncate">{ch.title}</span>
                       </div>
                       {ch.text.trim() && (
-                        <p className="text-[10px] text-slate-500 leading-relaxed line-clamp-2 ml-5">
+                        <p className="text-xs text-slate-500 leading-relaxed line-clamp-2 ml-5">
                           {ch.text.trim().slice(0, 120)}...
                         </p>
                       )}
                       <div className="flex items-center gap-2 mt-1.5 ml-5">
-                        <span className="text-[9px] text-slate-600">
+                        <span className="text-xs text-slate-600">
                           {ch.text.trim() ? `${ch.text.trim().split(/\s+/).length.toLocaleString()} words` : 'Empty'}
                         </span>
                         {ch.adaptedText?.trim() && (
-                          <span className="text-[9px] text-emerald-500">Adapted</span>
+                          <span className="text-xs text-emerald-500">Adapted</span>
                         )}
                       </div>
                     </div>
@@ -244,7 +243,7 @@ export const ToolsPanel: React.FC<ToolsPanelProps> = ({
 
             {activeTab === 'notes' && (
               <div className="space-y-2">
-                <p className="text-[10px] text-slate-500">Scratchpad for ideas, research, and notes</p>
+                <p className="text-xs text-slate-500">Scratchpad for ideas, research, and notes</p>
                 <textarea
                   value={notesText}
                   onChange={(e) => handleNotesChange(e.target.value)}

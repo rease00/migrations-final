@@ -460,7 +460,10 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
             }}
             onWaiting={() => setIsBuffering(true)}
             onCanPlay={() => setIsBuffering(false)}
-            preload="auto"
+            // perf: preload="metadata" downloads only the audio file's
+            // header, not the entire file. Prevents bandwidth waste
+            // when the user may never hit play. (PF-016)
+            preload="metadata"
             crossOrigin="anonymous"
           />
         ) : null}
@@ -496,7 +499,9 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
           }}
           onWaiting={() => setIsBuffering(true)}
           onCanPlay={() => setIsBuffering(false)}
-          preload="auto"
+          // perf: preload="metadata" downloads only the audio file's
+          // header, not the entire file. (PF-016)
+          preload="metadata"
           crossOrigin="anonymous"
         />
       ) : null}
@@ -508,7 +513,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
           <div className="mt-1.5 flex items-center gap-2">
             {liveIndex >= 0 ? (
               <span
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider"
                 style={{
                   background: 'rgba(56, 232, 208, 0.12)',
                   color: 'var(--vf-brand-accent-primary, #38e8d0)',
@@ -521,7 +526,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
               </span>
             ) : (
               <span
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider"
                 style={{
                   background: 'rgba(79, 124, 255, 0.12)',
                   color: 'var(--vf-brand-accent-secondary, #4f7cff)',
@@ -532,7 +537,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
               </span>
             )}
             {isGenerating ? (
-              <span className="inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[color:var(--vf-accent-tertiary)] animate-pulse">
+              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-[color:var(--vf-accent-tertiary)] animate-pulse">
                 <Loader2 size={10} className="animate-spin" /> Rendering AI Voice
               </span>
             ) : null}
@@ -557,7 +562,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
       </div>
 
       {/* Seek Timeline */}
-      <div className="flex items-center gap-3.5 text-[10px] font-mono mb-4.5 text-[color:var(--vf-text-muted)] relative z-10 select-none">
+      <div className="flex items-center gap-3.5 text-xs font-mono mb-4.5 text-[color:var(--vf-text-muted)] relative z-10 select-none">
         <span className="w-9 text-right font-black tabular-nums">{formatTime(currentTime)}</span>
         <div className="flex-1 relative h-6 flex items-center group/timeline">
           <div className="absolute inset-x-0 h-1.5 rounded-full bg-[color:var(--vf-surface-soft)] border border-[color:var(--vf-border)]/40 transition-all duration-300 group-hover/timeline:h-2" />
@@ -662,7 +667,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
                 setVolume(val);
                 if (audioRef.current) audioRef.current.volume = val;
               }}
-              aria-label="Volume"
+              aria-label="Adjust volume"
               className="vf-audio-volume w-18 h-1 rounded-full appearance-none cursor-pointer bg-[color:var(--vf-border)]"
               style={{
                 backgroundImage: `linear-gradient(90deg, var(--vf-brand-accent-primary, #38e8d0) ${volume * 100}%, transparent ${volume * 100}%)`,
@@ -709,7 +714,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
 
       {/* Drive Export Alerts/Notices */}
       {driveNotice ? (
-        <div className={`mt-3.5 flex items-center gap-2 text-[10.5px] border border-[color:var(--vf-border)]/30 px-3 py-2 rounded-lg ${driveNoticeTone === 'success' ? 'bg-emerald-500/5 text-emerald-300/90' : 'bg-rose-500/5 text-rose-300/90'} relative z-10 animate-in fade-in slide-in-from-bottom-1 duration-200`}>
+        <div className={`mt-3.5 flex items-center gap-2 text-xs border border-[color:var(--vf-border)]/30 px-3 py-2 rounded-lg ${driveNoticeTone === 'success' ? 'bg-emerald-500/5 text-emerald-300/90' : 'bg-rose-500/5 text-rose-300/90'} relative z-10 animate-in fade-in slide-in-from-bottom-1 duration-200`}>
           {driveNoticeTone === 'success' ? (
             <Check size={12} className="text-emerald-400 shrink-0" />
           ) : (

@@ -1,6 +1,5 @@
-'use client';
-
 import React, { useState, useCallback, useEffect } from 'react';
+import { useNavigation } from 'react-router';
 import {
   Wallet,
   ArrowDownToLine,
@@ -10,13 +9,15 @@ import {
   Zap,
   ChevronRight,
   RefreshCw,
+  AlertCircle,
+  Receipt,
 } from 'lucide-react';
 import type {
-  TokenType,
   VnTransaction,
-  WithdrawalRequest,
 } from '../../../types';
-import { fetchVnTransactions, fetchVnBalance } from '@services/vnTokenService';
+import { fetchVnTransactions } from '@services/vnTokenService';
+import { EmptyState } from '@/ui/EmptyState';
+import { Spinner } from '@/ui/Spinner';
 
 /* ────────────────────────────── Types ────────────────────────────── */
 
@@ -74,24 +75,40 @@ export default function WalletView({
   const [activeTab, setActiveTab] = useState<WalletTab>('vf');
   const [transactions, setTransactions] = useState<VnTransaction[]>([]);
   const [loadingTxns, setLoadingTxns] = useState(false);
+  const [txnsError, setTxnsError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
+
+  const retryTxns = useCallback(() => {
+    setTxnsError(null);
+    setReloadKey((k) => k + 1);
+  }, []);
 
   /* ── Fetch VN transactions when VN tab is active ── */
   useEffect(() => {
     if (activeTab !== 'vn') return;
     let cancelled = false;
     setLoadingTxns(true);
+    setTxnsError(null);
     fetchVnTransactions(20)
       .then((txns) => {
         if (!cancelled) setTransactions(txns);
       })
-      .catch(() => {})
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          const msg = err instanceof Error ? err.message : 'Failed to load transactions.';
+          setTxnsError(msg);
+        }
+      })
       .finally(() => {
         if (!cancelled) setLoadingTxns(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [activeTab]);
+  }, [activeTab, reloadKey]);
 
   const handleBuy = useCallback(() => {
     const mapping: Record<WalletTab, 'token' | 'vc' | 'vn'> = {
@@ -104,7 +121,10 @@ export default function WalletView({
 
   /* ────────────── Render ────────────── */
   return (
-    <div className="flex min-h-0 flex-col rounded-2xl border border-slate-700/60 bg-slate-900/80 backdrop-blur-md">
+    <div
+      className="flex min-h-0 flex-col rounded-2xl border border-slate-700/60 bg-slate-900/80 backdrop-blur-md"
+      aria-busy={isRouteLoading || loadingTxns}
+    >
       {/* ── Header ── */}
       <div className="flex items-center justify-between border-b border-slate-700/50 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2">
@@ -194,14 +214,43 @@ export default function WalletView({
 
       {/* ── Transaction history (VN tab only) ── */}
       {activeTab === 'vn' && (
-        <div className="border-t border-slate-700/40 px-4 pb-4 pt-3 sm:px-6">
+        <div className="border-t border-slate-700/40 px-4 pb-4 pt-3 sm:px-6" aria-busy={loadingTxns}>
           <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">
             Recent Transactions
           </h3>
           {loadingTxns ? (
-            <p className="py-4 text-center text-xs text-slate-500">Loading...</p>
+            <div
+              role="status"
+              aria-live="polite"
+              aria-label="Loading transactions"
+              className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500"
+            >
+              <Spinner size="sm" />
+              <span>Loading…</span>
+            </div>
+          ) : txnsError ? (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="flex flex-col items-center justify-center gap-3 py-6 text-center"
+            >
+              <AlertCircle aria-hidden="true" className="h-6 w-6 text-rose-400" />
+              <p className="text-xs text-rose-200">{txnsError}</p>
+              <button
+                type="button"
+                onClick={retryTxns}
+                className="rounded-md border border-rose-400/30 px-3 py-1 text-xs font-semibold text-rose-100 transition hover:bg-rose-400/10"
+              >
+                Try again
+              </button>
+            </div>
           ) : transactions.length === 0 ? (
-            <p className="py-4 text-center text-xs text-slate-500">No transactions yet</p>
+            <EmptyState
+              icon={<Receipt aria-hidden="true" />}
+              title="No transactions yet"
+              description="Your VN earnings and spends will show up here as soon as activity starts."
+              className="py-6"
+            />
           ) : (
             <ul className="space-y-1.5">
               {transactions.map((tx) => (
@@ -229,7 +278,7 @@ function BalanceGrid({ items }: { items: { label: string; value: string; unit: s
           key={item.label}
           className="rounded-xl border border-slate-700/50 bg-slate-800/50 px-3 py-2.5"
         >
-          <div className="text-[11px] text-slate-400">{item.label}</div>
+          <div className="text-xs text-slate-400">{item.label}</div>
           <div className="mt-0.5 text-lg font-bold text-slate-100 sm:text-xl">
             {item.value}{' '}
             <span className="text-xs font-normal text-slate-400">{item.unit}</span>
@@ -246,7 +295,7 @@ function TransactionRow({ tx }: { tx: VnTransaction }) {
     <li className="flex items-center justify-between rounded-lg bg-slate-800/40 px-3 py-2 text-xs">
       <div className="flex items-center gap-2">
         <span
-          className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-semibold ${
+          className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
             isCredit ? 'bg-emerald-900/50 text-emerald-400' : 'bg-red-900/50 text-red-400'
           }`}
         >

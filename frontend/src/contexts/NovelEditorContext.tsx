@@ -241,6 +241,7 @@ const writeLocalSnapshot = async (snapshot: LocalNovelWorkspaceSnapshot): Promis
       selectedChapterId: snapshot.selectedChapterId,
     });
   } catch (error) {
+    // kept for prod error visibility
     console.warn('Failed to persist local novel snapshot.', error);
   }
 };

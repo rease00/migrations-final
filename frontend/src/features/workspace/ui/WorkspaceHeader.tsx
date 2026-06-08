@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { Menu, Sparkles, Loader2, Zap, ChevronDown, Bell, ZapOff, Zap as ZapOn } from 'lucide-react';
 import { GenerationSettings, ActiveTtsEngineKey } from '@/types';
 import { HoloCircle } from '@/app/workspace/components/HoloCircle';
@@ -67,12 +67,12 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const { uiTheme, setUiTheme, uiBrandTheme, setUiBrandTheme, uiStaticMode, setUiStaticMode, uiFontScale, setUiFontScale, resolvedTheme } = useUiStore();
   return (
-    <header className="h-[52px] w-full shrink-0 flex items-center justify-between px-3 md:px-6 border-b border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/70 z-40 shadow-[0_4px_30px_rgba(0,0,0,0.1)]">
+    <header className="vf-app-shell-header h-[52px] w-full shrink-0 flex items-center justify-between gap-2 px-3 md:px-6 border-b border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/70 z-40 shadow-[0_4px_30px_rgba(0,0,0,0.1)]">
       <div className="flex items-center gap-2 md:gap-3">
         {isPhone ? (
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="p-2 rounded-lg hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition"
+            className="min-h-[44px] min-w-[44px] p-2.5 rounded-lg hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition flex items-center justify-center"
             title={isMobileMenuOpen ? "Close Navigation" : "Open Navigation"}
             aria-expanded={isMobileMenuOpen}
           >
@@ -80,12 +80,12 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           </button>
         ) : (
           <div className="h-8 w-8 rounded-lg overflow-hidden flex items-center justify-center transition-transform hover:scale-105 duration-250 active:scale-95 cursor-pointer shadow">
-            <img src="/brand-logo.svg" alt="VFlow Studio Logo" className="h-full w-full object-contain" />
+            <img src="/brand-logo.svg" alt="V FLOW AI logo" className="h-full w-full object-contain" />
           </div>
         )}
         <div>
           <h1 className="text-xs md:text-sm font-semibold tracking-wide flex items-center gap-1.5 text-[color:var(--vf-text)]">
-            {isPhone ? "VFlow Studio" : "Studio Workspace"}
+            {isPhone ? "V FLOW AI" : "Studio Workspace"}
             <span className="text-[9px] bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] px-1 py-0.5 rounded font-medium">
               V2
             </span>
@@ -151,7 +151,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 {([
                   {
                     id: "PRIME",
-                    label: "V Flow Prime v2",
+                    label: "V FLOW AI Prime v2",
                     desc: "HQ neural voice generation",
                     badge: "HQ",
                     icon: Sparkles,
@@ -159,7 +159,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   },
                   {
                     id: "VECTOR",
-                    label: "V Flow Vector",
+                    label: "V FLOW AI Vector",
                     desc: "Ultra fast generation speed",
                     badge: "Fast",
                     icon: Zap,

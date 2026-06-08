@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Coins, History, Mic, ShieldCheck, Volume2 } from 'lucide-react';
+import { BookOpen, Coins, Mic, ShieldCheck, Volume2 } from 'lucide-react';
 
 export enum WorkspaceTab {
   LIBRARY = 'LIBRARY',

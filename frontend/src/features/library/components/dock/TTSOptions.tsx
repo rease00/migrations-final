@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useRef, useCallback } from 'react';
 import { Languages, Volume2, Cloud, Play, Loader2, Square } from 'lucide-react';
 import type { TtsSettings } from '../../model/types';

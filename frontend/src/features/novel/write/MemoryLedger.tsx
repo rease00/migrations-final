@@ -1,6 +1,7 @@
-'use client';
 import React, { useState } from 'react';
+import { useNavigation } from 'react-router';
 import { Plus, Lock, Unlock, Trash2, Search } from 'lucide-react';
+import { EmptyState } from '@/ui/EmptyState';
 import type { MemoryEntryKind, MemoryEntry, ChapterMemorySummary } from '@/types';
 import { useMemoryLedger } from '../hooks/useMemoryLedger';
 
@@ -146,14 +147,14 @@ const ChapterSummaryCard: React.FC<{ summary: ChapterMemorySummary }> = ({ summa
     {summary.newCharacters.length > 0 && (
       <div className="flex flex-wrap gap-1">
         {summary.newCharacters.map((c) => (
-          <span key={c} className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">{c}</span>
+          <span key={c} className="text-xs px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">{c}</span>
         ))}
       </div>
     )}
     {summary.newPlaces.length > 0 && (
       <div className="flex flex-wrap gap-1">
         {summary.newPlaces.map((p) => (
-          <span key={p} className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">{p}</span>
+          <span key={p} className="text-xs px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">{p}</span>
         ))}
       </div>
     )}
@@ -162,6 +163,8 @@ const ChapterSummaryCard: React.FC<{ summary: ChapterMemorySummary }> = ({ summa
 
 export const MemoryLedger: React.FC = () => {
   const { ledger, chapterSummaries, addEntry, updateEntry, removeEntry, toggleLock } = useMemoryLedger();
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
   const [filterTab, setFilterTab] = useState<FilterTab>('character');
   const [search, setSearch] = useState('');
   const [showSummaries, setShowSummaries] = useState(false);
@@ -176,7 +179,7 @@ export const MemoryLedger: React.FC = () => {
     : entries;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" aria-busy={isRouteLoading}>
       {/* Tabs */}
       <div className="flex items-center gap-1">
         {(['character', 'place'] as FilterTab[]).map((tab) => (
@@ -213,16 +216,25 @@ export const MemoryLedger: React.FC = () => {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-white/10">
-              <th className="py-1 px-2 text-left text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Source</th>
-              <th className="py-1 px-2 text-left text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Adapted</th>
+              <th className="py-1 px-2 text-left text-xs uppercase tracking-wider text-slate-500 font-semibold">Source</th>
+              <th className="py-1 px-2 text-left text-xs uppercase tracking-wider text-slate-500 font-semibold">Adapted</th>
               <th className="py-1 px-2 w-16" />
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={3} className="py-4 text-center text-xs text-slate-500">
-                  {search ? 'No matching entries' : 'No entries yet — adapt a chapter to fill this table'}
+                <td colSpan={3} className="py-6">
+                  <EmptyState
+                    icon={<Search aria-hidden="true" size={20} />}
+                    title={search ? 'No matching entries' : `No ${filterTab} entries yet`}
+                    description={
+                      search
+                        ? 'Try clearing the search filter.'
+                        : 'Adapt a chapter to populate the memory ledger with characters and places.'
+                    }
+                    className="py-4"
+                  />
                 </td>
               </tr>
             ) : (

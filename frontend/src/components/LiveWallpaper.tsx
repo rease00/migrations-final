@@ -1,6 +1,5 @@
-'use client';
-
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { useCanvasGating } from '@/shared/hooks/useCanvasGating';
 
 type Particle = {
   x: number;
@@ -98,35 +97,48 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    return () => {
-      if (canvas && !document.body.contains(canvas)) {
-        const worker = (canvas as any).__worker;
-        if (worker) {
-          worker.terminate();
-          (canvas as any).__worker = null;
-        }
-      }
+  const isDarkTheme = useCallback(() => document.body.classList.contains('theme-dark'), []);
+
+  const getColors = useCallback(() => {
+    if (brandColors) return brandColors;
+    return {
+      accent: getBrandColor('--vf-brand-accent-primary', '#47d6ca'),
+      accent2: getBrandColor('--vf-brand-accent-secondary', '#4f7cff'),
+      accent3: getBrandColor('--vf-brand-accent-tertiary', '#f3b86b'),
     };
-  }, []);
+  }, [brandColors]);
+
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+
+  const startFnRef = useRef<() => void>(() => {});
+  const stopFnRef = useRef<() => void>(() => {});
+
+  const onStart = useCallback(() => startFnRef.current(), []);
+  const onStop = useCallback(() => stopFnRef.current(), []);
+
+  useCanvasGating({
+    id: mode === 'saver' ? 'live-wallpaper-saver' : 'live-wallpaper',
+    canvasRef,
+    onStart,
+    onStop,
+    maxDpr: MODE_CONFIG[mode].maxDpr,
+  });
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const isDarkTheme = () => document.body.classList.contains('theme-dark');
-    const getColors = () => {
+    const isDarkThemeFn = () => document.body.classList.contains('theme-dark');
+    const getColorsFn = () => {
       if (brandColors) return brandColors;
       return {
         accent: getBrandColor('--vf-brand-accent-primary', '#47d6ca'),
         accent2: getBrandColor('--vf-brand-accent-secondary', '#4f7cff'),
         accent3: getBrandColor('--vf-brand-accent-tertiary', '#f3b86b'),
       };
-    };
-
-    const readColors = (): { accent: string; accent2: string; accent3: string } => {
-      return getColors();
     };
 
     let useWorker = false;
@@ -150,7 +162,7 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
         useWorker = true;
 
         const syncSize = () => {
-          const dpr = Math.min(MODE_CONFIG[mode].maxDpr, window.devicePixelRatio || 1);
+          const dpr = Math.min(2, Math.min(MODE_CONFIG[mode].maxDpr, window.devicePixelRatio || 1));
           worker.postMessage({
             type: 'resize',
             payload: {
@@ -162,13 +174,13 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
         };
 
         const updateState = () => {
-          const colors = readColors();
+          const colors = getColorsFn();
           worker.postMessage({
             type: 'update',
             payload: {
               mode,
               active,
-              isDark: isDarkTheme(),
+              isDark: isDarkThemeFn(),
               colors,
             }
           });
@@ -178,7 +190,6 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
         updateState();
 
         const onResize = () => syncSize();
-        const onVisibilityChange = () => updateState();
 
         const bodyClassObserver = new MutationObserver(() => updateState());
         bodyClassObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -187,11 +198,24 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
         brandObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-vf-brand-theme'] });
 
         window.addEventListener('resize', onResize, { passive: true });
-        document.addEventListener('visibilitychange', onVisibilityChange);
+
+        startFnRef.current = () => {
+          worker.postMessage({
+            type: 'update',
+            payload: { active: activeRef.current && modeRef.current !== 'saver' },
+          });
+        };
+
+        stopFnRef.current = () => {
+          worker.postMessage({ type: 'update', payload: { active: false } });
+        };
 
         return () => {
+          if (canvas && !document.body.contains(canvas)) {
+            worker.terminate();
+            (canvas as any).__worker = null;
+          }
           window.removeEventListener('resize', onResize);
-          document.removeEventListener('visibilitychange', onVisibilityChange);
           bodyClassObserver.disconnect();
           brandObserver.disconnect();
         };
@@ -202,47 +226,20 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      let width = 1;
-      let height = 1;
-      let dpr = 1;
-      let lastFrameMs = 0;
-      let rafId: number | null = null;
-      let running = false;
-      const particles: Particle[] = [];
       const config = MODE_CONFIG[mode];
       const frameIntervalMs = config.fps > 0 ? (1000 / config.fps) : Number.POSITIVE_INFINITY;
 
-      const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let width = 1;
+      let height = 1;
+      let dpr = 1;
+      let rafId: number | null = null;
+      let running = false;
+      let lastFrameMs = 0;
 
-      const syncParticleCount = () => {
-        const targetCount = clamp(
-          Math.round((width * height) / config.particleAreaFactor),
-          config.minParticles,
-          config.maxParticles
-        );
-        while (particles.length < targetCount) {
-          particles.push(createParticle(width, height));
-        }
-        if (particles.length > targetCount) {
-          particles.length = targetCount;
-        }
-      };
-
-      const syncCanvasSize = () => {
-        dpr = Math.min(config.maxDpr, Math.max(1, window.devicePixelRatio || 1));
-        width = Math.max(1, Math.floor(window.innerWidth));
-        height = Math.max(1, Math.floor(window.innerHeight));
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-        canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
-        syncParticleCount();
-      };
-
-      const drawFrame = (timestampMs: number, animate: boolean, dtSeconds: number = 0) => {
+      const syncParticleAndDraw = (timestampMs: number, animate: boolean, dtSeconds: number = 0) => {
         const phase = timestampMs * 0.0002;
-        const dark = isDarkTheme();
-        const colors = readColors();
+        const dark = isDarkThemeFn();
+        const colors = getColorsFn();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         const baseGradient = ctx.createLinearGradient(0, 0, width, height);
@@ -301,19 +298,35 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
         ctx.fillStyle = auroraC;
         ctx.fillRect(0, 0, width, height);
 
+        const particleCount = clamp(
+          Math.round((width * height) / config.particleAreaFactor),
+          config.minParticles,
+          config.maxParticles
+        );
+
         ctx.globalCompositeOperation = 'source-over';
-        for (const particle of particles) {
+        for (let i = 0; i < particleCount; i++) {
+          const seed = i * 7919;
+          const px = ((seed * 13 + 17) % 10000) / 10000 * width;
+          const py = ((seed * 29 + 37) % 10000) / 10000 * height;
+          const pr = 0.8 + ((seed * 41 + 53) % 1000) / 1000 * 2.3;
+          const pa = 0.14 + ((seed * 59 + 71) % 1000) / 1000 * 0.3;
+
+          let drawX = px;
+          let drawY = py;
           if (animate && config.animateParticles) {
-            particle.x += particle.vx * dtSeconds * 26;
-            particle.y += particle.vy * dtSeconds * 26;
-            if (particle.x < -6) particle.x = width + 6;
-            if (particle.x > width + 6) particle.x = -6;
-            if (particle.y < -6) particle.y = height + 6;
-            if (particle.y > height + 6) particle.y = -6;
+            const vx = (((seed * 11) % 1000) / 1000 - 0.5) * 0.9;
+            const vy = (((seed * 23) % 1000) / 1000 - 0.5) * 0.9;
+            drawX = ((px + vx * dtSeconds * 26 * 100) % (width + 12)) - 6;
+            drawY = ((py + vy * dtSeconds * 26 * 100) % (height + 12)) - 6;
+            if (drawX < -6) drawX += width + 12;
+            if (drawX > width + 6) drawX -= width + 12;
+            if (drawY < -6) drawY += height + 12;
+            if (drawY > height + 6) drawY -= height + 12;
           }
-          const opacity = dark ? particle.alpha * 0.85 : particle.alpha;
+          const opacity = dark ? pa * 0.85 : pa;
           ctx.beginPath();
-          ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+          ctx.arc(drawX, drawY, pr, 0, Math.PI * 2);
           ctx.fillStyle = dark
             ? `rgba(148, 226, 255, ${opacity.toFixed(3)})`
             : `rgba(15, 118, 110, ${opacity.toFixed(3)})`;
@@ -331,58 +344,65 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
 
       const frameLoop = (timestampMs: number) => {
         if (!running) return;
-        if (mode === 'saver' || reducedMotionQuery.matches || document.hidden || !active) {
+        if (config.fps <= 0 || modeRef.current === 'saver' || !activeRef.current) {
           stopLoop();
-          drawFrame(timestampMs, false);
+          syncParticleAndDraw(timestampMs, false);
           return;
         }
         const elapsed = timestampMs - lastFrameMs;
         if (elapsed >= frameIntervalMs) {
           const dt = Math.min(0.06, Math.max(0.001, elapsed / 1000));
           lastFrameMs = timestampMs;
-          drawFrame(timestampMs, true, dt);
+          syncParticleAndDraw(timestampMs, true, dt);
         }
         rafId = requestAnimationFrame(frameLoop);
       };
 
       const startLoop = () => {
-        if (running || mode === 'saver' || reducedMotionQuery.matches || document.hidden || !active || config.fps <= 0) {
-          return;
-        }
+        if (running) return;
         running = true;
         lastFrameMs = performance.now();
         rafId = requestAnimationFrame(frameLoop);
       };
 
-      const onResize = () => {
-        syncCanvasSize();
-        drawFrame(performance.now(), false);
-        startLoop();
-      };
-
-      const onVisibilityChange = () => {
-        if (document.hidden) {
-          stopLoop();
-          return;
-        }
-        drawFrame(performance.now(), false);
-        startLoop();
+      const syncCanvasSize = () => {
+        dpr = Math.min(2, Math.min(config.maxDpr, Math.max(1, window.devicePixelRatio || 1)));
+        width = Math.max(1, Math.floor(window.innerWidth));
+        height = Math.max(1, Math.floor(window.innerHeight));
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
       };
 
       syncCanvasSize();
-      drawFrame(performance.now(), false);
+      syncParticleAndDraw(performance.now(), false);
       startLoop();
 
+      const onResize = () => {
+        syncCanvasSize();
+        syncParticleAndDraw(performance.now(), false);
+        startLoop();
+      };
+
       window.addEventListener('resize', onResize, { passive: true });
-      document.addEventListener('visibilitychange', onVisibilityChange);
+
+      startFnRef.current = () => {
+        startLoop();
+      };
+
+      stopFnRef.current = () => {
+        stopLoop();
+      };
 
       return () => {
         stopLoop();
         window.removeEventListener('resize', onResize);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
       };
     }
-  }, [mode, active, brandColors]);
+
+    return () => {};
+  }, [mode, active, brandColors, isDarkTheme, getColors]);
 
   return (
     <div className="vf-live-wallpaper vf-live-canvas-wallpaper" aria-hidden="true">

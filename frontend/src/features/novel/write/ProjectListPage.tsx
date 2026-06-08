@@ -1,9 +1,10 @@
-'use client';
-import React, { useState, useEffect } from 'react';
-import { BookOpen, Plus, Clock, AlignLeft, ChevronRight, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigation } from 'react-router';
+import { AlertCircle, BookOpen, Plus, Clock, AlignLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { useNovelEditor } from '../contexts/NovelEditorContext';
 import { getMyPublishedBooks } from '../../publishing/services/publishingService';
 import { ImportModal } from './ImportModal';
+import { EmptyState } from '@/ui/EmptyState';
 
 interface ProjectListPageProps {
   onOpenProject: (projectId: string) => void;
@@ -31,17 +32,27 @@ const adaptedPercent = (chapters: { adaptationStatus?: string }[]): number => {
 
 export const ProjectListPage: React.FC<ProjectListPageProps> = ({ onOpenProject, onToast }) => {
   const { projects, chaptersByProjectId, createProject, deleteProject } = useNovelEditor();
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
   const [newName, setNewName] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [publishedBookIds, setPublishedBookIds] = useState<Set<string>>(new Set());
   const [loadingPublished, setLoadingPublished] = useState(false);
+  const [publishedError, setPublishedError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [filter, setFilter] = useState<'all' | 'drafts' | 'published'>('all');
+
+  const retryPublished = useCallback(() => {
+    setPublishedError(null);
+    setReloadKey((k) => k + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
     const fetchPublished = async () => {
       setLoadingPublished(true);
+      setPublishedError(null);
       try {
         const books = await getMyPublishedBooks();
         if (active) {
@@ -55,6 +66,9 @@ export const ProjectListPage: React.FC<ProjectListPageProps> = ({ onOpenProject,
         }
       } catch (err) {
         console.error("Failed to load published books in ProjectListPage", err);
+        if (active) {
+          setPublishedError(err instanceof Error ? err.message : 'Failed to load publishing data.');
+        }
       } finally {
         if (active) {
           setLoadingPublished(false);
@@ -65,7 +79,7 @@ export const ProjectListPage: React.FC<ProjectListPageProps> = ({ onOpenProject,
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const handleCreate = () => {
     const name = newName.trim() || 'Untitled Novel';
@@ -88,7 +102,10 @@ export const ProjectListPage: React.FC<ProjectListPageProps> = ({ onOpenProject,
   });
 
   return (
-    <div className="flex flex-col min-h-full p-4 sm:p-6 max-w-4xl mx-auto w-full">
+    <div
+      className="flex flex-col min-h-full p-4 sm:p-6 max-w-4xl mx-auto w-full"
+      aria-busy={isRouteLoading}
+    >
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
@@ -117,7 +134,7 @@ export const ProjectListPage: React.FC<ProjectListPageProps> = ({ onOpenProject,
           <button
             key={id}
             onClick={() => setFilter(id)}
-            className={`px-3 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
+            className={`px-3 py-1.5 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
               filter === id
                 ? 'bg-blue-600/10 text-blue-400 border border-blue-500/20'
                 : 'text-slate-400 hover:text-white hover:bg-white/5'
@@ -160,34 +177,64 @@ export const ProjectListPage: React.FC<ProjectListPageProps> = ({ onOpenProject,
 
       {/* Empty state */}
       {sortedProjects.length === 0 && !isCreating && (
-        <div className="flex-1 flex flex-col items-center justify-center py-20 text-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-slate-800/60 border border-white/10 flex items-center justify-center">
-            <BookOpen size={28} className="text-slate-500" />
-          </div>
-          <div>
-            <p className="text-slate-300 font-medium">Start your first novel</p>
-            <p className="text-sm text-slate-500 mt-1">Create a project to begin writing and adapting</p>
+        <EmptyState
+          icon={<BookOpen aria-hidden="true" />}
+          title="Start your first novel"
+          description="Create a project to begin writing and adapting chapters into audio."
+          action={
+            <button
+              type="button"
+              onClick={() => setIsCreating(true)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+            >
+              <Plus aria-hidden="true" size={14} />
+              Create Novel
+            </button>
+          }
+          className="flex-1 py-12"
+        />
+      )}
+
+      {/* Publishing data error */}
+      {publishedError && sortedProjects.length > 0 && (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="mb-4 flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-100"
+        >
+          <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <div className="flex-1">
+            <p className="font-semibold">Couldn't sync publishing status</p>
+            <p className="mt-0.5 text-xs text-amber-200/80">{publishedError} Project list is shown below; published badges may be outdated.</p>
           </div>
           <button
-            onClick={() => setIsCreating(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm rounded-xl transition-colors"
+            type="button"
+            onClick={retryPublished}
+            className="shrink-0 rounded-md border border-amber-400/40 px-2 py-1 text-xs font-semibold text-amber-100 transition hover:bg-amber-400/10"
           >
-            <Plus size={14} />
-            Create Novel
+            Retry
           </button>
         </div>
       )}
 
       {/* Projects grid */}
-      {filteredProjects.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center gap-4 border border-white/5 rounded-2xl bg-white/[0.01]">
-          <BookOpen size={28} className="text-slate-600 animate-pulse" />
-          <div>
-            <p className="text-slate-400 font-medium">No matching novels</p>
-            <p className="text-xs text-slate-500 mt-1 uppercase font-bold tracking-wider">Try creating one or changing filters</p>
-          </div>
-        </div>
-      ) : (
+      {filteredProjects.length === 0 && sortedProjects.length > 0 ? (
+        <EmptyState
+          icon={<BookOpen aria-hidden="true" />}
+          title="No matching novels"
+          description="Try a different filter, or create a new novel to get started."
+          action={
+            <button
+              type="button"
+              onClick={() => setFilter('all')}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-100 text-sm rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+            >
+              Show all works
+            </button>
+          }
+          className="py-12"
+        />
+      ) : filteredProjects.length === 0 ? null : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredProjects.map((project) => {
             const projectChapters = chaptersByProjectId[project.id] || [];
@@ -214,11 +261,11 @@ export const ProjectListPage: React.FC<ProjectListPageProps> = ({ onOpenProject,
                       <span className="text-sm font-semibold text-white truncate">{project.name}</span>
                       <span className="mt-1 self-start">
                         {isPublished ? (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-black uppercase tracking-widest bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                             Published
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-slate-500/10 text-slate-400 border border-slate-500/20">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-black uppercase tracking-widest bg-slate-500/10 text-slate-400 border border-slate-500/20">
                             Draft
                           </span>
                         )}
@@ -233,13 +280,13 @@ export const ProjectListPage: React.FC<ProjectListPageProps> = ({ onOpenProject,
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => { deleteProject(project.id); setConfirmDeleteId(null); }}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-red-600 text-white"
+                          className="text-xs px-1.5 py-0.5 rounded bg-red-600 text-white"
                         >
                           Delete
                         </button>
                         <button
                           onClick={() => setConfirmDeleteId(null)}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-700 text-slate-200"
+                          className="text-xs px-1.5 py-0.5 rounded bg-slate-700 text-slate-200"
                         >
                           No
                         </button>
@@ -256,12 +303,12 @@ export const ProjectListPage: React.FC<ProjectListPageProps> = ({ onOpenProject,
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
                     <span className="flex items-center gap-1"><AlignLeft size={10} /> {projectChapters.length} chapter{projectChapters.length !== 1 ? 's' : ''}</span>
                     <span className="flex items-center gap-1"><Clock size={10} /> {formatRelativeTime(project.modifiedTime)}</span>
                   </div>
                   {wordCount > 0 && (
-                    <span className="text-[11px] text-slate-500">{wordCount.toLocaleString()} words</span>
+                    <span className="text-xs text-slate-500">{wordCount.toLocaleString()} words</span>
                   )}
                 </div>
 
@@ -274,7 +321,7 @@ export const ProjectListPage: React.FC<ProjectListPageProps> = ({ onOpenProject,
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <p className="text-[10px] text-slate-500 mt-0.5">{pct}% adapted</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{pct}% adapted</p>
                   </div>
                 )}
 

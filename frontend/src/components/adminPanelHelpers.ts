@@ -1,4 +1,5 @@
 import type { AudioMetadataRecord } from '@services/adminService';
+import { sanitizeUiText } from '@/shared/ui/terminology';
 
 export type AudioMetadataProvenanceEntry = {
   label: string;
@@ -155,4 +156,43 @@ export const renderBooleanLabel = (value: unknown): string => {
     if (normalized === 'false' || normalized === 'no' || normalized === '0') return 'no';
   }
   return String(value ?? '').trim();
+};
+
+/* ── Error helpers (extracted from monolithic AdminPanel.tsx) ── */
+
+const isAdminUnlockMutationError = (error: unknown): boolean => {
+  const message = String((error as { message?: string })?.message || '').trim().toLowerCase();
+  if (!message) return false;
+  return (
+    message.includes('x-admin-unlock')
+    || message.includes('admin unlock token')
+    || message.includes('unlock session')
+  );
+};
+
+const isUidAllowlistAuthorizationError = (error: unknown): boolean => {
+  const message = String((error as { message?: string })?.message || '').trim().toLowerCase();
+  if (!message) return false;
+  return (
+    message.includes('admin authorization failed: uid_not_allowlisted')
+    || message.includes('uid_not_allowlisted')
+  );
+};
+
+/**
+ * Produces a user-facing error message from a caught error.
+ * Delegates to `sanitizeUiText` for safe output.
+ */
+export const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (isAdminUnlockMutationError(error)) {
+    return sanitizeUiText(
+      'Admin unlock required. Open Unlock tab, issue a key, verify it, then retry this action.'
+    );
+  }
+  if (isUidAllowlistAuthorizationError(error)) {
+    return sanitizeUiText(
+      'Admin action blocked. Ask a workspace administrator to grant admin access for your account, then retry.'
+    );
+  }
+  return sanitizeUiText(fallback);
 };

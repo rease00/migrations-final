@@ -129,7 +129,7 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
             {selectedFiles.length === 1 ? selectedFiles[0]?.name || 'Selected file' : `${selectedFiles.length} files selected`}
           </div>
           {selectedFiles.length > 1 && (
-            <div className="mx-auto max-h-20 max-w-sm overflow-y-auto text-left text-[11px] text-gray-600 custom-scrollbar">
+            <div className="mx-auto max-h-20 max-w-sm overflow-y-auto text-left text-xs text-gray-600 custom-scrollbar">
               {selectedFiles.map((current) => (
                 <div key={fileKey(current)} className="truncate">
                   {current.name}
@@ -145,7 +145,7 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
             className={`mx-auto text-gray-400 transition-transform ${isDragActive ? 'animate-bounce text-indigo-500' : ''}`}
           />
           <p className="text-xs font-bold text-gray-600">{isDragActive ? dragLabel : label}</p>
-          <p id={hintId} className="text-[11px] text-gray-400">{hint}</p>
+          <p id={hintId} className="text-xs text-gray-400">{hint}</p>
         </div>
       )}
     </div>

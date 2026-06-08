@@ -3,8 +3,11 @@ import { GoogleGenAI, Chat } from "@google/genai";
 export type { Chat } from '@google/genai';
 
 const getClient = () => {
-  const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || process.env.API_KEY;
+  const apiKey =
+    import.meta.env.VITE_GEMINI_API_KEY ||
+    undefined;
   if (!apiKey) {
+    // kept for prod error visibility (config warning)
     console.warn("API_KEY is missing. Gemini features will not work.");
     return null;
   }
@@ -18,7 +21,7 @@ export const createLibrarianChat = (): Chat | null => {
   return client.chats.create({
     model: 'gemini-2.5-flash',
     config: {
-      systemInstruction: `You are the "V Flow Librarian", a knowledgeable, warm, and sophisticated expert on literature. 
+      systemInstruction: `You are the "V FLOW AI Librarian", a knowledgeable, warm, and sophisticated expert on literature. 
       You help users find books, understand complex themes, and explore the history of literature.
       The user is browsing a library of public domain books (Project Gutenberg).
       Keep your answers concise, engaging, and formatting with Markdown where appropriate.

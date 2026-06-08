@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { Users, User } from 'lucide-react';
 import type { TtsSettings, SpeakerConfig, SpeakerMode } from '../../model/types';
@@ -174,7 +172,7 @@ export function SpeakerOptions({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-medium text-[var(--vf-reader-shell-text)]">{config.name}</p>
                     {config.inferredGender && (
-                      <p className="capitalize text-[10px] text-[var(--vf-reader-muted)]">{config.inferredGender}</p>
+                      <p className="capitalize text-xs text-[var(--vf-reader-muted)]">{config.inferredGender}</p>
                     )}
                   </div>
                   <select

@@ -51,8 +51,10 @@
    HERO
    ═══════════════════════════════════════════════════ */
 .lp-hero {
-  padding-top: 2rem;
+  padding-top: 1.5rem;
   padding-bottom: 0;
+  max-height: 500px;
+  overflow: hidden;
 }
 
 .lp-hero__inner {

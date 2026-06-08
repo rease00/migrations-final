@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, startTransition, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useNavigation } from 'react-router';
 import {
   Edit2,
   LibraryBig,
@@ -10,11 +11,14 @@ import {
   Plus,
   Search,
   Trash2,
+  AlertCircle,
 } from 'lucide-react';
 
-import { Button } from '@/components/Button';
+import { Button } from '@/ui/Button';
 import { SectionCard } from '@/components/SectionCard';
+import { EmptyState } from '@/ui/EmptyState';
 import { useManagedTabs } from '../../shared/ui/tabs';
+import { useConfirmDialog } from '@/ui/useConfirmDialog';
 import type { CharacterProfile, GenerationSettings, VoiceOption, WorkspaceLayoutMode } from '@/types';
 import {
   deriveVoicesInspectorPriority,
@@ -91,7 +95,7 @@ const randomColorFallbacks = [
   '#f59e0b',
   '#84cc16',
   '#10b981',
-  '#06b6d4',
+  '#38e8d0',
   '#3b82f6',
   '#8b5cf6',
   '#d946ef',
@@ -144,6 +148,7 @@ export function VoicesWorkspace({
   isVoiceLockedForFreeTier,
 }: VoicesWorkspaceProps) {
   const isDesktop = layoutMode === 'desktop';
+  const { confirm: confirmAction, ConfirmDialog } = useConfirmDialog();
 
   const [voiceSearch, setVoiceSearch] = useState('');
   const [voiceFilterGender, setVoiceFilterGender] = useState<'All' | 'Male' | 'Female'>('All');
@@ -161,6 +166,49 @@ export function VoicesWorkspace({
   const [characterModalOpen, setCharacterModalOpen] = useState(false);
   const [editingCharacterId, setEditingCharacterId] = useState('');
   const [characterDraft, setCharacterDraft] = useState<CharacterProfile>(() => createCharacterDraft() || createFallbackDraft());
+  const [characterNameTouched, setCharacterNameTouched] = useState(false);
+  const [characterNameError, setCharacterNameError] = useState<string | null>(null);
+  const [voicesLoadError, setVoicesLoadError] = useState<string | null>(null);
+
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === 'loading';
+
+  // Escape handler for the character modal
+  useEffect(() => {
+    if (!characterModalOpen) return;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setCharacterModalOpen(false);
+        setCharacterNameError(null);
+        setCharacterNameTouched(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [characterModalOpen]);
+
+  const validateCharacterName = useCallback((name: string): string | null => {
+    const trimmed = String(name || '').trim();
+    if (!trimmed) return 'Character name is required.';
+    if (trimmed.length < 2) return 'Name must be at least 2 characters.';
+    return null;
+  }, []);
+
+  const handleCharacterNameChange = useCallback(
+    (value: string) => {
+      setCharacterDraft((current) => ({ ...current, name: value }));
+      if (characterNameTouched) {
+        setCharacterNameError(validateCharacterName(value));
+      }
+    },
+    [characterNameTouched, validateCharacterName],
+  );
+
+  const handleCharacterNameBlur = useCallback(() => {
+    setCharacterNameTouched(true);
+    setCharacterNameError(validateCharacterName(characterDraft.name));
+  }, [characterDraft.name, validateCharacterName]);
 
   const selectedCharacter = useMemo(
     () => characterLibrary.find((character) => character.id === viewState.selectedCharacterId) || null,
@@ -293,12 +341,22 @@ export function VoicesWorkspace({
         avatarColor: draft.avatarColor || randomColorFallbacks[Math.floor(Math.random() * randomColorFallbacks.length)] || '#6366f1',
       });
     }
+    setCharacterNameError(null);
+    setCharacterNameTouched(false);
     setCharacterModalOpen(true);
   };
 
+  const closeCharacterModal = useCallback(() => {
+    setCharacterModalOpen(false);
+    setCharacterNameError(null);
+    setCharacterNameTouched(false);
+  }, []);
+
   const saveCharacter = () => {
-    if (!String(characterDraft.name || '').trim()) {
-      onToast('Character Name required', 'error');
+    const nameError = validateCharacterName(characterDraft.name);
+    if (nameError) {
+      setCharacterNameTouched(true);
+      setCharacterNameError(nameError);
       return;
     }
     const isEditing = Boolean(editingCharacterId);
@@ -307,10 +365,14 @@ export function VoicesWorkspace({
     setViewState((current) => ({ ...current, selectedCharacterId: characterDraft.id, inspectorPriority: 'character' }));
   };
 
-  const deleteCharacter = (id: string) => {
-    if (typeof window !== 'undefined' && !window.confirm('Delete this character?')) {
-      return;
-    }
+  const deleteCharacter = async (id: string) => {
+    const ok = await confirmAction({
+      title: 'Delete this character?',
+      description: 'This will remove the character from your voice library.',
+      confirmLabel: 'Delete character',
+      variant: 'danger',
+    });
+    if (!ok) return;
     onDeleteCharacter(id);
     onToast('Character Deleted', 'info');
   };
@@ -336,7 +398,7 @@ export function VoicesWorkspace({
         <div className="vf-voices-inline-actions vf-voices-inline-actions--library-controls">
           <Button
             type="button"
-            icon={<Plus size={14} />}
+            leftIcon={<Plus size={14} />}
             onClick={() => openCharacterModal()}
             aria-label="Add character"
           >
@@ -411,15 +473,30 @@ export function VoicesWorkspace({
             </select>
           </div>
         </div>
-        <div className="vf-voices-panel-scroll">
-          {filteredVoiceEntries.length <= 0 ? (
-            <div className="vf-voices-empty-state">
-              <Search size={18} />
+        <div className="vf-voices-panel-scroll" aria-busy={isRouteLoading}>
+          {voicesLoadError ? (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="flex flex-col items-center justify-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center"
+            >
+              <AlertCircle aria-hidden="true" size={20} className="text-rose-300" />
               <div>
-                <h4>No matches</h4>
-                <p>Try fewer filters.</p>
+                <h4 className="text-sm font-semibold text-rose-100">Couldn't load voices</h4>
+                <p className="mt-1 text-xs text-rose-200/80">{voicesLoadError}</p>
               </div>
             </div>
+          ) : filteredVoiceEntries.length <= 0 ? (
+            <EmptyState
+              icon={<Search aria-hidden="true" size={28} />}
+              title={galleryVoicePool.length === 0 ? 'No voices yet' : 'No matches'}
+              description={
+                galleryVoicePool.length === 0
+                  ? 'No voices are available right now. Add cloned voices or import a voice library to get started.'
+                  : 'Try fewer filters, clear your search, or pick a different accent.'
+              }
+              className="py-10"
+            />
           ) : (
             <div className="vf-voices-library-grid">
               {filteredVoiceEntries.map((entry) => {
@@ -568,13 +645,18 @@ export function VoicesWorkspace({
       </div>
 
       {characterModalOpen ? (
-        <div className="vf-scrim vf-scrim--modal fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div
+          className="vf-scrim vf-scrim--modal fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="voices-character-modal-title"
+        >
           <div className="vf-voices-modal">
             <div className="vf-voices-modal-header">
               <div>
-                <h3 className="vf-voices-section-title">{editingCharacterId ? 'Edit character' : 'New character'}</h3>
+                <h3 id="voices-character-modal-title" className="vf-voices-section-title">{editingCharacterId ? 'Edit character' : 'New character'}</h3>
               </div>
-              <button type="button" className="vf-voices-icon-btn" onClick={() => setCharacterModalOpen(false)} aria-label="Close character editor">
+              <button type="button" className="vf-voices-icon-btn" onClick={closeCharacterModal} aria-label="Close character editor">
                 <span aria-hidden>x</span>
               </button>
             </div>
@@ -583,12 +665,35 @@ export function VoicesWorkspace({
               <div className="vf-voices-modal-identity">
                 <label className="vf-voices-color-chip" style={{ backgroundColor: characterDraft.avatarColor || '#6366f1' }}>
                   <span>{characterDraft.name ? characterDraft.name.substring(0, 2).toUpperCase() : '?'}</span>
-                  <input type="color" value={characterDraft.avatarColor || '#6366f1'} onChange={(event) => setCharacterDraft({ ...characterDraft, avatarColor: event.target.value })} />
+                  <input
+                    type="color"
+                    aria-label="Character color"
+                    value={characterDraft.avatarColor || '#6366f1'}
+                    onChange={(event) => setCharacterDraft({ ...characterDraft, avatarColor: event.target.value })}
+                  />
                 </label>
                 <label className="vf-voices-field">
                   <span>Name</span>
-                  <input value={characterDraft.name} onChange={(event) => setCharacterDraft({ ...characterDraft, name: event.target.value })} placeholder="Narrator, Hero, Host" />
+                  <input
+                    value={characterDraft.name}
+                    onChange={(event) => handleCharacterNameChange(event.target.value)}
+                    onBlur={handleCharacterNameBlur}
+                    placeholder="Narrator, Hero, Host"
+                    aria-required="true"
+                    aria-invalid={Boolean(characterNameError)}
+                    aria-describedby={characterNameError ? 'voices-character-name-error' : undefined}
+                  />
                 </label>
+                {characterNameError && (
+                  <p
+                    id="voices-character-name-error"
+                    role="alert"
+                    className="mt-1 text-xs text-rose-300 flex items-center gap-1"
+                  >
+                    <AlertCircle aria-hidden="true" size={12} />
+                    {characterNameError}
+                  </p>
+                )}
               </div>
 
               <div className="vf-voices-field-grid">
@@ -644,10 +749,10 @@ export function VoicesWorkspace({
               </label>
 
               <div className="vf-voices-inline-actions">
-                <button type="button" className="vf-voices-subtle-btn" onClick={() => setCharacterModalOpen(false)}>
+                <button type="button" className="vf-voices-subtle-btn" onClick={closeCharacterModal}>
                   Cancel
                 </button>
-                <Button type="button" icon={<Plus size={14} />} onClick={saveCharacter}>
+                <Button type="button" leftIcon={<Plus size={14} />} onClick={saveCharacter}>
                   {editingCharacterId ? 'Save Changes' : 'Create Character'}
                 </Button>
               </div>
@@ -655,6 +760,7 @@ export function VoicesWorkspace({
           </div>
         </div>
       ) : null}
+      {ConfirmDialog}
     </div>
   );
 }

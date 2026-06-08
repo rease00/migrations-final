@@ -1,7 +1,5 @@
-'use client';
-
 import React, { useMemo, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useOptionalUser } from '@/features/auth/context/UserContext';
 import { BillingSurface } from '../../billing/surface/BillingSurface';
 

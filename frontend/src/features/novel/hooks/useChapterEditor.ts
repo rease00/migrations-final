@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNovelEditor, type LocalNovelChapter } from '../contexts/NovelEditorContext';
+import { useNovelEditor } from '../contexts/NovelEditorContext';
 import type { ChapterVersionSnapshot } from '@/types';
 
 const MAX_VERSIONS_PER_CHAPTER = 20;

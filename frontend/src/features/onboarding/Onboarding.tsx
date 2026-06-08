@@ -1,5 +1,3 @@
-'use client';
-
 import React, { type CSSProperties } from 'react';
 import { ArrowRight, AudioLines, BookOpen, Mic2, Sparkles, WandSparkles, Zap } from 'lucide-react';
 import { AppScreen } from '@/types';
@@ -75,7 +73,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ setScreen, openAuthScree
       <div className="ap-aurora ap-aurora--c" aria-hidden="true" />
 
       {/* Body */}
-      <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-6xl flex-col justify-center gap-10 px-4 py-10 sm:px-6 lg:grid lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-14">
+      <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-6xl 2xl:max-w-[1400px] flex-col justify-center gap-8 px-4 py-10 sm:px-6 lg:grid lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-14">
 
         {/* ── LEFT: hero content ── */}
         <section className="max-w-xl lg:pr-10">
@@ -94,7 +92,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ setScreen, openAuthScree
             {FEATURE_CHIPS.map((chip) => (
               <span
                 key={chip.label}
-                className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider"
+                className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold uppercase tracking-wider"
                 style={{
                   color: chip.color,
                   borderColor: `color-mix(in srgb, ${chip.color} 40%, transparent)`,
@@ -200,7 +198,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ setScreen, openAuthScree
               {ONBOARDING_STEPS.map((step, i) => (
                 <div key={step.num} className="flex items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.03] p-3">
                   <span
-                    className="ap-step-num text-[10px]"
+                    className="ap-step-num text-xs"
                     style={{
                       height: '1.7rem',
                       width: '1.7rem',
@@ -214,7 +212,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ setScreen, openAuthScree
                   </span>
                   <div>
                     <p className="text-xs font-semibold text-white">{step.title}</p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">{step.body}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-400">{step.body}</p>
                   </div>
                 </div>
               ))}
@@ -225,7 +223,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ setScreen, openAuthScree
               Existing users can sign in now. Public signup will reopen after launch checks are complete.
             </div>
 
-            <p className="mt-5 text-center text-[11px] text-slate-500">
+            <p className="mt-5 text-center text-xs text-slate-500">
               Studio opens right after account setup — no extra steps.
             </p>
           </div>

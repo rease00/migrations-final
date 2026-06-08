@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { Loader2, Play, X, Waves } from 'lucide-react';
 
 interface MorphingGenerateButtonProps {
@@ -74,10 +74,10 @@ export const MorphingGenerateButton: React.FC<MorphingGenerateButtonProps> = ({
             >
               <Waves size={iconSize} className="text-cyan-400" />
             </motion.div>
-            <span className="text-[10px] sm:text-xs">
+            <span className="text-xs sm:text-xs">
               {cancelCoolingDown ? 'Stopping...' : stageLabel || 'Processing...'}
             </span>
-            <span className="font-mono text-[10px] opacity-60">{normalizedProgress}%</span>
+            <span className="font-mono text-xs opacity-60">{normalizedProgress}%</span>
           </div>
 
           {/* Glossy Overlay */}
@@ -125,7 +125,7 @@ export const MorphingGenerateButton: React.FC<MorphingGenerateButtonProps> = ({
         {/* Content */}
         <div className="relative z-10 flex items-center gap-3">
           <Play size={iconSize} className="text-indigo-400 fill-indigo-400" />
-          <span className={isMicro ? 'text-[9px]' : 'text-[11px]'}>Generate Audio</span>
+          <span className={isMicro ? 'text-xs' : 'text-xs'}>Generate Audio</span>
         </div>
 
         {/* Glossy Overlay */}

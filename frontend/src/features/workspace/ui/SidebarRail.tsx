@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Mic, Coins, Mic2, Lock, BookOpen, ArrowLeftRight, Settings, User } from 'lucide-react';
 import { WorkspaceTab as Tab } from '@/features/workspace/model/tabs';
 
@@ -49,7 +49,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               title={item.label}
             >
               <item.icon className={`h-5 w-5 transition-transform duration-300 ${isCurrent ? 'scale-110 drop-shadow-[0_0_6px_var(--vf-accent-primary-glow)]' : ''}`} />
-              <span className="text-[9.5px] mt-0.5 font-bold tracking-wide">{item.label}</span>
+              <span className="vf-rail-label">{item.label}</span>
               {isCurrent && (
                 <motion.div
                   layoutId="v1WsRailActive"
@@ -79,7 +79,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             title="Admin"
           >
             <Lock className="h-5 w-5" />
-            <span className="text-[9px] mt-0.5 font-medium">Admin</span>
+            <span className="vf-rail-label">Admin</span>
             {activeTab === Tab.ADMIN && (
               <motion.div
                 layoutId="v1WsRailActive"

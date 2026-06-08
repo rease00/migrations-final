@@ -40,7 +40,6 @@
   padding: .25rem .5rem .75rem;
   scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
-  scrollbar-width: none;
   -ms-overflow-style: none;
 }
 

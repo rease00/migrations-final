@@ -17,7 +17,7 @@ export const surfaceClass = (isDarkUi: boolean): string =>
 export const mutedClass = (isDarkUi: boolean): string => (isDarkUi ? 'text-slate-300' : 'text-slate-600');
 export const subduedClass = (isDarkUi: boolean): string => (isDarkUi ? 'text-slate-400' : 'text-slate-500');
 export const labelClass = (isDarkUi: boolean): string =>
-  isDarkUi ? 'text-[11px] font-black uppercase tracking-[0.16em] text-slate-500 sm:text-[12px] sm:tracking-[0.2em]' : 'text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 sm:text-[12px] sm:tracking-[0.2em]';
+  isDarkUi ? 'text-xs font-black uppercase tracking-[0.16em] text-slate-500 sm:text-[12px] sm:tracking-[0.2em]' : 'text-xs font-black uppercase tracking-[0.16em] text-slate-400 sm:text-[12px] sm:tracking-[0.2em]';
 export const cardInsetClass = (isDarkUi: boolean): string =>
   isDarkUi ? 'border-white/10 bg-white/[0.04]' : 'border-slate-200/90 bg-slate-50/90';
 
@@ -98,7 +98,7 @@ export const StatusBadge: React.FC<{ isDarkUi: boolean; tone: 'success' | 'warni
     : tone === 'warning'
       ? (isDarkUi ? 'border-amber-400/25 bg-amber-400/12 text-amber-100' : 'border-amber-200 bg-amber-50 text-amber-800')
       : (isDarkUi ? 'border-white/10 bg-white/[0.06] text-slate-200' : 'border-slate-200 bg-slate-100 text-slate-700');
-  return <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold sm:px-3 sm:py-1 sm:text-[12px] ${toneClass}`}>{label}</span>;
+  return <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold sm:px-3 sm:py-1 sm:text-[12px] ${toneClass}`}>{label}</span>;
 };
 
 export const InfoRow: React.FC<{ isDarkUi: boolean; label: string; value: string }> = ({ isDarkUi, label, value }) => (
@@ -177,7 +177,7 @@ export const WindowCard: React.FC<{ title: string; data: VfUsageWindow; isDarkUi
         <p className={labelClass(isDarkUi)}>{title}</p>
         <h3 className={`mt-0.5 text-[14px] font-semibold sm:mt-1.5 sm:text-lg ${isDarkUi ? 'text-white' : 'text-slate-950'}`}>{formatNumber(data.totalVf)} VF</h3>
       </div>
-      <div className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold sm:px-3 sm:py-1 sm:text-[12px] ${cardInsetClass(isDarkUi)} ${mutedClass(isDarkUi)}`}>{formatCompactNumber(data.totalChars)} chars</div>
+      <div className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold sm:px-3 sm:py-1 sm:text-[12px] ${cardInsetClass(isDarkUi)} ${mutedClass(isDarkUi)}`}>{formatCompactNumber(data.totalChars)} chars</div>
     </div>
     <div className="space-y-2">
       {ENGINE_ORDER.map((engine) => (

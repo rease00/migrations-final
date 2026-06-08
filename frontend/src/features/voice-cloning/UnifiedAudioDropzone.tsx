@@ -111,6 +111,7 @@ export const UnifiedAudioDropzone: React.FC<UnifiedAudioDropzoneProps> = ({
         }}
         aria-labelledby={inputLabelId}
         aria-describedby={hintId}
+        aria-required="true"
         aria-disabled={disabled}
         tabIndex={-1}
         className="hidden"
@@ -131,23 +132,23 @@ export const UnifiedAudioDropzone: React.FC<UnifiedAudioDropzoneProps> = ({
           {isDragActive && (
             <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/85 backdrop-blur-xs text-indigo-400 pointer-events-none transition-all duration-200">
               <UploadCloud className="animate-bounce mb-1 h-5 w-5 sm:h-6 sm:w-6" />
-              <span className="text-[10px] sm:text-[11px] font-bold tracking-wide uppercase">{dragLabel}</span>
+              <span className="text-xs sm:text-xs font-bold tracking-wide uppercase">{dragLabel}</span>
             </div>
           )}
 
           <div className="vf-voice-clone-player__header items-center">
             <div className="vf-voice-clone-player__copy min-w-0 flex-1">
-              <div className="vf-voice-clone-preview-label text-[8px] sm:text-[9px] md:text-[10px] tracking-wider text-slate-400 font-bold uppercase">{label}</div>
-              <div className="vf-voice-clone-preview-name text-[11px] sm:text-[12px] md:text-[13px] font-bold text-slate-100 truncate mt-0.5 sm:mt-1 flex items-center gap-1 sm:gap-1.5" title={file.name}>
+              <div className="vf-voice-clone-preview-label text-xs sm:text-xs md:text-xs tracking-wider text-slate-400 font-bold uppercase">{label}</div>
+              <div className="vf-voice-clone-preview-name text-xs sm:text-[12px] md:text-[13px] font-bold text-slate-100 truncate mt-0.5 sm:mt-1 flex items-center gap-1 sm:gap-1.5" title={file.name}>
                 <FileAudio className="text-indigo-400 shrink-0 h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 <span className="truncate">{file.name}</span>
               </div>
-              <div className="vf-voice-clone-player__meta text-[8px] sm:text-[9px] md:text-[10px] text-slate-400 mt-0.5">{meta || formatFileSize(file)}</div>
+              <div className="vf-voice-clone-player__meta text-xs sm:text-xs md:text-xs text-slate-400 mt-0.5">{meta || formatFileSize(file)}</div>
             </div>
 
             <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-2">
               {chipLabel && (
-                <span className="vf-voice-clone-player__chip px-1.5 py-0.5 sm:px-2 text-[7px] sm:text-[8px] md:text-[9px] font-extrabold uppercase tracking-wider">
+                <span className="vf-voice-clone-player__chip px-1.5 py-0.5 sm:px-2 text-xs sm:text-xs md:text-xs font-extrabold uppercase tracking-wider">
                   {chipLabel}
                 </span>
               )}
@@ -157,8 +158,9 @@ export const UnifiedAudioDropzone: React.FC<UnifiedAudioDropzoneProps> = ({
                 onClick={replaceFile}
                 className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg border border-slate-700/50 bg-slate-800/40 text-slate-300 hover:bg-slate-800 hover:text-white transition disabled:opacity-50"
                 title="Replace file"
+                aria-label="Replace file"
               >
-                <Replace className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                <Replace aria-hidden="true" className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               </button>
               <button
                 type="button"
@@ -166,8 +168,9 @@ export const UnifiedAudioDropzone: React.FC<UnifiedAudioDropzoneProps> = ({
                 onClick={clearFile}
                 className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg border border-rose-900/30 bg-rose-950/30 text-rose-300 hover:bg-rose-900/40 hover:text-rose-200 transition disabled:opacity-50"
                 title="Remove file"
+                aria-label="Remove file"
               >
-                <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                <Trash2 aria-hidden="true" className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               </button>
             </div>
           </div>
@@ -210,12 +213,12 @@ export const UnifiedAudioDropzone: React.FC<UnifiedAudioDropzoneProps> = ({
             <UploadCloud
               className={`mx-auto h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 vf-upload-dropzone__icon ${isDragActive ? 'animate-bounce' : ''}`}
             />
-            <p className="text-[10px] sm:text-xs md:text-sm font-bold leading-snug vf-upload-dropzone__title">
+            <p className="text-xs sm:text-xs md:text-sm font-bold leading-snug vf-upload-dropzone__title">
               {isDragActive ? dragLabel : label}
             </p>
             <p 
               id={hintId} 
-              className="text-[8px] sm:text-[9px] md:text-[10px] leading-normal max-w-[260px] sm:max-w-none mx-auto vf-upload-dropzone__hint"
+              className="text-xs sm:text-xs md:text-xs leading-normal max-w-[260px] sm:max-w-none mx-auto vf-upload-dropzone__hint"
             >
               {hint}
             </p>

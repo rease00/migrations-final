@@ -4,7 +4,7 @@ import type {
   BackendHealthState,
   SelectedEngineTelemetry,
 } from '@/app/workspace/studioTypes';
-import { EMPTY_RUNTIME_CATALOG, type EngineRuntimeStatus } from '@/app/workspace/studioTypes';
+import { EMPTY_RUNTIME_CATALOG } from '@/app/workspace/studioTypes';
 import { createInitialSelectedEngineTelemetry } from '@/app/workspace/studioUtils';
 
 export interface RuntimeState {

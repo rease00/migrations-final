@@ -1,6 +1,5 @@
-'use client';
 import React, { useState, useCallback, useRef } from 'react';
-import { Wand2, Sparkles, ArrowRight, Loader2, RotateCcw, Copy, ChevronDown, ChevronUp } from 'lucide-react';
+import { Wand2, Sparkles, ArrowRight, RotateCcw, Copy, ChevronDown, ChevronUp } from 'lucide-react';
 import type { GenerationSettings } from '@/types';
 
 type AiAction = 'continue' | 'rewrite' | 'expand' | 'summarize' | 'dialogue' | 'describe';
@@ -104,7 +103,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">AI Assistant</h4>
         {selectedText.trim() && (
-          <span className="text-[10px] text-blue-300 bg-blue-500/15 px-2 py-0.5 rounded border border-blue-500/25">
+          <span className="text-xs text-blue-300 bg-blue-500/15 px-2 py-0.5 rounded border border-blue-500/25">
             {selectedText.trim().split(/\s+/).length} words selected
           </span>
         )}
@@ -117,7 +116,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
             key={action.id}
             onClick={() => handleAction(action.id)}
             disabled={isGenerating}
-            className="flex items-center gap-1.5 px-2.5 py-2 text-[11px] rounded-lg bg-slate-800/60 hover:bg-slate-700/80 border border-white/5 hover:border-white/10 text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+            className="flex items-center gap-1.5 px-2.5 py-2 text-xs rounded-lg bg-slate-800/60 hover:bg-slate-700/80 border border-white/5 hover:border-white/10 text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all"
             title={action.description}
           >
             {isGenerating && lastAction === action.id ? (
@@ -137,7 +136,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
             onClick={() => setIsExpanded(v => !v)}
             className="w-full flex items-center justify-between px-3 py-2 bg-slate-800/50 hover:bg-slate-800/70 transition-colors"
           >
-            <span className="text-[11px] font-medium text-slate-300">
+            <span className="text-xs font-medium text-slate-300">
               {lastAction && AI_ACTIONS.find(a => a.id === lastAction)?.label} Result
             </span>
             {isExpanded ? <ChevronUp size={12} className="text-slate-400" /> : <ChevronDown size={12} className="text-slate-400" />}

@@ -1,6 +1,5 @@
-'use client';
 import React, { useState, useCallback, useEffect } from 'react';
-import { PanelLeftClose, PanelLeftOpen, SlidersHorizontal, ArrowLeft, Maximize2, Minimize2 } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, SlidersHorizontal, ArrowLeft } from 'lucide-react';
 import type { GenerationSettings } from '@/types';
 import { NovelEditorProvider, useNovelEditor } from '../contexts/NovelEditorContext';
 import { ChapterSidebar } from './ChapterSidebar';

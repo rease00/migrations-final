@@ -127,31 +127,31 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
             : 'border-slate-200 bg-white/80 backdrop-blur-md hover:border-slate-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]'
         }`}>
           <div className="flex items-center justify-between gap-3">
-            <span className={`text-[10px] font-semibold uppercase tracking-wider ${isDarkUi ? 'text-cyan-400' : 'text-cyan-600'}`}>
+            <span className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-cyan-400' : 'text-cyan-600'}`}>
               Subscription Lifecycle
             </span>
           </div>
           
           <div className="mt-4 flex flex-col gap-4">
             <div>
-              <div className={`text-xl font-semibold tracking-tight ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>{planName}</div>
+              <div className={`text-xl font-semibold tracking-tight text-vf-text`}>{planName}</div>
               <div className="flex items-center gap-2 mt-1.5">
                  {summary.subscription.active ? (
-                   <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-all ${
+                   <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all ${
                      isDarkUi ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700'
                    }`}>
                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                      {humanizeToken(summary.subscription.status || 'Active')}
                    </span>
                  ) : (
-                   <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-all ${
+                   <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all ${
                      isDarkUi ? 'border-white/10 bg-white/5 text-slate-400' : 'border-slate-200 bg-slate-100 text-slate-600'
                    }`}>
                      <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
                      {humanizeToken(summary.subscription.status || 'Inactive')}
                    </span>
                  )}
-                 <span className={`text-[10px] font-medium tracking-wide ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>
+                 <span className={`text-xs font-medium tracking-wide ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>
                    Member since {formatDate(summary.subscription.startedAt)}
                  </span>
               </div>
@@ -161,15 +161,15 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
               <div className={`p-4 rounded-xl border transition-all ${
                 isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50'
               }`}>
-                <div className={`text-[10px] font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Next Renewal</div>
-                <div className={`text-sm font-semibold truncate mt-1 ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>{renewalHeadline || 'Monthly Cycle'}</div>
+                <div className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Next Renewal</div>
+                <div className={`text-sm font-semibold truncate mt-1 text-vf-text`}>{renewalHeadline || 'Monthly Cycle'}</div>
                 <div className={`text-xs mt-0.5 ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>{renewalDetail || 'Auto-renewal active'}</div>
               </div>
               <div className={`p-4 rounded-xl border transition-all ${
                 isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50'
               }`}>
-                <div className={`text-[10px] font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Standard Rate</div>
-                <div className={`text-sm font-semibold mt-1 ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>{isPaidPlan ? formatCurrencyInr(summary.plan.pricing.recurringInr || 0) : 'Gratis Tier'}</div>
+                <div className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Standard Rate</div>
+                <div className={`text-sm font-semibold mt-1 text-vf-text`}>{isPaidPlan ? formatCurrencyInr(summary.plan.pricing.recurringInr || 0) : 'Gratis Tier'}</div>
                 <div className={`text-xs mt-0.5 ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>Billed securely</div>
               </div>
             </div>
@@ -183,11 +183,11 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
             : 'border-slate-200 bg-white/80 backdrop-blur-md hover:border-slate-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]'
         }`}>
           <div className="flex items-center justify-between gap-3">
-             <span className={`text-[10px] font-semibold uppercase tracking-wider ${isDarkUi ? 'text-cyan-400' : 'text-cyan-600'}`}>
+             <span className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-cyan-400' : 'text-cyan-600'}`}>
                Payment Logistics
              </span>
              {recurringBenefit > 0 && (
-               <span className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border transition-all ${
+               <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border transition-all ${
                  isDarkUi ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400 shadow-sm' : 'border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm'
                }`}>
                  {recurringBenefit}% Benefit
@@ -195,7 +195,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
              )}
           </div>
           <div className="mt-4">
-             <div className={`text-xl font-semibold tracking-tight ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>
+             <div className={`text-xl font-semibold tracking-tight text-vf-text`}>
                {paymentMethodLabel}
              </div>
              <p className={`mt-1.5 text-xs ${isDarkUi ? 'text-slate-500' : 'text-slate-400'} leading-relaxed tracking-tight`}>
@@ -208,14 +208,14 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
                 <div className={`p-4 rounded-xl border transition-all ${
                   isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50'
                 }`}>
-                  <div className={`text-[10px] font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Region Origin</div>
-                  <div className={`text-sm font-semibold truncate mt-1 ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>{summary.billing.billingCountry || 'International'}</div>
+                  <div className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Region Origin</div>
+                  <div className={`text-sm font-semibold truncate mt-1 text-vf-text`}>{summary.billing.billingCountry || 'International'}</div>
                 </div>
                 <div className={`p-4 rounded-xl border transition-all ${
                   isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50'
                 }`}>
-                  <div className={`text-[10px] font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Ledger Currency</div>
-                  <div className={`text-sm font-semibold truncate mt-1 ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>{summary.billing.currencyMode || 'INR'}</div>
+                  <div className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Ledger Currency</div>
+                  <div className={`text-sm font-semibold truncate mt-1 text-vf-text`}>{summary.billing.currencyMode || 'INR'}</div>
                 </div>
              </div>
           </div>
@@ -230,10 +230,10 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
       }`}>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div>
-            <span className={`text-[10px] font-semibold uppercase tracking-wider ${isDarkUi ? 'text-cyan-400' : 'text-cyan-600'}`}>
+            <span className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-cyan-400' : 'text-cyan-600'}`}>
               Registry Update
             </span>
-            <h3 className={`mt-1.5 text-lg font-semibold tracking-tight ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>
+            <h3 className={`mt-1.5 text-lg font-semibold tracking-tight text-vf-text`}>
               Billing Identity
             </h3>
             <p className={`mt-0.5 text-xs ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -284,7 +284,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
               Existing invoices remain locked for compliance.
            </p>
            {!canEditBillingProfile && (
-              <div className="flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-semibold uppercase tracking-wider">
+              <div className="flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold uppercase tracking-wider">
                  Read Only Mode
               </div>
            )}
@@ -328,7 +328,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
               }`}>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <div className={`text-sm font-semibold tracking-tight truncate ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>
+                    <div className={`text-sm font-semibold tracking-tight truncate text-vf-text`}>
                       {invoice.description || invoice.number || `Ref: ${invoice.id.slice(-8).toUpperCase()}`}
                     </div>
                     <div className={`text-xs ${isDarkUi ? 'text-slate-500' : 'text-slate-400'} mt-0.5`}>
@@ -337,20 +337,20 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="text-right">
-                       <div className={`text-sm font-semibold tabular-nums tracking-tight ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>
+                       <div className={`text-sm font-semibold tabular-nums tracking-tight text-vf-text`}>
                          {formatCurrencyMinor(invoice.amountPaidMinor || invoice.amountDueMinor, invoice.currency)}
                        </div>
                     </div>
                     
                     {invoice.status === 'paid' ? (
-                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-all ${
+                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all ${
                         isDarkUi ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700'
                       }`}>
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         Paid
                       </span>
                     ) : (
-                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-all ${
+                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all ${
                         isDarkUi ? 'border-amber-500/20 bg-amber-500/10 text-amber-400' : 'border-amber-200 bg-amber-50 text-amber-700'
                       }`}>
                         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />

@@ -1,6 +1,5 @@
-"use client";
 
-import { Sliders, Cpu, MessageSquare } from "lucide-react";
+import { Sliders, Cpu } from "lucide-react";
 import { Slider } from "@/ui/Slider";
 import { Select } from "@/ui/Select";
 import type { TtsEngineKey } from "@/types";
@@ -41,8 +40,8 @@ export function SettingsPanel({
           value={engine}
           onValueChange={(val) => onEngineChange(val as TtsEngineKey)}
           options={[
-            { value: "PRIME", label: "V Flow Prime v2 (HQ)" },
-            { value: "VECTOR", label: "V Flow Vector (Fast)" },
+            { value: "PRIME", label: "V FLOW AI Prime v2 (HQ)" },
+            { value: "VECTOR", label: "V FLOW AI Vector (Fast)" },
           ]}
         />
       </div>
@@ -70,7 +69,7 @@ export function SettingsPanel({
             step={0.05}
             onValueChange={(val) => val[0] != null && onSpeedChange(val[0])}
           />
-          <p className="text-[10px] text-[var(--vf-color-text-muted)]/60">
+          <p className="text-xs text-[var(--vf-color-text-muted)]/60">
             Adjust the speech delivery speed from slow to extra fast.
           </p>
         </div>
@@ -111,7 +110,7 @@ export function SettingsPanel({
             step={0.05}
             onValueChange={(val) => val[0] != null && onStabilityChange(val[0])}
           />
-          <p className="text-[10px] text-[var(--vf-color-text-muted)]/60">
+          <p className="text-xs text-[var(--vf-color-text-muted)]/60">
             Higher values yield consistent monotone, lower values increase expression.
           </p>
         </div>
@@ -131,7 +130,7 @@ export function SettingsPanel({
             step={0.05}
             onValueChange={(val) => val[0] != null && onStyleExaggerationChange(val[0])}
           />
-          <p className="text-[10px] text-[var(--vf-color-text-muted)]/60">
+          <p className="text-xs text-[var(--vf-color-text-muted)]/60">
             Boosts voice resonance and clarity against backplane noise artifacts.
           </p>
         </div>

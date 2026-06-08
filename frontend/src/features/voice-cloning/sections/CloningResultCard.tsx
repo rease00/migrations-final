@@ -30,15 +30,15 @@ export const CloningResultCard: React.FC<CloningResultCardProps> = ({
       <div className="flex items-start justify-between gap-2.5 sm:gap-3">
         <div>
           <h3 className="text-[14px] font-semibold text-slate-900 sm:text-[15px]">Cloning result</h3>
-          <p className="mt-0.5 text-[10px] leading-4 text-slate-600 sm:text-[11px] sm:leading-5">
+          <p className="mt-0.5 text-xs leading-4 text-slate-600 sm:text-xs sm:leading-5">
             The converted audio is ready to preview and download.
           </p>
-          <p className="mt-0.5 text-[10px] text-slate-500 sm:text-[11px]">
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-xs">
             VC used: {Math.max(0, Number(result.response.consumedVcUnits || result.response.vcBilling?.consumedUnits || 0)).toFixed(2)} units
           </p>
         </div>
         {result.response.status ? (
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 sm:px-2.5 sm:py-1 sm:text-[11px]">
+          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 sm:px-2.5 sm:py-1 sm:text-xs">
             {result.response.status}
           </span>
         ) : null}

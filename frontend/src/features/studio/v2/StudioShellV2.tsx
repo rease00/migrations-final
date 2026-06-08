@@ -1,9 +1,8 @@
-"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useNavigation } from "react-router";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/ui/Button";
 import { fadeIn } from "@/ui/motion";
 import { EditorPane } from "./EditorPane";
@@ -29,12 +28,9 @@ import {
   Music,
   Globe,
   History,
-  ChevronLeft,
-  ChevronRight,
   Sparkles,
   CloudLightning,
   CloudCheck,
-  BookOpen,
   Coins,
   BarChart3,
   User,
@@ -52,6 +48,8 @@ type SidebarTab = "voices" | "presets" | "settings" | "mix" | "translate" | "his
 
 export function StudioShellV2() {
   const navigate = useNavigate();
+  const navigation = useNavigation();
+  const isRouteLoading = navigation.state === "loading";
   const { isPhone, isDesktop } = useWorkspaceViewport();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -103,6 +101,18 @@ export function StudioShellV2() {
   const [errorMessage, setErrorMessage] = useState<string | undefined>();
   const [draftSaved, setDraftSaved] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Clean up generation interval on unmount to prevent leaks
+  useEffect(() => {
+    return () => {
+      if (progressIntervalRef.current !== null) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const { synthesize } = useStudioGenerate();
 
@@ -157,7 +167,7 @@ export function StudioShellV2() {
     });
 
     // Simulated progress
-    const interval = setInterval(() => {
+    progressIntervalRef.current = setInterval(() => {
       setProgress((p) => {
         const next = Math.min(p + 8, 90);
         storeSetProgress(next);
@@ -176,8 +186,10 @@ export function StudioShellV2() {
 
     try {
       const result = await synthesize(text, settings, 'speech', controller.signal);
-      console.log("TTS Synthesize result:", result, typeof result, result?.constructor?.name);
-      clearInterval(interval);
+      if (progressIntervalRef.current !== null) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
       setProgress(100);
 
       let url: string | null = null;
@@ -212,7 +224,10 @@ export function StudioShellV2() {
         setHistoryItems((prev) => [newItem, ...prev]);
       }
     } catch (err: unknown) {
-      clearInterval(interval);
+      if (progressIntervalRef.current !== null) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
       if ((err as Error).name === "AbortError") {
         setStatus("idle");
         storeCancelGeneration();
@@ -229,6 +244,10 @@ export function StudioShellV2() {
 
   const handleStop = useCallback(() => {
     abortRef.current?.abort();
+    if (progressIntervalRef.current !== null) {
+      clearInterval(progressIntervalRef.current);
+      progressIntervalRef.current = null;
+    }
     setStatus("idle");
     setProgress(0);
     storeCancelGeneration();
@@ -310,8 +329,10 @@ export function StudioShellV2() {
   return (
     <motion.main
       {...fadeIn}
-      className="fixed inset-0 h-screen w-screen bg-[#030a15] text-white flex flex-col overflow-hidden"
+      className="fixed inset-0 h-[100dvh] w-full bg-[color:var(--vf-color-bg-deep)] text-white flex flex-col overflow-hidden"
+      // DE-003: hex → token (was #030a15)
       data-studio-v2="true"
+      aria-busy={isRouteLoading}
     >
       {/* Mobile Left Navigation Drawer overlay */}
       <AnimatePresence>
@@ -334,7 +355,7 @@ export function StudioShellV2() {
               <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-[color:var(--vf-accent-primary)] animate-pulse" />
-                  <span className="font-bold text-sm tracking-wider bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] bg-clip-text text-transparent">VFlow Studio</span>
+                  <span className="font-bold text-sm tracking-wider bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] bg-clip-text text-transparent">V FLOW AI</span>
                 </div>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
@@ -409,8 +430,8 @@ export function StudioShellV2() {
           )}
           <div>
             <h1 className="text-xs md:text-sm font-semibold tracking-wide flex items-center gap-1.5">
-              {isPhone ? "VFlow Studio" : "Studio Workspace"}
-              <span className="text-[10px] bg-white/5 text-[var(--vf-color-text-muted)] px-1.5 py-0.5 rounded font-medium">
+              {isPhone ? "V FLOW AI" : "Studio Workspace"}
+              <span className="text-xs bg-white/5 text-[var(--vf-color-text-muted)] px-1.5 py-0.5 rounded font-medium">
                 V2
               </span>
             </h1>
@@ -449,7 +470,7 @@ export function StudioShellV2() {
                     {([
                       {
                         id: "PRIME",
-                        label: "V Flow Prime v2",
+                        label: "V FLOW AI Prime v2",
                         desc: "HQ neural voice generation",
                         badge: "HQ",
                         icon: Sparkles,
@@ -457,7 +478,7 @@ export function StudioShellV2() {
                       },
                       {
                         id: "VECTOR",
-                        label: "V Flow Vector",
+                        label: "V FLOW AI Vector",
                         desc: "Ultra fast generation speed",
                         badge: "Fast",
                         icon: Zap,
@@ -484,13 +505,13 @@ export function StudioShellV2() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-bold text-[color:var(--vf-text)]">{opt.label}</span>
-                              <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
+                              <span className={`text-xs font-extrabold px-1.5 py-0.5 rounded ${
                                 opt.id === "PRIME" ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)]" : "bg-[color:var(--vf-accent-tertiary)]/15 text-[color:var(--vf-accent-tertiary)]"
                               }`}>
                                 {opt.badge}
                               </span>
                             </div>
-                            <span className="block text-[10px] text-[color:var(--vf-text-muted)] leading-normal mt-0.5">{opt.desc}</span>
+                            <span className="block text-xs text-[color:var(--vf-text-muted)] leading-normal mt-0.5">{opt.desc}</span>
                           </div>
                         </button>
                       );
@@ -539,7 +560,7 @@ export function StudioShellV2() {
       </header>
 
       {/* 2. Workspace Body Container */}
-      <div className="flex-1 flex flex-row w-full h-[calc(100vh-52px-76px)] overflow-hidden relative">
+      <div className="flex-1 flex flex-row w-full h-[calc(100dvh-52px-76px)] overflow-hidden relative">
 
         {/* ═══ LEFT RAIL: V1 Workspace Navigation (64px) ═══ */}
         <aside className="hidden md:flex w-16 shrink-0 h-full bg-[color:var(--vf-surface)]/60 backdrop-blur-sm border-r border-[color:var(--vf-border)]/40 flex flex-col items-center pt-4 pb-3 z-10">
@@ -567,7 +588,7 @@ export function StudioShellV2() {
                   title={item.label}
                 >
                   <item.icon className="h-5 w-5" />
-                  <span className="text-[9px] mt-0.5 font-medium">{item.label}</span>
+                  <span className="vf-rail-label">{item.label}</span>
                   {isCurrent && (
                     <motion.div
                       layoutId="wsRailActive"
@@ -614,7 +635,7 @@ export function StudioShellV2() {
           />
 
           {isPhone && (
-            <div className="w-full flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none shrink-0 border-t border-b border-[color:var(--vf-border)]/40 py-2.5 bg-[color:var(--vf-surface)]/40 backdrop-blur-sm px-1">
+            <div className="w-full flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-none shrink-0 border-t border-b border-[color:var(--vf-border)]/40 py-2.5 bg-[color:var(--vf-surface)]/40 backdrop-blur-sm px-1">
               {([
                 { id: "voices", icon: Mic2, label: "Voices" },
                 { id: "presets", icon: Bot, label: "Presets" },
@@ -636,14 +657,14 @@ export function StudioShellV2() {
                         setRightPanelOpen(true);
                       }
                     }}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all border ${
+                    className={`vf-rail-tab flex items-center gap-1.5 px-3 whitespace-nowrap transition-all border ${
                       isActive && rightPanelOpen
-                        ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/25 shadow-[0_0_8px_var(--vf-accent-primary-glow)]"
-                        : "text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] bg-white/5 border-transparent"
+                        ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/25 shadow-[0_0_8px_var(--vf-accent-primary-glow)]"
+                        : "text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] bg-white/5 border-transparent hover:bg-white/10"
                     }`}
                   >
                     <tab.icon className="h-3.5 w-3.5" />
-                    <span>{tab.label}</span>
+                    <span className="vf-rail-label">{tab.label}</span>
                   </button>
                 );
               })}
@@ -766,7 +787,7 @@ export function StudioShellV2() {
                       setRightPanelOpen(true);
                     }
                   }}
-                  className={`relative flex flex-col items-center justify-center h-11 w-11 rounded-xl transition-all ${
+                  className={`relative flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all vf-rail-tab ${
                     isActive && rightPanelOpen
                       ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/20"
                       : "text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-[color:var(--vf-text)]"
@@ -774,7 +795,7 @@ export function StudioShellV2() {
                   title={tab.label}
                 >
                   <tab.icon className="h-4.5 w-4.5" />
-                  <span className="text-[8px] mt-0.5 font-medium scale-90">{tab.label}</span>
+                  <span className="vf-rail-label">{tab.label}</span>
                   {isActive && rightPanelOpen && (
                     <motion.div
                       layoutId="activeRailBorder"
@@ -791,26 +812,26 @@ export function StudioShellV2() {
           {isPhone && typeof window !== "undefined" && createPortal(
             <AnimatePresence>
               {rightPanelOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center pointer-events-none">
+                <div className="fixed inset-0 z-[60] flex items-center justify-center pointer-events-none p-3">
                   {/* Backdrop */}
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     onClick={() => setRightPanelOpen(false)}
-                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 pointer-events-auto cursor-pointer"
+                    className="fixed inset-0 bg-black/40 z-30 pointer-events-auto cursor-pointer"
                   />
                   {/* Centered card popup */}
                   <motion.div
                     key={`studio-v2-popup-${activeTab}`}
-                    initial={{ opacity: 0, scale: 0.9, y: 15 }}
+                    initial={{ opacity: 0, scale: 0.96, y: 12 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.9, y: 15 }}
-                    transition={{ type: "spring", damping: 25, stiffness: 220 }}
-                    className="relative w-[90vw] max-w-[400px] h-[75vh] rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm z-40 flex flex-col overflow-hidden shadow-2xl text-white pointer-events-auto"
+                    exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                    transition={{ type: "spring", damping: 26, stiffness: 240 }}
+                    className="relative w-full max-w-[300px] sm:max-w-[320px] md:max-w-[340px] lg:max-w-[360px] h-auto max-h-[82dvh] rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/95 shadow-[0_24px_64px_rgba(0,0,0,0.55)] z-40 flex flex-col overflow-hidden text-[color:var(--vf-text)] pointer-events-auto"
                   >
                     {/* Header */}
-                    <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-[color:var(--vf-border)]/40 relative">
+                    <div className="flex items-center justify-between px-3 pt-2.5 pb-2 shrink-0 border-b border-[color:var(--vf-border)]/40 relative">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
                         <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--vf-text-muted)]">
@@ -826,7 +847,7 @@ export function StudioShellV2() {
                       </button>
                     </div>
                     {/* Drawer Panel content */}
-                    <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-12 studio-scrollbar">
+                    <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 pb-6 studio-scrollbar">
                       {activeTab === "voices" && (
                         <VoicePickerDrawer
                           selectedVoiceId={selectedVoiceId}

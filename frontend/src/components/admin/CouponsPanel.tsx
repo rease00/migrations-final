@@ -212,7 +212,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
         <div className="inline-flex rounded-lg border border-gray-200 p-0.5" {...couponTabs.listProps}>
           <button
             {...couponTabs.getTabProps('wallet_credit')}
-            className={`rounded px-2 py-1 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
+            className={`rounded px-2 py-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
               couponTab === 'wallet_credit' ? 'bg-indigo-600 text-white' : 'text-gray-600'
             }`}
           >
@@ -220,7 +220,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
           </button>
           <button
             {...couponTabs.getTabProps('subscription_discount')}
-            className={`rounded px-2 py-1 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
+            className={`rounded px-2 py-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
               couponTab === 'subscription_discount' ? 'bg-indigo-600 text-white' : 'text-gray-600'
             }`}
           >
@@ -274,40 +274,40 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                     </select>
                     <div className="rounded-lg border border-gray-200 p-2">
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <div className="text-[11px] font-semibold text-gray-700">Plan-specific discounts</div>
+                        <div className="text-xs font-semibold text-gray-700">Plan-specific discounts</div>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => addCouponPlanRow('starter')}
-                            className="rounded border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-700"
+                            className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
                           >
                             + Starter
                           </button>
                           <button
                             type="button"
                             onClick={() => addCouponPlanRow('creator')}
-                            className="rounded border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-700"
+                            className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
                           >
                             + Creator
                           </button>
                           <button
                             type="button"
                             onClick={() => addCouponPlanRow('pro')}
-                            className="rounded border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-700"
+                            className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
                           >
                             + Pro
                           </button>
                           <button
                             type="button"
                             onClick={() => addCouponPlanRow('scale')}
-                            className="rounded border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-700"
+                            className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
                           >
                             + Scale
                           </button>
                           <button
                             type="button"
                             onClick={() => addCouponPlanRow()}
-                            className="rounded border border-indigo-200 bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-700"
+                            className="rounded border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700"
                           >
                             + Add plan
                           </button>
@@ -340,7 +340,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                             <button
                               type="button"
                               onClick={() => removeCouponPlanRow(row.id)}
-                              className="col-span-2 rounded-lg border border-gray-200 px-2 text-[10px] font-semibold text-gray-600"
+                              className="col-span-2 rounded-lg border border-gray-200 px-2 text-xs font-semibold text-gray-600"
                               disabled={couponPlanRows.length <= 1}
                             >
                               Remove
@@ -456,7 +456,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                                   await reloadCouponsSafely();
                                 });
                               }}
-                              className={`rounded border px-2 py-1 text-[10px] font-semibold ${
+                              className={`rounded border px-2 py-1 text-xs font-semibold ${
                                 coupon.active ? 'border-emerald-200 text-emerald-700' : 'border-gray-200 text-gray-600'
                               }`}
                             >
@@ -464,7 +464,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                             </button>
                           ) : (
                             <span
-                              className={`rounded border px-2 py-1 text-[10px] font-semibold ${
+                              className={`rounded border px-2 py-1 text-xs font-semibold ${
                                 coupon.active ? 'border-emerald-200 text-emerald-700' : 'border-gray-200 text-gray-600'
                               }`}
                             >

@@ -1,10 +1,31 @@
-import type { Metadata } from 'next';
 import type { LandingPageVariant } from './landingTabs';
 import { getLandingTabDefinition } from './landingTabs';
 
 const landingPath = '/landing';
 
-export const landingMetadata: Metadata = {
+interface Metadata {
+  title: string;
+  description: string;
+  keywords?: string[];
+  alternates?: { canonical?: string };
+  robots?: { index?: boolean; follow?: boolean };
+  openGraph?: {
+    type?: string;
+    url?: string;
+    title?: string;
+    description?: string;
+    siteName?: string;
+    images?: Array<{ url: string; width?: number; height?: number; alt?: string }>;
+  };
+  twitter?: {
+    card?: string;
+    title?: string;
+    description?: string;
+    images?: string[];
+  };
+}
+
+const landingMetadata: Metadata = {
   title: 'V FLOW AI — Script to voice. One workspace. No filler.',
   description:
     'Write scripts, assign AI voices across 30+ languages, direct delivery with prompts, and render final audio — all in one web workspace. Token-based billing, no monthly minimum.',

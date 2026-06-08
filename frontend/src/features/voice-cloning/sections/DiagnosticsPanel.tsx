@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/Button';
+import { Button } from '@/ui/Button';
 import { formatVoiceCloneStatusRetryDelayLabel } from '../voiceCloneStatusRetry';
 
 interface DiagnosticsPanelProps {
@@ -67,7 +67,7 @@ export const DiagnosticsPanel: React.FC<DiagnosticsPanelProps> = ({
               <Button
                 type="button"
                 variant="secondary"
-                icon={<RefreshCw size={14} className={isLoadingOpenVoiceStatus ? 'animate-spin' : ''} />}
+                leftIcon={<RefreshCw size={14} className={isLoadingOpenVoiceStatus ? 'animate-spin' : ''} />}
                 disabled={isLoadingOpenVoiceStatus}
                 onClick={onRefreshStatus}
               >
@@ -83,7 +83,7 @@ export const DiagnosticsPanel: React.FC<DiagnosticsPanelProps> = ({
 
   return (
     <>
-      <section className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[10px] leading-4 text-slate-800 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-xs sm:leading-5">
+      <section className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs leading-4 text-slate-800 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-xs sm:leading-5">
         <button
           type="button"
           className="flex w-full items-center justify-between gap-2 text-left"
@@ -91,12 +91,12 @@ export const DiagnosticsPanel: React.FC<DiagnosticsPanelProps> = ({
           aria-expanded={showRuntimeDiagnostics}
         >
           <div>
-            <div className="text-[9px] uppercase tracking-wide text-slate-500 sm:text-[10px]">Runtime diagnostics</div>
+            <div className="text-xs uppercase tracking-wide text-slate-500 sm:text-xs">Runtime diagnostics</div>
             <div className="mt-0.5 text-[12px] font-semibold text-slate-900 sm:text-[13px]">
               {isLoadingOpenVoiceStatus ? 'Checking availability...' : openVoiceProviderStatus.readyLabel}
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 sm:text-[11px]">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 sm:text-xs">
             {showRuntimeDiagnostics ? 'Hide details' : 'Show details'}
             {showRuntimeDiagnostics ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </span>
@@ -104,19 +104,19 @@ export const DiagnosticsPanel: React.FC<DiagnosticsPanelProps> = ({
 
         {showRuntimeDiagnostics ? (
           <div className="mt-2.5 space-y-2">
-            <div className="grid gap-1.5 text-[10px] text-slate-700 sm:grid-cols-3 sm:text-[11px]">
+            <div className="grid gap-1.5 text-xs text-slate-700 sm:grid-cols-3 sm:text-xs">
               <div>
-                <div className="text-[10px] uppercase tracking-wide text-slate-500 sm:text-[11px]">Provider</div>
+                <div className="text-xs uppercase tracking-wide text-slate-500 sm:text-xs">Provider</div>
                 <div className="mt-0.5 font-semibold text-slate-900">
                   {isLoadingOpenVoiceStatus ? 'Loading...' : openVoiceProviderStatus.activeProviderLabel}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] uppercase tracking-wide text-slate-500 sm:text-[11px]">Readiness</div>
+                <div className="text-xs uppercase tracking-wide text-slate-500 sm:text-xs">Readiness</div>
                 <div className="mt-0.5 font-semibold text-slate-900">{openVoiceProviderStatus.readyLabel}</div>
               </div>
               <div>
-                <div className="text-[10px] uppercase tracking-wide text-slate-500 sm:text-[11px]">Device</div>
+                <div className="text-xs uppercase tracking-wide text-slate-500 sm:text-xs">Device</div>
                 <div className="mt-0.5 font-semibold text-slate-900">{openVoiceProviderStatus.device}</div>
               </div>
             </div>
@@ -125,14 +125,14 @@ export const DiagnosticsPanel: React.FC<DiagnosticsPanelProps> = ({
               <Button
                 type="button"
                 variant="secondary"
-                icon={<RefreshCw size={14} className={isLoadingOpenVoiceStatus ? 'animate-spin' : ''} />}
+                leftIcon={<RefreshCw size={14} className={isLoadingOpenVoiceStatus ? 'animate-spin' : ''} />}
                 disabled={isLoadingOpenVoiceStatus}
                 onClick={onRefreshStatus}
               >
                 {isLoadingOpenVoiceStatus ? 'Checking Availability...' : 'Check Availability'}
               </Button>
               {!isVoiceCloneRuntimeReady ? (
-                <span className="text-[10px] text-slate-500 sm:text-[11px]">
+                <span className="text-xs text-slate-500 sm:text-xs">
                   Availability checks auto-retry every {formatVoiceCloneStatusRetryDelayLabel(openVoiceStatusRetryDelayMs)} while the provider is not ready.
                 </span>
               ) : null}
@@ -142,7 +142,7 @@ export const DiagnosticsPanel: React.FC<DiagnosticsPanelProps> = ({
       </section>
 
       {openVoiceStatusError ? (
-        <div className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-2 text-[10px] leading-4 text-gray-700 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm sm:leading-5">
+        <div className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-2 text-xs leading-4 text-gray-700 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm sm:leading-5">
           {openVoiceStatusError}
         </div>
       ) : null}

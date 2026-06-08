@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '@/components/Button';
+import { Button } from '@/ui/Button';
 
 type VoiceCloneTaskTone = 'clone' | 'separate';
 
@@ -63,7 +63,7 @@ export const VoiceCloneTaskProgressCard: React.FC<VoiceCloneTaskProgressCardProp
           variant="danger"
           size="sm"
           className="sm:min-w-28"
-          isLoading={isCancelling}
+          loading={isCancelling}
           onClick={onCancel}
         >
           Cancel

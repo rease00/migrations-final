@@ -1,5 +1,4 @@
-'use client';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X, FileText, AlertCircle, ChevronRight, Loader2 } from 'lucide-react';
 import { UploadDropzone } from '@/components/ui/UploadDropzone';
 import { useImportFlow, type EditableImportChapter } from '../hooks/useImportFlow';
@@ -38,7 +37,7 @@ const ChapterPreviewCard: React.FC<{
           {chapter.text.slice(0, 200)}
           {chapter.text.length > 200 ? '…' : ''}
         </p>
-        <p className="text-[10px] text-slate-600 mt-1">{chapter.text.length.toLocaleString()} chars</p>
+        <p className="text-xs text-slate-600 mt-1">{chapter.text.length.toLocaleString()} chars</p>
       </div>
     </div>
   </div>
@@ -81,19 +80,34 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onToast }) => {
   const isBusy = isExtracting || isSplitting || isApplying;
   const selectedCount = editableChapters.filter((c) => c.selected).length;
 
+  // Escape to close the modal
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !isBusy) {
+        event.preventDefault();
+        closeImportModal();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isBusy, closeImportModal]);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       onClick={(e) => { if (e.target === e.currentTarget) closeImportModal(); }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="novel-import-modal-title"
     >
       <div
-        className="w-full max-w-lg bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-border)]/40 rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+        className="w-full max-w-lg bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-border)]/40 rounded-2xl shadow-2xl flex flex-col max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
           <div>
-            <h2 className="text-sm font-semibold text-white">Import Novel</h2>
+            <h2 id="novel-import-modal-title" className="text-sm font-semibold text-white">Import Novel</h2>
             <p className="text-xs text-slate-400 mt-0.5">
               {importStep === 'files' ? 'Select files to import' : `${editableChapters.length} chapters detected`}
             </p>
@@ -102,8 +116,9 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onToast }) => {
             onClick={closeImportModal}
             disabled={isBusy}
             className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
+            aria-label="Close import dialog"
           >
-            <X size={14} />
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
 
@@ -125,7 +140,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onToast }) => {
                     <div key={f.name} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/60 border border-white/10">
                       <FileText size={12} className="shrink-0 text-slate-400" />
                       <span className="flex-1 text-xs text-slate-200 truncate">{f.name}</span>
-                      <span className="text-[10px] text-slate-500">{(f.size / 1024).toFixed(1)} KB</span>
+                      <span className="text-xs text-slate-500">{(f.size / 1024).toFixed(1)} KB</span>
                       <button
                         onClick={() => removeFile(f.name)}
                         className="text-slate-500 hover:text-red-400 transition-colors"

@@ -1,9 +1,11 @@
 import { useCallback } from 'react';
 import { useUser } from '@/contexts/UserContext';
-import { CharacterProfile } from '@/types';
+import type { CharacterProfile } from '@/types';
+import { useConfirmDialog } from '@/ui/useConfirmDialog';
 
 export function useCharacterManagement(showToast: (msg: string, type?: 'success' | 'error' | 'info') => void) {
   const { updateCharacter, deleteCharacter } = useUser();
+  const { confirm, ConfirmDialog } = useConfirmDialog();
 
   const handleSaveCharacter = useCallback((character: CharacterProfile, isEditing: boolean) => {
     if (!character.name.trim()) {
@@ -14,15 +16,16 @@ export function useCharacterManagement(showToast: (msg: string, type?: 'success'
     showToast(isEditing ? "Character Updated" : "Character Added", "success");
   }, [updateCharacter, showToast]);
 
-  const handleDeleteCharacter = useCallback((id: string) => {
-    if (window.confirm("Delete this character?")) {
-      deleteCharacter(id);
-      showToast("Character Deleted", "info");
-    }
-  }, [deleteCharacter, showToast]);
+  const handleDeleteCharacter = useCallback(async (id: string) => {
+    const ok = await confirm({ title: "Delete this character?", variant: "danger" });
+    if (!ok) return;
+    deleteCharacter(id);
+    showToast("Character Deleted", "info");
+  }, [deleteCharacter, showToast, confirm]);
 
   return {
-    handleSaveCharacter,
     handleDeleteCharacter,
+    ConfirmDialog,
+    handleSaveCharacter,
   };
 }

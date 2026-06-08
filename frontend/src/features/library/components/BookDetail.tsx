@@ -1,6 +1,4 @@
-'use client';
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 
 import {
   X,
@@ -11,9 +9,11 @@ import {
   Loader2,
   BookOpenText,
   Download,
+  AlertCircle,
 } from 'lucide-react';
 import type { Book } from '../model/types';
 import { getBookCover, getBookDownloadLink } from '../services/bookDiscoveryService';
+import { cfImage } from '@/lib/cfImage';
 
 interface BookDetailProps {
   book: Book;
@@ -45,8 +45,29 @@ export const BookDetail: React.FC<BookDetailProps> = ({
   const [saving, setSaving] = useState(false);
   const [savedOffline, setSavedOffline] = useState(isOffline);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSavedOffline(isOffline);
+  }, [isOffline]);
+
+  // Escape key to close the modal
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const coverUrl = getBookCover(book);
+  const optimizedCoverUrl = useMemo(
+    () => cfImage(coverUrl, { width: 560, quality: 80, fit: 'cover' }),
+    [coverUrl],
+  );
   const authors =
     (book.authors ?? [])
       .map((a) => a.name.split(',').reverse().join(' ').trim())
@@ -55,15 +76,16 @@ export const BookDetail: React.FC<BookDetailProps> = ({
   const txtLink = getBookDownloadLink(book, 'txt');
   const canReadOnline = !!(htmlLink || txtLink);
 
-  useEffect(() => {
-    setSavedOffline(isOffline);
-  }, [isOffline]);
-
   const handleAnalyze = async () => {
     if (!onAnalyze) return;
     setAnalyzing(true);
-    const result = await onAnalyze(book.title, authors);
-    setAnalysis(result);
+    setAnalysisError(null);
+    try {
+      const result = await onAnalyze(book.title, authors);
+      setAnalysis(result);
+    } catch (err) {
+      setAnalysisError(err instanceof Error ? err.message : 'Failed to generate analysis.');
+    }
     setAnalyzing(false);
   };
 
@@ -87,9 +109,15 @@ export const BookDetail: React.FC<BookDetailProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 md:p-8 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 md:p-8 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="book-detail-title"
+    >
       <div
-        className="w-full max-w-5xl h-[90vh] rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row relative
+        className="w-full max-w-5xl max-h-[90dvh] rounded-3xl overflow-y-auto shadow-2xl flex flex-col md:flex-row relative
                    bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-color-border)]"
       >
         <button
@@ -97,8 +125,9 @@ export const BookDetail: React.FC<BookDetailProps> = ({
           className="absolute top-4 right-4 z-10 p-2 rounded-full
                       bg-slate-800 hover:bg-slate-700
                      text-slate-400 transition-colors shadow-sm"
+          aria-label="Close book details"
         >
-          <X className="w-6 h-6" />
+          <X className="w-6 h-6" aria-hidden="true" />
         </button>
 
         {/* Left Column: Image & Actions */}
@@ -109,10 +138,13 @@ export const BookDetail: React.FC<BookDetailProps> = ({
           <div className="aspect-[2/3] w-48 md:w-full max-w-[280px] shadow-xl rounded-lg overflow-hidden mb-6 rotate-1 hover:rotate-0 transition-transform duration-500">
             <div className="relative h-full w-full">
               <img
-                src={coverUrl}
+                src={optimizedCoverUrl}
                 alt={book.title}
                 className="absolute inset-0 h-full w-full object-cover"
                 loading="lazy"
+                decoding="async"
+                width={560}
+                height={840}
               />
             </div>
           </div>
@@ -190,7 +222,10 @@ export const BookDetail: React.FC<BookDetailProps> = ({
         {/* Right Column: Details & AI */}
         <div className="w-full md:w-2/3 p-8 md:p-12 overflow-y-auto bg-[color:var(--vf-color-bg)]">
           <div className="mb-8">
-            <h1 className="font-serif font-bold text-3xl md:text-4xl text-[color:var(--vf-color-text)] mb-2">
+            <h1
+              id="book-detail-title"
+              className="font-serif font-bold text-3xl md:text-4xl text-[color:var(--vf-color-text)] mb-2"
+            >
               {book.title}
             </h1>
             <p className="text-xl text-[color:var(--vf-color-text-muted)] font-medium">
@@ -245,9 +280,26 @@ export const BookDetail: React.FC<BookDetailProps> = ({
 
               <div className="text-[color:var(--vf-color-text-muted)] leading-relaxed text-sm md:text-base">
                 {analyzing ? (
-                  <div className="flex items-center gap-2 py-4 text-[color:var(--vf-color-text-muted)]">
-                    <Loader2 className="w-5 h-5 animate-spin" />
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    aria-label="Analyzing book"
+                    className="flex items-center gap-2 py-4 text-[color:var(--vf-color-text-muted)]"
+                  >
+                    <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                     Analyzing text structure and themes...
+                  </div>
+                ) : analysisError ? (
+                  <div
+                    role="alert"
+                    aria-live="assertive"
+                    className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200"
+                  >
+                    <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+                    <div>
+                      <p className="font-semibold">Analysis failed</p>
+                      <p className="text-xs mt-0.5 text-rose-200/80">{analysisError}</p>
+                    </div>
                   </div>
                 ) : analysis ? (
                   <div className="prose prose-invert prose-sm">
