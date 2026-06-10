@@ -30,6 +30,9 @@ __pycache__/
 *.ntvs*
 *.njsproj
 *.sln
+
+# Windows reserved device names
+nul
 *.sw?
 
 # Generated artifacts (keep only placeholders tracked)
