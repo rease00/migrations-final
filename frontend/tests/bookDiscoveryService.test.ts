@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { buildLibraryReadHref, fetchBooks } from '../src/features/library/services/bookDiscoveryService';
+import { buildNovelReadHref, fetchBooks } from '../src/features/library/services/bookDiscoveryService';
 
 describe('bookDiscoveryService', () => {
   afterEach(() => {
@@ -59,8 +59,8 @@ describe('bookDiscoveryService', () => {
   });
 
   it('encodes slash-based ids when building reader links', () => {
-    expect(buildLibraryReadHref({ id: '/works/OL45804W', source: 'openlibrary' })).toBe(
-      '/app/library/%2Fworks%2FOL45804W/read?source=openlibrary',
+    expect(buildNovelReadHref({ id: '/works/OL45804W', source: 'openlibrary' })).toBe(
+      '/app/novel/%2Fworks%2FOL45804W/read?source=openlibrary',
     );
   });
 });

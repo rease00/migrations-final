@@ -7,21 +7,21 @@
 // paths with no upstream, etc.) so the helper is safe to drop in
 // anywhere a string `src` is accepted.
 
-const CF_IMAGE_PREFIX = '/cdn-cgi/image/';
+const CF_IMAGE_PREFIX = "/cdn-cgi/image/";
 
 export interface CfImageOptions {
   width?: number;
   quality?: number;
-  format?: 'avif' | 'webp' | 'auto' | 'json';
-  fit?: 'scale-down' | 'contain' | 'cover' | 'crop' | 'pad';
+  format?: "avif" | "webp" | "auto" | "json";
+  fit?: "scale-down" | "contain" | "cover" | "crop" | "pad";
   height?: number;
   dpr?: number;
-  metadata?: 'keep' | 'none' | 'copyright' | 'orientation';
+  metadata?: "keep" | "none" | "copyright" | "orientation";
 }
 
-const DEFAULT_OPTIONS: Required<Pick<CfImageOptions, 'quality' | 'format'>> = {
+const DEFAULT_OPTIONS: Required<Pick<CfImageOptions, "quality" | "format">> = {
   quality: 80,
-  format: 'avif',
+  format: "avif",
 };
 
 const isRemoteHttp = (s: string): boolean => /^https?:\/\//i.test(s);
@@ -31,11 +31,11 @@ const isAlreadyRouted = (s: string): boolean => s.startsWith(CF_IMAGE_PREFIX);
 const isPassThrough = (s: string): boolean => {
   if (!s) return true;
   const lower = s.toLowerCase();
-  if (lower.startsWith('data:')) return true;
-  if (lower.startsWith('blob:')) return true;
+  if (lower.startsWith("data:")) return true;
+  if (lower.startsWith("blob:")) return true;
   // SVGs: CF Image Resizing doesn't transform SVG. Passing them through is
   // safe and avoids double-fetch from the worker.
-  if (lower.endsWith('.svg')) return true;
+  if (lower.endsWith(".svg")) return true;
   return false;
 };
 
@@ -43,13 +43,14 @@ const buildOptions = (options: CfImageOptions = {}): string => {
   const parts: string[] = [];
   const width = options.width;
   if (width && width > 0) parts.push(`width=${Math.round(width)}`);
-  if (options.height && options.height > 0) parts.push(`height=${Math.round(options.height)}`);
+  if (options.height && options.height > 0)
+    parts.push(`height=${Math.round(options.height)}`);
   parts.push(`quality=${options.quality ?? DEFAULT_OPTIONS.quality}`);
   parts.push(`format=${options.format ?? DEFAULT_OPTIONS.format}`);
   if (options.fit) parts.push(`fit=${options.fit}`);
   if (options.dpr && options.dpr > 0) parts.push(`dpr=${options.dpr}`);
   if (options.metadata) parts.push(`metadata=${options.metadata}`);
-  return parts.join(',');
+  return parts.join(",");
 };
 
 /**
@@ -61,16 +62,25 @@ const buildOptions = (options: CfImageOptions = {}): string => {
  * - Already-routed (`/cdn-cgi/image/...`) → returned untouched
  * - Empty/null/undefined → returned untouched
  */
-export const cfImage = (src: string | null | undefined, options: CfImageOptions = {}): string => {
-  if (!src) return src ?? '';
+export const cfImage = (
+  src: string | null | undefined,
+  options: CfImageOptions = {},
+): string => {
+  if (!src) return src ?? "";
   if (isAlreadyRouted(src)) return src;
   if (isPassThrough(src)) return src;
+
+  // In standalone dev (novel app, no Cloudflare worker), return the original URL
+  const isStandaloneDev =
+    typeof window !== "undefined" &&
+    !window.location.pathname.startsWith("/app/");
+  if (isStandaloneDev) return src;
 
   const opts = buildOptions(options);
   if (isRemoteHttp(src)) {
     return `${CF_IMAGE_PREFIX}${opts}/${src}`;
   }
   // Local path: ensure single leading slash before the URL.
-  const normalized = src.startsWith('/') ? src : `/${src}`;
+  const normalized = src.startsWith("/") ? src : `/${src}`;
   return `${CF_IMAGE_PREFIX}${opts}${normalized}`;
 };

@@ -21,6 +21,18 @@ type Matches = [{
 }, {
   id: "app-reader-route";
   module: typeof import("../reader-route.js");
+}] | [{
+  id: "root";
+  module: typeof import("../../root.js");
+}, {
+  id: "app-shell";
+  module: typeof import("../layouts/app-shell-layout.js");
+}, {
+  id: "app-auth-guard";
+  module: typeof import("../layouts/auth-guard.js");
+}, {
+  id: "app-novel-reader-route";
+  module: typeof import("../reader-route.js");
 }];
 
 type Annotations = GetAnnotations<Info & { module: Module, matches: Matches }>;

@@ -22,10 +22,7 @@ import type {
 import { parseDialogue, sanitizeText, validateInput } from './input.ts';
 import { getAudioNovelSignedUrl, headAudioNovelObject, readAudioNovelObject, writeAudioNovelObject } from './storage.ts';
 import { getAudioNovelSilenceBuffer, streamAudioNovelBidi, synthesizeAudioNovelRun } from './synthesizer.ts';
-import {
-  buildUniversalTtsRateLimitResponse,
-  consumeUniversalTtsRateLimit,
-} from '../tts/userRateLimit.ts';
+
 import { resolveVoice, resolveVoiceSync } from './voice.ts';
 import { getRuntimeLabelForEngine } from '../tts/runtimePolicy.ts';
 
@@ -490,11 +487,6 @@ export const handleAudioNovelJobCreateRoute = async (request: Request): Promise<
   if (!normalized) {
     return Response.json({ error: 'Invalid audio novel request.' }, { status: 400 });
   }
-  const limit = await consumeUniversalTtsRateLimit(auth.uid);
-  if (!limit.allowed) {
-    return buildUniversalTtsRateLimitResponse(limit.retryAfterSeconds);
-  }
-
   const jobId = buildJobId(normalized);
   const initialRecord = createDomainJobRecord<Record<string, unknown>>({
     id: jobId,

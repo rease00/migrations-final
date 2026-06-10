@@ -19,8 +19,8 @@ export function ReaderRoutePage() {
     let active = true;
     const load = async () => {
       try {
-        const { readRememberedLibraryBook } = await import('../../features/library/services/bookDiscoveryService');
-        const rememberedBook = readRememberedLibraryBook(decodedBookId);
+        const { readRememberedNovelBook } = await import('../../features/library/services/bookDiscoveryService');
+        const rememberedBook = readRememberedNovelBook(decodedBookId);
         if (rememberedBook) {
           if (active) setBook(rememberedBook);
           return;
@@ -41,7 +41,7 @@ export function ReaderRoutePage() {
         if (!data.book) throw new Error('Not found');
         if (active) setBook(data.book);
       } catch {
-        if (active) navigate('/app/library', { replace: true });
+        if (active) navigate('/app/novel', { replace: true });
       }
     };
     load();
@@ -63,7 +63,7 @@ export function ReaderRoutePage() {
 
   return (
     <React.Suspense fallback={<RouteLoadingFallback label="Loading reader…" />}>
-      <ReaderView book={book} onClose={() => navigate('/app/library')} />
+      <ReaderView book={book} onClose={() => navigate('/app/novel')} />
     </React.Suspense>
   );
 }

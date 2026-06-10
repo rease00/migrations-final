@@ -14,7 +14,7 @@ const resolveWorkspaceAuthGateContent = (pathname?: string | null) => {
   const safePath = String(pathname || '').trim().toLowerCase();
   if (safePath.startsWith('/app/voices')) return { eyebrow: 'Voices workspace', title: 'Sign in to open Voices', description: 'Access your voice tools, clone flows, and cast presets.' };
   if (safePath.startsWith('/app/writing')) return { eyebrow: 'Writing workspace', title: 'Sign in to open Writing', description: 'Access your drafts and workspace state.' };
-  if (safePath.startsWith('/app/library')) return { eyebrow: 'Novels platform', title: 'Sign in to open Novels', description: 'Access your books, writing progress, and reading history.' };
+  if (safePath.startsWith('/app/novel')) return { eyebrow: 'Novels platform', title: 'Sign in to open Novels', description: 'Access your books, writing progress, and reading history.' };
   if (safePath.startsWith('/app/runs')) return { eyebrow: 'Runs workspace', title: 'Sign in to open Runs', description: 'Access your job history and queue status.' };
   if (safePath.startsWith('/app/admin')) return { eyebrow: 'Admin workspace', title: 'Sign in to open Admin', description: 'Access operational controls and audit tooling.' };
   if (safePath.startsWith('/app/billing')) return { eyebrow: 'Billing workspace', title: 'Sign in to open Billing', description: 'Access your usage, token balance, and checkout history.' };

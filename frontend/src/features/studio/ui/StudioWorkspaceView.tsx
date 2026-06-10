@@ -54,7 +54,7 @@ interface StudioWorkspaceViewProps {
   setStudioEditorMode: React.Dispatch<React.SetStateAction<StudioEditorMode>>;
   isStudioEditorFullscreen: boolean;
   setIsStudioEditorFullscreen: React.Dispatch<React.SetStateAction<boolean>>;
-  handleProofread: (mode: any) => void;
+  handleProofread: (mode: "grammar" | "flow" | "creative" | "novel") => void;
   detectedLang: string;
   isStudioImporting: boolean;
   setGeneratedAudioUrlManaged: (url: string | null) => void;
@@ -166,7 +166,14 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
             {/* Editor Center Area */}
             <div className="flex-1 min-h-0 relative">
               {studioDirectorPreview ? (
-                <Suspense fallback={<RouteLoadingFallback variant="panel" label="Loading director preview…" />}>
+                <Suspense
+                  fallback={
+                    <RouteLoadingFallback
+                      variant="panel"
+                      label="Loading director preview…"
+                    />
+                  }
+                >
                   <DirectorPreview
                     sourceText={studioDirectorPreview.sourceText}
                     previewText={studioDirectorPreview.previewText}
@@ -214,7 +221,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                       setIsStudioEditorFullscreen((current) => !current)
                     }
                     onProofread={(mode) => {
-                      void handleProofread(mode as any);
+                      void handleProofread(mode);
                     }}
                     isProofreadBusy={isAiWriting}
                     novelLabel="Audio Novel"
@@ -356,7 +363,14 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
           >
             {/* Collapsible detailed Visual Audio Player (remains mounted to preserve playback stream state) */}
             <div className="w-full relative z-10">
-              <Suspense fallback={<RouteLoadingFallback variant="inline" label="Loading player…" />}>
+              <Suspense
+                fallback={
+                  <RouteLoadingFallback
+                    variant="inline"
+                    label="Loading player…"
+                  />
+                }
+              >
                 <div
                   className={cn(
                     "w-full transition-all duration-300 ease-in-out origin-bottom overflow-hidden",

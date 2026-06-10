@@ -284,7 +284,7 @@ const routeSmokeCases: RouteAssertion[] = [
       await Promise.any([
         page.getByTestId('novel-workspace').first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),
         page.getByTestId('novel-editor-tabs').first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),
-        page.getByTestId('novel-library-tabs').first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),
+        page.getByTestId('novel-nav-tabs').first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),
         page.getByRole('heading', { name: /^(Library|Novel)$/i }).first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),
       ]);
       const hasV1NovelWorkspace = await page.getByTestId('novel-workspace').first().isVisible().catch(() => false);
@@ -373,7 +373,7 @@ const routeSmokeCases: RouteAssertion[] = [
     },
   },
   {
-    path: '/app/library',
+    path: '/app/novel',
     title: 'library surface',
     requiresAuth: true,
     expect: async (page) => {

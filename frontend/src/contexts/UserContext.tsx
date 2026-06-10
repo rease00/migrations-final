@@ -88,9 +88,6 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const signUpWithEmail = useAuthStore((s) => s.signUpWithEmail);
   const signOutUser = useAuthStore((s) => s.signOutUser);
   const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
-  const signInWithFacebook = useAuthStore((s) => s.signInWithFacebook);
-  const startPhoneSignIn = useAuthStore((s) => s.startPhoneSignIn);
-  const confirmPhoneSignIn = useAuthStore((s) => s.confirmPhoneSignIn);
   const resendEmailVerification = useAuthStore((s) => s.resendEmailVerification);
   const requestPasswordReset = useAuthStore((s) => s.requestPasswordReset);
   const loginAsGuest = useAuthStore((s) => s.loginAsGuest);
@@ -285,9 +282,6 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     requestPasswordReset,
     signOutUser: signOutUserAndCleanup,
     signInWithGoogle,
-    signInWithFacebook,
-    startPhoneSignIn,
-    confirmPhoneSignIn,
     loginAsGuest,
     isAuthenticated,
     isAdmin,
@@ -302,7 +296,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     clonedVoices, addClonedVoice, showSubscriptionModal, setShowSubscriptionModal,
     characterLibrary, updateCharacter, deleteCharacter, getVoiceForCharacter,
     signInWithEmail, signUpWithEmail, resendEmailVerification, requestPasswordReset, signOutUserAndCleanup,
-    signInWithGoogle, signInWithFacebook, startPhoneSignIn, confirmPhoneSignIn, loginAsGuest,
+    signInWithGoogle, loginAsGuest,
     isAuthenticated, isAdmin, hasUnlimitedAccess, refreshAdminActor, refreshEntitlements,
     syncCast, isSyncing,
   ]);

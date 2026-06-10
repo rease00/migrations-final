@@ -13,9 +13,6 @@ export const useAuthSession = () => {
     requestPasswordReset,
     signOutUser,
     signInWithGoogle,
-    signInWithFacebook,
-    startPhoneSignIn,
-    confirmPhoneSignIn,
   } = useUser();
 
   return useMemo(() => ({
@@ -31,22 +28,16 @@ export const useAuthSession = () => {
     requestPasswordReset,
     signOutUser,
     signInWithGoogle,
-    signInWithFacebook,
-    startPhoneSignIn,
-    confirmPhoneSignIn,
   }), [
-    confirmPhoneSignIn,
     hasUnlimitedAccess,
     isAdmin,
     isAuthenticated,
     requestPasswordReset,
     resendEmailVerification,
     signInWithEmail,
-    signInWithFacebook,
     signInWithGoogle,
     signOutUser,
     signUpWithEmail,
-    startPhoneSignIn,
     user,
   ]);
 };

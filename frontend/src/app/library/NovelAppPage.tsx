@@ -10,9 +10,9 @@ import type { GenerationSettings } from "@/types";
 
 /* ── lazy-loaded heavy components ──────────────────── */
 
-const LibraryHubV2 = React.lazy(() =>
+const NovelHub = React.lazy(() =>
   import("../../features/library/v2/LibraryHubV2").then((m) => ({
-    default: m.LibraryHubV2,
+    default: m.NovelHub,
   })),
 );
 
@@ -103,13 +103,13 @@ export function NovelAppPage() {
             <div className="flex items-center justify-center h-full gap-3">
               <Loader2 className="h-7 w-7 animate-spin text-violet-400" />
               <span className="text-xs font-bold uppercase tracking-widest text-white/30">
-                Loading Library
+                Loading Novel
               </span>
             </div>
           }
         >
           {isV2 ? (
-            <LibraryHubV2 />
+            <NovelHub />
           ) : (
             <NovelBookPlatform
               settings={DEFAULT_NOVEL_SETTINGS}

@@ -4,14 +4,11 @@
 @import "../src/styles/tokens.css" layer(base);
 @import "../index.css";
 
-/* Component styles */
-@import "../src/styles/app-shell.css" layer(components);
-@import "../src/styles/billing.css" layer(components);
+/* Component styles (consolidated) */
+@import "../src/styles/app.css" layer(components);
+@import "../src/styles/features.css" layer(components);
 @import "../src/styles/auth-onboarding.css" layer(components);
-@import "../src/styles/audio-player.css" layer(components);
-@import "../src/styles/premium-ui.css" layer(components);
 @import "../src/styles/login.css" layer(components);
-@import "../src/styles/error-shell.css" layer(components);
 
 @source ".";
 @source "../src";
@@ -66,21 +63,92 @@
   --radius-panel: 1rem;
 
   /* Shadows (elevation scale) */
-  --shadow-glass-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04);
-  --shadow-glass-2: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.08);
-  --shadow-glass-3: 0 2px 6px rgba(15, 23, 42, 0.08), 0 16px 40px rgba(15, 23, 42, 0.12);
+  --shadow-glass-1:
+    0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --shadow-glass-2:
+    0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-glass-3:
+    0 2px 6px rgba(15, 23, 42, 0.08), 0 16px 40px rgba(15, 23, 42, 0.12);
 
   /* Keep cyan / blue brand colour ramps dynamic against active brand theme */
   --color-cyan-50: var(--vf-accent-primary-soft);
-  --color-cyan-100: color-mix(in oklab, var(--vf-accent-primary) 18%, transparent);
-  --color-cyan-200: color-mix(in oklab, var(--vf-accent-primary) 28%, transparent);
-  --color-cyan-300: color-mix(in oklab, var(--vf-accent-primary) 45%, transparent);
+  --color-cyan-100: color-mix(
+    in oklab,
+    var(--vf-accent-primary) 18%,
+    transparent
+  );
+  --color-cyan-200: color-mix(
+    in oklab,
+    var(--vf-accent-primary) 28%,
+    transparent
+  );
+  --color-cyan-300: color-mix(
+    in oklab,
+    var(--vf-accent-primary) 45%,
+    transparent
+  );
   --color-cyan-400: var(--vf-accent-primary);
   --color-cyan-500: var(--vf-accent-primary);
   --color-cyan-600: var(--vf-accent-secondary);
   --color-cyan-700: var(--vf-accent-secondary);
   --color-cyan-800: var(--vf-accent-tertiary);
   --color-cyan-900: var(--vf-accent-tertiary);
+
+  /* Semantic color tokens */
+  --color-vf-success: var(--vf-color-success);
+  --color-vf-warning: var(--vf-color-warning);
+  --color-vf-error: var(--vf-color-error);
+  --color-vf-info: var(--vf-color-info);
+
+  /* Typography scale mapped to CSS vars from tokens.css */
+  --text-display-1: var(--text-display-1);
+  --text-display-2: var(--text-display-2);
+  --text-h1: var(--text-h1);
+  --text-h2: var(--text-h2);
+  --text-h3: var(--text-h3);
+  --text-body: var(--text-body);
+  --text-small: var(--text-small);
+  --text-xs: var(--text-xs);
+
+  /* Tracking / letter-spacing */
+  --tracking-tight: var(--tracking-tight);
+  --tracking-wide: var(--tracking-wide);
+
+  /* Spacing scale (4px base grid) */
+  --spacing-0\.5: 0.125rem;
+  --spacing-1: 0.25rem;
+  --spacing-1\.5: 0.375rem;
+  --spacing-2: 0.5rem;
+  --spacing-2\.5: 0.625rem;
+  --spacing-3: 0.75rem;
+  --spacing-3\.5: 0.875rem;
+  --spacing-4: 1rem;
+  --spacing-5: 1.25rem;
+  --spacing-6: 1.5rem;
+  --spacing-7: 1.75rem;
+  --spacing-8: 2rem;
+  --spacing-10: 2.5rem;
+  --spacing-12: 3rem;
+  --spacing-14: 3.5rem;
+  --spacing-16: 4rem;
+  --spacing-20: 5rem;
+  --spacing-24: 6rem;
+  --spacing-28: 7rem;
+  --spacing-32: 8rem;
+
+  /* Z-index ladder */
+  --z-dock: var(--z-dock);
+  --z-overlay: var(--z-overlay);
+  --z-sheet: var(--z-sheet);
+  --z-toast: var(--z-toast);
+  --z-modal: var(--z-modal);
+  --z-palette: var(--z-palette);
+  --z-tooltip: var(--z-tooltip);
+
+  /* Motion durations */
+  --duration-fast: var(--dur-fast);
+  --duration-base: var(--dur-base);
+  --duration-slow: var(--dur-slow);
 }
 
 @layer base {
@@ -129,11 +197,39 @@
     overflow-y: auto;
   }
 
+  /* Keyboard focus-visible outline — mouse users see nothing */
+  :focus-visible {
+    outline: 2px solid var(--vf-accent-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* Skip-to-content target gets a visible focus ring */
+  #main-content:focus-visible {
+    outline: 2px solid var(--vf-accent-primary);
+    outline-offset: -2px;
+    border-radius: 0;
+  }
+
   /* Root layout containers */
   #__next,
   #root {
     width: 100%;
     min-height: 100%;
     margin: 0;
+  }
+
+  /* Accessibility: visible focus ring for keyboard users */
+  :focus-visible {
+    outline: 2px solid var(--vf-accent-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
   }
 }

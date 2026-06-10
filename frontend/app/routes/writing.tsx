@@ -28,8 +28,8 @@ export async function loader({ request }: { request: Request }) {
     target = "/studio/writing";
   } else if (path.includes("studio")) {
     target = "/studio";
-  } else if (path.includes("library")) {
-    target = "/novel/library";
+  } else if (path.includes("novel")) {
+    target = "/novel";
   } else if (path.includes("profile")) {
     target = "/settings/profile";
   } else if (path.includes("account")) {

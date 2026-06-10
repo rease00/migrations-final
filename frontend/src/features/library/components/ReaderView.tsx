@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from "react";
 // Performance: DOMPurify is lazy-loaded. It is only needed when rendering
 // rich text from a [IMAGE:url] paragraph; for plain text paragraphs we
 // never touch it. Dynamic import keeps it out of the initial bundle.
-const loadDOMPurify = () => import('dompurify').then((m) => m.default);
+const loadDOMPurify = () => import("dompurify").then((m) => m.default);
 import {
   ArrowLeft,
   Bookmark,
@@ -22,7 +22,7 @@ import {
   Search,
   Volume2,
   X,
-} from 'lucide-react';
+} from "lucide-react";
 import type {
   Book,
   ChapterComment,
@@ -31,23 +31,25 @@ import type {
   ReaderChapter,
   ReaderScriptPlaybackSource,
   TtsSettings,
-} from '../model/types';
-import type { AudioNovelChapterAudioResponse } from '../../../server/audioNovel/contracts';
-import { getBookDownloadLink } from '../services/bookDiscoveryService';
-import { tokenizeParagraph, DEFAULT_CHUNK_LIMIT } from '../services/ttsUtils';
-import { AmbiancePanel } from './dock/AmbiancePanel';
-import { MiniPlayer } from './dock/MiniPlayer';
-import { ScriptDetails } from './dock/ScriptDetails';
-import { SpeakerOptions } from './dock/SpeakerOptions';
-import { TTSOptions } from './dock/TTSOptions';
+} from "../model/types";
+import type { AudioNovelChapterAudioResponse } from "../../../server/audioNovel/contracts";
+import { getBookDownloadLink } from "../services/bookDiscoveryService";
+import { tokenizeParagraph, DEFAULT_CHUNK_LIMIT } from "../services/ttsUtils";
+import { AmbiancePanel } from "./dock/AmbiancePanel";
+import { MiniPlayer } from "./dock/MiniPlayer";
+import { ScriptDetails } from "./dock/ScriptDetails";
+import { SpeakerOptions } from "./dock/SpeakerOptions";
+import { TTSOptions } from "./dock/TTSOptions";
 import {
   createChapterComment,
   extractReaderChapters,
   getChapterComments,
   saveLastPlayed,
-} from '../services/readerDataService';
-import { API_ROUTES } from '../../../shared/api/routes';
-import { cfImage } from '@/lib/cfImage';
+} from "../services/readerDataService";
+import { API_ROUTES } from "../../../shared/api/routes";
+import { cfImage } from "@/lib/cfImage";
+import { useSwipeGesture } from "../hooks/useSwipeGesture";
+import { ReaderChapterDrawer } from "./ReaderChapterDrawer";
 
 interface ReaderViewProps {
   book: Book;
@@ -58,9 +60,9 @@ interface ReaderViewProps {
 }
 
 interface DisplaySettings {
-  background: 'dark' | 'sepia' | 'light';
+  background: "dark" | "sepia" | "light";
   fontSize: number;
-  font: 'serif' | 'sans';
+  font: "serif" | "sans";
   lineHeight: number;
 }
 
@@ -69,8 +71,8 @@ interface TranslationLanguageOption {
   label: string;
 }
 
-const DISPLAY_SETTINGS_KEY = 'vf:reader-display-settings';
-const AI_SCRIPT_STORAGE_PREFIX = 'vf:reader-ai-script:';
+const DISPLAY_SETTINGS_KEY = "vf:reader-display-settings";
+const AI_SCRIPT_STORAGE_PREFIX = "vf:reader-ai-script:";
 
 /**
  * Render reader paragraph HTML with light inline sanitization.
@@ -86,74 +88,88 @@ const AI_SCRIPT_STORAGE_PREFIX = 'vf:reader-ai-script:';
  * via the lazy `loadDOMPurify()` helper.
  */
 const escapeHtml = (s: string): string =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+  s.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ]!,
+  );
 
 const renderReaderHtml = (para: string): { __html: string } => {
   // Apply our own regex transformations first
   const transformed = para
-    .replace(/_([^_]+)_/g, '<i>$1</i>')
-    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/_([^_]+)_/g, "<i>$1</i>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
     .replace(/\[IMAGE:([^\]]+)\]/g, (_match, payload: string) => {
-      const qIdx = payload.indexOf('?alt=');
+      const qIdx = payload.indexOf("?alt=");
       if (qIdx >= 0) {
         const url = payload.slice(0, qIdx);
-        const alt = payload.slice(qIdx + 5) || '';
+        const alt = payload.slice(qIdx + 5) || "";
         const safeAlt = escapeHtml(alt);
-        const optimizedUrl = cfImage(url, { width: 1200, quality: 80, fit: 'cover' });
+        const optimizedUrl = cfImage(url, {
+          width: 1200,
+          quality: 80,
+          fit: "cover",
+        });
         return `<div class="my-8 flex justify-center"><img src="${optimizedUrl}" alt="${safeAlt}" class="max-w-full h-auto aspect-[16/9] rounded-lg shadow-md border" style="border-color: var(--vf-reader-card-border)" loading="lazy" decoding="async" width="1280" height="720" /></div>`;
       }
-      const optimizedUrl = cfImage(payload, { width: 1200, quality: 80, fit: 'cover' });
+      const optimizedUrl = cfImage(payload, {
+        width: 1200,
+        quality: 80,
+        fit: "cover",
+      });
       return `<div class="my-8 flex justify-center"><img src="${optimizedUrl}" alt="" role="presentation" class="max-w-full h-auto aspect-[16/9] rounded-lg shadow-md border" style="border-color: var(--vf-reader-card-border)" loading="lazy" decoding="async" width="1280" height="720" /></div>`;
     })
-    .replace(/\n/g, '<br />');
+    .replace(/\n/g, "<br />");
 
   return { __html: transformed };
 };
 
 const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
-  background: 'dark',
+  background: "dark",
   fontSize: 18,
-  font: 'serif',
+  font: "serif",
   lineHeight: 1.75,
 };
 
 const TRANSLATION_LANGUAGE_OPTIONS: TranslationLanguageOption[] = [
-  { code: 'es', label: 'Spanish' },
-  { code: 'fr', label: 'French' },
-  { code: 'de', label: 'German' },
-  { code: 'it', label: 'Italian' },
-  { code: 'pt', label: 'Portuguese' },
-  { code: 'ar', label: 'Arabic' },
-  { code: 'hi', label: 'Hindi' },
-  { code: 'bn', label: 'Bengali' },
-  { code: 'ru', label: 'Russian' },
-  { code: 'ja', label: 'Japanese' },
-  { code: 'ko', label: 'Korean' },
-  { code: 'tr', label: 'Turkish' },
-  { code: 'id', label: 'Indonesian' },
-  { code: 'zh', label: 'Chinese (Simplified)' },
+  { code: "es", label: "Spanish" },
+  { code: "fr", label: "French" },
+  { code: "de", label: "German" },
+  { code: "it", label: "Italian" },
+  { code: "pt", label: "Portuguese" },
+  { code: "ar", label: "Arabic" },
+  { code: "hi", label: "Hindi" },
+  { code: "bn", label: "Bengali" },
+  { code: "ru", label: "Russian" },
+  { code: "ja", label: "Japanese" },
+  { code: "ko", label: "Korean" },
+  { code: "tr", label: "Turkish" },
+  { code: "id", label: "Indonesian" },
+  { code: "zh", label: "Chinese (Simplified)" },
 ];
 
 const LANGUAGE_TO_LOCALE: Record<string, string> = {
-  es: 'es-ES',
-  fr: 'fr-FR',
-  de: 'de-DE',
-  it: 'it-IT',
-  pt: 'pt-BR',
-  ar: 'ar-SA',
-  hi: 'hi-IN',
-  bn: 'bn-IN',
-  ru: 'ru-RU',
-  ja: 'ja-JP',
-  ko: 'ko-KR',
-  tr: 'tr-TR',
-  id: 'id-ID',
-  zh: 'zh-CN',
+  es: "es-ES",
+  fr: "fr-FR",
+  de: "de-DE",
+  it: "it-IT",
+  pt: "pt-BR",
+  ar: "ar-SA",
+  hi: "hi-IN",
+  bn: "bn-IN",
+  ru: "ru-RU",
+  ja: "ja-JP",
+  ko: "ko-KR",
+  tr: "tr-TR",
+  id: "id-ID",
+  zh: "zh-CN",
 };
 
 const getLocaleForLanguage = (code?: string) => {
-  if (!code) return 'en-US';
-  if (code.includes('-')) return code;
+  if (!code) return "en-US";
+  if (code.includes("-")) return code;
   return LANGUAGE_TO_LOCALE[code] || `${code}-US`;
 };
 
@@ -161,7 +177,7 @@ const getTranslationCacheKey = (
   bookId: string | number,
   chapter: ReaderChapter | undefined,
   targetLanguage: string,
-  text: string
+  text: string,
 ) => {
   const chapterKey = chapter
     ? `${chapter.index}:${chapter.start}:${chapter.title.toLowerCase()}`
@@ -171,7 +187,7 @@ const getTranslationCacheKey = (
 };
 
 const readDisplaySettings = (): DisplaySettings => {
-  if (typeof window === 'undefined') {
+  if (typeof window === "undefined") {
     return DEFAULT_DISPLAY_SETTINGS;
   }
 
@@ -191,27 +207,28 @@ const readDisplaySettings = (): DisplaySettings => {
   }
 };
 
-const getAiScriptStorageKey = (chapterKey: string) => `${AI_SCRIPT_STORAGE_PREFIX}${chapterKey}`;
+const getAiScriptStorageKey = (chapterKey: string) =>
+  `${AI_SCRIPT_STORAGE_PREFIX}${chapterKey}`;
 
 const readStoredAiScript = (chapterKey: string): string => {
-  if (typeof window === 'undefined') {
-    return '';
+  if (typeof window === "undefined") {
+    return "";
   }
 
   try {
-    return window.localStorage.getItem(getAiScriptStorageKey(chapterKey)) || '';
+    return window.localStorage.getItem(getAiScriptStorageKey(chapterKey)) || "";
   } catch {
-    return '';
+    return "";
   }
 };
 
 const writeStoredAiScript = (chapterKey: string, value: string): void => {
-  if (typeof window === 'undefined') {
+  if (typeof window === "undefined") {
     return;
   }
 
   try {
-    const normalized = String(value || '').trim();
+    const normalized = String(value || "").trim();
     if (!normalized) {
       window.localStorage.removeItem(getAiScriptStorageKey(chapterKey));
       return;
@@ -223,25 +240,26 @@ const writeStoredAiScript = (chapterKey: string, value: string): void => {
 };
 
 const getAuthorLabel = (book: Book) =>
-  book.authors.map((author) => author.name.split(',').reverse().join(' ').trim()).join(', ') ||
-  'Unknown Author';
+  book.authors
+    .map((author) => author.name.split(",").reverse().join(" ").trim())
+    .join(", ") || "Unknown Author";
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleString(undefined, {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 
 const normalizeChapterText = (value: string) =>
-  value.replace(/\s+/g, ' ').trim().toLowerCase();
+  value.replace(/\s+/g, " ").trim().toLowerCase();
 
 const normalizeChapterTitle = (value: string) =>
   value
     .toLowerCase()
-    .replace(/[_\-]+/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/[_\-]+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 
 const dedupeChapters = (items: ReaderChapter[]): ReaderChapter[] => {
@@ -257,7 +275,8 @@ const dedupeChapters = (items: ReaderChapter[]): ReaderChapter[] => {
 
     const pickCurrent =
       chapter.text.length > previous.text.length ||
-      (chapter.text.length === previous.text.length && chapter.start > previous.start);
+      (chapter.text.length === previous.text.length &&
+        chapter.start > previous.start);
 
     if (pickCurrent) {
       byTitle.set(titleKey, chapter);
@@ -284,8 +303,15 @@ const dedupeChapters = (items: ReaderChapter[]): ReaderChapter[] => {
   }));
 };
 
-type BookPanelTab = 'chapters' | 'settings' | 'comments';
-type DockPopupTab = 'tts' | 'script' | 'speaker' | 'ambiance' | 'summary' | 'quiz' | null;
+type BookPanelTab = "chapters" | "settings" | "comments";
+type DockPopupTab =
+  | "tts"
+  | "script"
+  | "speaker"
+  | "ambiance"
+  | "summary"
+  | "quiz"
+  | null;
 
 interface QuizQuestion {
   question: string;
@@ -303,33 +329,36 @@ export function ReaderView({
 }: ReaderViewProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [rawContent, setRawContent] = useState('');
+  const [rawContent, setRawContent] = useState("");
   const [chapters, setChapters] = useState<ReaderChapter[]>([]);
   const [selectedChapterIndex, setSelectedChapterIndex] = useState(0);
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
 
-  const [bookPanelTab, setBookPanelTab] = useState<BookPanelTab>('chapters');
+  const [bookPanelTab, setBookPanelTab] = useState<BookPanelTab>("chapters");
   const [activeDockPopup, setActiveDockPopup] = useState<DockPopupTab>(null);
-  const [activeBookPopup, setActiveBookPopup] = useState<BookPanelTab | null>(null);
+  const [activeBookPopup, setActiveBookPopup] = useState<BookPanelTab | null>(
+    null,
+  );
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [chapterSearchOpen, setChapterSearchOpen] = useState(false);
-  const [chapterSearchQuery, setChapterSearchQuery] = useState('');
+  const [chapterSearchQuery, setChapterSearchQuery] = useState("");
   const sidebarPopupRef = useRef<HTMLDivElement>(null);
   const dockPopupRef = useRef<HTMLDivElement>(null);
 
   const [comments, setComments] = useState<ChapterComment[]>([]);
-  const [commentDraft, setCommentDraft] = useState('');
+  const [commentDraft, setCommentDraft] = useState("");
   const [submittingComment, setSubmittingComment] = useState(false);
 
-  const [settings, setSettings] = useState<DisplaySettings>(readDisplaySettings);
+  const [settings, setSettings] =
+    useState<DisplaySettings>(readDisplaySettings);
   const [translationEnabled, setTranslationEnabled] = useState(false);
-  const [targetLanguage, setTargetLanguage] = useState('es');
-  const [translatedText, setTranslatedText] = useState('');
+  const [targetLanguage, setTargetLanguage] = useState("es");
+  const [translatedText, setTranslatedText] = useState("");
   const [translationLoading, setTranslationLoading] = useState(false);
   const [translationError, setTranslationError] = useState<string | null>(null);
   const translationCacheRef = useRef<Map<string, string>>(new Map());
 
-  const [chapterSummary, setChapterSummary] = useState('');
+  const [chapterSummary, setChapterSummary] = useState("");
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryChapterIdx, setSummaryChapterIdx] = useState(-1);
 
@@ -351,27 +380,60 @@ export function ReaderView({
   });
 
   const [ttsSettings, setTtsSettings] = useState<TtsSettings>({
-    engine: 'cloud',
-    voice: 'Kore',
+    engine: "cloud",
+    voice: "Kore",
     speed: 1.0,
     pitch: 0,
-    language: 'en-US',
-    speakerMode: 'single',
+    language: "en-US",
+    speakerMode: "single",
     speakerConfigs: [],
   });
-  const [preferredPlaybackSource, setPreferredPlaybackSource] = useState<ReaderScriptPlaybackSource>('raw');
-  const [aiScriptsByChapter, setAiScriptsByChapter] = useState<Record<string, string>>({});
-  const [cachedAudioByChapter, setCachedAudioByChapter] = useState<Record<string, AudioNovelChapterAudioResponse | null>>({});
+  const [preferredPlaybackSource, setPreferredPlaybackSource] =
+    useState<ReaderScriptPlaybackSource>("raw");
+  const [aiScriptsByChapter, setAiScriptsByChapter] = useState<
+    Record<string, string>
+  >({});
+  const [cachedAudioByChapter, setCachedAudioByChapter] = useState<
+    Record<string, AudioNovelChapterAudioResponse | null>
+  >({});
   const effectiveTtsSettings = useMemo(() => {
     return {
       ...ttsSettings,
-      language: translationEnabled ? getLocaleForLanguage(targetLanguage) : ttsSettings.language,
+      language: translationEnabled
+        ? getLocaleForLanguage(targetLanguage)
+        : ttsSettings.language,
     } as TtsSettings;
   }, [ttsSettings, translationEnabled, targetLanguage]);
   const mainScrollRef = useRef<HTMLElement | null>(null);
   const lastUserInteractionRef = useRef<number>(Date.now());
 
-  const [isBlurred, setIsBlurred] = useState(false);
+  // Mobile chapter drawer
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < 768 : false,
+  );
+  const [chapterDrawerOpen, setChapterDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  // Swipe gestures for chapter navigation on mobile
+  const swipeHandlers = useSwipeGesture({
+    onSwipeLeft: () => {
+      if (selectedChapterIndex < chapters.length - 1) {
+        setSelectedChapterIndex((prev) => prev + 1);
+      }
+    },
+    onSwipeRight: () => {
+      if (selectedChapterIndex > 0) {
+        setSelectedChapterIndex((prev) => prev - 1);
+      }
+    },
+    threshold: 80,
+    disabled: !isMobile || chapterDrawerOpen || playbackState.isPlaying,
+  });
 
   // Bookmarks — localStorage-backed
 
@@ -379,20 +441,31 @@ export function ReaderView({
     try {
       const stored = localStorage.getItem(`bookmarks-${book.id}`);
       if (stored) setBookmarks(JSON.parse(stored));
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }, [book.id]);
 
   const toggleBookmark = (chapterIdx: number) => {
     setBookmarks((prev) => {
-      const next = prev.includes(chapterIdx) ? prev.filter((i) => i !== chapterIdx) : [...prev, chapterIdx];
-      try { localStorage.setItem(`bookmarks-${book.id}`, JSON.stringify(next)); } catch { /* ignore */ }
+      const next = prev.includes(chapterIdx)
+        ? prev.filter((i) => i !== chapterIdx)
+        : [...prev, chapterIdx];
+      try {
+        localStorage.setItem(`bookmarks-${book.id}`, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
       return next;
     });
   };
 
   const chapterComments = useMemo(
-    () => comments.filter((comment) => comment.chapterIndex === selectedChapterIndex),
-    [comments, selectedChapterIndex]
+    () =>
+      comments.filter(
+        (comment) => comment.chapterIndex === selectedChapterIndex,
+      ),
+    [comments, selectedChapterIndex],
   );
   const filteredChapters = useMemo(() => {
     const query = chapterSearchQuery.trim().toLowerCase();
@@ -401,7 +474,8 @@ export function ReaderView({
     }
 
     return chapters.filter((chapter) => {
-      const haystack = `chapter ${chapter.index + 1} ${chapter.title}`.toLowerCase();
+      const haystack =
+        `chapter ${chapter.index + 1} ${chapter.title}`.toLowerCase();
       return haystack.includes(query);
     });
   }, [chapterSearchQuery, chapters]);
@@ -409,49 +483,59 @@ export function ReaderView({
   const activeChapter = chapters[selectedChapterIndex];
   const activeChapterKey = `${String(book.id)}:${String(activeChapter?.id || selectedChapterIndex)}`;
   const readerText = activeChapter?.text || rawContent;
-  const visibleReaderText = translationEnabled && translatedText ? translatedText : readerText;
-  const activeAiScript = aiScriptsByChapter[activeChapterKey] || '';
+  const visibleReaderText =
+    translationEnabled && translatedText ? translatedText : readerText;
+  const activeAiScript = aiScriptsByChapter[activeChapterKey] || "";
   const cachedAudioResponse = cachedAudioByChapter[activeChapterKey] || null;
-  const cachedAudioReady = Boolean(cachedAudioResponse && cachedAudioResponse.generated);
-  const resolvedPlaybackSource: ReaderScriptPlaybackSource = preferredPlaybackSource === 'cached' && cachedAudioReady
-    ? 'cached'
-    : preferredPlaybackSource === 'ai' && activeAiScript.trim()
-      ? 'ai'
-      : 'raw';
+  const cachedAudioReady = Boolean(
+    cachedAudioResponse && cachedAudioResponse.generated,
+  );
+  const resolvedPlaybackSource: ReaderScriptPlaybackSource =
+    preferredPlaybackSource === "cached" && cachedAudioReady
+      ? "cached"
+      : preferredPlaybackSource === "ai" && activeAiScript.trim()
+        ? "ai"
+        : "raw";
   const playbackScriptText = useMemo(() => {
-    const raw = resolvedPlaybackSource === 'ai' ? activeAiScript : readerText;
-    if (!raw) return '';
+    const raw = resolvedPlaybackSource === "ai" ? activeAiScript : readerText;
+    if (!raw) return "";
     return raw
-      .replace(/\[IMAGE:[^\]]+\]/g, '') // Remove image tags from audio
-      .replace(/\[Footnote[^\]]+\]/g, '') // Remove footnotes from audio
-      .replace(/\*\*/g, '') // Remove bold markers
-      .replace(/_/g, '') // Remove italic markers
-      .replace(/\n{3,}/g, '\n\n')
+      .replace(/\[IMAGE:[^\]]+\]/g, "") // Remove image tags from audio
+      .replace(/\[Footnote[^\]]+\]/g, "") // Remove footnotes from audio
+      .replace(/\*\*/g, "") // Remove bold markers
+      .replace(/_/g, "") // Remove italic markers
+      .replace(/\n{3,}/g, "\n\n")
       .trim();
   }, [resolvedPlaybackSource, activeAiScript, readerText]);
-  const previewLink = getBookDownloadLink(book, 'html');
-  const hasDirectTextSource = Boolean(getBookDownloadLink(book, 'txt'));
-  const canOpenArchivePreview = book.source === 'openlibrary' && !hasDirectTextSource && Boolean(previewLink);
+  const previewLink = getBookDownloadLink(book, "html");
+  const hasDirectTextSource = Boolean(getBookDownloadLink(book, "txt"));
+  const canOpenArchivePreview =
+    book.source === "openlibrary" &&
+    !hasDirectTextSource &&
+    Boolean(previewLink);
   const selectedTranslationLanguage = useMemo(
     () =>
-      TRANSLATION_LANGUAGE_OPTIONS.find((language) => language.code === targetLanguage) ||
-      TRANSLATION_LANGUAGE_OPTIONS[0],
-    [targetLanguage]
+      TRANSLATION_LANGUAGE_OPTIONS.find(
+        (language) => language.code === targetLanguage,
+      ) || TRANSLATION_LANGUAGE_OPTIONS[0],
+    [targetLanguage],
   );
   const formattedReaderParagraphs = useMemo(() => {
     return visibleReaderText
-      .replace(/\r/g, '')
+      .replace(/\r/g, "")
       .split(/\n{2,}/)
-      .map((paragraph) => paragraph.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim())
+      .map((paragraph) =>
+        paragraph.replace(/\n+/g, " ").replace(/\s+/g, " ").trim(),
+      )
       .filter(Boolean);
   }, [visibleReaderText]);
 
   useEffect(() => {
-    if (preferredPlaybackSource !== 'cached') {
+    if (preferredPlaybackSource !== "cached") {
       return;
     }
     if (!cachedAudioReady) {
-      setPreferredPlaybackSource('raw');
+      setPreferredPlaybackSource("raw");
     }
   }, [cachedAudioReady, preferredPlaybackSource]);
 
@@ -478,7 +562,8 @@ export function ReaderView({
 
   useEffect(() => {
     let cancelled = false;
-    const shouldCheckCachedAudio = book.source === 'published' && Boolean(activeChapter?.id);
+    const shouldCheckCachedAudio =
+      book.source === "published" && Boolean(activeChapter?.id);
 
     if (!shouldCheckCachedAudio) {
       return;
@@ -491,19 +576,29 @@ export function ReaderView({
     void (async () => {
       try {
         const response = await fetch(
-          API_ROUTES.library.bookChapterAudio(String(book.id), String(activeChapter?.id || '')),
-          { cache: 'no-store' },
+          API_ROUTES.library.bookChapterAudio(
+            String(book.id),
+            String(activeChapter?.id || ""),
+          ),
+          { cache: "no-store" },
         );
         if (!response.ok) {
           throw new Error(`Chapter audio lookup failed (${response.status}).`);
         }
-        const payload = await response.json() as AudioNovelChapterAudioResponse;
+        const payload =
+          (await response.json()) as AudioNovelChapterAudioResponse;
         if (!cancelled) {
-          setCachedAudioByChapter((prev) => ({ ...prev, [activeChapterKey]: payload }));
+          setCachedAudioByChapter((prev) => ({
+            ...prev,
+            [activeChapterKey]: payload,
+          }));
         }
       } catch {
         if (!cancelled) {
-          setCachedAudioByChapter((prev) => ({ ...prev, [activeChapterKey]: null }));
+          setCachedAudioByChapter((prev) => ({
+            ...prev,
+            [activeChapterKey]: null,
+          }));
         }
       }
     })();
@@ -511,7 +606,13 @@ export function ReaderView({
     return () => {
       cancelled = true;
     };
-  }, [activeChapter?.id, activeChapterKey, book.id, book.source, cachedAudioByChapter]);
+  }, [
+    activeChapter?.id,
+    activeChapterKey,
+    book.id,
+    book.source,
+    cachedAudioByChapter,
+  ]);
 
   // Tokenize paragraphs and build a paragraph->chunk map so we can
   // highlight words in sync with audio chunks produced by MiniPlayer.
@@ -519,7 +620,10 @@ export function ReaderView({
     return formattedReaderParagraphs.map((p) => tokenizeParagraph(p));
   }, [formattedReaderParagraphs]);
 
-  const paragraphTokenCounts = useMemo(() => paragraphTokens.map((t) => t.length), [paragraphTokens]);
+  const paragraphTokenCounts = useMemo(
+    () => paragraphTokens.map((t) => t.length),
+    [paragraphTokens],
+  );
 
   // Build chunk -> paragraph index mapping using same heuristic as splitIntoChunks
   const chunkParagraphMap = useMemo(() => {
@@ -528,7 +632,7 @@ export function ReaderView({
     let currentLen = 0;
 
     for (let i = 0; i < formattedReaderParagraphs.length; i++) {
-      const para = formattedReaderParagraphs[i] || '';
+      const para = formattedReaderParagraphs[i] || "";
       const pLen = para.length;
       if (current.length === 0) {
         current = [i];
@@ -552,25 +656,35 @@ export function ReaderView({
   }, [formattedReaderParagraphs]);
 
   const tokensPerChunk = useMemo(() => {
-    return chunkParagraphMap.map((paras) => paras.reduce((acc, p) => acc + (paragraphTokenCounts[p] || 0), 0));
+    return chunkParagraphMap.map((paras) =>
+      paras.reduce((acc, p) => acc + (paragraphTokenCounts[p] || 0), 0),
+    );
   }, [chunkParagraphMap, paragraphTokenCounts]);
 
   // Compute which token (global) is currently active based on playbackState.
   const activeHighlight = useMemo(() => {
     const chunkIndex = Math.min(
       Math.max(0, playbackState.currentChunkIndex),
-      Math.max(0, chunkParagraphMap.length - 1)
+      Math.max(0, chunkParagraphMap.length - 1),
     );
 
     const chunkDur = playbackState.chunkDuration || 0;
     const timeInto = Math.max(0, playbackState.currentTime || 0);
     const tokensInChunk = tokensPerChunk[chunkIndex] || 0;
     if (!tokensInChunk || chunkDur <= 0) {
-      return { paragraphIndex: -1, tokenIndexInParagraph: -1, globalIndex: -1, chunkIndex };
+      return {
+        paragraphIndex: -1,
+        tokenIndexInParagraph: -1,
+        globalIndex: -1,
+        chunkIndex,
+      };
     }
 
     const frac = Math.min(1, Math.max(0, timeInto / chunkDur));
-    const tokenIdxWithinChunk = Math.min(tokensInChunk - 1, Math.floor(frac * tokensInChunk));
+    const tokenIdxWithinChunk = Math.min(
+      tokensInChunk - 1,
+      Math.floor(frac * tokensInChunk),
+    );
 
     // Find which paragraph within the chunk holds this token
     let remaining = tokenIdxWithinChunk;
@@ -589,11 +703,24 @@ export function ReaderView({
 
     // Compute global token index for stable element ids
     let global = 0;
-    for (let i = 0; i < paragraphIndex; i++) global += paragraphTokenCounts[i] || 0;
+    for (let i = 0; i < paragraphIndex; i++)
+      global += paragraphTokenCounts[i] || 0;
     global += tokenIndexInParagraph;
 
-    return { paragraphIndex, tokenIndexInParagraph, globalIndex: global, chunkIndex };
-  }, [playbackState.currentChunkIndex, playbackState.currentTime, playbackState.chunkDuration, chunkParagraphMap, tokensPerChunk, paragraphTokenCounts]);
+    return {
+      paragraphIndex,
+      tokenIndexInParagraph,
+      globalIndex: global,
+      chunkIndex,
+    };
+  }, [
+    playbackState.currentChunkIndex,
+    playbackState.currentTime,
+    playbackState.chunkDuration,
+    chunkParagraphMap,
+    tokensPerChunk,
+    paragraphTokenCounts,
+  ]);
 
   const lastHighlightedRef = useRef<string | null>(null);
 
@@ -612,7 +739,7 @@ export function ReaderView({
     let globalCursor = 0;
 
     for (let p = 0; p < formattedReaderParagraphs.length; p++) {
-      const paragraph = formattedReaderParagraphs[p] || '';
+      const paragraph = formattedReaderParagraphs[p] || "";
       const tokens = paragraphTokens[p] || [];
 
       // build token char positions
@@ -648,7 +775,10 @@ export function ReaderView({
         searchFrom = endChar;
 
         // find token indices overlapping this sentence
-        let startToken = tokens.findIndex((_: string, idx: number) => tokenPositions[idx] && tokenPositions[idx].end > startChar);
+        let startToken = tokens.findIndex(
+          (_: string, idx: number) =>
+            tokenPositions[idx] && tokenPositions[idx].end > startChar,
+        );
         if (startToken === -1) startToken = 0;
         let endToken = tokenPositions.length - 1;
         for (let ti = tokenPositions.length - 1; ti >= 0; ti--) {
@@ -675,12 +805,16 @@ export function ReaderView({
     return all;
   }, [formattedReaderParagraphs, paragraphTokens]);
 
-  const flatSentenceRanges = useMemo(() => sentenceTokenRanges.flat(), [sentenceTokenRanges]);
+  const flatSentenceRanges = useMemo(
+    () => sentenceTokenRanges.flat(),
+    [sentenceTokenRanges],
+  );
 
   const activeSentence = useMemo(() => {
     const g = activeHighlight.globalIndex;
     if (g < 0 || !flatSentenceRanges.length) return null;
-    let lo = 0, hi = flatSentenceRanges.length - 1;
+    let lo = 0,
+      hi = flatSentenceRanges.length - 1;
     while (lo <= hi) {
       const mid = (lo + hi) >>> 1;
       const r = flatSentenceRanges[mid];
@@ -703,14 +837,19 @@ export function ReaderView({
     if (lastHighlightedRef.current === id) return;
     lastHighlightedRef.current = id;
 
-    const mid = Math.floor((activeSentence.globalStart + activeSentence.globalEnd) / 2);
+    const mid = Math.floor(
+      (activeSentence.globalStart + activeSentence.globalEnd) / 2,
+    );
     const el = document.getElementById(`token-${mid}`);
     const container = mainScrollRef.current;
     if (el && container) {
       const elRect = el.getBoundingClientRect();
       const containerRect = container.getBoundingClientRect();
       const offsetTop = elRect.top - containerRect.top + container.scrollTop;
-      container.scrollTo({ top: Math.max(0, offsetTop - container.clientHeight / 2), behavior: 'smooth' });
+      container.scrollTo({
+        top: Math.max(0, offsetTop - container.clientHeight / 2),
+        behavior: "smooth",
+      });
     }
   }, [activeSentence, playbackState.isPlaying]);
   const readerProgress = chapters.length
@@ -719,20 +858,23 @@ export function ReaderView({
   const playbackCheckpoint = Math.floor(playbackState.currentTime / 5);
 
   useEffect(() => {
-    if (typeof window === 'undefined') {
+    if (typeof window === "undefined") {
       return;
     }
 
     const timer = setTimeout(() => {
-      window.localStorage.setItem(DISPLAY_SETTINGS_KEY, JSON.stringify(settings));
+      window.localStorage.setItem(
+        DISPLAY_SETTINGS_KEY,
+        JSON.stringify(settings),
+      );
     }, 300);
     return () => clearTimeout(timer);
   }, [settings]);
 
   useEffect(() => {
-    if (bookPanelTab !== 'chapters') {
+    if (bookPanelTab !== "chapters") {
       setChapterSearchOpen(false);
-      setChapterSearchQuery('');
+      setChapterSearchQuery("");
     }
   }, [bookPanelTab]);
 
@@ -740,18 +882,23 @@ export function ReaderView({
     if (!translationEnabled) {
       setTranslationLoading(false);
       setTranslationError(null);
-      setTranslatedText('');
+      setTranslatedText("");
       return;
     }
 
     const sourceText = readerText.trim();
     if (!sourceText) {
-      setTranslatedText('');
+      setTranslatedText("");
       setTranslationError(null);
       return;
     }
 
-    const cacheKey = getTranslationCacheKey(book.id, activeChapter, targetLanguage, sourceText);
+    const cacheKey = getTranslationCacheKey(
+      book.id,
+      activeChapter,
+      targetLanguage,
+      sourceText,
+    );
     const cached = translationCacheRef.current.get(cacheKey);
     if (cached) {
       setTranslatedText(cached);
@@ -769,8 +916,8 @@ export function ReaderView({
 
       try {
         const response = await fetch(API_ROUTES.studio.translateModernize, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           signal: controller.signal,
           body: JSON.stringify({
             text: sourceText,
@@ -778,17 +925,20 @@ export function ReaderView({
           }),
         });
 
-        const payload = (await response.json().catch(() => null)) as
-          | { translatedText?: string; error?: string }
-          | null;
+        const payload = (await response.json().catch(() => null)) as {
+          translatedText?: string;
+          error?: string;
+        } | null;
 
         if (!response.ok) {
-          throw new Error(payload?.error || `Translation failed (${response.status})`);
+          throw new Error(
+            payload?.error || `Translation failed (${response.status})`,
+          );
         }
 
-        const nextText = payload?.translatedText?.trim() || '';
+        const nextText = payload?.translatedText?.trim() || "";
         if (!nextText) {
-          throw new Error('Translation service returned empty content.');
+          throw new Error("Translation service returned empty content.");
         }
 
         if (cancelled) {
@@ -810,11 +960,11 @@ export function ReaderView({
           return;
         }
 
-        setTranslatedText('');
+        setTranslatedText("");
         setTranslationError(
           translateError instanceof Error
             ? translateError.message
-            : 'Unable to translate this chapter right now.'
+            : "Unable to translate this chapter right now.",
         );
       } finally {
         if (!cancelled) {
@@ -842,7 +992,12 @@ export function ReaderView({
     }
 
     const sourceText = nextChapter.text.trim();
-    const nextCacheKey = getTranslationCacheKey(book.id, nextChapter, targetLanguage, sourceText);
+    const nextCacheKey = getTranslationCacheKey(
+      book.id,
+      nextChapter,
+      targetLanguage,
+      sourceText,
+    );
     if (translationCacheRef.current.has(nextCacheKey)) {
       return;
     }
@@ -851,8 +1006,8 @@ export function ReaderView({
 
     // Prefetch the next chapter translation so page turns feel instant.
     fetch(API_ROUTES.studio.translateModernize, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       signal: controller.signal,
       body: JSON.stringify({
         text: sourceText,
@@ -884,7 +1039,14 @@ export function ReaderView({
       });
 
     return () => controller.abort();
-  }, [book.id, chapters, selectedChapterIndex, targetLanguage, translatedText, translationEnabled]);
+  }, [
+    book.id,
+    chapters,
+    selectedChapterIndex,
+    targetLanguage,
+    translatedText,
+    translationEnabled,
+  ]);
 
   useEffect(() => {
     let cancelled = false;
@@ -894,16 +1056,21 @@ export function ReaderView({
       setError(null);
 
       try {
-        if (book.source === 'published') {
-          const response = await fetch(API_ROUTES.library.bookChapters(book.id), {
-            cache: 'no-store',
-            signal: AbortSignal.timeout(15000),
-          });
+        if (book.source === "published") {
+          const response = await fetch(
+            API_ROUTES.library.bookChapters(book.id),
+            {
+              cache: "no-store",
+              signal: AbortSignal.timeout(15000),
+            },
+          );
           if (!response.ok) {
-            throw new Error(`Published chapter request failed (${response.status})`);
+            throw new Error(
+              `Published chapter request failed (${response.status})`,
+            );
           }
 
-          const payload = await response.json() as {
+          const payload = (await response.json()) as {
             chapters?: Array<{
               id: string;
               index: number;
@@ -916,38 +1083,50 @@ export function ReaderView({
               generatedAt?: string;
             }>;
           };
-          const chaptersFromApi = Array.isArray(payload.chapters) ? payload.chapters : [];
+          const chaptersFromApi = Array.isArray(payload.chapters)
+            ? payload.chapters
+            : [];
           const mappedChapters: ReaderChapter[] = [];
           let offset = 0;
           for (const chapter of chaptersFromApi) {
-            const text = String(chapter.text || '').trim();
+            const text = String(chapter.text || "").trim();
             const start = offset;
             const end = offset + text.length;
             mappedChapters.push({
-              id: String(chapter.id || ''),
+              id: String(chapter.id || ""),
               index: Number(chapter.index || mappedChapters.length),
-              title: String(chapter.title || `Chapter ${mappedChapters.length + 1}`),
+              title: String(
+                chapter.title || `Chapter ${mappedChapters.length + 1}`,
+              ),
               start,
               end,
               text,
-              ...(chapter.audioKey ? { audioKey: String(chapter.audioKey) } : {}),
+              ...(chapter.audioKey
+                ? { audioKey: String(chapter.audioKey) }
+                : {}),
               ...(chapter.syncKey ? { syncKey: String(chapter.syncKey) } : {}),
-              ...(chapter.audioHash ? { audioHash: String(chapter.audioHash) } : {}),
-              ...(chapter.generatedAt ? { generatedAt: String(chapter.generatedAt) } : {}),
+              ...(chapter.audioHash
+                ? { audioHash: String(chapter.audioHash) }
+                : {}),
+              ...(chapter.generatedAt
+                ? { generatedAt: String(chapter.generatedAt) }
+                : {}),
             });
             offset = end + 2;
           }
 
           if (!mappedChapters.length) {
-            throw new Error('Published book has no readable chapters yet.');
+            throw new Error("Published book has no readable chapters yet.");
           }
 
           if (!cancelled) {
-            setRawContent(mappedChapters.map((chapter) => chapter.text).join('\n\n'));
+            setRawContent(
+              mappedChapters.map((chapter) => chapter.text).join("\n\n"),
+            );
             setChapters(mappedChapters);
             const safeInitial = Math.min(
               Math.max(0, initialChapterIndex),
-              Math.max(0, mappedChapters.length - 1)
+              Math.max(0, mappedChapters.length - 1),
             );
             setSelectedChapterIndex(safeInitial);
           }
@@ -957,7 +1136,7 @@ export function ReaderView({
         // Offline-first: try IndexedDB cache
         let text: string | null = null;
         try {
-          const { bookStorage } = await import('@/shared/storage/bookStorage');
+          const { bookStorage } = await import("@/shared/storage/bookStorage");
           const saved = await bookStorage.getBook(book.id);
           if (saved?.textContent) {
             text = saved.textContent;
@@ -967,18 +1146,24 @@ export function ReaderView({
         }
 
         if (!text) {
-          const htmlLink = getBookDownloadLink(book, 'html');
-          const textLink = getBookDownloadLink(book, 'txt');
+          const htmlLink = getBookDownloadLink(book, "html");
+          const textLink = getBookDownloadLink(book, "txt");
           const fetchLink = htmlLink || textLink;
 
           if (!fetchLink) {
             throw new Error(
-              'No readable text source was found for this book. Try a Gutenberg edition for full chapter reading.'
+              "No readable text source was found for this book. Try a Gutenberg edition for full chapter reading.",
             );
           }
 
-          const proxyUrl = `${API_ROUTES.library.books}?url=${encodeURIComponent(fetchLink)}${htmlLink ? '&compile=1' : ''}`;
-          const response = await fetch(proxyUrl);
+          const proxyUrl = `${API_ROUTES.library.books}?url=${encodeURIComponent(fetchLink)}${htmlLink ? "&compile=1" : ""}`;
+          let response = await fetch(proxyUrl);
+          // In standalone novel app (no backend), fall back to direct fetch
+          if (!response.ok && !window.location.pathname.startsWith("/app/")) {
+            response = await fetch(fetchLink, {
+              signal: AbortSignal.timeout(30000),
+            });
+          }
           if (!response.ok) {
             throw new Error(`Book content request failed (${response.status})`);
           }
@@ -989,7 +1174,9 @@ export function ReaderView({
         const cleanChapters = dedupeChapters(parsedChapters);
 
         if (!cleanChapters.length) {
-          throw new Error('Book text loaded, but no chapter content could be parsed.');
+          throw new Error(
+            "Book text loaded, but no chapter content could be parsed.",
+          );
         }
 
         if (!cancelled) {
@@ -997,16 +1184,18 @@ export function ReaderView({
           setChapters(cleanChapters);
           const safeInitial = Math.min(
             Math.max(0, initialChapterIndex),
-            Math.max(0, cleanChapters.length - 1)
+            Math.max(0, cleanChapters.length - 1),
           );
           setSelectedChapterIndex(safeInitial);
         }
       } catch (loadError: unknown) {
         if (!cancelled) {
           setError(
-            loadError instanceof Error ? loadError.message : 'Unable to load content'
+            loadError instanceof Error
+              ? loadError.message
+              : "Unable to load content",
           );
-          setRawContent('');
+          setRawContent("");
           setChapters([]);
         }
       } finally {
@@ -1091,14 +1280,16 @@ export function ReaderView({
         activeDockPopup &&
         dockPopupRef.current &&
         !dockPopupRef.current.contains(event.target as Node) &&
-        !(event.target as HTMLElement).closest('[title="Collapse dock"], [title="Expand dock"]')
+        !(event.target as HTMLElement).closest(
+          '[title="Collapse dock"], [title="Expand dock"]',
+        )
       ) {
         setActiveDockPopup(null);
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [activeBookPopup, activeDockPopup]);
 
   const submitComment = async () => {
@@ -1114,10 +1305,13 @@ export function ReaderView({
         selectedChapterIndex,
         activeChapter.title,
         body,
-        user?.email ?? 'Guest Reader'
+        user?.email ?? "Guest Reader",
       );
-      setComments((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
-      setCommentDraft('');
+      setComments((prev) => [
+        created,
+        ...prev.filter((item) => item.id !== created.id),
+      ]);
+      setCommentDraft("");
     } finally {
       setSubmittingComment(false);
     }
@@ -1125,125 +1319,182 @@ export function ReaderView({
 
   const palette = {
     dark: {
-      shell: 'bg-[var(--vf-reader-shell-bg)] text-[var(--vf-reader-shell-text)]',
-      header: 'bg-[var(--vf-reader-header-bg)] text-[var(--vf-reader-header-text)] border-[var(--vf-reader-header-border)]',
-      panel: 'bg-[var(--vf-reader-panel-bg)] border-[var(--vf-reader-panel-border)]',
-      panelText: 'text-[var(--vf-reader-panel-text)]',
-      muted: 'text-[var(--vf-reader-muted)]',
-      card: 'border-[var(--vf-reader-card-border)]',
-      selected: 'bg-[var(--vf-reader-selected-bg)] text-[var(--vf-reader-selected-text)]',
-      hover: 'hover:bg-[var(--vf-reader-hover-bg)]',
-      input: 'bg-[var(--vf-reader-input-bg)] border-[var(--vf-reader-input-border)] text-[var(--vf-reader-input-text)]',
-      accentText: 'text-[var(--vf-reader-accent-text)]',
-      choiceActive: 'border-[var(--vf-reader-choice-active-border)] bg-[var(--vf-reader-choice-active-bg)] text-[var(--vf-reader-choice-active-text)]',
-      choiceIdle: 'border-[var(--vf-reader-choice-idle-border)] bg-[var(--vf-reader-choice-idle-bg)] text-[var(--vf-reader-choice-idle-text)] hover:bg-[var(--vf-reader-choice-idle-hover-bg)]',
-      primaryButton: 'bg-[var(--vf-reader-primary-btn-bg)] text-[var(--vf-reader-primary-btn-text)] hover:bg-[var(--vf-reader-primary-btn-hover-bg)]',
-      sidebarTriggerIdle: 'text-[var(--vf-reader-sidebar-trigger-idle-text)] border-[var(--vf-reader-sidebar-trigger-idle-border)] bg-[var(--vf-reader-sidebar-trigger-idle-bg)] hover:border-[var(--vf-reader-sidebar-trigger-idle-hover-border)] hover:bg-[var(--vf-reader-sidebar-trigger-idle-hover-bg)]',
-      sidebarTriggerActive: 'border-[var(--vf-reader-sidebar-trigger-active-border)] bg-[var(--vf-reader-sidebar-trigger-active-bg)] text-[var(--vf-reader-sidebar-trigger-active-text)] shadow-lg',
-      sidebarPopup: 'border-[var(--vf-reader-sidebar-popup-border)] shadow-lg',
-      sidebarHeaderBorder: 'border-[var(--vf-reader-sidebar-header-border)]',
-      sidebarTabsWrap: 'bg-[var(--vf-reader-sidebar-tabs-wrap-bg)]',
-      sidebarTabActive: 'bg-[var(--vf-reader-sidebar-tab-active-bg)] text-[var(--vf-reader-sidebar-tab-active-text)] shadow-sm',
-      sidebarTabIdle: 'text-[var(--vf-reader-sidebar-tab-idle-text)] hover:bg-[var(--vf-reader-sidebar-tab-idle-hover-bg)] hover:text-[var(--vf-reader-sidebar-tab-idle-hover-text)]',
-      sidebarSearchWrap: 'border-[var(--vf-reader-sidebar-search-wrap-border)] bg-[var(--vf-reader-sidebar-search-wrap-bg)]',
-      sidebarSearchInput: 'border-[var(--vf-reader-sidebar-search-input-border)] bg-[var(--vf-reader-sidebar-search-input-bg)] text-[var(--vf-reader-sidebar-search-input-text)]',
-      iconMuted: 'text-[var(--vf-reader-icon-muted)]',
-      iconHover: 'hover:bg-[var(--vf-reader-icon-hover-bg)]',
-      dockPopup: 'border-[var(--vf-reader-dock-popup-border)] bg-[var(--vf-reader-dock-popup-bg)]',
-      dockPopupHeaderBorder: 'border-[var(--vf-reader-dock-popup-header-border)]',
-      dockShell: 'border-[var(--vf-reader-dock-shell-border)] bg-[var(--vf-reader-dock-shell-bg)]',
-      dockActionActive: 'border-[var(--vf-reader-dock-action-active-border)] bg-[var(--vf-reader-dock-action-active-bg)] text-[var(--vf-reader-dock-action-active-text)] shadow-md',
-      dockActionIdle: 'border-[var(--vf-reader-dock-action-idle-border)] bg-[var(--vf-reader-dock-action-idle-bg)] text-[var(--vf-reader-dock-action-idle-text)] hover:bg-[var(--vf-reader-dock-action-idle-hover-bg)] hover:border-[var(--vf-reader-dock-action-idle-hover-border)]',
-      sliderTrackStart: 'var(--vf-reader-slider-track-start)',
-      sliderTrackEnd: 'var(--vf-reader-slider-track-end)',
-      sliderThumbBorder: 'var(--vf-reader-slider-thumb-border)',
-      sliderThumbBg: 'var(--vf-reader-slider-thumb-bg)',
-      sliderThumbHalo: 'var(--vf-reader-slider-thumb-halo)',
-      sliderThumbHaloHover: 'var(--vf-reader-slider-thumb-halo-hover)',
+      shell:
+        "bg-[var(--vf-reader-shell-bg)] text-[var(--vf-reader-shell-text)]",
+      header:
+        "bg-[var(--vf-reader-header-bg)] text-[var(--vf-reader-header-text)] border-[var(--vf-reader-header-border)]",
+      panel:
+        "bg-[var(--vf-reader-panel-bg)] border-[var(--vf-reader-panel-border)]",
+      panelText: "text-[var(--vf-reader-panel-text)]",
+      muted: "text-[var(--vf-reader-muted)]",
+      card: "border-[var(--vf-reader-card-border)]",
+      selected:
+        "bg-[var(--vf-reader-selected-bg)] text-[var(--vf-reader-selected-text)]",
+      hover: "hover:bg-[var(--vf-reader-hover-bg)]",
+      input:
+        "bg-[var(--vf-reader-input-bg)] border-[var(--vf-reader-input-border)] text-[var(--vf-reader-input-text)]",
+      accentText: "text-[var(--vf-reader-accent-text)]",
+      choiceActive:
+        "border-[var(--vf-reader-choice-active-border)] bg-[var(--vf-reader-choice-active-bg)] text-[var(--vf-reader-choice-active-text)]",
+      choiceIdle:
+        "border-[var(--vf-reader-choice-idle-border)] bg-[var(--vf-reader-choice-idle-bg)] text-[var(--vf-reader-choice-idle-text)] hover:bg-[var(--vf-reader-choice-idle-hover-bg)]",
+      primaryButton:
+        "bg-[var(--vf-reader-primary-btn-bg)] text-[var(--vf-reader-primary-btn-text)] hover:bg-[var(--vf-reader-primary-btn-hover-bg)]",
+      sidebarTriggerIdle:
+        "text-[var(--vf-reader-sidebar-trigger-idle-text)] border-[var(--vf-reader-sidebar-trigger-idle-border)] bg-[var(--vf-reader-sidebar-trigger-idle-bg)] hover:border-[var(--vf-reader-sidebar-trigger-idle-hover-border)] hover:bg-[var(--vf-reader-sidebar-trigger-idle-hover-bg)]",
+      sidebarTriggerActive:
+        "border-[var(--vf-reader-sidebar-trigger-active-border)] bg-[var(--vf-reader-sidebar-trigger-active-bg)] text-[var(--vf-reader-sidebar-trigger-active-text)] shadow-lg",
+      sidebarPopup: "border-[var(--vf-reader-sidebar-popup-border)] shadow-lg",
+      sidebarHeaderBorder: "border-[var(--vf-reader-sidebar-header-border)]",
+      sidebarTabsWrap: "bg-[var(--vf-reader-sidebar-tabs-wrap-bg)]",
+      sidebarTabActive:
+        "bg-[var(--vf-reader-sidebar-tab-active-bg)] text-[var(--vf-reader-sidebar-tab-active-text)] shadow-sm",
+      sidebarTabIdle:
+        "text-[var(--vf-reader-sidebar-tab-idle-text)] hover:bg-[var(--vf-reader-sidebar-tab-idle-hover-bg)] hover:text-[var(--vf-reader-sidebar-tab-idle-hover-text)]",
+      sidebarSearchWrap:
+        "border-[var(--vf-reader-sidebar-search-wrap-border)] bg-[var(--vf-reader-sidebar-search-wrap-bg)]",
+      sidebarSearchInput:
+        "border-[var(--vf-reader-sidebar-search-input-border)] bg-[var(--vf-reader-sidebar-search-input-bg)] text-[var(--vf-reader-sidebar-search-input-text)]",
+      iconMuted: "text-[var(--vf-reader-icon-muted)]",
+      iconHover: "hover:bg-[var(--vf-reader-icon-hover-bg)]",
+      dockPopup:
+        "border-[var(--vf-reader-dock-popup-border)] bg-[var(--vf-reader-dock-popup-bg)]",
+      dockPopupHeaderBorder:
+        "border-[var(--vf-reader-dock-popup-header-border)]",
+      dockShell:
+        "border-[var(--vf-reader-dock-shell-border)] bg-[var(--vf-reader-dock-shell-bg)]",
+      dockActionActive:
+        "border-[var(--vf-reader-dock-action-active-border)] bg-[var(--vf-reader-dock-action-active-bg)] text-[var(--vf-reader-dock-action-active-text)] shadow-md",
+      dockActionIdle:
+        "border-[var(--vf-reader-dock-action-idle-border)] bg-[var(--vf-reader-dock-action-idle-bg)] text-[var(--vf-reader-dock-action-idle-text)] hover:bg-[var(--vf-reader-dock-action-idle-hover-bg)] hover:border-[var(--vf-reader-dock-action-idle-hover-border)]",
+      sliderTrackStart: "var(--vf-reader-slider-track-start)",
+      sliderTrackEnd: "var(--vf-reader-slider-track-end)",
+      sliderThumbBorder: "var(--vf-reader-slider-thumb-border)",
+      sliderThumbBg: "var(--vf-reader-slider-thumb-bg)",
+      sliderThumbHalo: "var(--vf-reader-slider-thumb-halo)",
+      sliderThumbHaloHover: "var(--vf-reader-slider-thumb-halo-hover)",
     },
     sepia: {
-      shell: 'bg-[var(--vf-reader-shell-bg)] text-[var(--vf-reader-shell-text)]',
-      header: 'bg-[var(--vf-reader-header-bg)] text-[var(--vf-reader-header-text)] border-[var(--vf-reader-header-border)]',
-      panel: 'bg-[var(--vf-reader-panel-bg)] border-[var(--vf-reader-panel-border)]',
-      panelText: 'text-[var(--vf-reader-panel-text)]',
-      muted: 'text-[var(--vf-reader-muted)]',
-      card: 'border-[var(--vf-reader-card-border)]',
-      selected: 'bg-[var(--vf-reader-selected-bg)] text-[var(--vf-reader-selected-text)]',
-      hover: 'hover:bg-[var(--vf-reader-hover-bg)]',
-      input: 'bg-[var(--vf-reader-input-bg)] border-[var(--vf-reader-input-border)] text-[var(--vf-reader-input-text)]',
-      accentText: 'text-[var(--vf-reader-accent-text)]',
-      choiceActive: 'border-[var(--vf-reader-choice-active-border)] bg-[var(--vf-reader-choice-active-bg)] text-[var(--vf-reader-choice-active-text)]',
-      choiceIdle: 'border-[var(--vf-reader-choice-idle-border)] bg-[var(--vf-reader-choice-idle-bg)] text-[var(--vf-reader-choice-idle-text)] hover:bg-[var(--vf-reader-choice-idle-hover-bg)]',
-      primaryButton: 'bg-[var(--vf-reader-primary-btn-bg)] text-[var(--vf-reader-primary-btn-text)] hover:bg-[var(--vf-reader-primary-btn-hover-bg)]',
-      sidebarTriggerIdle: 'text-[var(--vf-reader-sidebar-trigger-idle-text)] border-[var(--vf-reader-sidebar-trigger-idle-border)] bg-[var(--vf-reader-sidebar-trigger-idle-bg)] hover:border-[var(--vf-reader-sidebar-trigger-idle-hover-border)] hover:bg-[var(--vf-reader-sidebar-trigger-idle-hover-bg)]',
-      sidebarTriggerActive: 'border-[var(--vf-reader-sidebar-trigger-active-border)] bg-[var(--vf-reader-sidebar-trigger-active-bg)] text-[var(--vf-reader-sidebar-trigger-active-text)] shadow-lg',
-      sidebarPopup: 'border-[var(--vf-reader-sidebar-popup-border)] shadow-lg',
-      sidebarHeaderBorder: 'border-[var(--vf-reader-sidebar-header-border)]',
-      sidebarTabsWrap: 'bg-[var(--vf-reader-sidebar-tabs-wrap-bg)]',
-      sidebarTabActive: 'bg-[var(--vf-reader-sidebar-tab-active-bg)] text-[var(--vf-reader-sidebar-tab-active-text)] shadow-sm',
-      sidebarTabIdle: 'text-[var(--vf-reader-sidebar-tab-idle-text)] hover:bg-[var(--vf-reader-sidebar-tab-idle-hover-bg)] hover:text-[var(--vf-reader-sidebar-tab-idle-hover-text)]',
-      sidebarSearchWrap: 'border-[var(--vf-reader-sidebar-search-wrap-border)] bg-[var(--vf-reader-sidebar-search-wrap-bg)]',
-      sidebarSearchInput: 'border-[var(--vf-reader-sidebar-search-input-border)] bg-[var(--vf-reader-sidebar-search-input-bg)] text-[var(--vf-reader-sidebar-search-input-text)]',
-      iconMuted: 'text-[var(--vf-reader-icon-muted)]',
-      iconHover: 'hover:bg-[var(--vf-reader-icon-hover-bg)]',
-      dockPopup: 'border-[var(--vf-reader-dock-popup-border)] bg-[var(--vf-reader-dock-popup-bg)]',
-      dockPopupHeaderBorder: 'border-[var(--vf-reader-dock-popup-header-border)]',
-      dockShell: 'border-[var(--vf-reader-dock-shell-border)] bg-[var(--vf-reader-dock-shell-bg)]',
-      dockActionActive: 'border-[var(--vf-reader-dock-action-active-border)] bg-[var(--vf-reader-dock-action-active-bg)] text-[var(--vf-reader-dock-action-active-text)] shadow-md',
-      dockActionIdle: 'border-[var(--vf-reader-dock-action-idle-border)] bg-[var(--vf-reader-dock-action-idle-bg)] text-[var(--vf-reader-dock-action-idle-text)] hover:bg-[var(--vf-reader-dock-action-idle-hover-bg)] hover:border-[var(--vf-reader-dock-action-idle-hover-border)]',
-      sliderTrackStart: 'var(--vf-reader-slider-track-start)',
-      sliderTrackEnd: 'var(--vf-reader-slider-track-end)',
-      sliderThumbBorder: 'var(--vf-reader-slider-thumb-border)',
-      sliderThumbBg: 'var(--vf-reader-slider-thumb-bg)',
-      sliderThumbHalo: 'var(--vf-reader-slider-thumb-halo)',
-      sliderThumbHaloHover: 'var(--vf-reader-slider-thumb-halo-hover)',
+      shell:
+        "bg-[var(--vf-reader-shell-bg)] text-[var(--vf-reader-shell-text)]",
+      header:
+        "bg-[var(--vf-reader-header-bg)] text-[var(--vf-reader-header-text)] border-[var(--vf-reader-header-border)]",
+      panel:
+        "bg-[var(--vf-reader-panel-bg)] border-[var(--vf-reader-panel-border)]",
+      panelText: "text-[var(--vf-reader-panel-text)]",
+      muted: "text-[var(--vf-reader-muted)]",
+      card: "border-[var(--vf-reader-card-border)]",
+      selected:
+        "bg-[var(--vf-reader-selected-bg)] text-[var(--vf-reader-selected-text)]",
+      hover: "hover:bg-[var(--vf-reader-hover-bg)]",
+      input:
+        "bg-[var(--vf-reader-input-bg)] border-[var(--vf-reader-input-border)] text-[var(--vf-reader-input-text)]",
+      accentText: "text-[var(--vf-reader-accent-text)]",
+      choiceActive:
+        "border-[var(--vf-reader-choice-active-border)] bg-[var(--vf-reader-choice-active-bg)] text-[var(--vf-reader-choice-active-text)]",
+      choiceIdle:
+        "border-[var(--vf-reader-choice-idle-border)] bg-[var(--vf-reader-choice-idle-bg)] text-[var(--vf-reader-choice-idle-text)] hover:bg-[var(--vf-reader-choice-idle-hover-bg)]",
+      primaryButton:
+        "bg-[var(--vf-reader-primary-btn-bg)] text-[var(--vf-reader-primary-btn-text)] hover:bg-[var(--vf-reader-primary-btn-hover-bg)]",
+      sidebarTriggerIdle:
+        "text-[var(--vf-reader-sidebar-trigger-idle-text)] border-[var(--vf-reader-sidebar-trigger-idle-border)] bg-[var(--vf-reader-sidebar-trigger-idle-bg)] hover:border-[var(--vf-reader-sidebar-trigger-idle-hover-border)] hover:bg-[var(--vf-reader-sidebar-trigger-idle-hover-bg)]",
+      sidebarTriggerActive:
+        "border-[var(--vf-reader-sidebar-trigger-active-border)] bg-[var(--vf-reader-sidebar-trigger-active-bg)] text-[var(--vf-reader-sidebar-trigger-active-text)] shadow-lg",
+      sidebarPopup: "border-[var(--vf-reader-sidebar-popup-border)] shadow-lg",
+      sidebarHeaderBorder: "border-[var(--vf-reader-sidebar-header-border)]",
+      sidebarTabsWrap: "bg-[var(--vf-reader-sidebar-tabs-wrap-bg)]",
+      sidebarTabActive:
+        "bg-[var(--vf-reader-sidebar-tab-active-bg)] text-[var(--vf-reader-sidebar-tab-active-text)] shadow-sm",
+      sidebarTabIdle:
+        "text-[var(--vf-reader-sidebar-tab-idle-text)] hover:bg-[var(--vf-reader-sidebar-tab-idle-hover-bg)] hover:text-[var(--vf-reader-sidebar-tab-idle-hover-text)]",
+      sidebarSearchWrap:
+        "border-[var(--vf-reader-sidebar-search-wrap-border)] bg-[var(--vf-reader-sidebar-search-wrap-bg)]",
+      sidebarSearchInput:
+        "border-[var(--vf-reader-sidebar-search-input-border)] bg-[var(--vf-reader-sidebar-search-input-bg)] text-[var(--vf-reader-sidebar-search-input-text)]",
+      iconMuted: "text-[var(--vf-reader-icon-muted)]",
+      iconHover: "hover:bg-[var(--vf-reader-icon-hover-bg)]",
+      dockPopup:
+        "border-[var(--vf-reader-dock-popup-border)] bg-[var(--vf-reader-dock-popup-bg)]",
+      dockPopupHeaderBorder:
+        "border-[var(--vf-reader-dock-popup-header-border)]",
+      dockShell:
+        "border-[var(--vf-reader-dock-shell-border)] bg-[var(--vf-reader-dock-shell-bg)]",
+      dockActionActive:
+        "border-[var(--vf-reader-dock-action-active-border)] bg-[var(--vf-reader-dock-action-active-bg)] text-[var(--vf-reader-dock-action-active-text)] shadow-md",
+      dockActionIdle:
+        "border-[var(--vf-reader-dock-action-idle-border)] bg-[var(--vf-reader-dock-action-idle-bg)] text-[var(--vf-reader-dock-action-idle-text)] hover:bg-[var(--vf-reader-dock-action-idle-hover-bg)] hover:border-[var(--vf-reader-dock-action-idle-hover-border)]",
+      sliderTrackStart: "var(--vf-reader-slider-track-start)",
+      sliderTrackEnd: "var(--vf-reader-slider-track-end)",
+      sliderThumbBorder: "var(--vf-reader-slider-thumb-border)",
+      sliderThumbBg: "var(--vf-reader-slider-thumb-bg)",
+      sliderThumbHalo: "var(--vf-reader-slider-thumb-halo)",
+      sliderThumbHaloHover: "var(--vf-reader-slider-thumb-halo-hover)",
     },
     light: {
-      shell: 'bg-[var(--vf-reader-shell-bg)] text-[var(--vf-reader-shell-text)]',
-      header: 'bg-[var(--vf-reader-header-bg)] text-[var(--vf-reader-header-text)] border-[var(--vf-reader-header-border)]',
-      panel: 'bg-[var(--vf-reader-panel-bg)] border-[var(--vf-reader-panel-border)]',
-      panelText: 'text-[var(--vf-reader-panel-text)]',
-      muted: 'text-[var(--vf-reader-muted)]',
-      card: 'border-[var(--vf-reader-card-border)]',
-      selected: 'bg-[var(--vf-reader-selected-bg)] text-[var(--vf-reader-selected-text)]',
-      hover: 'hover:bg-[var(--vf-reader-hover-bg)]',
-      input: 'bg-[var(--vf-reader-input-bg)] border-[var(--vf-reader-input-border)] text-[var(--vf-reader-input-text)]',
-      accentText: 'text-[var(--vf-reader-accent-text)]',
-      choiceActive: 'border-[var(--vf-reader-choice-active-border)] bg-[var(--vf-reader-choice-active-bg)] text-[var(--vf-reader-choice-active-text)]',
-      choiceIdle: 'border-[var(--vf-reader-choice-idle-border)] bg-[var(--vf-reader-choice-idle-bg)] text-[var(--vf-reader-choice-idle-text)] hover:bg-[var(--vf-reader-choice-idle-hover-bg)]',
-      primaryButton: 'bg-[var(--vf-reader-primary-btn-bg)] text-[var(--vf-reader-primary-btn-text)] hover:bg-[var(--vf-reader-primary-btn-hover-bg)]',
-      sidebarTriggerIdle: 'text-[var(--vf-reader-sidebar-trigger-idle-text)] border-[var(--vf-reader-sidebar-trigger-idle-border)] bg-[var(--vf-reader-sidebar-trigger-idle-bg)] hover:border-[var(--vf-reader-sidebar-trigger-idle-hover-border)] hover:bg-[var(--vf-reader-sidebar-trigger-idle-hover-bg)]',
-      sidebarTriggerActive: 'border-[var(--vf-reader-sidebar-trigger-active-border)] bg-[var(--vf-reader-sidebar-trigger-active-bg)] text-[var(--vf-reader-sidebar-trigger-active-text)] shadow-lg',
-      sidebarPopup: 'border-[var(--vf-reader-sidebar-popup-border)] shadow-lg',
-      sidebarHeaderBorder: 'border-[var(--vf-reader-sidebar-header-border)]',
-      sidebarTabsWrap: 'bg-[var(--vf-reader-sidebar-tabs-wrap-bg)]',
-      sidebarTabActive: 'bg-[var(--vf-reader-sidebar-tab-active-bg)] text-[var(--vf-reader-sidebar-tab-active-text)] shadow-sm',
-      sidebarTabIdle: 'text-[var(--vf-reader-sidebar-tab-idle-text)] hover:bg-[var(--vf-reader-sidebar-tab-idle-hover-bg)] hover:text-[var(--vf-reader-sidebar-tab-idle-hover-text)]',
-      sidebarSearchWrap: 'border-[var(--vf-reader-sidebar-search-wrap-border)] bg-[var(--vf-reader-sidebar-search-wrap-bg)]',
-      sidebarSearchInput: 'border-[var(--vf-reader-sidebar-search-input-border)] bg-[var(--vf-reader-sidebar-search-input-bg)] text-[var(--vf-reader-sidebar-search-input-text)]',
-      iconMuted: 'text-[var(--vf-reader-icon-muted)]',
-      iconHover: 'hover:bg-[var(--vf-reader-icon-hover-bg)]',
-      dockPopup: 'border-[var(--vf-reader-dock-popup-border)] bg-[var(--vf-reader-dock-popup-bg)]',
-      dockPopupHeaderBorder: 'border-[var(--vf-reader-dock-popup-header-border)]',
-      dockShell: 'border-[var(--vf-reader-dock-shell-border)] bg-[var(--vf-reader-dock-shell-bg)]',
-      dockActionActive: 'border-[var(--vf-reader-dock-action-active-border)] bg-[var(--vf-reader-dock-action-active-bg)] text-[var(--vf-reader-dock-action-active-text)] shadow-md',
-      dockActionIdle: 'border-[var(--vf-reader-dock-action-idle-border)] bg-[var(--vf-reader-dock-action-idle-bg)] text-[var(--vf-reader-dock-action-idle-text)] hover:bg-[var(--vf-reader-dock-action-idle-hover-bg)] hover:border-[var(--vf-reader-dock-action-idle-hover-border)]',
-      sliderTrackStart: 'var(--vf-reader-slider-track-start)',
-      sliderTrackEnd: 'var(--vf-reader-slider-track-end)',
-      sliderThumbBorder: 'var(--vf-reader-slider-thumb-border)',
-      sliderThumbBg: 'var(--vf-reader-slider-thumb-bg)',
-      sliderThumbHalo: 'var(--vf-reader-slider-thumb-halo)',
-      sliderThumbHaloHover: 'var(--vf-reader-slider-thumb-halo-hover)',
+      shell:
+        "bg-[var(--vf-reader-shell-bg)] text-[var(--vf-reader-shell-text)]",
+      header:
+        "bg-[var(--vf-reader-header-bg)] text-[var(--vf-reader-header-text)] border-[var(--vf-reader-header-border)]",
+      panel:
+        "bg-[var(--vf-reader-panel-bg)] border-[var(--vf-reader-panel-border)]",
+      panelText: "text-[var(--vf-reader-panel-text)]",
+      muted: "text-[var(--vf-reader-muted)]",
+      card: "border-[var(--vf-reader-card-border)]",
+      selected:
+        "bg-[var(--vf-reader-selected-bg)] text-[var(--vf-reader-selected-text)]",
+      hover: "hover:bg-[var(--vf-reader-hover-bg)]",
+      input:
+        "bg-[var(--vf-reader-input-bg)] border-[var(--vf-reader-input-border)] text-[var(--vf-reader-input-text)]",
+      accentText: "text-[var(--vf-reader-accent-text)]",
+      choiceActive:
+        "border-[var(--vf-reader-choice-active-border)] bg-[var(--vf-reader-choice-active-bg)] text-[var(--vf-reader-choice-active-text)]",
+      choiceIdle:
+        "border-[var(--vf-reader-choice-idle-border)] bg-[var(--vf-reader-choice-idle-bg)] text-[var(--vf-reader-choice-idle-text)] hover:bg-[var(--vf-reader-choice-idle-hover-bg)]",
+      primaryButton:
+        "bg-[var(--vf-reader-primary-btn-bg)] text-[var(--vf-reader-primary-btn-text)] hover:bg-[var(--vf-reader-primary-btn-hover-bg)]",
+      sidebarTriggerIdle:
+        "text-[var(--vf-reader-sidebar-trigger-idle-text)] border-[var(--vf-reader-sidebar-trigger-idle-border)] bg-[var(--vf-reader-sidebar-trigger-idle-bg)] hover:border-[var(--vf-reader-sidebar-trigger-idle-hover-border)] hover:bg-[var(--vf-reader-sidebar-trigger-idle-hover-bg)]",
+      sidebarTriggerActive:
+        "border-[var(--vf-reader-sidebar-trigger-active-border)] bg-[var(--vf-reader-sidebar-trigger-active-bg)] text-[var(--vf-reader-sidebar-trigger-active-text)] shadow-lg",
+      sidebarPopup: "border-[var(--vf-reader-sidebar-popup-border)] shadow-lg",
+      sidebarHeaderBorder: "border-[var(--vf-reader-sidebar-header-border)]",
+      sidebarTabsWrap: "bg-[var(--vf-reader-sidebar-tabs-wrap-bg)]",
+      sidebarTabActive:
+        "bg-[var(--vf-reader-sidebar-tab-active-bg)] text-[var(--vf-reader-sidebar-tab-active-text)] shadow-sm",
+      sidebarTabIdle:
+        "text-[var(--vf-reader-sidebar-tab-idle-text)] hover:bg-[var(--vf-reader-sidebar-tab-idle-hover-bg)] hover:text-[var(--vf-reader-sidebar-tab-idle-hover-text)]",
+      sidebarSearchWrap:
+        "border-[var(--vf-reader-sidebar-search-wrap-border)] bg-[var(--vf-reader-sidebar-search-wrap-bg)]",
+      sidebarSearchInput:
+        "border-[var(--vf-reader-sidebar-search-input-border)] bg-[var(--vf-reader-sidebar-search-input-bg)] text-[var(--vf-reader-sidebar-search-input-text)]",
+      iconMuted: "text-[var(--vf-reader-icon-muted)]",
+      iconHover: "hover:bg-[var(--vf-reader-icon-hover-bg)]",
+      dockPopup:
+        "border-[var(--vf-reader-dock-popup-border)] bg-[var(--vf-reader-dock-popup-bg)]",
+      dockPopupHeaderBorder:
+        "border-[var(--vf-reader-dock-popup-header-border)]",
+      dockShell:
+        "border-[var(--vf-reader-dock-shell-border)] bg-[var(--vf-reader-dock-shell-bg)]",
+      dockActionActive:
+        "border-[var(--vf-reader-dock-action-active-border)] bg-[var(--vf-reader-dock-action-active-bg)] text-[var(--vf-reader-dock-action-active-text)] shadow-md",
+      dockActionIdle:
+        "border-[var(--vf-reader-dock-action-idle-border)] bg-[var(--vf-reader-dock-action-idle-bg)] text-[var(--vf-reader-dock-action-idle-text)] hover:bg-[var(--vf-reader-dock-action-idle-hover-bg)] hover:border-[var(--vf-reader-dock-action-idle-hover-border)]",
+      sliderTrackStart: "var(--vf-reader-slider-track-start)",
+      sliderTrackEnd: "var(--vf-reader-slider-track-end)",
+      sliderThumbBorder: "var(--vf-reader-slider-thumb-border)",
+      sliderThumbBg: "var(--vf-reader-slider-thumb-bg)",
+      sliderThumbHalo: "var(--vf-reader-slider-thumb-halo)",
+      sliderThumbHaloHover: "var(--vf-reader-slider-thumb-halo-hover)",
     },
   }[settings.background];
 
   const sliderCssVars = {
-     '--dock-slider-track-start': `var(--vf-reader-slider-track-start)`,
-     '--dock-slider-track-end': `var(--vf-reader-slider-track-end)`,
-     '--dock-slider-thumb-border': `var(--vf-reader-slider-thumb-border)`,
-     '--dock-slider-thumb-bg': `var(--vf-reader-slider-thumb-bg)`,
-     '--dock-slider-thumb-halo': `var(--vf-reader-slider-thumb-halo)`,
-     '--dock-slider-thumb-halo-hover': `var(--vf-reader-slider-thumb-halo-hover)`,
+    "--dock-slider-track-start": `var(--vf-reader-slider-track-start)`,
+    "--dock-slider-track-end": `var(--vf-reader-slider-track-end)`,
+    "--dock-slider-thumb-border": `var(--vf-reader-slider-thumb-border)`,
+    "--dock-slider-thumb-bg": `var(--vf-reader-slider-thumb-bg)`,
+    "--dock-slider-thumb-halo": `var(--vf-reader-slider-thumb-halo)`,
+    "--dock-slider-thumb-halo-hover": `var(--vf-reader-slider-thumb-halo-hover)`,
   } as React.CSSProperties;
 
   const generateSummary = async () => {
@@ -1252,17 +1503,20 @@ export function ReaderView({
     if (!chapterText) return;
     setSummaryLoading(true);
     try {
-      const res = await fetch('/api/summarize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: chapterText.slice(0, 30000), chapterTitle: activeChapter?.title }),
+      const res = await fetch("/api/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: chapterText.slice(0, 30000),
+          chapterTitle: activeChapter?.title,
+        }),
       });
-      if (!res.ok) throw new Error('Summary failed');
+      if (!res.ok) throw new Error("Summary failed");
       const data = await res.json();
-      setChapterSummary(data.summary || 'No summary available.');
+      setChapterSummary(data.summary || "No summary available.");
       setSummaryChapterIdx(selectedChapterIndex);
     } catch {
-      setChapterSummary('Failed to generate summary. Please try again.');
+      setChapterSummary("Failed to generate summary. Please try again.");
     } finally {
       setSummaryLoading(false);
     }
@@ -1276,12 +1530,15 @@ export function ReaderView({
     setQuizAnswers({});
     setQuizRevealed(false);
     try {
-      const res = await fetch('/api/quiz', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: chapterText.slice(0, 30000), chapterTitle: activeChapter?.title }),
+      const res = await fetch("/api/quiz", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: chapterText.slice(0, 30000),
+          chapterTitle: activeChapter?.title,
+        }),
       });
-      if (!res.ok) throw new Error('Quiz failed');
+      if (!res.ok) throw new Error("Quiz failed");
       const data = await res.json();
       setQuizQuestions(data.questions || []);
       setQuizChapterIdx(selectedChapterIndex);
@@ -1292,14 +1549,22 @@ export function ReaderView({
     }
   };
 
-  const jumpToChapter = (index: number, scrollBehavior: ScrollBehavior = 'auto') => {
-    const safeIndex = Math.min(Math.max(0, index), Math.max(chapters.length - 1, 0));
+  const jumpToChapter = (
+    index: number,
+    scrollBehavior: ScrollBehavior = "auto",
+  ) => {
+    const safeIndex = Math.min(
+      Math.max(0, index),
+      Math.max(chapters.length - 1, 0),
+    );
     setSelectedChapterIndex(safeIndex);
     setActiveDockPopup(null);
     // Scroll the main container to the target chapter article.
     setTimeout(() => {
       const container = mainScrollRef.current;
-      const article = container?.querySelector(`#chapter-${safeIndex}`) as HTMLElement | null;
+      const article = container?.querySelector(
+        `#chapter-${safeIndex}`,
+      ) as HTMLElement | null;
       const top = article ? article.offsetTop : 0;
       container?.scrollTo({ top, behavior: scrollBehavior });
       lastUserInteractionRef.current = Date.now();
@@ -1310,17 +1575,21 @@ export function ReaderView({
     if (selectedChapterIndex <= 0) {
       return;
     }
-    jumpToChapter(selectedChapterIndex - 1, 'smooth');
+    jumpToChapter(selectedChapterIndex - 1, "smooth");
   };
 
   const goToNextChapter = () => {
     if (selectedChapterIndex >= chapters.length - 1) {
       return;
     }
-    jumpToChapter(selectedChapterIndex + 1, 'smooth');
+    jumpToChapter(selectedChapterIndex + 1, "smooth");
   };
 
-  const keyHandlersRef = useRef({ goToNextChapter, goToPreviousChapter, onClose });
+  const keyHandlersRef = useRef({
+    goToNextChapter,
+    goToPreviousChapter,
+    onClose,
+  });
   keyHandlersRef.current = { goToNextChapter, goToPreviousChapter, onClose };
 
   useEffect(() => {
@@ -1328,16 +1597,16 @@ export function ReaderView({
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       const isTypingTarget =
-        tag === 'input' ||
-        tag === 'textarea' ||
-        tag === 'select' ||
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select" ||
         Boolean(target?.isContentEditable);
 
       if (isTypingTarget) {
         return;
       }
 
-      if (event.key === 'PageDown') {
+      if (event.key === "PageDown") {
         event.preventDefault();
         const container = mainScrollRef.current;
         if (!container) {
@@ -1345,11 +1614,14 @@ export function ReaderView({
         }
 
         lastUserInteractionRef.current = Date.now();
-        container.scrollBy({ top: Math.max(120, container.clientHeight * 0.85), behavior: 'smooth' });
+        container.scrollBy({
+          top: Math.max(120, container.clientHeight * 0.85),
+          behavior: "smooth",
+        });
         return;
       }
 
-      if (event.key === 'PageUp') {
+      if (event.key === "PageUp") {
         event.preventDefault();
         const container = mainScrollRef.current;
         if (!container) {
@@ -1357,104 +1629,89 @@ export function ReaderView({
         }
 
         lastUserInteractionRef.current = Date.now();
-        container.scrollBy({ top: -Math.max(120, container.clientHeight * 0.85), behavior: 'smooth' });
+        container.scrollBy({
+          top: -Math.max(120, container.clientHeight * 0.85),
+          behavior: "smooth",
+        });
         return;
       }
 
-      if (event.key === 'ArrowRight') {
+      if (event.key === "ArrowRight") {
         event.preventDefault();
         keyHandlersRef.current.goToNextChapter();
       }
 
-      if (event.key === 'ArrowLeft') {
+      if (event.key === "ArrowLeft") {
         event.preventDefault();
         keyHandlersRef.current.goToPreviousChapter();
       }
 
-      if (event.key === ' ') {
+      if (event.key === " ") {
         event.preventDefault();
         setPlaybackState((prev) => ({ ...prev, isPlaying: !prev.isPlaying }));
       }
 
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         event.preventDefault();
         keyHandlersRef.current.onClose();
       }
-
-      // Security: Prevent common screenshot/recording/copy shortcuts
-      if (event.key === 'PrintScreen') {
-        event.preventDefault();
-        try { navigator.clipboard.writeText(''); } catch {}
-      }
-
-      if ((event.metaKey || event.ctrlKey) && (event.key === 'c' || event.key === 'x' || event.key === 's' || event.key === 'p')) {
-        event.preventDefault();
-      }
-
-      if ((event.metaKey || event.ctrlKey) && event.shiftKey) {
-        event.preventDefault();
-      }
     };
 
-    const preventDefaultAction = (e: Event) => e.preventDefault();
-
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('contextmenu', preventDefaultAction);
-    window.addEventListener('copy', preventDefaultAction);
-    window.addEventListener('cut', preventDefaultAction);
-    
-    // Attempt to block screen recording extensions injecting scripts
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        setIsBlurred(true);
-      } else {
-        setIsBlurred(false);
-      }
-    };
-    
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener("keydown", onKeyDown);
 
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('contextmenu', preventDefaultAction);
-      window.removeEventListener('copy', preventDefaultAction);
-      window.removeEventListener('cut', preventDefaultAction);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 
   const renderDockPopupContent = () => {
-    if (activeDockPopup === 'tts') {
-      return <TTSOptions ttsSettings={ttsSettings} onSettingsChange={setTtsSettings} />;
+    if (activeDockPopup === "tts") {
+      return (
+        <TTSOptions
+          ttsSettings={ttsSettings}
+          onSettingsChange={setTtsSettings}
+        />
+      );
     }
 
-    if (activeDockPopup === 'script') {
+    if (activeDockPopup === "script") {
       return (
         <ScriptDetails
           currentText={readerText}
           initialAiScript={activeAiScript}
           onAiScriptChange={(value) => {
             writeStoredAiScript(activeChapterKey, value);
-            setAiScriptsByChapter((prev) => ({ ...prev, [activeChapterKey]: value }));
+            setAiScriptsByChapter((prev) => ({
+              ...prev,
+              [activeChapterKey]: value,
+            }));
           }}
           preferredPlaybackSource={preferredPlaybackSource}
           onPreferredPlaybackSourceChange={setPreferredPlaybackSource}
           cachedAudioReady={cachedAudioReady}
-          {...(activeChapter?.title != null ? { chapterTitle: activeChapter.title } : {})}
+          {...(activeChapter?.title != null
+            ? { chapterTitle: activeChapter.title }
+            : {})}
         />
       );
     }
 
-    if (activeDockPopup === 'speaker') {
-      return <SpeakerOptions ttsSettings={ttsSettings} onSettingsChange={setTtsSettings} />;
+    if (activeDockPopup === "speaker") {
+      return (
+        <SpeakerOptions
+          ttsSettings={ttsSettings}
+          onSettingsChange={setTtsSettings}
+        />
+      );
     }
 
-    if (activeDockPopup === 'ambiance') {
+    if (activeDockPopup === "ambiance") {
       return <AmbiancePanel />;
     }
 
-    if (activeDockPopup === 'summary') {
-      const needsGeneration = summaryChapterIdx !== selectedChapterIndex && !summaryLoading;
+    if (activeDockPopup === "summary") {
+      const needsGeneration =
+        summaryChapterIdx !== selectedChapterIndex && !summaryLoading;
       return (
         <div className="space-y-3">
           {needsGeneration && (
@@ -1473,9 +1730,13 @@ export function ReaderView({
             </div>
           )}
           {chapterSummary && summaryChapterIdx === selectedChapterIndex && (
-            <div className={`prose prose-sm max-w-none text-xs leading-relaxed ${palette.panelText}`}>
-              {chapterSummary.split('\n').map((line, i) => (
-                <p key={i} className="mb-1">{line}</p>
+            <div
+              className={`prose prose-sm max-w-none text-xs leading-relaxed ${palette.panelText}`}
+            >
+              {chapterSummary.split("\n").map((line, i) => (
+                <p key={i} className="mb-1">
+                  {line}
+                </p>
               ))}
             </div>
           )}
@@ -1483,8 +1744,9 @@ export function ReaderView({
       );
     }
 
-    if (activeDockPopup === 'quiz') {
-      const needsGeneration = quizChapterIdx !== selectedChapterIndex && !quizLoading;
+    if (activeDockPopup === "quiz") {
+      const needsGeneration =
+        quizChapterIdx !== selectedChapterIndex && !quizLoading;
       return (
         <div className="space-y-3">
           {needsGeneration && (
@@ -1502,57 +1764,81 @@ export function ReaderView({
               <span className={palette.muted}>Generating quiz…</span>
             </div>
           )}
-          {quizQuestions.length > 0 && quizChapterIdx === selectedChapterIndex && (
-            <div className="space-y-4">
-              {quizQuestions.map((q, qi) => (
-                <div key={qi} className={`rounded-xl border p-3 ${palette.card}`}>
-                  <p className={`text-xs font-semibold mb-2 ${palette.panelText}`}>{qi + 1}. {q.question}</p>
-                  <div className="space-y-1">
-                    {q.options.map((opt, oi) => {
-                      const selected = quizAnswers[qi] === oi;
-                      const isCorrect = oi === q.correctIndex;
-                      const showResult = quizRevealed;
-                      return (
-                        <button
-                          key={oi}
-                          onClick={() => !quizRevealed && setQuizAnswers((prev) => ({ ...prev, [qi]: oi }))}
-                          aria-pressed={selected}
-                          className={`w-full text-left rounded-lg px-2 py-1.5 text-xs transition border ${
-                            showResult && isCorrect
-                              ? 'border-green-600/50 bg-green-600/10 text-green-700 dark:text-green-300'
-                              : showResult && selected && !isCorrect
-                                ? 'border-red-600/50 bg-red-600/10 text-red-700 dark:text-red-300'
-                                : selected
-                                  ? `${palette.choiceActive}`
-                                  : `${palette.card} hover:opacity-80`
-                          }`}
-                        >
-                          {opt}
-                        </button>
-                      );
-                    })}
+          {quizQuestions.length > 0 &&
+            quizChapterIdx === selectedChapterIndex && (
+              <div className="space-y-4">
+                {quizQuestions.map((q, qi) => (
+                  <div
+                    key={qi}
+                    className={`rounded-xl border p-3 ${palette.card}`}
+                  >
+                    <p
+                      className={`text-xs font-semibold mb-2 ${palette.panelText}`}
+                    >
+                      {qi + 1}. {q.question}
+                    </p>
+                    <div className="space-y-1">
+                      {q.options.map((opt, oi) => {
+                        const selected = quizAnswers[qi] === oi;
+                        const isCorrect = oi === q.correctIndex;
+                        const showResult = quizRevealed;
+                        return (
+                          <button
+                            key={oi}
+                            onClick={() =>
+                              !quizRevealed &&
+                              setQuizAnswers((prev) => ({ ...prev, [qi]: oi }))
+                            }
+                            aria-pressed={selected}
+                            className={`w-full text-left rounded-lg px-2 py-1.5 text-xs transition border ${
+                              showResult && isCorrect
+                                ? "border-green-600/50 bg-green-600/10 text-green-700 dark:text-green-300"
+                                : showResult && selected && !isCorrect
+                                  ? "border-red-600/50 bg-red-600/10 text-red-700 dark:text-red-300"
+                                  : selected
+                                    ? `${palette.choiceActive}`
+                                    : `${palette.card} hover:opacity-80`
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {quizRevealed && (
+                      <p className={`mt-2 text-xs italic ${palette.muted}`}>
+                        {q.explanation}
+                      </p>
+                    )}
                   </div>
-                  {quizRevealed && (
-                    <p className={`mt-2 text-xs italic ${palette.muted}`}>{q.explanation}</p>
-                  )}
-                </div>
-              ))}
-              {!quizRevealed && (
-                <button
-                  onClick={() => setQuizRevealed(true)}
-                  disabled={Object.keys(quizAnswers).length < quizQuestions.length}
-                  className={`w-full rounded-xl px-3 py-2 text-xs font-medium transition ${palette.dockActionIdle} hover:opacity-80 disabled:opacity-40`}
-                >
-                  Check Answers ({Object.keys(quizAnswers).length}/{quizQuestions.length})
-                </button>
-              )}
-              {quizRevealed && (
-                <p className={`text-center text-xs font-medium ${palette.accentText}`}>
-                  Score: {quizQuestions.filter((q, i) => quizAnswers[i] === q.correctIndex).length}/{quizQuestions.length}
-                </p>
-              )}
-            </div>
-          )}
+                ))}
+                {!quizRevealed && (
+                  <button
+                    onClick={() => setQuizRevealed(true)}
+                    disabled={
+                      Object.keys(quizAnswers).length < quizQuestions.length
+                    }
+                    className={`w-full rounded-xl px-3 py-2 text-xs font-medium transition ${palette.dockActionIdle} hover:opacity-80 disabled:opacity-40`}
+                  >
+                    Check Answers ({Object.keys(quizAnswers).length}/
+                    {quizQuestions.length})
+                  </button>
+                )}
+                {quizRevealed && (
+                  <p
+                    className={`text-center text-xs font-medium ${palette.accentText}`}
+                  >
+                    Score:{" "}
+                    {
+                      quizQuestions.filter(
+                        (q, i) => quizAnswers[i] === q.correctIndex,
+                      ).length
+                    }
+                    /{quizQuestions.length}
+                  </p>
+                )}
+              </div>
+            )}
         </div>
       );
     }
@@ -1561,22 +1847,26 @@ export function ReaderView({
   };
 
   const renderBookPopupContent = () => {
-    if (bookPanelTab === 'chapters') {
+    if (bookPanelTab === "chapters") {
       return (
         <div className="space-y-2">
           {chapterSearchOpen && (
-            <div className={`sticky top-0 z-10 rounded-lg border p-2 backdrop-blur ${palette.sidebarSearchWrap}`}>
+            <div
+              className={`sticky top-0 z-10 rounded-lg border p-2 backdrop-blur ${palette.sidebarSearchWrap}`}
+            >
               <div className="flex items-center gap-2">
                 <Search size={14} className={palette.iconMuted} />
                 <input
                   value={chapterSearchQuery}
-                  onChange={(event) => setChapterSearchQuery(event.target.value)}
+                  onChange={(event) =>
+                    setChapterSearchQuery(event.target.value)
+                  }
                   placeholder="Search chapters..."
                   className={`w-full rounded-md border px-2 py-1.5 text-xs outline-none ${palette.sidebarSearchInput}`}
                 />
                 {chapterSearchQuery.trim() && (
                   <button
-                    onClick={() => setChapterSearchQuery('')}
+                    onClick={() => setChapterSearchQuery("")}
                     className={`rounded-md p-1 ${palette.iconMuted} ${palette.iconHover}`}
                     aria-label="Clear chapter search"
                   >
@@ -1603,10 +1893,17 @@ export function ReaderView({
               }`}
             >
               <p className="text-xs font-semibold">
-                {bookmarks.includes(chapter.index) && <BookmarkCheck size={12} className="inline mr-1 text-yellow-400" />}
+                {bookmarks.includes(chapter.index) && (
+                  <BookmarkCheck
+                    size={12}
+                    className="inline mr-1 text-yellow-400"
+                  />
+                )}
                 Chapter {chapter.index + 1}
               </p>
-              <p className="mt-0.5 line-clamp-2 text-xs opacity-90">{chapter.title}</p>
+              <p className="mt-0.5 line-clamp-2 text-xs opacity-90">
+                {chapter.title}
+              </p>
             </button>
           ))}
 
@@ -1625,18 +1922,22 @@ export function ReaderView({
       );
     }
 
-    if (bookPanelTab === 'settings') {
+    if (bookPanelTab === "settings") {
       return (
         <div className="space-y-5 text-xs">
           <div>
             <p className="mb-2 font-semibold">Background</p>
             <div className="grid grid-cols-3 gap-2">
-              {(['light', 'sepia', 'dark'] as const).map((mode) => (
+              {(["light", "sepia", "dark"] as const).map((mode) => (
                 <button
                   key={mode}
-                  onClick={() => setSettings((prev) => ({ ...prev, background: mode }))}
+                  onClick={() =>
+                    setSettings((prev) => ({ ...prev, background: mode }))
+                  }
                   className={`rounded-md border px-2 py-2 text-xs font-semibold ${
-                    settings.background === mode ? palette.choiceActive : palette.choiceIdle
+                    settings.background === mode
+                      ? palette.choiceActive
+                      : palette.choiceIdle
                   }`}
                 >
                   {mode}
@@ -1648,13 +1949,15 @@ export function ReaderView({
           <div>
             <p className="mb-2 font-semibold">Font</p>
             <div className="grid grid-cols-2 gap-2">
-              {(['serif', 'sans'] as const).map((font) => (
+              {(["serif", "sans"] as const).map((font) => (
                 <button
                   key={font}
                   onClick={() => setSettings((prev) => ({ ...prev, font }))}
                   className={`rounded-md border px-2 py-2 text-xs font-semibold ${
-                    settings.font === font ? palette.choiceActive : palette.choiceIdle
-                  } ${font === 'serif' ? 'font-serif' : 'font-sans'}`}
+                    settings.font === font
+                      ? palette.choiceActive
+                      : palette.choiceIdle
+                  } ${font === "serif" ? "font-serif" : "font-sans"}`}
                 >
                   {font}
                 </button>
@@ -1665,13 +1968,21 @@ export function ReaderView({
           <div>
             <div className="mb-2 flex items-center justify-between">
               <p className="font-semibold">Translation</p>
-              {translationLoading && <span className={`text-xs ${palette.muted}`}>Translating...</span>}
+              {translationLoading && (
+                <span className={`text-xs ${palette.muted}`}>
+                  Translating...
+                </span>
+              )}
             </div>
-            <label className={`flex items-center gap-2 rounded-md border px-3 py-2 ${palette.card}`}>
+            <label
+              className={`flex items-center gap-2 rounded-md border px-3 py-2 ${palette.card}`}
+            >
               <input
                 type="checkbox"
                 checked={translationEnabled}
-                onChange={(event) => setTranslationEnabled(event.target.checked)}
+                onChange={(event) =>
+                  setTranslationEnabled(event.target.checked)
+                }
                 className="h-4 w-4"
               />
               <span>Translate this page</span>
@@ -1690,35 +2001,44 @@ export function ReaderView({
                 </option>
               ))}
             </select>
-            {translationError && <p className="mt-2 text-xs text-rose-500">{translationError}</p>}
+            {translationError && (
+              <p className="mt-2 text-xs text-rose-500">{translationError}</p>
+            )}
           </div>
 
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <p className="font-semibold">Text size</p>
-                <span className={`font-semibold ${palette.accentText}`}>{settings.fontSize}px</span>
-              </div>
-              <input
-                type="range"
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="font-semibold">Text size</p>
+              <span className={`font-semibold ${palette.accentText}`}>
+                {settings.fontSize}px
+              </span>
+            </div>
+            <input
+              type="range"
               min={14}
               max={28}
               value={settings.fontSize}
               title="Text size"
               aria-label="Text size"
               onChange={(event) =>
-                setSettings((prev) => ({ ...prev, fontSize: Number(event.target.value) }))
+                setSettings((prev) => ({
+                  ...prev,
+                  fontSize: Number(event.target.value),
+                }))
               }
               className="dock-slider"
             />
           </div>
 
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <p className="font-semibold">Line height</p>
-                <span className={`font-semibold ${palette.accentText}`}>{settings.lineHeight.toFixed(2)}</span>
-              </div>
-              <input
-                type="range"
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="font-semibold">Line height</p>
+              <span className={`font-semibold ${palette.accentText}`}>
+                {settings.lineHeight.toFixed(2)}
+              </span>
+            </div>
+            <input
+              type="range"
               min={1.3}
               max={2.2}
               step={0.05}
@@ -1726,7 +2046,10 @@ export function ReaderView({
               title="Line height"
               aria-label="Line height"
               onChange={(event) =>
-                setSettings((prev) => ({ ...prev, lineHeight: Number(event.target.value) }))
+                setSettings((prev) => ({
+                  ...prev,
+                  lineHeight: Number(event.target.value),
+                }))
               }
               className="dock-slider"
             />
@@ -1737,7 +2060,9 @@ export function ReaderView({
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div>
                 <p className={palette.muted}>Chapters</p>
-                <p className="font-semibold">{selectedChapterIndex + 1} / {chapters.length || 1}</p>
+                <p className="font-semibold">
+                  {selectedChapterIndex + 1} / {chapters.length || 1}
+                </p>
               </div>
               <div>
                 <p className={palette.muted}>Progress</p>
@@ -1745,11 +2070,23 @@ export function ReaderView({
               </div>
               <div>
                 <p className={palette.muted}>Words (chapter)</p>
-                <p className="font-semibold">{readerText ? readerText.split(/\s+/).length.toLocaleString() : 0}</p>
+                <p className="font-semibold">
+                  {readerText
+                    ? readerText.split(/\s+/).length.toLocaleString()
+                    : 0}
+                </p>
               </div>
               <div>
                 <p className={palette.muted}>Est. reading time</p>
-                <p className="font-semibold">{readerText ? Math.max(1, Math.ceil(readerText.split(/\s+/).length / 250)) : 0} min</p>
+                <p className="font-semibold">
+                  {readerText
+                    ? Math.max(
+                        1,
+                        Math.ceil(readerText.split(/\s+/).length / 250),
+                      )
+                    : 0}{" "}
+                  min
+                </p>
               </div>
               <div>
                 <p className={palette.muted}>Bookmarks</p>
@@ -1765,7 +2102,7 @@ export function ReaderView({
       <div className="space-y-3">
         <div>
           <p className={`text-xs font-semibold ${palette.accentText}`}>
-            {activeChapter?.title || 'Current chapter'}
+            {activeChapter?.title || "Current chapter"}
           </p>
           <textarea
             value={commentDraft}
@@ -1778,21 +2115,30 @@ export function ReaderView({
             disabled={submittingComment || !commentDraft.trim()}
             className={`mt-2 w-full rounded-md px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${palette.primaryButton}`}
           >
-            {submittingComment ? 'Posting...' : 'Post chapter comment'}
+            {submittingComment ? "Posting..." : "Post chapter comment"}
           </button>
         </div>
 
         <div className="space-y-2">
           {chapterComments.length === 0 ? (
-            <p className={`rounded-md border p-3 text-xs ${palette.card}`}>No comments for this chapter yet.</p>
+            <p className={`rounded-md border p-3 text-xs ${palette.card}`}>
+              No comments for this chapter yet.
+            </p>
           ) : (
             chapterComments.map((comment) => (
-              <div key={comment.id} className={`rounded-md border p-3 text-xs ${palette.card}`}>
+              <div
+                key={comment.id}
+                className={`rounded-md border p-3 text-xs ${palette.card}`}
+              >
                 <div className="flex items-center justify-between">
                   <p className="font-semibold">{comment.userLabel}</p>
-                  <p className={palette.muted}>{formatDate(comment.createdAt)}</p>
+                  <p className={palette.muted}>
+                    {formatDate(comment.createdAt)}
+                  </p>
                 </div>
-                <p className="mt-2 whitespace-pre-wrap leading-relaxed">{comment.body}</p>
+                <p className="mt-2 whitespace-pre-wrap leading-relaxed">
+                  {comment.body}
+                </p>
               </div>
             ))
           )}
@@ -1805,34 +2151,20 @@ export function ReaderView({
     <div
       data-testid="reader-root"
       data-vf-reader-theme={settings.background}
-      className={`fixed inset-0 z-[100] flex flex-col ${palette.shell} relative select-none ${isBlurred ? 'blur-xl opacity-0 transition-all duration-75' : 'transition-all duration-300'}`}
-      style={{ ...sliderCssVars, userSelect: 'none', WebkitUserSelect: 'none' }}
-      onContextMenu={(e) => e.preventDefault()}
-      onDragStart={(e) => e.preventDefault()}
-      onSelect={(e) => e.preventDefault()}
-      onCopy={(e) => {
-        e.preventDefault();
-        try { navigator.clipboard.writeText(''); } catch {}
-      }}
+      className={`fixed inset-0 z-[100] flex flex-col ${palette.shell} relative transition-all duration-300`}
+      style={{ ...sliderCssVars }}
+      {...(isMobile ? swipeHandlers : {})}
     >
-      <style dangerouslySetInnerHTML={{ __html: `
-        [data-testid="reader-root"] * {
-          user-select: none !important;
-          -webkit-user-select: none !important;
-          -moz-user-select: none !important;
-          -ms-user-select: none !important;
-        }
-      `}} />
       {/* High-Density SaaS Header */}
       <header
         className={`fixed inset-x-0 top-0 z-[102] flex h-12 items-center justify-between border-b px-4 backdrop-blur-3xl ${palette.header} shadow-sm`}
         style={{
           background:
-            settings.background === 'dark'
-              ? 'rgba(15, 23, 42, 0.6)'
-              : settings.background === 'sepia'
-                ? 'rgba(239, 224, 199, 0.85)'
-                : 'rgba(233, 240, 255, 0.85)',
+            settings.background === "dark"
+              ? "rgba(15, 23, 42, 0.6)"
+              : settings.background === "sepia"
+                ? "rgba(239, 224, 199, 0.85)"
+                : "rgba(233, 240, 255, 0.85)",
         }}
       >
         <button
@@ -1844,24 +2176,65 @@ export function ReaderView({
         </button>
 
         <div className="min-w-0 flex-1 px-4 text-center">
-          <h1 className="truncate text-xs font-black uppercase tracking-wider">{book.title}</h1>
+          <h1 className="truncate text-xs font-black uppercase tracking-wider">
+            {book.title}
+          </h1>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5">
+            {/* Chapter list button - always visible on mobile, hidden on desktop (desktop uses sidebar) */}
             <button
-              onClick={() => toggleBookmark(selectedChapterIndex)}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isMobile) {
+                  setChapterDrawerOpen(true);
+                } else {
+                  setActiveBookPopup(activeBookPopup ? null : "chapters");
+                  setBookPanelTab("chapters");
+                }
+              }}
               className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition ${palette.choiceIdle}`}
-              aria-label={bookmarks.includes(selectedChapterIndex) ? 'Remove bookmark' : 'Add bookmark'}
-              title={bookmarks.includes(selectedChapterIndex) ? 'Remove bookmark' : 'Bookmark this chapter'}
+              aria-label="Open chapters"
+              title="Open chapter list"
             >
-              {bookmarks.includes(selectedChapterIndex) ? <BookmarkCheck size={14} className="text-yellow-400" /> : <Bookmark size={14} />}
+              <List size={14} />
+            </button>
+            {/* Bookmark - visible on sm+ */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleBookmark(selectedChapterIndex);
+              }}
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition ${palette.choiceIdle}`}
+              aria-label={
+                bookmarks.includes(selectedChapterIndex)
+                  ? "Remove bookmark"
+                  : "Add bookmark"
+              }
+              title={
+                bookmarks.includes(selectedChapterIndex)
+                  ? "Remove bookmark"
+                  : "Bookmark this chapter"
+              }
+            >
+              {bookmarks.includes(selectedChapterIndex) ? (
+                <BookmarkCheck size={14} className="text-yellow-400" />
+              ) : (
+                <Bookmark size={14} />
+              )}
             </button>
           </div>
-          
+
           <div className="flex flex-col items-end leading-none">
-            <p className="text-xs font-black tabular-nums">{readerProgress.toFixed(0)}%</p>
-            <p className={`text-xs font-bold uppercase tracking-tighter ${palette.muted}`}>Ch {selectedChapterIndex + 1}</p>
+            <p className="text-xs font-black tabular-nums">
+              {readerProgress.toFixed(0)}%
+            </p>
+            <p
+              className={`text-xs font-bold uppercase tracking-tighter ${palette.muted}`}
+            >
+              Ch {selectedChapterIndex + 1}
+            </p>
           </div>
         </div>
       </header>
@@ -1874,7 +2247,10 @@ export function ReaderView({
           aria-valuemin={0}
           aria-valuemax={100}
           className="h-full transition-all duration-300"
-          style={{ width: `${readerProgress}%`, backgroundColor: 'var(--vf-reader-accent-text)' }}
+          style={{
+            width: `${readerProgress}%`,
+            backgroundColor: "var(--vf-reader-accent-text)",
+          }}
         />
       </div>
 
@@ -1886,14 +2262,22 @@ export function ReaderView({
           {loading ? (
             <div className="flex h-full items-center justify-center">
               <div className="text-center">
-                <Loader2 className={`mx-auto mb-2 h-6 w-6 animate-spin ${palette.accentText}`} />
-                <p className={`text-sm ${palette.muted}`}>Loading book text...</p>
+                <Loader2
+                  className={`mx-auto mb-2 h-6 w-6 animate-spin ${palette.accentText}`}
+                />
+                <p className={`text-sm ${palette.muted}`}>
+                  Loading book text...
+                </p>
               </div>
             </div>
           ) : error ? (
             <div className="flex h-full items-center justify-center">
-              <div className={`max-w-xl rounded-xl border p-6 text-center ${palette.card}`}>
-                <p className="text-sm font-semibold text-rose-600">Unable to load content</p>
+              <div
+                className={`max-w-xl rounded-xl border p-6 text-center ${palette.card}`}
+              >
+                <p className="text-sm font-semibold text-rose-600">
+                  Unable to load content
+                </p>
                 <p className={`mt-2 text-xs ${palette.muted}`}>{error}</p>
                 {canOpenArchivePreview && previewLink && (
                   <a
@@ -1908,7 +2292,10 @@ export function ReaderView({
               </div>
             </div>
           ) : iframeUrl ? (
-            <div className="h-full w-full mx-auto max-w-5xl rounded-2xl overflow-hidden border shadow-lg" style={{ borderColor: 'var(--vf-reader-panel-border)' }}>
+            <div
+              className="h-full w-full mx-auto max-w-5xl rounded-2xl overflow-hidden border shadow-lg"
+              style={{ borderColor: "var(--vf-reader-panel-border)" }}
+            >
               <iframe
                 src={iframeUrl}
                 title="Book Preview"
@@ -1920,7 +2307,9 @@ export function ReaderView({
             <div className="space-y-10">
               {chapters.map((chapter, chIdx) => {
                 const isActive = chIdx === selectedChapterIndex;
-                const chapterParagraphs = (chapter.text || '')
+                // Only render active chapter and immediate neighbors for perf
+                if (Math.abs(chIdx - selectedChapterIndex) > 1) return null;
+                const chapterParagraphs = (chapter.text || "")
                   .split(/\n{2,}/)
                   .map((p: string) => p.trim())
                   .filter(Boolean);
@@ -1930,128 +2319,224 @@ export function ReaderView({
                     key={chIdx}
                     id={`chapter-${chIdx}`}
                     className={`mx-auto max-w-3xl rounded-2xl border p-4 sm:p-6 md:p-8 ${palette.card} ${
-                      settings.font === 'serif' ? 'font-serif' : 'font-sans'
+                      settings.font === "serif" ? "font-serif" : "font-sans"
                     }`}
-                    style={{ fontSize: `${settings.fontSize}px`, lineHeight: settings.lineHeight }}
+                    style={{
+                      fontSize: `${settings.fontSize}px`,
+                      lineHeight: settings.lineHeight,
+                    }}
                   >
-                    <p className={`mb-2 text-center text-xs font-semibold uppercase tracking-wide ${palette.accentText}`}>
+                    <p
+                      className={`mb-2 text-center text-xs font-semibold uppercase tracking-wide ${palette.accentText}`}
+                    >
                       Chapter {chIdx + 1}
                     </p>
-                    <h2 className="mb-5 text-center text-xl font-bold leading-tight">{chapter.title || 'Reading'}</h2>
+                    <h2 className="mb-5 text-center text-xl font-bold leading-tight">
+                      {chapter.title || "Reading"}
+                    </h2>
                     {isActive && translationEnabled && (
-                      <p className={`mb-5 text-center text-xs ${translationLoading ? palette.muted : palette.accentText}`}>
+                      <p
+                        className={`mb-5 text-center text-xs ${translationLoading ? palette.muted : palette.accentText}`}
+                      >
                         {translationLoading
-                          ? `Translating to ${selectedTranslationLanguage?.label ?? 'Unknown'}...`
-                          : `Translated to ${selectedTranslationLanguage?.label ?? 'Unknown'}`}
+                          ? `Translating to ${selectedTranslationLanguage?.label ?? "Unknown"}...`
+                          : `Translated to ${selectedTranslationLanguage?.label ?? "Unknown"}`}
                       </p>
                     )}
-                    {isActive && translationError && <p className="mb-4 text-center text-xs text-rose-500">{translationError}</p>}
+                    {isActive && translationError && (
+                      <p className="mb-4 text-center text-xs text-rose-500">
+                        {translationError}
+                      </p>
+                    )}
                     <div className="space-y-4 text-left leading-relaxed [text-wrap:pretty]">
-                      {isActive && formattedReaderParagraphs.length > 0 ? (
-                        formattedReaderParagraphs.map((paragraph, index) => {
-                          const tokens = paragraphTokens[index] || [];
-                          let globalStart = 0;
-                          for (let i = 0; i < index; i++) globalStart += paragraphTokenCounts[i] || 0;
+                      {isActive && formattedReaderParagraphs.length > 0
+                        ? formattedReaderParagraphs.map((paragraph, index) => {
+                            const tokens = paragraphTokens[index] || [];
+                            let globalStart = 0;
+                            for (let i = 0; i < index; i++)
+                              globalStart += paragraphTokenCounts[i] || 0;
 
-                          // If the paragraph is just a single image placeholder, render it beautifully
-                          if (paragraph.startsWith('[IMAGE:') && paragraph.endsWith(']')) {
-                            const imageContent = paragraph.slice(7, -1);
-                            // A11Y-003: extract descriptive alt text from [IMAGE:url?alt=...] format
-                            // or fall back to a context-derived description.
-                            const [src, altQuery] = imageContent.split('?');
-                            const altParams = new URLSearchParams(altQuery || '');
-                            const descriptiveAlt = altParams.get('alt') || `Illustration for chapter ${chIdx + 1}`;
-                            const optimizedSrc = cfImage(src, { width: 1200, quality: 80, fit: 'cover' });
+                            // If the paragraph is just a single image placeholder, render it beautifully
+                            if (
+                              paragraph.startsWith("[IMAGE:") &&
+                              paragraph.endsWith("]")
+                            ) {
+                              const imageContent = paragraph.slice(7, -1);
+                              // A11Y-003: extract descriptive alt text from [IMAGE:url?alt=...] format
+                              // or fall back to a context-derived description.
+                              const [src, altQuery] = imageContent.split("?");
+                              const altParams = new URLSearchParams(
+                                altQuery || "",
+                              );
+                              const descriptiveAlt =
+                                altParams.get("alt") ||
+                                `Illustration for chapter ${chIdx + 1}`;
+                              const optimizedSrc = cfImage(src, {
+                                width: 1200,
+                                quality: 80,
+                                fit: "cover",
+                              });
+                              return (
+                                <div
+                                  key={`${chIdx}-${index}`}
+                                  className="my-8 flex justify-center"
+                                >
+                                  <img
+                                    src={optimizedSrc}
+                                    alt={descriptiveAlt}
+                                    className="max-w-full h-auto aspect-[16/9] rounded-lg shadow-md border"
+                                    style={{
+                                      borderColor:
+                                        "var(--vf-reader-card-border)",
+                                    }}
+                                    loading="lazy"
+                                    decoding="async"
+                                    width={1280}
+                                    height={720}
+                                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 75vw, 60vw"
+                                  />
+                                </div>
+                              );
+                            }
+
+                            let inItalic = false;
+                            let inBold = false;
+
                             return (
-                              <div key={`${chIdx}-${index}`} className="my-8 flex justify-center">
-                                <img src={optimizedSrc} alt={descriptiveAlt} className="max-w-full h-auto aspect-[16/9] rounded-lg shadow-md border" style={{ borderColor: 'var(--vf-reader-card-border)' }} loading="lazy" decoding="async" width={1280} height={720} sizes="(max-width: 768px) 100vw, (max-width: 1200px) 75vw, 60vw" />
-                              </div>
+                              <p
+                                key={`${chIdx}-${index}`}
+                                className={`break-words first-letter:pl-0 whitespace-pre-wrap ${paragraph.startsWith("[Footnote") ? "opacity-70 text-sm ml-4 border-l-2 pl-3 my-4" : ""}`}
+                                style={
+                                  paragraph.startsWith("[Footnote")
+                                    ? {
+                                        borderColor:
+                                          "var(--vf-reader-accent-text)",
+                                      }
+                                    : undefined
+                                }
+                              >
+                                {tokens.map((tok: string, tIdx: number) => {
+                                  const globalIdx = globalStart + tIdx;
+                                  const key = `p-${index}-t-${tIdx}`;
+                                  const inActiveSentence =
+                                    activeSentence &&
+                                    globalIdx >= activeSentence.globalStart &&
+                                    globalIdx <= activeSentence.globalEnd;
+
+                                  if (/^\s+$/.test(tok)) {
+                                    return <span key={key}>{tok}</span>;
+                                  }
+
+                                  let displayTok = tok;
+
+                                  const boldMatches = [
+                                    ...displayTok.matchAll(/\*\*/g),
+                                  ];
+                                  const italicMatches = [
+                                    ...displayTok.matchAll(/_/g),
+                                  ];
+
+                                  const wasItalic = inItalic;
+                                  const wasBold = inBold;
+
+                                  if (boldMatches.length % 2 !== 0) {
+                                    inBold = !inBold;
+                                  }
+                                  if (italicMatches.length % 2 !== 0) {
+                                    inItalic = !inItalic;
+                                  }
+
+                                  const isCurrentItalic =
+                                    wasItalic ||
+                                    inItalic ||
+                                    displayTok.includes("_");
+                                  const isCurrentBold =
+                                    wasBold ||
+                                    inBold ||
+                                    displayTok.includes("**");
+
+                                  displayTok = displayTok
+                                    .replace(/\*\*/g, "")
+                                    .replace(/_/g, "");
+
+                                  let className = "";
+                                  if (inActiveSentence)
+                                    className +=
+                                      "bg-yellow-300/30 rounded-sm font-semibold text-black dark:text-white ";
+                                  if (isCurrentItalic) className += "italic ";
+                                  if (isCurrentBold) className += "font-bold ";
+
+                                  return (
+                                    <span
+                                      id={`token-${globalIdx}`}
+                                      key={key}
+                                      className={className.trim() || undefined}
+                                    >
+                                      {displayTok}
+                                    </span>
+                                  );
+                                })}
+                              </p>
                             );
-                          }
-
-                          let inItalic = false;
-                          let inBold = false;
-
-                          return (
-                            <p
-                              key={`${chIdx}-${index}`}
-                              className={`break-words first-letter:pl-0 whitespace-pre-wrap ${paragraph.startsWith('[Footnote') ? 'opacity-70 text-sm ml-4 border-l-2 pl-3 my-4' : ''}`}
-                              style={paragraph.startsWith('[Footnote') ? { borderColor: 'var(--vf-reader-accent-text)' } : undefined}
-                            >
-                              {tokens.map((tok: string, tIdx: number) => {
-                                const globalIdx = globalStart + tIdx;
-                                const key = `p-${index}-t-${tIdx}`;
-                                const inActiveSentence =
-                                  activeSentence && globalIdx >= activeSentence.globalStart && globalIdx <= activeSentence.globalEnd;
-
-                                if (/^\s+$/.test(tok)) {
-                                  return <span key={key}>{tok}</span>;
-                                }
-
-                                let displayTok = tok;
-                                
-                                const boldMatches = [...displayTok.matchAll(/\*\*/g)];
-                                const italicMatches = [...displayTok.matchAll(/_/g)];
-
-                                const wasItalic = inItalic;
-                                const wasBold = inBold;
-
-                                if (boldMatches.length % 2 !== 0) {
-                                  inBold = !inBold;
-                                }
-                                if (italicMatches.length % 2 !== 0) {
-                                  inItalic = !inItalic;
-                                }
-
-                                const isCurrentItalic = wasItalic || inItalic || displayTok.includes('_');
-                                const isCurrentBold = wasBold || inBold || displayTok.includes('**');
-
-                                displayTok = displayTok.replace(/\*\*/g, '').replace(/_/g, '');
-
-                                let className = '';
-                                if (inActiveSentence) className += 'bg-yellow-300/30 rounded-sm font-semibold text-black dark:text-white ';
-                                if (isCurrentItalic) className += 'italic ';
-                                if (isCurrentBold) className += 'font-bold ';
-
-                                return (
-                                  <span
-                                    id={`token-${globalIdx}`}
-                                    key={key}
-                                    className={className.trim() || undefined}
-                                  >
-                                    {displayTok}
-                                  </span>
-                                );
-                              })}
-                            </p>
-                          );
-                        })
-                      ) : (
-                        chapterParagraphs.map((para, pIdx) => {
-                          if (para.startsWith('[IMAGE:') && para.endsWith(']')) {
-                            const imageContent = para.slice(7, -1);
-                            // A11Y-003: extract descriptive alt text from [IMAGE:url?alt=...] format
-                            const [src, altQuery] = imageContent.split('?');
-                            const altParams = new URLSearchParams(altQuery || '');
-                            const descriptiveAlt = altParams.get('alt') || `Illustration for chapter ${chIdx + 1}`;
-                            const optimizedSrc = cfImage(src, { width: 1200, quality: 80, fit: 'cover' });
+                          })
+                        : chapterParagraphs.map((para, pIdx) => {
+                            if (
+                              para.startsWith("[IMAGE:") &&
+                              para.endsWith("]")
+                            ) {
+                              const imageContent = para.slice(7, -1);
+                              // A11Y-003: extract descriptive alt text from [IMAGE:url?alt=...] format
+                              const [src, altQuery] = imageContent.split("?");
+                              const altParams = new URLSearchParams(
+                                altQuery || "",
+                              );
+                              const descriptiveAlt =
+                                altParams.get("alt") ||
+                                `Illustration for chapter ${chIdx + 1}`;
+                              const optimizedSrc = cfImage(src, {
+                                width: 1200,
+                                quality: 80,
+                                fit: "cover",
+                              });
+                              return (
+                                <div
+                                  key={`${chIdx}-img-${pIdx}`}
+                                  className="my-8 flex justify-center"
+                                >
+                                  <img
+                                    src={optimizedSrc}
+                                    alt={descriptiveAlt}
+                                    className="max-w-full h-auto aspect-[16/9] rounded-lg shadow-md border"
+                                    style={{
+                                      borderColor:
+                                        "var(--vf-reader-card-border)",
+                                    }}
+                                    loading="lazy"
+                                    decoding="async"
+                                    width={1280}
+                                    height={720}
+                                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 75vw, 60vw"
+                                  />
+                                </div>
+                              );
+                            }
+                            const isFootnote = para.startsWith("[Footnote");
                             return (
-                              <div key={`${chIdx}-img-${pIdx}`} className="my-8 flex justify-center">
-                                <img src={optimizedSrc} alt={descriptiveAlt} className="max-w-full h-auto aspect-[16/9] rounded-lg shadow-md border" style={{ borderColor: 'var(--vf-reader-card-border)' }} loading="lazy" decoding="async" width={1280} height={720} sizes="(max-width: 768px) 100vw, (max-width: 1200px) 75vw, 60vw" />
-                              </div>
+                              <p
+                                key={`${chIdx}-plain-${pIdx}`}
+                                className={`break-words whitespace-pre-wrap ${isFootnote ? "opacity-70 text-sm ml-4 border-l-2 pl-3 my-4" : ""}`}
+                                style={
+                                  isFootnote
+                                    ? {
+                                        borderColor:
+                                          "var(--vf-reader-accent-text)",
+                                      }
+                                    : undefined
+                                }
+                                dangerouslySetInnerHTML={renderReaderHtml(para)}
+                              />
                             );
-                          }
-                          const isFootnote = para.startsWith('[Footnote');
-                          return (
-                            <p
-                              key={`${chIdx}-plain-${pIdx}`}
-                              className={`break-words whitespace-pre-wrap ${isFootnote ? 'opacity-70 text-sm ml-4 border-l-2 pl-3 my-4' : ''}`}
-                              style={isFootnote ? { borderColor: 'var(--vf-reader-accent-text)' } : undefined}
-                              dangerouslySetInnerHTML={renderReaderHtml(para)}
-                            />
-                          );
-                        })
-                      )}
+                          })}
                     </div>
                   </article>
                 );
@@ -2069,11 +2554,13 @@ export function ReaderView({
               setActiveBookPopup(null);
               return;
             }
-            setBookPanelTab('chapters');
-            setActiveBookPopup('chapters');
+            setBookPanelTab("chapters");
+            setActiveBookPopup("chapters");
           }}
           className={`pointer-events-auto flex h-11 w-11 items-center justify-center rounded-2xl border transition backdrop-blur-xl ${
-            activeBookPopup ? palette.sidebarTriggerActive : palette.sidebarTriggerIdle
+            activeBookPopup
+              ? palette.sidebarTriggerActive
+              : palette.sidebarTriggerIdle
           }`}
           aria-label="Open chapters"
           title="Open reader panel"
@@ -2091,21 +2578,28 @@ export function ReaderView({
         >
           <div
             className={`pointer-events-auto rounded-2xl border p-3 shadow-2xl backdrop-blur-xl ${palette.sidebarPopup}`}
-              style={{
-                background: `linear-gradient(to bottom right, var(--vf-reader-sidebar-popup-from), var(--vf-reader-sidebar-popup-to))`,
-                boxShadow: settings.background === 'dark'
-                  ? 'rgba(15, 20, 25, 0.65) 0 10px 35px'
-                  : settings.background === 'sepia'
-                  ? 'rgba(158, 128, 94, 0.45) 0 10px 35px'
-                  : 'rgba(139, 166, 214, 0.35) 0 10px 35px',
-              }}
+            style={{
+              background: `linear-gradient(to bottom right, var(--vf-reader-sidebar-popup-from), var(--vf-reader-sidebar-popup-to))`,
+              boxShadow:
+                settings.background === "dark"
+                  ? "rgba(15, 20, 25, 0.65) 0 10px 35px"
+                  : settings.background === "sepia"
+                    ? "rgba(158, 128, 94, 0.45) 0 10px 35px"
+                    : "rgba(139, 166, 214, 0.35) 0 10px 35px",
+            }}
           >
-            <div className={`mb-3 flex items-center justify-between border-b pb-2 ${palette.sidebarHeaderBorder}`}>
-              <div className={`flex items-center gap-1.5 rounded-lg p-1.5 ${palette.sidebarTabsWrap}`}>
+            <div
+              className={`mb-3 flex items-center justify-between border-b pb-2 ${palette.sidebarHeaderBorder}`}
+            >
+              <div
+                className={`flex items-center gap-1.5 rounded-lg p-1.5 ${palette.sidebarTabsWrap}`}
+              >
                 <button
-                  onClick={() => setBookPanelTab('chapters')}
+                  onClick={() => setBookPanelTab("chapters")}
                   className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold transition ${
-                    bookPanelTab === 'chapters' ? palette.sidebarTabActive : palette.sidebarTabIdle
+                    bookPanelTab === "chapters"
+                      ? palette.sidebarTabActive
+                      : palette.sidebarTabIdle
                   }`}
                 >
                   <List size={13} />
@@ -2113,17 +2607,19 @@ export function ReaderView({
                 </button>
                 <button
                   onClick={() => {
-                    setBookPanelTab('chapters');
+                    setBookPanelTab("chapters");
                     setChapterSearchOpen((prev) => {
                       const next = !prev;
                       if (!next) {
-                        setChapterSearchQuery('');
+                        setChapterSearchQuery("");
                       }
                       return next;
                     });
                   }}
                   className={`inline-flex h-7 w-7 items-center justify-center rounded-md text-xs font-semibold ${
-                    chapterSearchOpen ? palette.sidebarTabActive : palette.sidebarTabIdle
+                    chapterSearchOpen
+                      ? palette.sidebarTabActive
+                      : palette.sidebarTabIdle
                   }`}
                   aria-label="Toggle chapter search"
                   title="Search chapters"
@@ -2131,18 +2627,22 @@ export function ReaderView({
                   <Search size={13} />
                 </button>
                 <button
-                  onClick={() => setBookPanelTab('settings')}
+                  onClick={() => setBookPanelTab("settings")}
                   className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold transition ${
-                    bookPanelTab === 'settings' ? palette.sidebarTabActive : palette.sidebarTabIdle
+                    bookPanelTab === "settings"
+                      ? palette.sidebarTabActive
+                      : palette.sidebarTabIdle
                   }`}
                 >
                   <SettingsIcon size={13} />
                   Settings
                 </button>
                 <button
-                  onClick={() => setBookPanelTab('comments')}
+                  onClick={() => setBookPanelTab("comments")}
                   className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold transition ${
-                    bookPanelTab === 'comments' ? palette.sidebarTabActive : palette.sidebarTabIdle
+                    bookPanelTab === "comments"
+                      ? palette.sidebarTabActive
+                      : palette.sidebarTabIdle
                   }`}
                 >
                   <MessageSquare size={13} />
@@ -2159,7 +2659,9 @@ export function ReaderView({
                 <X size={15} />
               </button>
             </div>
-            <div className={`no-scrollbar max-h-[65dvh] overflow-y-auto pr-2 ${palette.panelText}`}>
+            <div
+              className={`no-scrollbar max-h-[65dvh] overflow-y-auto pr-2 ${palette.panelText}`}
+            >
               {renderBookPopupContent()}
             </div>
           </div>
@@ -2174,22 +2676,26 @@ export function ReaderView({
           className="pointer-events-auto fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] z-[95] flex justify-center px-2 md:px-4"
         >
           <div className="pointer-events-auto w-full max-w-[min(94vw,420px)]">
-            <div className={`rounded-2xl border p-3 shadow-2xl backdrop-blur-lg ${palette.dockPopup}`}>
+            <div
+              className={`rounded-2xl border p-3 shadow-2xl backdrop-blur-lg ${palette.dockPopup}`}
+            >
               <div
                 className={`mb-3 flex items-center justify-between border-b pb-2 ${palette.dockPopupHeaderBorder}`}
               >
-                <p className={`text-xs font-semibold uppercase tracking-wide ${palette.muted}`}>
-                  {activeDockPopup === 'tts'
-                    ? 'Voice Settings'
-                    : activeDockPopup === 'script'
-                      ? 'Script Details'
-                      : activeDockPopup === 'speaker'
-                        ? 'Playback Device'
-                        : activeDockPopup === 'summary'
-                          ? 'Chapter Summary'
-                          : activeDockPopup === 'quiz'
-                            ? 'Reading Quiz'
-                            : 'Ambiance'}
+                <p
+                  className={`text-xs font-semibold uppercase tracking-wide ${palette.muted}`}
+                >
+                  {activeDockPopup === "tts"
+                    ? "Voice Settings"
+                    : activeDockPopup === "script"
+                      ? "Script Details"
+                      : activeDockPopup === "speaker"
+                        ? "Playback Device"
+                        : activeDockPopup === "summary"
+                          ? "Chapter Summary"
+                          : activeDockPopup === "quiz"
+                            ? "Reading Quiz"
+                            : "Ambiance"}
                 </p>
                 <button
                   onClick={() => setActiveDockPopup(null)}
@@ -2214,128 +2720,203 @@ export function ReaderView({
         className="pointer-events-none fixed inset-x-0 bottom-0 z-[90] flex justify-center px-2 pb-[calc(env(safe-area-inset-bottom)+0.35rem)] pt-1.5 sm:px-3 sm:pt-2"
       >
         <div className="pointer-events-auto relative w-full max-w-[min(98vw,1100px)]">
-          <div className={`rounded-6 border px-2 py-2 sm:px-2.5 sm:py-2.5 md:px-3 md:py-3 backdrop-blur-xl ${palette.dockShell}`}>
+          <div
+            className={`rounded-6 border px-2 py-2 sm:px-2.5 sm:py-2.5 md:px-3 md:py-3 backdrop-blur-xl ${palette.dockShell}`}
+          >
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
               {!dockCollapsed ? (
-              <div className="min-w-0 lg:flex-1">
-                <MiniPlayer
-                  bookId={String(book.id)}
-                  chapterId={activeChapter?.id}
-                  bookSource={book.source}
-                  publishedMode={resolvedPlaybackSource === 'cached'}
-                  playbackState={playbackState}
-                  ttsSettings={effectiveTtsSettings}
-                  sourceText={playbackScriptText}
-                  bookText={visibleReaderText}
-                  scriptSource={resolvedPlaybackSource}
-                  translationTargetLanguage={translationEnabled ? targetLanguage : undefined}
-                  onStateChange={setPlaybackState}
-                  isCompact
-                />
-              </div>
-              ) : (
-              <div className="flex items-center gap-2 px-2 py-1">
-                <div className={`text-xs font-medium ${palette.accentText}`}>
-                  Chunk {playbackState.totalChunks ? playbackState.currentChunkIndex + 1 : 0}/{playbackState.totalChunks || 1}
+                <div className="min-w-0 lg:flex-1">
+                  <MiniPlayer
+                    bookId={String(book.id)}
+                    chapterId={activeChapter?.id}
+                    bookSource={book.source}
+                    publishedMode={resolvedPlaybackSource === "cached"}
+                    playbackState={playbackState}
+                    ttsSettings={effectiveTtsSettings}
+                    sourceText={playbackScriptText}
+                    bookText={visibleReaderText}
+                    scriptSource={resolvedPlaybackSource}
+                    translationTargetLanguage={
+                      translationEnabled ? targetLanguage : undefined
+                    }
+                    onStateChange={setPlaybackState}
+                    isCompact
+                  />
                 </div>
-                <div className={`text-xs ${palette.muted}`}>Ready to resume</div>
-              </div>
+              ) : (
+                <div className="flex items-center gap-2 px-2 py-1">
+                  <div className={`text-xs font-medium ${palette.accentText}`}>
+                    Chunk{" "}
+                    {playbackState.totalChunks
+                      ? playbackState.currentChunkIndex + 1
+                      : 0}
+                    /{playbackState.totalChunks || 1}
+                  </div>
+                  <div className={`text-xs ${palette.muted}`}>
+                    Ready to resume
+                  </div>
+                </div>
               )}
 
               <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-shrink-0">
                 {!dockCollapsed && (
                   <>
-                <button
-                  onClick={() => setActiveDockPopup((prev) => (prev === 'tts' ? null : 'tts'))}
-                  data-testid="dock-action-tts"
-                  className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
-                    activeDockPopup === 'tts' ? palette.dockActionActive : palette.dockActionIdle
-                  }`}
-                  title="Voice settings"
-                >
-                  <Volume2 size={13} />
-                  <span className="hidden sm:inline">Voice</span>
-                </button>
+                    <button
+                      onClick={() =>
+                        setActiveDockPopup((prev) =>
+                          prev === "tts" ? null : "tts",
+                        )
+                      }
+                      data-testid="dock-action-tts"
+                      className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
+                        activeDockPopup === "tts"
+                          ? palette.dockActionActive
+                          : palette.dockActionIdle
+                      }`}
+                      title="Voice settings"
+                    >
+                      <Volume2 size={13} />
+                      <span className="hidden sm:inline">Voice</span>
+                    </button>
 
-                <button
-                  onClick={() => setActiveDockPopup((prev) => (prev === 'script' ? null : 'script'))}
-                  data-testid="dock-action-script"
-                  className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
-                    activeDockPopup === 'script' ? palette.dockActionActive : palette.dockActionIdle
-                  }`}
-                  title="Script details"
-                >
-                  <FileText size={13} />
-                  <span className="hidden sm:inline">Script</span>
-                  {resolvedPlaybackSource === 'ai' ? (
-                    <Sparkles size={11} className="text-purple-300" aria-hidden="true" />
-                  ) : resolvedPlaybackSource === 'cached' ? (
-                    <Cloud size={11} className="text-cyan-300" aria-hidden="true" />
-                  ) : null}
-                </button>
+                    <button
+                      onClick={() =>
+                        setActiveDockPopup((prev) =>
+                          prev === "script" ? null : "script",
+                        )
+                      }
+                      data-testid="dock-action-script"
+                      className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
+                        activeDockPopup === "script"
+                          ? palette.dockActionActive
+                          : palette.dockActionIdle
+                      }`}
+                      title="Script details"
+                    >
+                      <FileText size={13} />
+                      <span className="hidden sm:inline">Script</span>
+                      {resolvedPlaybackSource === "ai" ? (
+                        <Sparkles
+                          size={11}
+                          className="text-purple-300"
+                          aria-hidden="true"
+                        />
+                      ) : resolvedPlaybackSource === "cached" ? (
+                        <Cloud
+                          size={11}
+                          className="text-cyan-300"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </button>
 
-                <button
-                  onClick={() => setActiveDockPopup((prev) => (prev === 'speaker' ? null : 'speaker'))}
-                  data-testid="dock-action-speaker"
-                  className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
-                    activeDockPopup === 'speaker' ? palette.dockActionActive : palette.dockActionIdle
-                  }`}
-                  title="Playback device"
-                >
-                  <Speaker size={13} />
-                  <span className="hidden sm:inline">Device</span>
-                </button>
+                    <button
+                      onClick={() =>
+                        setActiveDockPopup((prev) =>
+                          prev === "speaker" ? null : "speaker",
+                        )
+                      }
+                      data-testid="dock-action-speaker"
+                      className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
+                        activeDockPopup === "speaker"
+                          ? palette.dockActionActive
+                          : palette.dockActionIdle
+                      }`}
+                      title="Playback device"
+                    >
+                      <Speaker size={13} />
+                      <span className="hidden sm:inline">Device</span>
+                    </button>
 
-                <button
-                  onClick={() => setActiveDockPopup((prev) => (prev === 'ambiance' ? null : 'ambiance'))}
-                  data-testid="dock-action-ambiance"
-                  className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
-                    activeDockPopup === 'ambiance' ? palette.dockActionActive : palette.dockActionIdle
-                  }`}
-                  title="Ambiance settings"
-                >
-                  <Music size={13} />
-                  <span className="hidden sm:inline">Ambiance</span>
-                </button>
+                    <button
+                      onClick={() =>
+                        setActiveDockPopup((prev) =>
+                          prev === "ambiance" ? null : "ambiance",
+                        )
+                      }
+                      data-testid="dock-action-ambiance"
+                      className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
+                        activeDockPopup === "ambiance"
+                          ? palette.dockActionActive
+                          : palette.dockActionIdle
+                      }`}
+                      title="Ambiance settings"
+                    >
+                      <Music size={13} />
+                      <span className="hidden sm:inline">Ambiance</span>
+                    </button>
 
-                <button
-                  onClick={() => setActiveDockPopup((prev) => (prev === 'summary' ? null : 'summary'))}
-                  data-testid="dock-action-summary"
-                  className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
-                    activeDockPopup === 'summary' ? palette.dockActionActive : palette.dockActionIdle
-                  }`}
-                  title="Chapter summary"
-                >
-                  <Sparkles size={13} />
-                  <span className="hidden sm:inline">Summary</span>
-                </button>
+                    <button
+                      onClick={() =>
+                        setActiveDockPopup((prev) =>
+                          prev === "summary" ? null : "summary",
+                        )
+                      }
+                      data-testid="dock-action-summary"
+                      className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
+                        activeDockPopup === "summary"
+                          ? palette.dockActionActive
+                          : palette.dockActionIdle
+                      }`}
+                      title="Chapter summary"
+                    >
+                      <Sparkles size={13} />
+                      <span className="hidden sm:inline">Summary</span>
+                    </button>
 
-                <button
-                  onClick={() => setActiveDockPopup((prev) => (prev === 'quiz' ? null : 'quiz'))}
-                  data-testid="dock-action-quiz"
-                  className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
-                    activeDockPopup === 'quiz' ? palette.dockActionActive : palette.dockActionIdle
-                  }`}
-                  title="Reading quiz"
-                >
-                  <GraduationCap size={13} />
-                  <span className="hidden sm:inline">Quiz</span>
-                </button>
+                    <button
+                      onClick={() =>
+                        setActiveDockPopup((prev) =>
+                          prev === "quiz" ? null : "quiz",
+                        )
+                      }
+                      data-testid="dock-action-quiz"
+                      className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${
+                        activeDockPopup === "quiz"
+                          ? palette.dockActionActive
+                          : palette.dockActionIdle
+                      }`}
+                      title="Reading quiz"
+                    >
+                      <GraduationCap size={13} />
+                      <span className="hidden sm:inline">Quiz</span>
+                    </button>
                   </>
                 )}
                 <button
                   onClick={() => setDockCollapsed((prev) => !prev)}
                   className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1.5 sm:px-2 md:px-2.5 py-1 sm:py-1.5 text-xs font-semibold transition flex-shrink-0 ${palette.dockActionIdle}`}
-                  title={dockCollapsed ? 'Expand dock' : 'Collapse dock'}
-                  aria-label={dockCollapsed ? 'Expand dock' : 'Collapse dock'}
+                  title={dockCollapsed ? "Expand dock" : "Collapse dock"}
+                  aria-label={dockCollapsed ? "Expand dock" : "Collapse dock"}
                 >
-                  {dockCollapsed ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                  {dockCollapsed ? (
+                    <ChevronUp size={13} />
+                  ) : (
+                    <ChevronDown size={13} />
+                  )}
                 </button>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Mobile chapter drawer */}
+      {isMobile && (
+        <ReaderChapterDrawer
+          open={chapterDrawerOpen}
+          onClose={() => setChapterDrawerOpen(false)}
+          chapters={chapters.map((ch, i) => ({
+            index: i,
+            title: ch.title || `Chapter ${i + 1}`,
+            id: String(ch.id || i),
+          }))}
+          selectedIndex={selectedChapterIndex}
+          onSelect={setSelectedChapterIndex}
+          bookmarks={bookmarks}
+          onToggleBookmark={toggleBookmark}
+        />
+      )}
     </div>
   );
 }

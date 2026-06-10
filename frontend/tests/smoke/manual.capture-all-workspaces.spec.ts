@@ -69,7 +69,7 @@ test('capture all workspaces and their options for audit', async ({ page }) => {
 
   // 2. Novels Workspace
   console.log('Navigating to Novels Workspace...');
-  await page.goto('/app/library', { waitUntil: 'load', timeout: ROUTE_TIMEOUT_MS });
+  await page.goto('/app/novel', { waitUntil: 'load', timeout: ROUTE_TIMEOUT_MS });
   await stabilizeWorkspace(page);
   await page.screenshot({ path: path.join(outputDir, '2_novels_library.png'), fullPage: false });
 

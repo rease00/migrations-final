@@ -80,15 +80,59 @@ const loadEnvFiles = async (): Promise<void> => {
   }
 };
 
+// Eagerly load Node modules at module init time so the sync loader can use them.
+await loadNodeModules();
+
+// Synchronously load .env files for local dev. Uses cached module references
+// from the eager init above — does NOT use dynamic import.
+function loadEnvFilesSync(): void {
+  if (!isNodeRuntime()) return;
+  const fs = _fsModule;
+  const path = _pathModule;
+  if (!fs || !path) return;
+  const envPaths = [
+    path.resolve(process.cwd(), '.env'),
+    path.resolve(process.cwd(), '.env.local'),
+    path.resolve(process.cwd(), '../.env'),
+    path.resolve(process.cwd(), '../.env.local'),
+    // Also check frontend/ subdirectory for monorepo setups
+    path.resolve(process.cwd(), 'frontend/.env'),
+    path.resolve(process.cwd(), 'frontend/.env.local'),
+  ];
+  for (const envPath of envPaths) {
+    if (fs.existsSync(envPath)) {
+      try {
+        const content = fs.readFileSync(envPath, 'utf8');
+        for (const line of content.split(/\r?\n/)) {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith('#')) continue;
+          const idx = trimmed.indexOf('=');
+          if (idx <= 0) continue;
+          const key = trimmed.slice(0, idx).trim();
+          const val = trimmed.slice(idx + 1).trim();
+          const unquoted = (
+            (val.startsWith('"') && val.endsWith('"')) ||
+            (val.startsWith("'") && val.endsWith("'"))
+          ) ? val.slice(1, -1) : val;
+          if (!process.env[key]) {
+            process.env[key] = unquoted;
+          }
+        }
+      } catch (e) {
+        console.error(`Failed to load env file ${envPath}:`, e);
+      }
+    }
+  }
+}
+
 export function getDrizzleDb(urlOverride?: string, tokenOverride?: string): DrizzleDb {
   if (_drizzle && !urlOverride) return _drizzle;
 
-  // Fire-and-forget: in production env is already populated by
-  // `initEnv()` in `app/entry.worker.ts`. In local dev Node, the import
-  // resolves on a later microtask, but env values are typically
-  // exported via `process.env` by other tooling (npm scripts, dotenv-cli)
-  // before the first DB call.
-  void loadEnvFiles();
+  // Synchronously load .env files for local dev. In production (Cloudflare Workers)
+  // env is populated by `initEnv()` in `app/entry.worker.ts` before any DB call.
+  if (!process.env.TURSO_DATABASE_URL && !process.env.TURSO_DB_URL) {
+    loadEnvFilesSync();
+  }
 
   const url = urlOverride || process.env.TURSO_DATABASE_URL || process.env.TURSO_DB_URL || '';
   const authToken = tokenOverride || process.env.TURSO_AUTH_TOKEN || process.env.TURSO_DB_AUTH_TOKEN || '';

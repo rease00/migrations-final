@@ -241,13 +241,12 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
   const source = useMemo(() => {
     const s = searchParams.get('source');
     if (s === 'novels') return 'novels';
-    if (location.pathname.includes('/library')) return 'novels';
     return 'studio';
-  }, [searchParams, location.pathname]);
+  }, [searchParams]);
 
   const visibleTabs = useMemo(() => {
-    return source === 'novels' ? (['vn'] as const) : (['plans', 'token', 'vc'] as const);
-  }, [source]);
+    return ['plans', 'token', 'vc', 'vn'] as const;
+  }, []);
 
   const selectedTabItems = useMemo(() => visibleTabs.map((id) => ({ id })), [visibleTabs]);
 
@@ -256,7 +255,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
   const [activeTab, setActiveTab] = useState<BillingSurfaceTab>(() => {
     const initialTab = parseTabFromSearch(location.search);
     if ((visibleTabs as readonly string[]).includes(initialTab)) return initialTab;
-    return source === 'novels' ? 'vn' : 'plans';
+    return 'plans';
   });
   const navigation = useNavigation();
   const isRouteLoading = navigation.state === 'loading';
@@ -333,7 +332,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
     if ((visibleTabs as readonly string[]).includes(initialTab)) {
       setActiveTab(initialTab);
     } else {
-      setActiveTab(source === 'novels' ? 'vn' : 'plans');
+      setActiveTab('plans');
     }
 
     const state = parseBillingState(location.search);
@@ -688,15 +687,15 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
         </div>
 
         <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-medium text-slate-300 backdrop-blur-md mb-8">
-            <Sparkles size={14} className="text-cyan-400" /> V FLOW AI Launch Preview
+          <div className="inline-flex items-center gap-2 rounded-full border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/50 px-4 py-1.5 text-xs font-medium text-[color:var(--vf-text-muted)] backdrop-blur-md mb-8">
+            <Sparkles size={14} className="text-[color:var(--vf-accent-primary)]" /> V FLOW AI Launch Preview
           </div>
           
-          <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl mb-6">
+          <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--vf-text)] sm:text-5xl lg:text-6xl mb-6">
             Pricing details available at launch.
           </h1>
           
-          <p className="text-lg text-slate-400 mb-4 font-medium">
+          <p className="text-lg text-[color:var(--vf-text-muted)] mb-4 font-medium">
             Plans are blurred until launch.
           </p>
 
@@ -774,7 +773,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
         {mode === 'public' ? (
           <header className="mb-16 flex flex-col items-center text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-medium text-slate-300 backdrop-blur-md mb-8">
-               <Sparkles size={14} className="text-cyan-400" /> {source === 'novels' ? 'V FLOW AI Novels' : 'V FLOW AI Studio'}
+               <Sparkles size={14} className="text-cyan-400" /> V FLOW AI Studio
             </div>
             <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl mb-6">
               Simple, transparent pricing.
@@ -789,11 +788,6 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
                    Open Dashboard
                  </a>
                )}
-               {source === 'novels' ? (
-                 <a href="/billing" className="text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors">Switch to Studio Billing</a>
-               ) : (
-                 <a href="/billing?source=novels" className="text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors">Switch to Novel Billing</a>
-               )}
             </div>
           </header>
         ) : (
@@ -807,7 +801,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
                 >
                   <ArrowLeft size={16} />
                   <span className="sr-only">
-                    {source === 'novels' ? 'Novels Hub' : 'Workspace'}
+                    Workspace
                   </span>
                 </button>
               )}

@@ -3,7 +3,7 @@ import { resolveLegacyReaderRedirect } from '../src/app/legacyReaderRedirect';
 
 describe('resolveLegacyReaderRedirect', () => {
   it('falls back to the library home when no reader context is present', () => {
-    expect(resolveLegacyReaderRedirect(undefined, undefined)).toBe('/app/library');
+    expect(resolveLegacyReaderRedirect(undefined, undefined)).toBe('/app/novel');
   });
 
   it('maps legacy mode and title slugs onto the new library read route', () => {

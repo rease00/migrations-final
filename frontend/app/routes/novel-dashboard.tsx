@@ -129,7 +129,7 @@ export default function NovelDashboard() {
             icon={<Clock size={24} />}
             title="No recent books"
             description="Start listening to find your rhythm"
-            action={<Button onClick={() => navigate('/library')}>Browse Library</Button>}
+            action={<Button onClick={() => navigate('/library')}>Browse Novels</Button>}
           />
         )}
       </section>
@@ -140,7 +140,7 @@ export default function NovelDashboard() {
           <div className="flex items-center gap-6">
             <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-100 flex items-center gap-2">
               <Compass size={14} className="text-cyan-400" />
-              <span>Explore Library</span>
+              <span>Explore Novels</span>
             </h2>
             <nav className="hidden sm:flex items-center gap-4 text-xs font-black uppercase tracking-widest text-slate-500">
               <button className="text-violet-400 border-b border-violet-400/50 pb-0.5">Trending</button>
@@ -149,7 +149,7 @@ export default function NovelDashboard() {
             </nav>
           </div>
           <button 
-            onClick={() => navigate('/novel/library')}
+            onClick={() => navigate('/novel')}
             className="text-xs font-black uppercase tracking-widest text-slate-500 hover:text-white transition-colors"
           >
             See All
@@ -192,7 +192,7 @@ export default function NovelDashboard() {
             icon={<Compass size={24} />}
             title="Discover new stories"
             description="Explore trending novels picked for you"
-            action={<Button onClick={() => navigate('/novel/library')}>Go to Library</Button>}
+            action={<Button onClick={() => navigate('/novel')}>Go to Novels</Button>}
           />
         )}
       </section>

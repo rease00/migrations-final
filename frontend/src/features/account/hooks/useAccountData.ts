@@ -27,6 +27,7 @@ import {
   readStorageJson
 } from '@/shared/storage/localStore';
 import { STORAGE_KEYS } from '@/shared/storage/keys';
+import { useUiStore } from '@/features/workspace/stores/useUiStore';
 import { type UiBrandThemeId } from '@/shared/theme/brandThemes';
 import {
   applyBrandThemeToDocument,
@@ -169,6 +170,9 @@ export function useAccountData(initialTab?: AccountTabKey) {
   // Keep the document attribute set in sync with the loader-resolved
   // values (the root.tsx <html> attrs are already correct, but the
   // body-level classes need to match).
+  // NOTE: ThemeWatcher (in FullAppProviders) now handles reactive DOM
+  // sync from the Zustand store. This legacy effect is kept for the
+  // SSR→client transition but the ThemeWatcher takes over afterwards.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     applyThemeModeToDocument(document, themeChoice as UiThemeMode, resolvedTheme);
@@ -192,14 +196,20 @@ export function useAccountData(initialTab?: AccountTabKey) {
     writeThemeCookie('theme', choice);
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const resolved = choice === 'system' ? (media.matches ? 'dark' : 'light') : choice as 'light' | 'dark';
-    applyThemeModeToDocument(document, choice as UiThemeMode, resolved);
+    setResolvedTheme(resolved);
+    // Sync to Zustand store so ThemeWatcher handles DOM + cookie reactively
+    const store = useUiStore.getState();
+    store.setUiTheme(choice as UiThemeMode);
+    store.setResolvedTheme(resolved);
   }, []);
 
   const setBrandThemeChoice = useCallback((id: UiBrandThemeId) => {
     setBrandThemeChoiceState(id);
     writeStorageString(STORAGE_KEYS.uiBrandTheme, id);
     writeThemeCookie('brand', id);
-    applyBrandThemeToDocument(document, id);
+    // Sync to Zustand store so ThemeWatcher handles DOM + cookie reactively
+    const store = useUiStore.getState();
+    store.setUiBrandTheme(id);
   }, []);
   
   const [accountProfile, setAccountProfile] = useState<AccountUserProfile | null>(null);

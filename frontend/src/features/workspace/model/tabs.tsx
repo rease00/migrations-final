@@ -2,8 +2,7 @@ import React from 'react';
 import { BookOpen, Coins, Mic, ShieldCheck, Volume2 } from 'lucide-react';
 
 export enum WorkspaceTab {
-  LIBRARY = 'LIBRARY',
-  NOVEL = 'LIBRARY',
+  NOVEL = 'NOVEL',
   STUDIO = 'STUDIO',
   VOICE_CLONING = 'VOICE_CLONING',
   BILLING = 'BILLING',
@@ -44,12 +43,12 @@ export const getWorkspaceTabs = (isAdmin: boolean): WorkspaceTabConfig[] => {
       route: '/app/studio',
     },
     {
-      id: WorkspaceTab.LIBRARY,
+      id: WorkspaceTab.NOVEL,
       icon: <BookOpen size={18} />,
       label: 'Novels',
       displayLabel: 'Novels',
       section: 'create',
-      route: '/app/library',
+      route: '/app/novel',
     },
     {
       id: WorkspaceTab.VOICE_CLONING,

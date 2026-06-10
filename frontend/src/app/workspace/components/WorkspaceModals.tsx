@@ -1,20 +1,25 @@
-import React, { useRef } from 'react';
-import { useUser } from '@/contexts/UserContext';
-import { useUiStore } from '@/features/workspace/stores/useUiStore';
-import { useStudioStore } from '@/features/studio/stores/useStudioStore';
-import { useCharacterStore } from '@/features/workspace/stores/useCharacterStore';
-import { WorkspaceTour } from './WorkspaceTour';
-import { SettingsPanel } from './SettingsPanel';
-import { BillingModal } from '@/features/billing/components/BillingModal';
-import { VoiceCloneModal } from '@/features/voice-cloning/VoiceCloneModal';
+import React, { Suspense, lazy, useRef } from "react";
+import { useUser } from "@/contexts/UserContext";
+import { useUiStore } from "@/features/workspace/stores/useUiStore";
+import { useStudioStore } from "@/features/studio/stores/useStudioStore";
+import { useCharacterUIStore } from "@/features/characters/stores/useCharacterStore";
+import { WorkspaceTour } from "./WorkspaceTour";
+import { SettingsPanel } from "./SettingsPanel";
+import { BillingModal } from "@/features/billing/components/BillingModal";
+
+const VoiceCloneModal = lazy(() =>
+  import("@/features/voice-cloning/VoiceCloneModal").then((m) => ({
+    default: m.VoiceCloneModal,
+  })),
+);
 import {
   getEngineLabel,
   getEngineDescription,
   getEngineRateLabel,
   getEngineCharsPerVfLabel,
   getRuntimeStateLabel,
-  getRuntimeStateClasses
-} from '../studioRuntimeLogic';
+  getRuntimeStateClasses,
+} from "../studioRuntimeLogic";
 
 interface WorkspaceModalsProps {
   showTour: boolean;
@@ -31,7 +36,7 @@ export function WorkspaceModals({
   isBillingModalOpen,
   setIsBillingModalOpen,
   handleVoiceCloneCreated,
-  helpers
+  helpers,
 }: WorkspaceModalsProps) {
   const settingsPanelRef = useRef<HTMLDivElement>(null);
 
@@ -52,7 +57,7 @@ export function WorkspaceModals({
     setUiStaticMode,
     resolvedTheme,
     uiFontScale,
-    setUiFontScale
+    setUiFontScale,
   } = useUiStore();
 
   // Studio Store
@@ -61,29 +66,23 @@ export function WorkspaceModals({
     ttsRuntimeStatus,
     engineSwitchInProgress,
     managedActiveEngine,
-    ttsAccessState
+    ttsAccessState,
   } = useStudioStore();
 
   // Character Store
-  const {
-    isVoiceCloneModalOpen,
-    setIsVoiceCloneModalOpen,
-    voiceCloneTarget
-  } = useCharacterStore();
+  const { isVoiceCloneModalOpen, setIsVoiceCloneModalOpen, voiceCloneTarget } =
+    useCharacterUIStore();
 
   return (
     <>
-      <WorkspaceTour
-        isOpen={showTour}
-        onClose={() => setShowTour(false)}
-      />
+      <WorkspaceTour isOpen={showTour} onClose={() => setShowTour(false)} />
       <BillingModal
         isOpen={isBillingModalOpen}
         onClose={() => setIsBillingModalOpen(false)}
       />
       {showSettings && (
         <SettingsPanel
-          isDarkUi={resolvedTheme === 'dark'}
+          isDarkUi={resolvedTheme === "dark"}
           setShowSettings={setShowSettings}
           settingsPanelRef={settingsPanelRef}
           uiBrandTheme={uiBrandTheme}
@@ -107,21 +106,35 @@ export function WorkspaceModals({
           getEngineLabel={getEngineLabel}
           getEngineDescription={getEngineDescription}
           getEngineRateLabel={(eng) => getEngineRateLabel(eng, stats?.vfUsage)}
-          getEngineCharsPerVfLabel={(eng) => getEngineCharsPerVfLabel(eng, stats?.vfUsage)}
+          getEngineCharsPerVfLabel={(eng) =>
+            getEngineCharsPerVfLabel(eng, stats?.vfUsage)
+          }
           getRuntimeStateLabel={getRuntimeStateLabel}
-          getRuntimeStateClasses={(state) => getRuntimeStateClasses(state, resolvedTheme)}
+          getRuntimeStateClasses={(state) =>
+            getRuntimeStateClasses(state, resolvedTheme)
+          }
         />
       )}
       {isVoiceCloneModalOpen && (
-        <VoiceCloneModal
-          isOpen={isVoiceCloneModalOpen}
-          onClose={() => setIsVoiceCloneModalOpen(false)}
-          onCloneCreated={handleVoiceCloneCreated}
-          sourceVoiceId={voiceCloneTarget?.voiceId || ''}
-          sourceVoiceLabel={voiceCloneTarget?.sourceVoiceLabel || ''}
-          sourceVoiceEngine={voiceCloneTarget?.sourceVoiceEngine || ''}
-          sourceVoiceUrl={voiceCloneTarget?.sourceVoiceUrl || ''}
-        />
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center p-8">
+              <span className="text-xs text-[color:var(--vf-text-muted)]">
+                Loading voice clone…
+              </span>
+            </div>
+          }
+        >
+          <VoiceCloneModal
+            isOpen={isVoiceCloneModalOpen}
+            onClose={() => setIsVoiceCloneModalOpen(false)}
+            onCloneCreated={handleVoiceCloneCreated}
+            sourceVoiceId={voiceCloneTarget?.voiceId || ""}
+            sourceVoiceLabel={voiceCloneTarget?.sourceVoiceLabel || ""}
+            sourceVoiceEngine={voiceCloneTarget?.sourceVoiceEngine || ""}
+            sourceVoiceUrl={voiceCloneTarget?.sourceVoiceUrl || ""}
+          />
+        </Suspense>
       )}
     </>
   );

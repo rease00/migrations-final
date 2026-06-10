@@ -19,6 +19,8 @@
     "dev:frontend:local": "cross-env VITE_API_PROXY_TARGET=http://127.0.0.1:5173 npm run dev:frontend",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:ui": "npm run dev:frontend",
+    "dev:nov": "npm --prefix novel run dev",
+    "novel": "npm --prefix novel run dev",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 NODE_NO_WARNINGS=1 npm run frontend:build",
     "preview": "npm --prefix frontend run preview",
     "frontend:verify:single": "npm --prefix frontend run verify:single-frontend",

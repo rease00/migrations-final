@@ -1,14 +1,19 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Menu, Sparkles, Loader2, Zap, ChevronDown, Bell, ZapOff, Zap as ZapOn } from 'lucide-react';
-import { GenerationSettings, ActiveTtsEngineKey } from '@/types';
-import { HoloCircle } from '@/app/workspace/components/HoloCircle';
-import { AppearancePopover } from './AppearancePopover';
-import { useUiStore } from '@/features/workspace/stores/useUiStore';
+import React, { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { Menu, Sparkles, Loader2, Zap, ChevronDown, Bell } from "lucide-react";
+import { GenerationSettings, ActiveTtsEngineKey } from "@/types";
+import { HoloCircle } from "@/app/workspace/components/HoloCircle";
+import { AppearancePopover } from "./AppearancePopover";
+import { useUiStore } from "@/features/workspace/stores/useUiStore";
 
 const AppearanceOrb = () => (
-  <div className="w-[18px] h-[18px] rounded-full shadow-sm ring-1 ring-[color:var(--vf-border)]/50" 
-       style={{ background: 'conic-gradient(from 90deg, #06b6d4, #8b5cf6, #ec4899, #f59e0b, #06b6d4)' }} />
+  <div
+    className="w-[18px] h-[18px] rounded-full shadow-sm ring-1 ring-[color:var(--vf-border)]/50"
+    style={{
+      background:
+        "conic-gradient(from 90deg, #06b6d4, #8b5cf6, #ec4899, #f59e0b, #06b6d4)",
+    }}
+  />
 );
 
 interface WorkspaceHeaderProps {
@@ -32,7 +37,7 @@ interface WorkspaceHeaderProps {
   v2HeaderEngineDropdownOpen: boolean;
   setV2HeaderEngineDropdownOpen: (open: boolean) => void;
   v2HeaderEngineDropdownRef: React.RefObject<HTMLDivElement | null>;
-  showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  showToast: (msg: string, type?: "success" | "error" | "info") => void;
   activeGenerationEngine: ActiveTtsEngineKey;
   setShowSettings: (show: boolean) => void;
   v2RightPanelOpen?: boolean;
@@ -65,7 +70,19 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   v2RightPanelOpen,
 }) => {
   const [appearanceOpen, setAppearanceOpen] = useState(false);
-  const { uiTheme, setUiTheme, uiBrandTheme, setUiBrandTheme, uiStaticMode, setUiStaticMode, uiFontScale, setUiFontScale, resolvedTheme } = useUiStore();
+  const {
+    uiTheme,
+    setUiTheme,
+    uiBrandTheme,
+    setUiBrandTheme,
+    uiMotionLevel,
+    setUiMotionLevel,
+    uiStaticMode,
+    setUiStaticMode,
+    uiFontScale,
+    setUiFontScale,
+    resolvedTheme,
+  } = useUiStore();
   return (
     <header className="vf-app-shell-header h-[52px] w-full shrink-0 flex items-center justify-between gap-2 px-3 md:px-6 border-b border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/70 z-40 shadow-[0_4px_30px_rgba(0,0,0,0.1)]">
       <div className="flex items-center gap-2 md:gap-3">
@@ -80,7 +97,15 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           </button>
         ) : (
           <div className="h-8 w-8 rounded-lg overflow-hidden flex items-center justify-center transition-transform hover:scale-105 duration-250 active:scale-95 cursor-pointer shadow">
-            <img src="/brand-logo.svg" alt="V FLOW AI logo" className="h-full w-full object-contain" />
+            <img
+              src="/brand-logo.svg"
+              alt="V FLOW AI logo"
+              width={32}
+              height={32}
+              className="h-full w-full object-contain"
+              loading="eager"
+              decoding="sync"
+            />
           </div>
         )}
         <div>
@@ -98,7 +123,9 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         <div className="relative" ref={v2HeaderEngineDropdownRef}>
           {isPhone ? (
             <button
-              onClick={() => setV2HeaderEngineDropdownOpen(!v2HeaderEngineDropdownOpen)}
+              onClick={() =>
+                setV2HeaderEngineDropdownOpen(!v2HeaderEngineDropdownOpen)
+              }
               className={`flex items-center justify-center w-8 h-8 rounded-xl bg-[color:var(--vf-surface-soft)]/60 hover:bg-[color:var(--vf-surface-soft)]/80 border transition-all cursor-pointer select-none text-[color:var(--vf-text)] animate-fade-in ${
                 settings.engine === "PRIME"
                   ? "border-[color:var(--vf-accent-primary)]/30 shadow-[0_0_10px_var(--vf-accent-primary-glow)]"
@@ -116,7 +143,9 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             </button>
           ) : (
             <button
-              onClick={() => setV2HeaderEngineDropdownOpen(!v2HeaderEngineDropdownOpen)}
+              onClick={() =>
+                setV2HeaderEngineDropdownOpen(!v2HeaderEngineDropdownOpen)
+              }
               className="flex items-center gap-2 h-8.5 px-3 rounded-xl bg-[color:var(--vf-surface-soft)]/60 hover:bg-[color:var(--vf-surface-soft)]/80 border border-[color:var(--vf-border)]/50 hover:border-[color:var(--vf-accent-primary)]/30 text-xs font-semibold transition-all cursor-pointer select-none text-[color:var(--vf-text)] animate-fade-in"
               title="Change Voice Synthesis Engine"
             >
@@ -128,14 +157,15 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 <Zap className="h-3.5 w-3.5 text-[color:var(--vf-accent-tertiary)]" />
               )}
               <span>
-                {engineSwitchInProgress 
-                  ? `Switching...` 
-                  : settings.engine === "PRIME" 
-                    ? "Prime v2 (HQ)" 
-                    : "Vector (Fast)"
-                }
+                {engineSwitchInProgress
+                  ? `Switching...`
+                  : settings.engine === "PRIME"
+                    ? "Prime v2 (HQ)"
+                    : "Vector (Fast)"}
               </span>
-              <ChevronDown className={`h-3 w-3 text-[color:var(--vf-text-muted)] transition-transform duration-200 ${v2HeaderEngineDropdownOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown
+                className={`h-3 w-3 text-[color:var(--vf-text-muted)] transition-transform duration-200 ${v2HeaderEngineDropdownOpen ? "rotate-180" : ""}`}
+              />
             </button>
           )}
 
@@ -148,24 +178,26 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 transition={{ duration: 0.15 }}
                 className="absolute right-[-80px] md:right-0 mt-1.5 w-64 bg-[color:var(--vf-surface)] border border-[color:var(--vf-border)]/50 rounded-xl p-1 shadow-2xl z-50 overflow-hidden"
               >
-                {([
-                  {
-                    id: "PRIME",
-                    label: "V FLOW AI Prime v2",
-                    desc: "HQ neural voice generation",
-                    badge: "HQ",
-                    icon: Sparkles,
-                    color: "text-[color:var(--vf-accent-primary)]",
-                  },
-                  {
-                    id: "VECTOR",
-                    label: "V FLOW AI Vector",
-                    desc: "Ultra fast generation speed",
-                    badge: "Fast",
-                    icon: Zap,
-                    color: "text-[color:var(--vf-accent-tertiary)]",
-                  },
-                ] as const).map((opt) => {
+                {(
+                  [
+                    {
+                      id: "PRIME",
+                      label: "V FLOW AI Prime v2",
+                      desc: "HQ neural voice generation",
+                      badge: "HQ",
+                      icon: Sparkles,
+                      color: "text-[color:var(--vf-accent-primary)]",
+                    },
+                    {
+                      id: "VECTOR",
+                      label: "V FLOW AI Vector",
+                      desc: "Ultra fast generation speed",
+                      badge: "Fast",
+                      icon: Zap,
+                      color: "text-[color:var(--vf-accent-tertiary)]",
+                    },
+                  ] as const
+                ).map((opt) => {
                   const isSelected = settings.engine === opt.id;
                   const active = isSelected && !engineSwitchInProgress;
                   const pending = engineSwitchInProgress === opt.id;
@@ -183,23 +215,33 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                         active
                           ? "bg-gradient-to-r from-[color:var(--vf-accent-primary)]/10 to-[color:var(--vf-accent-secondary)]/10 border border-[color:var(--vf-border)]/50"
                           : "hover:bg-[color:var(--vf-surface-soft)]/50 border border-transparent"
-                      } ${engineSwitchInProgress ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                      } ${engineSwitchInProgress ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
                     >
                       {pending ? (
                         <Loader2 className="h-4 w-4 mt-0.5 shrink-0 text-[color:var(--vf-text-muted)] animate-spin" />
                       ) : (
-                        <opt.icon className={`h-4 w-4 mt-0.5 shrink-0 ${opt.color}`} />
+                        <opt.icon
+                          className={`h-4 w-4 mt-0.5 shrink-0 ${opt.color}`}
+                        />
                       )}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-[color:var(--vf-text)]">{opt.label}</span>
-                          <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
-                            opt.id === "PRIME" ? "bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)]" : "bg-[color:var(--vf-accent-tertiary-soft)] text-[color:var(--vf-accent-tertiary)]"
-                          }`}>
+                          <span className="text-xs font-bold text-[color:var(--vf-text)]">
+                            {opt.label}
+                          </span>
+                          <span
+                            className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
+                              opt.id === "PRIME"
+                                ? "bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)]"
+                                : "bg-[color:var(--vf-accent-tertiary-soft)] text-[color:var(--vf-accent-tertiary)]"
+                            }`}
+                          >
                             {opt.badge}
                           </span>
                         </div>
-                        <span className="block text-[10px] text-[color:var(--vf-text-muted)] leading-normal mt-0.5">{opt.desc}</span>
+                        <span className="block text-[10px] text-[color:var(--vf-text-muted)] leading-normal mt-0.5">
+                          {opt.desc}
+                        </span>
                       </div>
                     </button>
                   );
@@ -218,17 +260,22 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           aria-haspopup="dialog"
         >
           <AppearanceOrb />
-          <ChevronDown size={10} className="text-[color:var(--vf-text-muted)]" />
+          <ChevronDown
+            size={10}
+            className="text-[color:var(--vf-text-muted)]"
+          />
         </button>
         <AppearancePopover
           open={appearanceOpen}
           onClose={() => setAppearanceOpen(false)}
           rightPanelOpen={v2RightPanelOpen}
-          isDarkUi={resolvedTheme === 'dark'}
+          isDarkUi={resolvedTheme === "dark"}
           uiTheme={uiTheme}
           setUiTheme={setUiTheme}
           uiBrandTheme={uiBrandTheme}
           setUiBrandTheme={setUiBrandTheme}
+          uiMotionLevel={uiMotionLevel}
+          setUiMotionLevel={setUiMotionLevel}
           uiStaticMode={uiStaticMode}
           setUiStaticMode={setUiStaticMode}
           uiFontScale={uiFontScale}
@@ -255,12 +302,12 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           data-testid="notifications-trigger"
           className="relative p-2 rounded-lg hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition cursor-pointer"
           title="Notifications"
-          aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+          aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
         >
           <Bell size={16} />
           {unreadCount > 0 && (
             <span className="absolute -right-0.5 -top-0.5 min-w-3.5 h-3.5 flex items-center justify-center rounded-full bg-rose-500 px-0.5 text-[8px] font-extrabold text-white">
-              {unreadCount > 99 ? '99+' : unreadCount}
+              {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
         </button>

@@ -234,7 +234,7 @@ export const WorkspaceTour: React.FC<WorkspaceTourProps> = ({ isOpen, onClose })
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -12, scale: 0.96 }}
           transition={{ duration: 0.25, ease: "easeInOut" }}
-          className="absolute z-[9995] w-[340px] max-w-[calc(100vw-32px)] rounded-2xl border border-cyan-500/20 bg-[color:var(--vf-surface)] backdrop-blur-sm p-5 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65),_inset_0_1px_1px_rgba(255,255,255,0.1)] flex flex-col pointer-events-auto"
+          className="absolute z-[9995] w-[340px] max-w-[calc(100vw-32px)] rounded-2xl border border-cyan-500/20 bg-[color:var(--vf-surface)] backdrop-blur-sm p-5 text-[color:var(--vf-text)] shadow-[0_20px_50px_rgba(0,0,0,0.65),_inset_0_1px_1px_rgba(255,255,255,0.1)] flex flex-col pointer-events-auto"
           style={isPhone || !targetRect ? {
             bottom: '24px',
             left: '50%',
@@ -252,7 +252,7 @@ export const WorkspaceTour: React.FC<WorkspaceTourProps> = ({ isOpen, onClose })
             </div>
             <button
               onClick={handleSkip}
-              className="p-1 rounded-md text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-colors"
+              className="p-1 rounded-md text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)] transition-colors"
               title="Skip Tour"
             >
               <X className="h-4 w-4" />
@@ -261,10 +261,10 @@ export const WorkspaceTour: React.FC<WorkspaceTourProps> = ({ isOpen, onClose })
 
           {/* Title & Body */}
           <div className="mb-4">
-            <h3 className="text-sm font-bold text-white mb-1.5 flex items-center gap-1.5">
+            <h3 className="text-sm font-bold text-[color:var(--vf-text)] mb-1.5 flex items-center gap-1.5">
               {currentStep.title}
             </h3>
-            <p className="text-xs text-slate-300 leading-relaxed font-medium">
+            <p className="text-xs text-[color:var(--vf-text-muted)] leading-relaxed font-medium">
               {currentStep.body}
             </p>
           </div>
@@ -288,7 +288,7 @@ export const WorkspaceTour: React.FC<WorkspaceTourProps> = ({ isOpen, onClose })
               {stepIndex > 0 && (
                 <button
                   onClick={handleBack}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white hover:bg-white/5 transition-all"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)] transition-all"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Back</span>

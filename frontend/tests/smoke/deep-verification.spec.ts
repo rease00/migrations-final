@@ -68,7 +68,7 @@ test.describe('Deep Feature & Flow Verification', () => {
     const expectedTabs = [
         { name: 'Studio', path: '/app/studio' },
         { name: 'Voices', path: '/app/voices' },
-        { name: 'Novels', path: '/app/library' }
+        { name: 'Novels', path: '/app/novel' }
     ];
 
     for (const tab of expectedTabs) {

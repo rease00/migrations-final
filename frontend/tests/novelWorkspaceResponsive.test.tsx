@@ -92,8 +92,8 @@ describe('NovelWorkspaceV2 responsive layout', () => {
     const markup = renderWorkspace();
 
     expect(markup).toContain('data-novel-layout="desktop"');
-    expect(markup).toContain('Library');
-    expect(markup).toContain('novel-library-tabs');
+    expect(markup).toContain('Novel');
+    expect(markup).toContain('novel-nav-tabs');
     expect(markup).toContain('Inspector');
     expect(markup).toContain('novel-tools-tabs');
     expect(markup).toContain('novel-editor-tabs');

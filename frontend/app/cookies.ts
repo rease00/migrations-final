@@ -36,35 +36,19 @@ export const MOTION_COOKIE_NAME = "vf_ui_motion_level";
 export const FONT_SCALE_COOKIE_NAME = "vf_ui_font_scale";
 export const STATIC_MODE_COOKIE_NAME = "vf_ui_static_mode";
 
-export const themeCookie = createCookie(THEME_COOKIE_NAME, {
+const cookieBase = {
   maxAge: ONE_YEAR_SECONDS,
   path: "/",
-  sameSite: "lax",
-});
+  sameSite: "lax" as const,
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+} as const;
 
-export const brandCookie = createCookie(BRAND_COOKIE_NAME, {
-  maxAge: ONE_YEAR_SECONDS,
-  path: "/",
-  sameSite: "lax",
-});
-
-export const motionCookie = createCookie(MOTION_COOKIE_NAME, {
-  maxAge: ONE_YEAR_SECONDS,
-  path: "/",
-  sameSite: "lax",
-});
-
-export const fontScaleCookie = createCookie(FONT_SCALE_COOKIE_NAME, {
-  maxAge: ONE_YEAR_SECONDS,
-  path: "/",
-  sameSite: "lax",
-});
-
-export const staticModeCookie = createCookie(STATIC_MODE_COOKIE_NAME, {
-  maxAge: ONE_YEAR_SECONDS,
-  path: "/",
-  sameSite: "lax",
-});
+export const themeCookie = createCookie(THEME_COOKIE_NAME, cookieBase);
+export const brandCookie = createCookie(BRAND_COOKIE_NAME, cookieBase);
+export const motionCookie = createCookie(MOTION_COOKIE_NAME, cookieBase);
+export const fontScaleCookie = createCookie(FONT_SCALE_COOKIE_NAME, cookieBase);
+export const staticModeCookie = createCookie(STATIC_MODE_COOKIE_NAME, cookieBase);
 
 const isThemeMode = (value: unknown): value is UiThemeMode =>
   typeof value === "string" && ALLOWED_THEME_MODES.has(value as UiThemeMode);

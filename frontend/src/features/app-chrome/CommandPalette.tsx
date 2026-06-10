@@ -57,11 +57,11 @@ const NAV_ITEMS: CommandItem[] = [
     href: "/app/reader-v2",
   },
   {
-    id: "library",
+    id: "novel",
     label: "Novels",
     description: "Your books & imports",
     icon: <Library className="h-4 w-4" />,
-    href: "/app/library",
+    href: "/app/novel",
   },
   {
     id: "voices",

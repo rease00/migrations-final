@@ -20,264 +20,23 @@ import { getReplatformRuntimeSummary } from '../replatform/runtime';
 import { readEnvBoolean, readEnvValue } from '../../shared/runtime/env';
 import { SUBSCRIPTION_PLANS } from '../../../../shared/plans';
 import { isAdminOpsProxyMode } from './mode';
-import { getCloudflareContext } from '../cfEnv';
+import {
+  type AnyRecord,
+  type AdminPermission,
+  type AdminContext,
+  ALL_PERMISSIONS,
+  ROLE_MATRIX,
+  COLLECTIONS,
+} from './permissions';
+import {
+  asString, asLower, asUpper,
+  asNumber, asPositiveNumber, asPositiveInt, asBoolean,
+  nowIso, nowMs, cloneRecord, parseJsonRecord,
+  json, text, httpError,
+  readJsonBody, getQueryInt, getQueryBool, isMethod,
+} from './helpers';
 
-type AnyRecord = Record<string, unknown>;
-
-type AdminPermission =
-  | 'users.read' | 'users.write'
-  | 'coupons.read' | 'coupons.write'
-  | 'billing.read' | 'billing.write'
-  | 'ops.read' | 'ops.mutate'
-  | 'guardian.read' | 'guardian.mutate'
-  | 'analytics.read' | 'audit.read'
-  | 'alerts.read' | 'alerts.write'
-  | 'scheduler.read' | 'scheduler.write'
-  | 'rbac.read' | 'rbac.write'
-  | 'teams.read' | 'teams.write'
-  | 'support.read' | 'support.reply' | 'support.ai.review' | 'support.ai.config';
-
-type AdminContext = {
-  uid: string;
-  userData: AnyRecord | null;
-  actor: AnyRecord;
-};
-
-const ALL_PERMISSIONS: AdminPermission[] = [
-  'users.read', 'users.write',
-  'coupons.read', 'coupons.write',
-  'billing.read', 'billing.write',
-  'ops.read', 'ops.mutate',
-  'guardian.read', 'guardian.mutate',
-  'analytics.read', 'audit.read',
-  'alerts.read', 'alerts.write',
-  'scheduler.read', 'scheduler.write',
-  'rbac.read', 'rbac.write',
-  'teams.read', 'teams.write',
-  'support.read', 'support.reply', 'support.ai.review', 'support.ai.config',
-];
-
-const ROLE_MATRIX: Record<string, AdminPermission[]> = {
-  super_admin: [...ALL_PERMISSIONS],
-  ops_admin: ['ops.read', 'ops.mutate', 'guardian.read', 'guardian.mutate', 'alerts.read', 'alerts.write', 'scheduler.read', 'scheduler.write', 'audit.read', 'analytics.read'],
-  billing_admin: ['users.read', 'users.write', 'billing.read', 'billing.write', 'coupons.read', 'coupons.write', 'analytics.read', 'audit.read'],
-  support_admin: ['support.read', 'support.reply', 'support.ai.review', 'support.ai.config', 'audit.read'],
-  auditor: ['audit.read', 'analytics.read', 'users.read', 'coupons.read', 'billing.read', 'alerts.read', 'scheduler.read', 'teams.read', 'support.read'],
-  viewer: ['users.read', 'coupons.read', 'billing.read', 'alerts.read', 'scheduler.read', 'teams.read', 'support.read', 'analytics.read', 'audit.read', 'ops.read', 'guardian.read'],
-};
-
-const COLLECTIONS = Object.freeze({
-  users: 'users',
-  userProfiles: 'user_profiles',
-  userIdIndex: 'user_id_index',
-  entitlements: 'entitlements',
-  usageDaily: 'usage_daily',
-  walletTransactions: 'wallet_transactions',
-  couponRedemptions: 'coupon_redemptions',
-  coupons: 'coupons',
-  adminSessionUnlock: 'admin_session_unlock',
-  adminRbacAssignments: 'admin_rbac_assignments',
-  adminAuditEvents: 'admin_audit_events',
-  adminUsageResetState: 'admin_usage_reset_state',
-  adminVcGrantRecords: 'admin_vc_grant_records',
-  adminAlertPolicies: 'admin_alert_policies',
-  adminAlertDestinations: 'admin_alert_destinations',
-  adminAlertEvents: 'admin_alert_events',
-  adminSchedulerTasks: 'admin_scheduler_tasks',
-  adminSchedulerRuns: 'admin_scheduler_runs',
-  adminAccountingRecords: 'admin_accounting_records',
-  adminAccountingMonitorRuns: 'admin_accounting_monitor_runs',
-  adminTeams: 'admin_teams',
-  adminTeamMembers: 'admin_team_members',
-  supportConversations: 'support_conversations',
-  supportMessages: 'support_messages',
-  adminSupportAiPolicy: 'admin_support_ai_policy',
-  adminNotices: 'admin_notices',
-  audioMetadataRecords: 'audio_metadata_records',
-  opsGuardianApprovals: 'ops_guardian_approvals',
-  opsGuardianActions: 'ops_guardian_actions',
-  adminGeminiSlots: 'admin_gemini_slots',
-  adminIncidents: 'admin_incidents',
-  adminFeatureFlags: 'admin_feature_flags',
-  adminAutomationRuns: 'admin_automation_runs',
-  moderationReports: 'moderation_reports',
-  withdrawals: 'withdrawals',
-  adminFinanceCashAccounts: 'admin_finance_cash_accounts',
-  adminFinanceBudgets: 'admin_finance_budgets',
-  adminFinanceProviderSnapshots: 'admin_finance_provider_snapshots',
-  adminFinanceProviderSyncRuns: 'admin_finance_provider_sync_runs',
-  adminFinanceAdjustments: 'admin_finance_adjustments',
-});
-
-const ADMIN_D1_TABLES = Object.freeze({
-  auditEvents: 'admin_audit_events',
-  rbacAssignments: 'admin_rbac_assignments',
-  config: 'admin_config',
-} as const);
-
-const ADMIN_D1_SCHEMA = `
-CREATE TABLE IF NOT EXISTS admin_audit_events (
-  event_id TEXT PRIMARY KEY NOT NULL,
-  payload_json TEXT NOT NULL,
-  sequence INTEGER NOT NULL,
-  ts TEXT NOT NULL,
-  actor_uid TEXT,
-  action TEXT,
-  resource_type TEXT,
-  subject_uid TEXT
-);
-CREATE INDEX IF NOT EXISTS admin_audit_events_ts_idx ON admin_audit_events (ts DESC);
-CREATE INDEX IF NOT EXISTS admin_audit_events_actor_uid_idx ON admin_audit_events (actor_uid);
-CREATE INDEX IF NOT EXISTS admin_audit_events_action_idx ON admin_audit_events (action);
-CREATE INDEX IF NOT EXISTS admin_audit_events_subject_uid_idx ON admin_audit_events (subject_uid);
-CREATE INDEX IF NOT EXISTS admin_audit_events_sequence_idx ON admin_audit_events (sequence DESC);
-CREATE TABLE IF NOT EXISTS admin_rbac_assignments (
-  uid TEXT PRIMARY KEY NOT NULL,
-  payload_json TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS admin_config (
-  config_key TEXT PRIMARY KEY NOT NULL,
-  payload_json TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-`;
-
-type AdminD1Statement = {
-  bind: (...values: unknown[]) => AdminD1Statement;
-  first: <T = Record<string, unknown>>() => Promise<T | null>;
-  all: <T = Record<string, unknown>>() => Promise<{ results: T[] }>;
-  run: () => Promise<unknown>;
-};
-
-type AdminD1Database = {
-  prepare: (sql: string) => AdminD1Statement;
-  exec: (sql: string) => Promise<unknown>;
-};
-
-let adminD1DatabasePromise: Promise<AdminD1Database | null> | null = null;
-let adminD1SchemaPromise: Promise<void> | null = null;
-
-const parseAdminPersistedJsonRecord = (value: string | null | undefined): Record<string, unknown> | null => {
-  const raw = String(value || '').trim();
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? parsed as Record<string, unknown>
-      : null;
-  } catch {
-    return null;
-  }
-};
-
-const getAdminD1Database = async (): Promise<AdminD1Database | null> => {
-  if (!adminD1DatabasePromise) {
-    adminD1DatabasePromise = (async () => {
-      try {
-        const { env } = await getCloudflareContext({ async: true });
-        const db = (env as { DB?: AdminD1Database }).DB;
-        return db && typeof db.prepare === 'function' ? db : null;
-      } catch {
-        return null;
-      }
-    })();
-  }
-  return adminD1DatabasePromise;
-};
-
-const ensureAdminD1Schema = async (db: AdminD1Database): Promise<void> => {
-  if (!adminD1SchemaPromise) {
-    adminD1SchemaPromise = db.exec(ADMIN_D1_SCHEMA).then(() => undefined).catch((error: unknown) => {
-      adminD1SchemaPromise = null;
-      throw error;
-    });
-  }
-  await adminD1SchemaPromise;
-};
-
-const readAdminD1Record = async (
-  db: AdminD1Database,
-  table: string,
-  keyColumn: string,
-  keyValue: string
-): Promise<Record<string, unknown> | null> => {
-  const row = await db.prepare(`SELECT payload_json FROM ${table} WHERE ${keyColumn} = ? LIMIT 1`)
-    .bind(keyValue)
-    .first<{ payload_json?: string }>();
-  return parseAdminPersistedJsonRecord(row?.payload_json || null);
-};
-
-const readAdminD1Rows = async (
-  db: AdminD1Database,
-  sql: string,
-  ...values: unknown[]
-): Promise<Record<string, unknown>[]> => {
-  const response = await db.prepare(sql).bind(...values).all<Record<string, unknown>>();
-  return Array.isArray(response?.results) ? response.results : [];
-};
-
-const writeAdminD1Record = async (
-  db: AdminD1Database,
-  table: string,
-  keyColumn: string,
-  keyValue: string,
-  payload: Record<string, unknown>,
-  updatedAt = new Date().toISOString()
-): Promise<void> => {
-  await db.prepare(`
-    INSERT INTO ${table} (${keyColumn}, payload_json, updated_at)
-    VALUES (?, ?, ?)
-    ON CONFLICT(${keyColumn}) DO UPDATE SET
-      payload_json = excluded.payload_json,
-      updated_at = excluded.updated_at
-  `)
-    .bind(keyValue, JSON.stringify(payload), updatedAt)
-    .run();
-};
-
-const deleteAdminD1Record = async (
-  db: AdminD1Database,
-  table: string,
-  keyColumn: string,
-  keyValue: string
-): Promise<void> => {
-  await db.prepare(`DELETE FROM ${table} WHERE ${keyColumn} = ?`)
-    .bind(keyValue)
-    .run();
-};
-
-const writeAdminD1AuditEvent = async (
-  db: AdminD1Database,
-  payload: Record<string, unknown>,
-): Promise<void> => {
-  const eventId = asString(payload.eventId) || randomUUID();
-  const sequence = asPositiveInt(payload.sequence, 0);
-  const ts = asString(payload.ts) || nowIso();
-  await db.prepare(`
-    INSERT INTO ${ADMIN_D1_TABLES.auditEvents} (event_id, payload_json, sequence, ts, actor_uid, action, resource_type, subject_uid)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(event_id) DO UPDATE SET
-      payload_json = excluded.payload_json,
-      sequence = excluded.sequence,
-      ts = excluded.ts,
-      actor_uid = excluded.actor_uid,
-      action = excluded.action,
-      resource_type = excluded.resource_type,
-      subject_uid = excluded.subject_uid
-  `)
-    .bind(
-      eventId,
-      JSON.stringify(payload),
-      sequence,
-      ts,
-      asString(payload.actorUid) || null,
-      asString(payload.action) || null,
-      asString(payload.resourceType) || null,
-      asString(payload.subjectUid) || null,
-    )
-    .run();
-};
+// ── D1 removed — all data persistence via Turso/Drizzle ──
 
 const DEFAULT_ADMIN_AUTOMATION_MODEL = 'gemini-2.5-flash-lite';
 
@@ -402,39 +161,8 @@ const PLAN_META = {
   },
 } as const;
 
-const DEFAULT_UNLOCK_KEY_TTL_MS = 10 * 60_000;
-const DEFAULT_UNLOCK_TOKEN_TTL_MS = 30 * 60_000;
-const DEFAULT_UNLOCK_LOCK_MS = 5 * 60_000;
 const DEFAULT_UNLOCK_MAX_ATTEMPTS = 5;
 const memoryDb = new Map<string, Map<string, AnyRecord>>();
-
-const asString = (value: unknown): string => String(value ?? '').trim();
-const asLower = (value: unknown): string => asString(value).toLowerCase();
-const asUpper = (value: unknown): string => asString(value).toUpperCase();
-const asNumber = (value: unknown, fallback = 0): number => {
-  const next = Number(value);
-  return Number.isFinite(next) ? next : fallback;
-};
-const asPositiveNumber = (value: unknown, fallback = 0): number => Math.max(0, asNumber(value, fallback));
-const asPositiveInt = (value: unknown, fallback = 0): number => Math.max(0, Math.floor(asNumber(value, fallback)));
-const asBoolean = (value: unknown): boolean => {
-  if (typeof value === 'boolean') return value;
-  const token = asLower(value);
-  return token === '1' || token === 'true' || token === 'yes' || token === 'on';
-};
-const nowIso = (): string => new Date().toISOString();
-const nowMs = (): number => Date.now();
-const cloneRecord = <T>(value: T): T => JSON.parse(JSON.stringify(value ?? null)) as T;
-const parseJsonRecord = (value: unknown): AnyRecord | null => {
-  const raw = String(value ?? '').trim();
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as AnyRecord : null;
-  } catch {
-    return null;
-  }
-};
 
 type FinanceProvidersModule = typeof import('./financeProviders');
 let financeProvidersModulePromise: Promise<FinanceProvidersModule> | null = null;

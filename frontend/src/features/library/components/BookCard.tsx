@@ -32,11 +32,14 @@ export const BookCard: React.FC<BookCardProps> = ({
       .filter(Boolean)
       .join(', ') || 'Unknown Author';
 
+  // Determine genre/subject from first tag
+  const genre = (book.subjects ?? [])[0]?.split(' -- ')[0];
+
   return (
     <div
       className="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl
                  border border-white/5 bg-slate-900/40
-                 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 hover:border-violet-500/30"
+                 transition-all duration-300 hover:shadow-2xl hover:-translate-y-0.5 hover:border-violet-500/30"
       onClick={() => onClick(book)}
       tabIndex={0}
       onKeyDown={(e) => {
@@ -48,6 +51,7 @@ export const BookCard: React.FC<BookCardProps> = ({
       role="button"
       aria-label={`Read ${book.title}`}
     >
+      {/* Cover image */}
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-[color:var(--vf-bg)]">
         <img
           src={optimizedCoverUrl}
@@ -60,8 +64,16 @@ export const BookCard: React.FC<BookCardProps> = ({
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
         
-        <div className="absolute inset-0 flex items-end justify-between p-2">
-          <span className="text-xs font-black uppercase tracking-widest text-white/70 bg-black/40 backdrop-blur-md px-1.5 py-0.5 rounded border border-white/5">
+        {/* Bottom-left badge: reads + genre */}
+        <div className="absolute bottom-2 left-2 right-2 flex items-end justify-between">
+          <div className="flex flex-col gap-1 min-w-0">
+            {genre && (
+              <span className="inline-block self-start text-[9px] font-black uppercase tracking-widest text-violet-300 bg-violet-500/20 backdrop-blur-md px-1.5 py-0.5 rounded border border-violet-500/20 truncate max-w-full">
+                {genre}
+              </span>
+            )}
+          </div>
+          <span className="text-[10px] font-black uppercase tracking-widest text-white/70 bg-black/40 backdrop-blur-md px-1.5 py-0.5 rounded border border-white/5 shrink-0">
             {book.download_count
               ? book.download_count >= 1000
                 ? `${(book.download_count / 1000).toFixed(0)}k`
@@ -70,6 +82,7 @@ export const BookCard: React.FC<BookCardProps> = ({
           </span>
         </div>
 
+        {/* Favorite button */}
         <button
           onClick={(e) => onToggleFavorite(e, book)}
           aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
@@ -84,11 +97,12 @@ export const BookCard: React.FC<BookCardProps> = ({
         </button>
       </div>
 
+      {/* Info */}
       <div className="p-2 flex flex-col flex-grow">
-        <h3 className="line-clamp-2 text-xs font-black uppercase tracking-tight text-white/90 leading-tight transition-colors group-hover:text-violet-400">
+        <h3 className="line-clamp-2 text-[11px] font-black uppercase tracking-tight text-white/90 leading-tight transition-colors group-hover:text-violet-400">
           {book.title}
         </h3>
-        <p className="line-clamp-1 text-xs font-bold uppercase tracking-wider text-slate-500 mt-0.5 group-hover:text-slate-400 transition-colors">
+        <p className="line-clamp-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-0.5 group-hover:text-slate-400 transition-colors">
           {authors}
         </p>
       </div>

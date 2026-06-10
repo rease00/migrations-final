@@ -85,8 +85,3 @@ export const COLLECTIONS = Object.freeze({
   adminFinanceAdjustments: 'admin_finance_adjustments',
 });
 
-export const ADMIN_D1_TABLES = Object.freeze({
-  auditEvents: 'admin_audit_events',
-  rbacAssignments: 'admin_rbac_assignments',
-  config: 'admin_config',
-} as const);

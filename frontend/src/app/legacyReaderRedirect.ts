@@ -77,8 +77,8 @@ export const resolveLegacyReaderRedirect = (
   const retainedQuery = serializeRetainedSearchParams(searchParams);
   const bookId = resolveBookIdFromSegments(normalizedSegments) || resolveBookIdFromSearchParams(searchParams);
   const pathname = bookId
-    ? `/app/library/${encodeURIComponent(bookId)}/read`
-    : '/app/library';
+    ? `/app/novel/${encodeURIComponent(bookId)}/read`
+    : '/app/novel';
 
   return retainedQuery ? `${pathname}?${retainedQuery}` : pathname;
 };

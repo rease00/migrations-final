@@ -45,11 +45,11 @@
   "chat.agent.runCancelable": true,
   "chat.agent.networkFilter": false,
   "chat.agent.allowedNetworkDomains": ["*"],
-  "chat.utilityModel": "customendpoint/deepseek-v4-flash-free",
-  "chat.utilitySmallModel": "customendpoint/minimax-m3-free",   // fast, small ctx
-  "chat.agent.model": "customendpoint/deepseek-v4-flash-free",
-  "chat.agent.defaultModel": "customendpoint/deepseek-v4-flash-free",
-  "chat.agent.fallbackModel": "customendpoint/minimax-m3-free"
+  "chat.utilityModel": "opencode/deepseek-v4-flash-free",
+  "chat.utilitySmallModel": "opencode/minimax-m3-free",   // fast, small ctx
+  "chat.agent.model": "opencode/deepseek-v4-flash-free",
+  "chat.agent.defaultModel": "opencode/deepseek-v4-flash-free",
+  "chat.agent.fallbackModel": "opencode/minimax-m3-free"
 }
 ```
 
@@ -61,22 +61,50 @@ All settings use the canonical `<vendor>/<id>` format. The `id` must exist in `c
 
 | Task | Model reference (in settings) | Display name | Reason |
 |------|-------------------------------|--------------|--------|
-| **Main chat** (agent) | `customendpoint/deepseek-v4-flash-free` | DeepSeek V4 Flash Free | 1M context, tool calling, free tier |
-| **Utility (autocomplete)** | `customendpoint/deepseek-v4-flash-free` | DeepSeek V4 Flash Free | Same as main; OK for ~30-200 token completions |
-| **Fallback / small jobs** | `customendpoint/minimax-m3-free` | MiniMax M3 Free | Fast, cheap |
+| **Main chat** (agent) | `opencode/deepseek-v4-flash-free` | DeepSeek V4 Flash Free | 1M context, tool calling, free tier |
+| **Utility (autocomplete)** | `opencode/deepseek-v4-flash-free` | DeepSeek V4 Flash Free | Same as main; OK for ~30-200 token completions |
+| **Fallback / small jobs** | `opencode/minimax-m3-free` | MiniMax M3 Free | Fast, cheap |
 | **Heavy / long-context** | `nim/deepseek-v4-pro` (NIM picker) | DeepSeek V4 Pro 1M (NIM) | Same class, NVIDIA NIM endpoint |
 | **Coding** | `nim/glm5` or `nim/qwen3-coder` (NIM picker) | GLM-5 / Qwen3 Coder | Specialized for code |
 | **Agentic loops / multi-step** | `nim/nemotron-super` (NIM picker) | Nemotron Super Agentic | Built for tool chains |
-| **Vision / OCR** | `customendpoint/mimo-v2.5-free` or `customendpoint/qwen3.6-plus-free` | MiMo V2.5 / Qwen3.6 Plus | 1M ctx + vision |
+| **Vision / OCR** | `opencode/mimo-v2.5-free` or `opencode/qwen3.6-plus-free` | MiMo V2.5 / Qwen3.6 Plus | 1M ctx + vision |
 
 ### 2.3 Sub-agent rule (MANDATORY)
 
+**Default model for ALL subagents: `DeepSeek V4 Flash Free (opencode)`.** This is the primary AI and the only model that should be used for subagents unless explicitly overridden for a specific narrow purpose (vision, tiny jobs).
+
 When calling `runSubagent` (or any agent-spawning tool):
 
-1. **Always** pass `model="customendpoint/deepseek-v4-flash-free"` (or `model="customendpoint/minimax-m3-free"` for tiny jobs).
-2. Sub-agents get **all** tools — never restrict their toolset.
-3. Sub-agents can spawn their own sub-agents; do not artificially cap depth.
-4. Each sub-agent run must return a single, structured final report.
+1. **Always use DeepSeek V4 Flash Free as the default.** Subagents automatically inherit the parent's model from `chat.agent.model`. Only pass the `model` parameter explicitly when overriding to a DIFFERENT model for a specific reason (e.g., a vision model for image analysis, or MiniMax for a trivial lookup).
+   - **Do NOT pass `model="DeepSeek V4 Flash Free (opencode)"` explicitly** — it's already the inherited default.
+   - When in doubt, **omit `model` entirely** — subagents will use the primary AI (DeepSeek V4 Flash Free).
+2. **Model format when overriding:** The `model` parameter expects `"Model Name (Vendor)"` format — NOT the `vendor/id` format used in `settings.json`.  
+   - Tiny jobs: `model="MiniMax M3 Free (opencode)"`  
+   - Vision tasks: `model="MiMo V2.5 (opencode)"` or `model="Qwen3.6 Plus (opencode)"`  
+   - Use the exact `name` (e.g. "opencode") from `chatLanguageModels.json` as the vendor prefix.
+3. Sub-agents get **all** tools — never restrict their toolset.
+4. Sub-agents can spawn their own sub-agents; do not artificially cap depth.
+5. Each sub-agent run must return a single, structured final report.
+
+### 2.4 Built-in agent definitions (CRITICAL — override VS Code defaults)
+
+VS Code ships built-in agent definitions as `.agent.md` files in:
+```
+%APPDATA%\Code\User\globalStorage\github.copilot-chat\
+├── explore-agent\Explore.agent.md    ← Uses model directly
+├── ask-agent\Ask.agent.md            ← disable-model-invocation: true
+└── plan-agent\Plan.agent.md          ← disable-model-invocation: true
+```
+
+**The `Explore` agent had `Claude Haiku 4.5 (copilot)` hardcoded as its model** — overriding the workspace's DeepSeek setting. This was fixed on 2026-06-09.
+
+**⚠️ If VS Code updates, it may overwrite these files.** Re-check after VS Code updates.
+
+| Agent | Status |
+|-------|--------|
+| `Explore` | ✅ Now uses `['DeepSeek V4 Flash Free (opencode)']` |
+| `Ask` | ✅ `disable-model-invocation: true` (no model used) |
+| `Plan` | ✅ `disable-model-invocation: true` (no model used) |
 
 ---
 
@@ -152,8 +180,8 @@ VS Code reads chat hooks from (first match wins):
 | Agent hangs forever | Check `chat.agent.runCancelable: true` is on; cancel via Copilot UI |
 | Sub-agent gets "tool not found" | Sub-agents MUST inherit all parent tools — do not restrict |
 | Vite build OOM | `npm run with:flags -- run build` (or `cross-env` is already on the root `build` script) |
-| Wrong model used for titles | `chat.utilitySmallModel: "customendpoint/minimax-m3-free"` (done) |
-| Copilot complains "model not found" | Verify `chatLanguageModels.json` IDs match the `customendpoint` provider entries |
+| Wrong model used for titles | `chat.utilitySmallModel: "opencode/minimax-m3-free"` (done) |
+| Copilot complains "model not found" | Verify `chatLanguageModels.json` IDs match the `opencode` provider entries |
 | `npm warn Unknown project config` in `.npmrc` | Do NOT put `NODE_OPTIONS` / `UV_THREADPOOL_SIZE` in `.npmrc`; use one of the methods in §1.1 |
 | Heap stays at 4144 MB even with flags "set" | They weren't propagated. Use `npm run with:flags -- ...` or add to PowerShell profile. See §1.1. |
 

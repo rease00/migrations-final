@@ -28,14 +28,14 @@ export function Dialog({
     <D.Root {...(open != null && { open })} {...(onOpenChange != null && { onOpenChange })}>
       {trigger && <D.Trigger asChild>{trigger}</D.Trigger>}
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-[var(--z-modal)] bg-black/60 backdrop-blur-sm animate-in fade-in-0" />
+        <D.Overlay className="fixed inset-0 z-modal bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <D.Content
           className={cn(
-            "fixed left-1/2 top-1/2 z-[var(--z-modal)] -translate-x-1/2 -translate-y-1/2",
+            "fixed left-1/2 top-1/2 z-modal -translate-x-1/2 -translate-y-1/2",
+            "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+            "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
             "w-[min(90vw,480px)] rounded-2xl p-6",
             "border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-2xl",
-            "animate-in fade-in-0 zoom-in-95",
-            "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
             "outline-none",
             className,
           )}

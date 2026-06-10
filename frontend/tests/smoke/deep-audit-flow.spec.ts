@@ -365,7 +365,7 @@ test.describe('V FLOW AI Premium Deep Audit Flow', () => {
     // --- STEP 3: NAVIGATIONAL TABS AND LATENCY VERIFICATION ---
     const TABS = [
       { name: 'Voices', path: '/app/voices', screenshot: '03-voices-tab.png' },
-      { name: 'Novels', path: '/app/library', screenshot: '05-library-tab.png' }
+      { name: 'Novels', path: '/app/novel', screenshot: '05-library-tab.png' }
     ];
 
     for (const tab of TABS) {

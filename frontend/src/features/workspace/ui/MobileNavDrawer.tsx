@@ -57,16 +57,16 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
             animate={{ opacity: 1, x: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { x: "-100%" }}
             transition={prefersReducedMotion ? { duration: 0.1 } : { type: "spring", bounce: 0, duration: 0.35 }}
-            className="vf-mobile-drawer fixed top-0 left-0 h-full w-[min(85vw,20rem)] bg-[color:var(--vf-surface)] border-r border-[color:var(--vf-border)] z-50 flex flex-col p-5 text-white"
+            className="vf-mobile-drawer fixed top-0 left-0 h-full w-[min(85vw,20rem)] bg-[color:var(--vf-surface)] border-r border-[color:var(--vf-border)] z-50 flex flex-col p-5 text-[color:var(--vf-text)]"
           >
             <div className="flex items-center justify-between mb-8">
               <div className="flex items-center gap-2">
                 <img src="/brand-logo.svg" alt="V FLOW AI logo" className="h-5 w-5 object-contain" width={20} height={20} loading="eager" fetchPriority="high" decoding="async" />
-                <span className="font-bold text-sm tracking-wider text-cyan-400">V FLOW AI</span>
+                <span className="font-bold text-sm tracking-wider text-[color:var(--vf-accent-primary)]">V FLOW AI</span>
               </div>
               <button
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white transition"
+                className="p-1 rounded-lg text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition"
               >
                 <X size={18} />
               </button>
@@ -89,8 +89,8 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                     }}
                     className={`flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer ${
                       isCurrent
-                        ? "bg-cyan-950 text-cyan-300 border border-cyan-700"
-                        : "text-slate-300 hover:text-white"
+                        ? "bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/30"
+                        : "text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)]"
                     }`}
                   >
                     <item.icon className="h-5 w-5" />
@@ -109,8 +109,8 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                   }}
                   className={`flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer ${
                     activeTab === Tab.ADMIN
-                      ? "bg-purple-950 text-purple-300 border border-purple-700"
-                      : "text-slate-300 hover:text-white"
+                      ? "bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/30"
+                      : "text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)]"
                   }`}
                 >
                   <Lock className="h-5 w-5" />
@@ -119,20 +119,20 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
               )}
             </nav>
 
-            <div className="border-t border-slate-700 pt-4 flex flex-col gap-2.5 mt-auto">
+            <div className="border-t border-[color:var(--vf-border)]/40 pt-4 flex flex-col gap-2.5 mt-auto">
               <button
                 type="button"
                 onClick={() => {
                   setIsMobileMenuOpen(false);
-                  void router.push("/app/library");
+                  void router.push("/app/novel");
                 }}
-                className="flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold bg-violet-950 text-violet-300 border border-violet-700 group cursor-pointer"
+                className="flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/30 group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <BookOpen size={16} className="text-violet-400" />
+                  <BookOpen size={16} className="text-[color:var(--vf-accent-secondary)]" />
                   <span>Novels Platform</span>
                 </div>
-                <ArrowLeftRight size={14} className="text-violet-400" />
+                <ArrowLeftRight size={14} className="text-[color:var(--vf-accent-secondary)]" />
               </button>
 
               <button
@@ -141,7 +141,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                   setIsMobileMenuOpen(false);
                   setShowSettings(true);
                 }}
-                className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:text-white transition cursor-pointer"
+                className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition cursor-pointer"
               >
                 <Settings className="h-5 w-5" />
                 <span>Workspace Settings</span>
@@ -153,7 +153,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                   setIsMobileMenuOpen(false);
                   void router.push("/app/profile");
                 }}
-                className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:text-white transition cursor-pointer"
+                className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition cursor-pointer"
               >
                 <User className="h-5 w-5" />
                 <span>Account Profile</span>

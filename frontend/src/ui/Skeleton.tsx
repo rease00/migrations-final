@@ -19,6 +19,7 @@ export function Skeleton({
     <div
       role="status"
       aria-label="Loading"
+      aria-live="polite"
       style={{ width, height }}
       className={cn(
         "animate-pulse bg-[var(--glass-bg-2)]",

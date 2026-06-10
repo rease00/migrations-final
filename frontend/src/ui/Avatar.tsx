@@ -34,6 +34,7 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
       "?");
 
   const avatarWidth = size === "xl" ? 224 : size === "lg" ? 176 : size === "md" ? 144 : 112;
+  const cssSize = size === "xl" ? 56 : size === "lg" ? 44 : size === "md" ? 36 : 28;
   const optimizedSrc = useMemo(
     () => (src ? cfImage(src, { width: avatarWidth, quality: 80, fit: "cover" }) : ""),
     [src, avatarWidth],
@@ -54,6 +55,8 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
         <img
           src={optimizedSrc}
           alt={alt ?? ""}
+          width={cssSize}
+          height={cssSize}
           className="h-full w-full object-cover"
           referrerPolicy="no-referrer"
           loading="lazy"

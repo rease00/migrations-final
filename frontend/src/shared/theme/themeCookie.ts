@@ -49,7 +49,7 @@ const writeCookie = (name: string, value: string, options: CookieWriteOptions = 
   if (typeof document === 'undefined') {
     return;
   }
-  const sameSite = 'Lax';
+  const sameSite = 'Lax' as const;
   const maxAge = ONE_YEAR_SECONDS;
   document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; SameSite=${sameSite}`;
 };

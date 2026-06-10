@@ -30,6 +30,7 @@ const constantTimeEqual = async (a: string, b: string): Promise<boolean> => {
   return result === 0;
 };
 import { apiHandler } from "../../src/server/middleware/apiWrapper";
+import { storeBillingReceipt } from "../../src/server/services/r2-lifecycle";
 import { db } from "../../src/server/db/drizzleClient";
 import {
   billingOperations as baseBillingOperations,
@@ -532,7 +533,7 @@ export const action = async (args: ActionFunctionArgs) => {
 
   // 1. Webhook - Bypass Auth
   if (normalizedPath.endsWith("/v2/billing/webhook")) {
-    const handler = apiHandler(async (request) => {
+    const handler = apiHandler(async (request, _user, _params, ctx) => {
       const rawBody = await request.clone().text();
       const signatureHeader = request.headers.get("stripe-signature") || "";
       const secret = stripeWebhookSecret();
@@ -666,6 +667,28 @@ export const action = async (args: ActionFunctionArgs) => {
           } else if (kind === "vn-token-pack") {
             await atomicUpdateEntitlementsBalance(db, uid, {
               vnBalance: asPositiveNumber(metadata.packVn),
+            });
+          }
+
+          // Store billing receipt in R2 for compliance/audit
+          const env = (ctx as any)?.env ?? {};
+          const sessionId = asString(object.id);
+          if (sessionId) {
+            storeBillingReceipt(env, uid, sessionId, {
+              eventId: asString(event.id),
+              type: event.type,
+              kind,
+              billingKind: kind,
+              sessionId,
+              uid,
+              amountTotal: object.amount_total,
+              currency: object.currency,
+              customer: object.customer,
+              customerEmail: object.customer_email || object.customer_details?.email,
+              metadata,
+              createdAt: currentIso(),
+            }).catch((err: unknown) => {
+              console.error('[Billing] Failed to store receipt in R2:', (err as Error).message);
             });
           }
         }

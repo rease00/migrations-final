@@ -22,7 +22,7 @@ export interface Book {
   media_type: string;
   formats: BookFormat;
   download_count: number;
-  source?: 'gutenberg' | 'openlibrary' | 'published';
+  source?: "gutenberg" | "openlibrary" | "published";
   description?: string;
   /** Firestore-published fields (only present for source='published') */
   authorId?: string;
@@ -39,9 +39,35 @@ export interface GutendexResponse {
   results: Book[];
 }
 
+export interface OpenLibraryAuthor {
+  name?: string;
+}
+
+export interface OpenLibraryWork {
+  key: string;
+  title: string;
+  edition_count?: number;
+  cover_id?: number;
+  cover_edition_key?: string;
+  subject?: string[];
+  authors?: OpenLibraryAuthor[];
+  first_publish_year?: number;
+  has_fulltext?: boolean;
+  public_scan?: boolean;
+  availability?: Record<string, unknown>;
+}
+
+export interface OpenLibraryResponse {
+  key?: string;
+  name?: string;
+  subject_type?: string;
+  work_count?: number;
+  works?: OpenLibraryWork[];
+}
+
 export interface ChatMessage {
   id: string;
-  role: 'user' | 'model';
+  role: "user" | "model";
   text: string;
   timestamp: number;
 }
@@ -67,16 +93,16 @@ export interface PlaybackState {
   chunkDuration?: number;
 }
 
-export type ReaderScriptPlaybackSource = 'raw' | 'ai' | 'cached';
+export type ReaderScriptPlaybackSource = "raw" | "ai" | "cached";
 
-export type TtsEngine = 'cloud';
-export type SpeakerMode = 'single' | 'multi';
+export type TtsEngine = "cloud";
+export type SpeakerMode = "single" | "multi";
 
 export interface SpeakerConfig {
   name: string;
   voice: string;
-  inferredGender?: 'male' | 'female' | 'neutral' | undefined;
-  inferredAge?: 'young' | 'adult' | 'elderly' | undefined;
+  inferredGender?: "male" | "female" | "neutral" | undefined;
+  inferredAge?: "young" | "adult" | "elderly" | undefined;
 }
 
 export interface TtsSettings {
@@ -92,7 +118,7 @@ export interface TtsSettings {
 export interface AmbianceTrack {
   id: string;
   name: string;
-  category: 'nature' | 'cafe' | 'ambient';
+  category: "nature" | "cafe" | "ambient";
   url: string;
   duration: number;
   volume: number;
@@ -100,7 +126,7 @@ export interface AmbianceTrack {
 
 export interface DockState {
   isMinimized: boolean;
-  currentView: 'player' | 'tts' | 'ambiance' | 'script' | 'speaker';
+  currentView: "player" | "tts" | "ambiance" | "script" | "speaker";
 }
 
 export interface SavedBook {
@@ -167,11 +193,11 @@ export interface LastPlayedRecord {
 }
 
 export type LibraryViewState =
-  | 'BROWSE'
-  | 'SEARCH'
-  | 'BOOK_DETAIL'
-  | 'FAVORITES'
-  | 'AI_CHAT'
-  | 'READ';
+  | "BROWSE"
+  | "SEARCH"
+  | "BOOK_DETAIL"
+  | "FAVORITES"
+  | "AI_CHAT"
+  | "READ";
 
-export type LanguageCode = 'en' | 'all';
+export type LanguageCode = "en" | "all";

@@ -1,22 +1,45 @@
-import React, { useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import { X, Mic2, Bot, Sliders, Music, Globe, History, ChevronRight, ChevronLeft } from 'lucide-react';
-import { GenerationSettings, ActiveTtsEngineKey } from '@/types';
-import { VoicePickerDrawer } from '@/features/studio/v2/VoicePickerDrawer';
-import { PresetsPanel, type VoicePreset } from '@/features/studio/v2/PresetsPanel';
-import { SettingsPanel as SettingsPanelV2 } from '@/features/studio/v2/SettingsPanel';
-import { MixPanel } from '@/features/studio/v2/MixPanel';
-import { TranslatePanel } from '@/features/studio/v2/TranslatePanel';
-import { HistoryPanel as HistoryPanelV2 } from '@/features/studio/v2/HistoryPanel';
+import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  X,
+  Mic2,
+  Bot,
+  Sliders,
+  Music,
+  Globe,
+  History,
+  ChevronRight,
+  ChevronLeft,
+} from "lucide-react";
+import { GenerationSettings, ActiveTtsEngineKey } from "@/types";
+import { VoicePickerDrawer } from "@/features/studio/v2/VoicePickerDrawer";
+import {
+  PresetsPanel,
+  type VoicePreset,
+} from "@/features/studio/v2/PresetsPanel";
+import { SettingsPanel as SettingsPanelV2 } from "@/features/studio/v2/SettingsPanel";
+import { MixPanel } from "@/features/studio/v2/MixPanel";
+import { TranslatePanel } from "@/features/studio/v2/TranslatePanel";
+import { HistoryPanel as HistoryPanelV2 } from "@/features/studio/v2/HistoryPanel";
 
-import { useWorkspaceViewport } from '@/shared/ui/useWorkspaceViewport';
+import { useWorkspaceViewport } from "@/shared/ui/useWorkspaceViewport";
 
 interface V2RightPanelProps {
   v2RightPanelOpen: boolean;
   setV2RightPanelOpen: (open: boolean) => void;
-  v2RightActiveTab: 'voices' | 'presets' | 'settings' | 'mix' | 'translate' | 'history';
-  setV2RightActiveTab: React.Dispatch<React.SetStateAction<'voices' | 'presets' | 'settings' | 'mix' | 'translate' | 'history'>>;
+  v2RightActiveTab:
+    | "voices"
+    | "presets"
+    | "settings"
+    | "mix"
+    | "translate"
+    | "history";
+  setV2RightActiveTab: React.Dispatch<
+    React.SetStateAction<
+      "voices" | "presets" | "settings" | "mix" | "translate" | "history"
+    >
+  >;
   settings: GenerationSettings;
   setSettings: React.Dispatch<React.SetStateAction<GenerationSettings>>;
   previewState: any;
@@ -24,12 +47,20 @@ interface V2RightPanelProps {
   handleVoicePreview: (voiceId: string, name: string) => Promise<void>;
   isStudioMultiSpeakerEnabled: boolean;
   characterLibrary: any[];
-  openVoiceConversionForVoiceId: (voiceId: string, speakerName?: string, characterId?: string) => void;
+  openVoiceConversionForVoiceId: (
+    voiceId: string,
+    speakerName?: string,
+    characterId?: string,
+  ) => void;
   studioVoiceOptions: any[];
   castSpeakers: any[];
   castVoiceOptions: any[];
   speakerVcReferenceMap: any;
-  upsertSpeakerVoiceMapping: (speaker: string, voiceId: string, mapping?: any) => any;
+  upsertSpeakerVoiceMapping: (
+    speaker: string,
+    voiceId: string,
+    mapping?: any,
+  ) => any;
   isAutoAssigningCast: boolean;
   autoAssignCastVoices: () => void;
   v2Presets: VoicePreset[];
@@ -98,8 +129,10 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
   useEffect(() => {
     if (!isPhone || !v2RightPanelOpen) return;
     const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
   }, [isPhone, v2RightPanelOpen]);
 
   const drawerContent = (
@@ -125,26 +158,40 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
         {v2RightActiveTab === "voices" && (
           <VoicePickerDrawer
             selectedVoiceId={settings.voiceId}
-            onSelectVoice={(id) => setSettings((prev) => ({ ...prev, voiceId: id }))}
+            onSelectVoice={(id) =>
+              setSettings((prev) => ({ ...prev, voiceId: id }))
+            }
             previewingVoiceId={previewState?.id || null}
             onPreviewVoice={(voiceId) => {
-              const voice = (galleryVoicePool || []).find(v => v?.id === voiceId);
+              const voice = (galleryVoicePool || []).find(
+                (v) => v?.id === voiceId,
+              );
               void handleVoicePreview(voiceId, voice ? voice.name : "");
             }}
             isMultiSpeaker={isStudioMultiSpeakerEnabled}
             onOpenVoiceClone={(voiceId, speakerName) => {
-              const char = (characterLibrary || []).find(c => c?.name?.toLowerCase() === speakerName?.toLowerCase());
+              const char = (characterLibrary || []).find(
+                (c) => c?.name?.toLowerCase() === speakerName?.toLowerCase(),
+              );
               openVoiceConversionForVoiceId(voiceId, speakerName, char?.id);
             }}
             voices={studioVoiceOptions}
             castSpeakers={castSpeakers}
             characterLibrary={characterLibrary}
-            castVoiceOptions={(castVoiceOptions && castVoiceOptions.length > 0) ? castVoiceOptions : studioVoiceOptions}
+            castVoiceOptions={
+              castVoiceOptions && castVoiceOptions.length > 0
+                ? castVoiceOptions
+                : studioVoiceOptions
+            }
             speakerVcReferenceMap={speakerVcReferenceMap}
             onUpdateSpeakerVoice={(speaker, voiceId) => {
               setSettings((prev) => ({
                 ...prev,
-                speakerMapping: upsertSpeakerVoiceMapping(speaker, voiceId, prev.speakerMapping),
+                speakerMapping: upsertSpeakerVoiceMapping(
+                  speaker,
+                  voiceId,
+                  prev.speakerMapping,
+                ),
               }));
             }}
             isAutoAssigningCast={isAutoAssigningCast}
@@ -175,9 +222,13 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
             engine={settings.engine}
             onEngineChange={activateTtsEngine}
             speed={settings.speed}
-            onSpeedChange={(s) => setSettings((prev) => ({ ...prev, speed: s }))}
+            onSpeedChange={(s) =>
+              setSettings((prev) => ({ ...prev, speed: s }))
+            }
             pitch={settings.pitch as "Medium" | "Low" | "High"}
-            onPitchChange={(p) => setSettings((prev) => ({ ...prev, pitch: p as any }))}
+            onPitchChange={(p) =>
+              setSettings((prev) => ({ ...prev, pitch: p }))
+            }
             stability={v2Stability}
             onStabilityChange={setV2Stability}
             styleExaggeration={v2StyleExaggeration}
@@ -187,7 +238,12 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
         {v2RightActiveTab === "mix" && (
           <MixPanel
             selectedTrackId={settings.musicTrackId || null}
-            onSelectTrack={(id) => setSettings((prev) => ({ ...prev, musicTrackId: id || undefined }))}
+            onSelectTrack={(id) =>
+              setSettings((prev) => ({
+                ...prev,
+                musicTrackId: id || undefined,
+              }))
+            }
             volume={v2BgMusicVolume}
             onVolumeChange={setV2BgMusicVolume}
             customMusicTrackUpload={customMusicTrackUpload}
@@ -205,7 +261,9 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
         )}
         {v2RightActiveTab === "history" && (
           <HistoryPanelV2
-            items={v2HistoryItems.filter((item) => !v2DeletedHistoryIds.includes(item.id))}
+            items={v2HistoryItems.filter(
+              (item) => !v2DeletedHistoryIds.includes(item.id),
+            )}
             onPlayItem={(item) => {
               setGeneratedAudioUrlManaged(item.audioUrl || null);
               setV2DockStatus("playing");
@@ -223,7 +281,10 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
     <>
       {/* Desktop: click-outside backdrop */}
       {!isPhone && v2RightPanelOpen && (
-        <div className="fixed inset-0 z-30" onClick={() => setV2RightPanelOpen(false)} />
+        <div
+          className="fixed inset-0 z-30"
+          onClick={() => setV2RightPanelOpen(false)}
+        />
       )}
 
       {/* Desktop: Floating detached right sidebar */}
@@ -240,7 +301,7 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
                   exit={{ width: 0, opacity: 0 }}
                   transition={{ type: "spring", bounce: 0, duration: 0.3 }}
                   className="overflow-hidden pointer-events-auto"
-                  style={{ transformOrigin: 'right center' }}
+                  style={{ transformOrigin: "right center" }}
                 >
                   {drawerContent}
                 </motion.div>
@@ -249,14 +310,18 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
 
             {/* Tab Rail */}
             <aside className="pointer-events-auto flex flex-col items-center py-5 gap-2.5 rounded-2xl bg-[color:var(--vf-bg)] border border-[color:var(--vf-border)]/40 shadow-[0_8px_32px_rgba(0,0,0,0.5)] w-14">
-              {([
-                { id: "voices" as const, icon: Mic2, label: isStudioMultiSpeakerEnabled ? "Cast" : "Voices" },
+              {[
+                {
+                  id: "voices" as const,
+                  icon: Mic2,
+                  label: isStudioMultiSpeakerEnabled ? "Cast" : "Voices",
+                },
                 { id: "presets" as const, icon: Bot, label: "Presets" },
                 { id: "settings" as const, icon: Sliders, label: "Settings" },
                 { id: "mix" as const, icon: Music, label: "Mixing" },
                 { id: "translate" as const, icon: Globe, label: "Translate" },
                 { id: "history" as const, icon: History, label: "History" },
-              ]).map((tab) => {
+              ].map((tab) => {
                 const isActive = v2RightActiveTab === tab.id;
                 return (
                   <button
@@ -277,13 +342,21 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
                     }`}
                     title={tab.label}
                   >
-                    <tab.icon className={`h-4 w-4 transition-transform duration-300 ${isActive && v2RightPanelOpen ? 'scale-110 drop-shadow-[0_0_6px_var(--vf-accent-primary-glow)]' : ''}`} />
-                    <span className="text-xs mt-0.5 font-bold tracking-wide scale-90">{tab.label}</span>
+                    <tab.icon
+                      className={`h-4 w-4 transition-transform duration-300 ${isActive && v2RightPanelOpen ? "scale-110 drop-shadow-[0_0_6px_var(--vf-accent-primary-glow)]" : ""}`}
+                    />
+                    <span className="text-xs mt-0.5 font-bold tracking-wide scale-90">
+                      {tab.label}
+                    </span>
                     {isActive && v2RightPanelOpen && (
                       <motion.div
                         layoutId="activeRailBorder"
                         className="absolute right-0 w-1 h-4 bg-[color:var(--vf-accent-primary)] rounded-l-lg shadow-[0_0_10px_var(--vf-accent-primary-glow)]"
-                        transition={{ type: "spring", stiffness: 320, damping: 25 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 320,
+                          damping: 25,
+                        }}
                       />
                     )}
                   </button>
@@ -311,143 +384,181 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
       )}
 
       {/* Mobile Popup (Portaled) */}
-      {isPhone && typeof window !== "undefined" && createPortal(
-        <AnimatePresence>
-          {v2RightPanelOpen && (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center pointer-events-none p-3">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setV2RightPanelOpen(false)}
-                className="fixed inset-0 bg-black/40 z-30 pointer-events-auto cursor-pointer"
-              />
-              <motion.div
-                key={`mainapp-v2-popup-${v2RightActiveTab}`}
-                initial={{ opacity: 0, scale: 0.96, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96, y: 12 }}
-                transition={{ type: "spring", damping: 26, stiffness: 240 }}
-                className="relative w-full max-h-[68dvh] h-auto sm:max-h-[72dvh] md:max-h-[76dvh] md:max-w-[420px] lg:max-w-[480px] xl:max-w-[520px] rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/95 shadow-[0_24px_64px_rgba(0,0,0,0.55)] z-40 flex flex-col overflow-hidden text-[color:var(--vf-text)] pointer-events-auto"
-              >
-                <div className="flex items-center justify-between px-3 pt-2.5 pb-2 shrink-0 border-b border-[color:var(--vf-border)]/40 relative">
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--vf-text-muted)]">
-                      {v2RightActiveTab === "voices"
-                        ? "VOICES PANEL"
-                        : `${v2RightActiveTab.toUpperCase()} PANEL`}
-                    </span>
+      {isPhone &&
+        typeof window !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {v2RightPanelOpen && (
+              <div className="fixed inset-0 z-[60] flex items-center justify-center pointer-events-none p-3">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => setV2RightPanelOpen(false)}
+                  className="fixed inset-0 bg-black/40 z-30 pointer-events-auto cursor-pointer"
+                />
+                <motion.div
+                  key={`mainapp-v2-popup-${v2RightActiveTab}`}
+                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                  transition={{ type: "spring", damping: 26, stiffness: 240 }}
+                  className="relative w-full max-h-[68dvh] h-auto sm:max-h-[72dvh] md:max-h-[76dvh] md:max-w-[420px] lg:max-w-[480px] xl:max-w-[520px] rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/95 shadow-[0_24px_64px_rgba(0,0,0,0.55)] z-40 flex flex-col overflow-hidden text-[color:var(--vf-text)] pointer-events-auto"
+                >
+                  <div className="flex items-center justify-between px-3 pt-2.5 pb-2 shrink-0 border-b border-[color:var(--vf-border)]/40 relative">
+                    <div className="flex items-center gap-2">
+                      <div className="h-2 w-2 rounded-full bg-[color:var(--vf-accent-primary)] animate-pulse" />
+                      <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--vf-text-muted)]">
+                        {v2RightActiveTab === "voices"
+                          ? "VOICES PANEL"
+                          : `${v2RightActiveTab.toUpperCase()} PANEL`}
+                      </span>
+                    </div>
+                    <button
+                      id="v2-close-right-panel"
+                      onClick={() => setV2RightPanelOpen(false)}
+                      className="p-1 rounded-lg text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] cursor-pointer"
+                    >
+                      <X size={16} />
+                    </button>
                   </div>
-                  <button
-                    id="v2-close-right-panel"
-                    onClick={() => setV2RightPanelOpen(false)}
-                    className="p-1 rounded-lg text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] cursor-pointer"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-                <div className="flex-1 overflow-y-auto p-1.5 pb-10 md:p-2.5 overflow-x-hidden studio-scrollbar">
-                  {v2RightActiveTab === "voices" && (
-                    <VoicePickerDrawer
-                      selectedVoiceId={settings.voiceId}
-                      onSelectVoice={(id) => setSettings((prev) => ({ ...prev, voiceId: id }))}
-                      previewingVoiceId={previewState?.id || null}
-                      onPreviewVoice={(voiceId) => {
-                        const voice = (galleryVoicePool || []).find(v => v?.id === voiceId);
-                        void handleVoicePreview(voiceId, voice ? voice.name : "");
-                      }}
-                      isMultiSpeaker={isStudioMultiSpeakerEnabled}
-                      onOpenVoiceClone={(voiceId, speakerName) => {
-                        const char = (characterLibrary || []).find(c => c?.name?.toLowerCase() === speakerName?.toLowerCase());
-                        openVoiceConversionForVoiceId(voiceId, speakerName, char?.id);
-                      }}
-                      voices={studioVoiceOptions}
-                      castSpeakers={castSpeakers}
-                      characterLibrary={characterLibrary}
-                      castVoiceOptions={(castVoiceOptions && castVoiceOptions.length > 0) ? castVoiceOptions : studioVoiceOptions}
-                      speakerVcReferenceMap={speakerVcReferenceMap}
-                      onUpdateSpeakerVoice={(speaker, voiceId) => {
-                        setSettings((prev) => ({
-                          ...prev,
-                          speakerMapping: upsertSpeakerVoiceMapping(speaker, voiceId, prev.speakerMapping),
-                        }));
-                      }}
-                      isAutoAssigningCast={isAutoAssigningCast}
-                      onAutoAssignCast={autoAssignCastVoices}
-                    />
-                  )}
-                  {v2RightActiveTab === "presets" && (
-                    <PresetsPanel
-                      presets={v2Presets}
-                      onCreatePreset={(newPreset) => {
-                        const p: VoicePreset = {
-                          ...newPreset,
-                          id: String(Date.now()),
-                        };
-                        setV2Presets((prev) => [...prev, p]);
-                      }}
-                      onDeletePreset={(id) => {
-                        setV2Presets((prev) => prev.filter((p) => p.id !== id));
-                      }}
-                      onApplyPreset={(preset) => {
-                        handleApplyPreset(preset);
-                        setV2RightPanelOpen(false);
-                      }}
-                    />
-                  )}
-                  {v2RightActiveTab === "settings" && (
-                    <SettingsPanelV2
-                      engine={settings.engine}
-                      onEngineChange={activateTtsEngine}
-                      speed={settings.speed}
-                      onSpeedChange={(s) => setSettings((prev) => ({ ...prev, speed: s }))}
-                      pitch={settings.pitch as "Medium" | "Low" | "High"}
-                      onPitchChange={(p) => setSettings((prev) => ({ ...prev, pitch: p as any }))}
-                      stability={v2Stability}
-                      onStabilityChange={setV2Stability}
-                      styleExaggeration={v2StyleExaggeration}
-                      onStyleExaggerationChange={setV2StyleExaggeration}
-                    />
-                  )}
-                  {v2RightActiveTab === "mix" && (
-                    <MixPanel
-                      selectedTrackId={settings.musicTrackId || null}
-                      onSelectTrack={(id) => setSettings((prev) => ({ ...prev, musicTrackId: id || undefined }))}
-                      volume={v2BgMusicVolume}
-                      onVolumeChange={setV2BgMusicVolume}
-                      customMusicTrackUpload={customMusicTrackUpload}
-                      onUploadCustomTrack={setCustomMusicTrackUploadManaged}
-                    />
-                  )}
-                  {v2RightActiveTab === "translate" && (
-                    <TranslatePanel
-                      currentText={text}
-                      onApplyTranslation={(newText) => {
-                        setText(newText);
-                        setV2RightPanelOpen(false);
-                      }}
-                    />
-                  )}
-                  {v2RightActiveTab === "history" && (
-                    <HistoryPanelV2
-                      items={v2HistoryItems.filter((item) => !v2DeletedHistoryIds.includes(item.id))}
-                      onPlayItem={(item) => {
-                        setGeneratedAudioUrlManaged(item.audioUrl || null);
-                        setV2DockStatus("playing");
-                      }}
-                      onDeleteItem={(id) => {
-                        setV2DeletedHistoryIds((prev) => [...prev, id]);
-                      }}
-                    />
-                  )}
-                </div>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
+                  <div className="flex-1 overflow-y-auto p-1.5 pb-10 md:p-2.5 overflow-x-hidden studio-scrollbar">
+                    {v2RightActiveTab === "voices" && (
+                      <VoicePickerDrawer
+                        selectedVoiceId={settings.voiceId}
+                        onSelectVoice={(id) =>
+                          setSettings((prev) => ({ ...prev, voiceId: id }))
+                        }
+                        previewingVoiceId={previewState?.id || null}
+                        onPreviewVoice={(voiceId) => {
+                          const voice = (galleryVoicePool || []).find(
+                            (v) => v?.id === voiceId,
+                          );
+                          void handleVoicePreview(
+                            voiceId,
+                            voice ? voice.name : "",
+                          );
+                        }}
+                        isMultiSpeaker={isStudioMultiSpeakerEnabled}
+                        onOpenVoiceClone={(voiceId, speakerName) => {
+                          const char = (characterLibrary || []).find(
+                            (c) =>
+                              c?.name?.toLowerCase() ===
+                              speakerName?.toLowerCase(),
+                          );
+                          openVoiceConversionForVoiceId(
+                            voiceId,
+                            speakerName,
+                            char?.id,
+                          );
+                        }}
+                        voices={studioVoiceOptions}
+                        castSpeakers={castSpeakers}
+                        characterLibrary={characterLibrary}
+                        castVoiceOptions={
+                          castVoiceOptions && castVoiceOptions.length > 0
+                            ? castVoiceOptions
+                            : studioVoiceOptions
+                        }
+                        speakerVcReferenceMap={speakerVcReferenceMap}
+                        onUpdateSpeakerVoice={(speaker, voiceId) => {
+                          setSettings((prev) => ({
+                            ...prev,
+                            speakerMapping: upsertSpeakerVoiceMapping(
+                              speaker,
+                              voiceId,
+                              prev.speakerMapping,
+                            ),
+                          }));
+                        }}
+                        isAutoAssigningCast={isAutoAssigningCast}
+                        onAutoAssignCast={autoAssignCastVoices}
+                      />
+                    )}
+                    {v2RightActiveTab === "presets" && (
+                      <PresetsPanel
+                        presets={v2Presets}
+                        onCreatePreset={(newPreset) => {
+                          const p: VoicePreset = {
+                            ...newPreset,
+                            id: String(Date.now()),
+                          };
+                          setV2Presets((prev) => [...prev, p]);
+                        }}
+                        onDeletePreset={(id) => {
+                          setV2Presets((prev) =>
+                            prev.filter((p) => p.id !== id),
+                          );
+                        }}
+                        onApplyPreset={(preset) => {
+                          handleApplyPreset(preset);
+                          setV2RightPanelOpen(false);
+                        }}
+                      />
+                    )}
+                    {v2RightActiveTab === "settings" && (
+                      <SettingsPanelV2
+                        engine={settings.engine}
+                        onEngineChange={activateTtsEngine}
+                        speed={settings.speed}
+                        onSpeedChange={(s) =>
+                          setSettings((prev) => ({ ...prev, speed: s }))
+                        }
+                        pitch={settings.pitch as "Medium" | "Low" | "High"}
+                        onPitchChange={(p) =>
+                          setSettings((prev) => ({ ...prev, pitch: p }))
+                        }
+                        stability={v2Stability}
+                        onStabilityChange={setV2Stability}
+                        styleExaggeration={v2StyleExaggeration}
+                        onStyleExaggerationChange={setV2StyleExaggeration}
+                      />
+                    )}
+                    {v2RightActiveTab === "mix" && (
+                      <MixPanel
+                        selectedTrackId={settings.musicTrackId || null}
+                        onSelectTrack={(id) =>
+                          setSettings((prev) => ({
+                            ...prev,
+                            musicTrackId: id || undefined,
+                          }))
+                        }
+                        volume={v2BgMusicVolume}
+                        onVolumeChange={setV2BgMusicVolume}
+                        customMusicTrackUpload={customMusicTrackUpload}
+                        onUploadCustomTrack={setCustomMusicTrackUploadManaged}
+                      />
+                    )}
+                    {v2RightActiveTab === "translate" && (
+                      <TranslatePanel
+                        currentText={text}
+                        onApplyTranslation={(newText) => {
+                          setText(newText);
+                          setV2RightPanelOpen(false);
+                        }}
+                      />
+                    )}
+                    {v2RightActiveTab === "history" && (
+                      <HistoryPanelV2
+                        items={v2HistoryItems.filter(
+                          (item) => !v2DeletedHistoryIds.includes(item.id),
+                        )}
+                        onPlayItem={(item) => {
+                          setGeneratedAudioUrlManaged(item.audioUrl || null);
+                          setV2DockStatus("playing");
+                        }}
+                        onDeleteItem={(id) => {
+                          setV2DeletedHistoryIds((prev) => [...prev, id]);
+                        }}
+                      />
+                    )}
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
     </>
   );
 };

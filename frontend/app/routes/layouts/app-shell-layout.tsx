@@ -1,19 +1,30 @@
 import React from "react";
+import { Suspense } from "react";
 import { Outlet, useRouteLoaderData } from "react-router";
 import { AppShellVisualBootstrap } from "../../../src/app/providers/AppShellVisualBootstrap";
 import { AppErrorBoundary } from "../../../src/app/errors/AppErrorBoundary";
 import { UiV2FlagProvider } from "../../../src/features/feature-flags/UiV2FlagContext";
 import { GenerationIndicator } from "../../../src/features/studio/v2/GenerationIndicator";
-import { CommandPalette } from "../../../src/features/app-chrome/CommandPalette";
 import { AppToaster } from "../../../src/features/app-chrome/AppToaster";
-import { LiveWallpaper } from "../../../src/components/LiveWallpaper";
-import { DevCanonicalHostRedirect } from "../../../src/components/DevCanonicalHostRedirect";
-import { ServiceWorkerRegistrar } from "../../../src/components/ServiceWorkerRegistrar";
+// NOTE: DevCanonicalHostRedirect and ServiceWorkerRegistrar are rendered in
+// app/root.tsx for ALL routes — do NOT duplicate them here.
 import { useUiStore } from "../../../src/features/workspace/stores/useUiStore";
 import { RouteErrorBoundary } from "../../../src/ui/RouteErrorBoundary";
 import { RouteLoadingShell } from "../../../src/ui/RouteLoadingShell";
 import type { RootLoaderData } from "../../root";
 import type { Route } from "./+types/layouts/app-shell-layout";
+
+const LiveWallpaper = React.lazy(() =>
+  import("../../../src/components/LiveWallpaper").then((m) => ({
+    default: m.LiveWallpaper,
+  })),
+);
+
+const CommandPalette = React.lazy(() =>
+  import("../../../src/features/app-chrome/CommandPalette").then((m) => ({
+    default: m.CommandPalette,
+  })),
+);
 
 export function ErrorBoundary() {
   return <RouteErrorBoundary />;
@@ -32,32 +43,35 @@ export function meta({}: Route.MetaArgs) {
 
 export default function AppShellLayout() {
   const rootData = useRouteLoaderData<RootLoaderData>("root");
-  const { uiBrandTheme, uiTheme, resolvedTheme, uiStaticMode } = useUiStore();
-  const brandTheme = rootData?.brandTheme ?? uiBrandTheme;
-  const themeMode = rootData?.themeMode ?? uiTheme;
-  const resolved = rootData?.resolvedTheme ?? resolvedTheme;
+  const { uiBrandTheme, uiStaticMode } = useUiStore();
+  // Use the Zustand store as source of truth (hydrated from SSR on first
+  // render).  The `?? rootData` fallback is only needed during SSR before
+  // the store is hydrated — once the client mounts, the store always wins.
+  const brandTheme = uiBrandTheme || rootData?.brandTheme || "vflow";
   return (
     <div
-      className={`vf-app-layout relative isolate min-h-[100dvh] overflow-hidden bg-vf-bg text-vf-text ${resolved === 'light' ? 'vf-hybrid-light' : 'vf-hybrid-aod'}`}
+      className="vf-app-layout relative isolate min-h-[100dvh] overflow-hidden bg-vf-bg text-vf-text"
       data-vf-app-shell
       data-vf-visual-ready="false"
       data-vf-brand-theme={brandTheme}
-      data-vf-theme-mode={themeMode}
-      data-vf-resolved-theme={resolved}
-      suppressHydrationWarning
     >
       <AppShellVisualBootstrap />
-      <div data-vf-static-mode={uiStaticMode} className="contents" suppressHydrationWarning>
-        <LiveWallpaper mode={uiStaticMode ? 'saver' : 'quality'} active={!uiStaticMode} />
+      <div className="contents">
+        <Suspense fallback={null}>
+          <LiveWallpaper
+            mode={uiStaticMode ? "saver" : "quality"}
+            active={!uiStaticMode}
+          />
+        </Suspense>
       </div>
-      <DevCanonicalHostRedirect />
-      <ServiceWorkerRegistrar />
       <div className="relative z-[1]">
         <AppErrorBoundary>
           <UiV2FlagProvider>
             <Outlet />
             <GenerationIndicator />
-            <CommandPalette />
+            <Suspense fallback={null}>
+              <CommandPalette />
+            </Suspense>
             <AppToaster />
           </UiV2FlagProvider>
         </AppErrorBoundary>

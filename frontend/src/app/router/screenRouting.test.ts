@@ -72,7 +72,7 @@ describe('screenRouting', () => {
   });
 
   it('treats library and legacy reader routes as main app routes', () => {
-    expect(resolveAppScreenFromPathname('/app/library')).toBe(AppScreen.MAIN);
+    expect(resolveAppScreenFromPathname('/app/novel')).toBe(AppScreen.MAIN);
     expect(resolveAppScreenFromPathname('/app/library/1342/read')).toBe(AppScreen.MAIN);
     expect(resolveAppScreenFromPathname('/app/reader')).toBe(AppScreen.MAIN);
     expect(resolveAppScreenFromPathname('/app/reader/novel/1342')).toBe(AppScreen.MAIN);

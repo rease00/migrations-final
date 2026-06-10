@@ -153,7 +153,7 @@ export const ChapterSidebar: React.FC<ChapterSidebarProps> = ({
             <button type="button" onClick={() => toggleMobilePanel('library')} className="min-w-0 flex flex-1 items-center gap-2 text-left">
               <FolderOpen size={16} className="shrink-0 text-indigo-600" />
               <div className="min-w-0">
-                <h3 className="truncate text-xs font-bold text-gray-800">Library</h3>
+                <h3 className="truncate text-xs font-bold text-gray-800">Novel</h3>
                 <p className="truncate text-xs text-gray-500">
                   {selectedProject?.name || 'No novel selected'}
                   {selectedChapter ? ` / ${selectedChapter.title}` : ''}
@@ -201,7 +201,7 @@ export const ChapterSidebar: React.FC<ChapterSidebarProps> = ({
           <div className="min-w-0 items-center gap-2 flex">
             <FolderOpen size={16} className="shrink-0 text-indigo-600" />
             <div className="min-w-0">
-              <h3 className="truncate text-sm font-bold text-gray-800">Library</h3>
+              <h3 className="truncate text-sm font-bold text-gray-800">Novel</h3>
               <p className="truncate text-xs text-gray-500">
                 {selectedProject?.name || 'No novel selected'}
                 {selectedChapter ? ` / ${selectedChapter.title}` : ''}
@@ -214,7 +214,7 @@ export const ChapterSidebar: React.FC<ChapterSidebarProps> = ({
         </div>
       )}
       {!isPhone && (
-        <div className="grid grid-cols-2 gap-1.5 rounded-full border border-gray-200 bg-gray-100 p-1.5" data-testid="novel-library-tabs">
+        <div className="grid grid-cols-2 gap-1.5 rounded-full border border-gray-200 bg-gray-100 p-1.5" data-testid="novel-nav-tabs">
           <button
             type="button"
             onClick={() => setMobileLibraryTab('novel')}

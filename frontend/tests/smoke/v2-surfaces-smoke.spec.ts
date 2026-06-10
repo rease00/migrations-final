@@ -70,7 +70,7 @@ test.describe("v2 surfaces — public pages", () => {
   });
 
   test("/app/library loads without crash (not auth-gated)", async ({ page }) => {
-    const response = await page.goto("/app/library", { waitUntil: "domcontentloaded", timeout: 30000 });
+    const response = await page.goto("/app/novel", { waitUntil: "domcontentloaded", timeout: 30000 });
     expect(response?.status()).toBeLessThan(500);
     await expect(page.locator("body")).not.toBeEmpty();
   });

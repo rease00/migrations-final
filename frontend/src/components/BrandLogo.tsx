@@ -1,7 +1,7 @@
-import React from 'react';
+import React from "react";
 
-type BrandSize = 'sm' | 'md' | 'lg' | 'hero';
-type BrandTone = 'light' | 'dark';
+type BrandSize = "sm" | "md" | "lg" | "hero";
+type BrandTone = "light" | "dark";
 
 interface BrandLogoProps {
   size?: BrandSize;
@@ -10,8 +10,8 @@ interface BrandLogoProps {
   className?: string;
 }
 
-const BRAND_LOGO_SRC = '/brand-logo.svg';
-const BRAND_LOGO_ALT = 'V FLOW AI logo';
+const BRAND_LOGO_SRC = "/brand-logo.svg";
+const BRAND_LOGO_ALT = "V FLOW AI logo";
 
 const SIZE_MAP: Record<
   BrandSize,
@@ -23,43 +23,47 @@ const SIZE_MAP: Record<
   }
 > = {
   sm: {
-    mark: 'h-9 w-9',
-    title: 'text-base',
-    subtitle: 'text-xs tracking-[0.18em]',
-    gap: 'gap-2',
+    mark: "h-9 w-9",
+    title: "text-base",
+    subtitle: "text-xs tracking-[0.18em]",
+    gap: "gap-2",
   },
   md: {
-    mark: 'h-11 w-11',
-    title: 'text-xl',
-    subtitle: 'text-[12px] tracking-[0.2em]',
-    gap: 'gap-3',
+    mark: "h-11 w-11",
+    title: "text-xl",
+    subtitle: "text-[12px] tracking-[0.2em]",
+    gap: "gap-3",
   },
   lg: {
-    mark: 'h-14 w-14',
-    title: 'text-3xl',
-    subtitle: 'text-[12px] tracking-[0.22em]',
-    gap: 'gap-3.5',
+    mark: "h-14 w-14",
+    title: "text-3xl",
+    subtitle: "text-[12px] tracking-[0.22em]",
+    gap: "gap-3.5",
   },
   hero: {
-    mark: 'h-[15rem] w-[15rem]',
-    title: 'text-3xl',
-    subtitle: 'text-[12px] tracking-[0.22em]',
-    gap: 'gap-4',
+    mark: "h-[15rem] w-[15rem]",
+    title: "text-3xl",
+    subtitle: "text-[12px] tracking-[0.22em]",
+    gap: "gap-4",
   },
 };
 
-export const BrandLogo: React.FC<BrandLogoProps> = ({
-  size = 'md',
-  tone = 'dark',
+export const BrandLogo = React.memo(function BrandLogo({
+  size = "md",
+  tone = "dark",
   showWordmark = true,
-  className = '',
-}) => {
+  className = "",
+}: BrandLogoProps) {
   const spec = SIZE_MAP[size];
-  const titleToneClass = tone === 'light' ? 'text-slate-100' : 'text-slate-900';
-  const subtitleToneClass = tone === 'light' ? 'text-slate-400' : 'text-slate-500';
+  const titleToneClass = tone === "light" ? "text-slate-100" : "text-slate-900";
+  const subtitleToneClass =
+    tone === "light" ? "text-slate-400" : "text-slate-500";
 
   return (
-    <div className={`inline-flex items-center ${spec.gap} ${className}`} data-testid="brand-logo">
+    <div
+      className={`inline-flex items-center ${spec.gap} ${className}`}
+      data-testid="brand-logo"
+    >
       <img
         src={BRAND_LOGO_SRC}
         alt={BRAND_LOGO_ALT}
@@ -73,11 +77,22 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         decoding="sync"
       />
       {showWordmark && (
-        <span className="flex min-w-0 flex-col leading-none" data-testid="brand-logo-wordmark">
-          <span className={`truncate ${spec.title} font-extrabold tracking-tight ${titleToneClass}`}>V FLOW AI</span>
-          <span className={`mt-1 truncate font-mono font-bold uppercase ${spec.subtitle} ${subtitleToneClass}`}>AI STUDIO</span>
+        <span
+          className="flex min-w-0 flex-col leading-none"
+          data-testid="brand-logo-wordmark"
+        >
+          <span
+            className={`truncate ${spec.title} font-extrabold tracking-tight ${titleToneClass}`}
+          >
+            V FLOW AI
+          </span>
+          <span
+            className={`mt-1 truncate font-mono font-bold uppercase ${spec.subtitle} ${subtitleToneClass}`}
+          >
+            AI STUDIO
+          </span>
         </span>
       )}
     </div>
   );
-};
+});

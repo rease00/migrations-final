@@ -122,19 +122,19 @@ export default function WalletView({
   /* ────────────── Render ────────────── */
   return (
     <div
-      className="flex min-h-0 flex-col rounded-2xl border border-slate-700/60 bg-slate-900/80 backdrop-blur-md"
+      className="flex min-h-0 flex-col rounded-2xl border border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface)]/80 backdrop-blur-md"
       aria-busy={isRouteLoading || loadingTxns}
     >
       {/* ── Header ── */}
-      <div className="flex items-center justify-between border-b border-slate-700/50 px-4 py-3 sm:px-6">
+      <div className="flex items-center justify-between border-b border-[color:var(--vf-border)]/30 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2">
-          <Wallet className="h-5 w-5 text-slate-300" />
-          <h2 className="text-base font-semibold text-slate-100 sm:text-lg">Wallet</h2>
+          <Wallet className="h-5 w-5 text-[color:var(--vf-text-muted)]" />
+          <h2 className="text-base font-semibold text-[color:var(--vf-text)] sm:text-lg">Wallet</h2>
         </div>
         {onRefresh && (
           <button
             onClick={onRefresh}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-700/50 hover:text-slate-200"
+            className="rounded-lg p-1.5 text-[color:var(--vf-text-muted)] transition hover:bg-[color:var(--vf-surface-soft)] hover:text-[color:var(--vf-text)]"
             aria-label="Refresh balances"
           >
             <RefreshCw className="h-4 w-4" />
@@ -143,7 +143,7 @@ export default function WalletView({
       </div>
 
       {/* ── Tab bar ── */}
-      <div className="flex border-b border-slate-700/40">
+      <div className="flex border-b border-[color:var(--vf-border)]/30">
         {(Object.keys(TAB_META) as WalletTab[]).map((tab) => {
           const meta = TAB_META[tab];
           const isActive = tab === activeTab;
@@ -153,8 +153,8 @@ export default function WalletView({
               onClick={() => setActiveTab(tab)}
               className={`flex flex-1 items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-medium transition sm:text-sm ${
                 isActive
-                  ? `border-b-2 ${meta.color} border-current bg-slate-800/40`
-                  : 'text-slate-400 hover:bg-slate-800/30 hover:text-slate-300'
+                  ? `border-b-2 ${meta.color} border-current bg-[color:var(--vf-surface-soft)]`
+                  : 'text-[color:var(--vf-text-muted)] hover:bg-[color:var(--vf-surface-soft)] hover:text-[color:var(--vf-text)]'
               }`}
             >
               {meta.icon}
@@ -203,7 +203,7 @@ export default function WalletView({
           {isAuthor && activeTab === 'vn' && onWithdraw && (
             <button
               onClick={onWithdraw}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-600 bg-slate-800/60 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-slate-700/70"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)] px-4 py-2.5 text-sm font-semibold text-[color:var(--vf-text-muted)] transition hover:bg-[color:var(--vf-surface-soft)]/80"
             >
               <ArrowUpFromLine className="h-4 w-4" />
               Withdraw VN
@@ -214,8 +214,8 @@ export default function WalletView({
 
       {/* ── Transaction history (VN tab only) ── */}
       {activeTab === 'vn' && (
-        <div className="border-t border-slate-700/40 px-4 pb-4 pt-3 sm:px-6" aria-busy={loadingTxns}>
-          <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">
+        <div className="border-t border-[color:var(--vf-border)]/30 px-4 pb-4 pt-3 sm:px-6" aria-busy={loadingTxns}>
+          <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-[color:var(--vf-text-muted)]">
             Recent Transactions
           </h3>
           {loadingTxns ? (
@@ -276,12 +276,12 @@ function BalanceGrid({ items }: { items: { label: string; value: string; unit: s
       {items.map((item) => (
         <div
           key={item.label}
-          className="rounded-xl border border-slate-700/50 bg-slate-800/50 px-3 py-2.5"
+          className="rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/50 px-3 py-2.5"
         >
-          <div className="text-xs text-slate-400">{item.label}</div>
-          <div className="mt-0.5 text-lg font-bold text-slate-100 sm:text-xl">
+          <div className="text-xs text-[color:var(--vf-text-muted)]">{item.label}</div>
+          <div className="mt-0.5 text-lg font-bold text-[color:var(--vf-text)] sm:text-xl">
             {item.value}{' '}
-            <span className="text-xs font-normal text-slate-400">{item.unit}</span>
+            <span className="text-xs font-normal text-[color:var(--vf-text-muted)]">{item.unit}</span>
           </div>
         </div>
       ))}
@@ -292,7 +292,7 @@ function BalanceGrid({ items }: { items: { label: string; value: string; unit: s
 function TransactionRow({ tx }: { tx: VnTransaction }) {
   const isCredit = tx.amount > 0;
   return (
-    <li className="flex items-center justify-between rounded-lg bg-slate-800/40 px-3 py-2 text-xs">
+    <li className="flex items-center justify-between rounded-lg bg-[color:var(--vf-surface-soft)]/40 px-3 py-2 text-xs">
       <div className="flex items-center gap-2">
         <span
           className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
@@ -301,7 +301,7 @@ function TransactionRow({ tx }: { tx: VnTransaction }) {
         >
           {isCredit ? '+' : '−'}
         </span>
-        <span className="text-slate-300">{TXN_TYPE_LABELS[tx.type] ?? tx.type}</span>
+        <span className="text-[color:var(--vf-text-muted)]">{TXN_TYPE_LABELS[tx.type] ?? tx.type}</span>
       </div>
       <span className={`font-semibold ${isCredit ? 'text-emerald-400' : 'text-red-400'}`}>
         {isCredit ? '+' : ''}
@@ -325,10 +325,10 @@ export function WalletBadge({
   return (
     <button
       onClick={onClick}
-      className="flex items-center gap-1.5 rounded-full border border-slate-700/60 bg-slate-800/70 px-3 py-1 text-xs text-slate-300 transition hover:bg-slate-700/70"
+      className="flex items-center gap-1.5 rounded-full border border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/70 px-3 py-1 text-xs text-[color:var(--vf-text-muted)] transition hover:bg-[color:var(--vf-surface-soft)]"
       aria-label="Open wallet"
     >
-      <Wallet className="h-3.5 w-3.5 text-slate-400" />
+      <Wallet className="h-3.5 w-3.5 text-[color:var(--vf-text-muted)]" />
       <span className="font-medium text-amber-400">{fmt(vfBalance)}</span>
       <span className="text-slate-500">|</span>
       <span className="font-medium text-emerald-400">{fmt(vnBalance)}</span>

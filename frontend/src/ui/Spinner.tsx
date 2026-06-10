@@ -18,6 +18,7 @@ export function Spinner({ size = "md", className }: SpinnerProps) {
     <div
       role="status"
       aria-label="Loading"
+      aria-live="polite"
       className={cn(
         "animate-spin rounded-full",
         "border-[var(--glass-stroke-2)] border-t-[var(--aurora-2)]",

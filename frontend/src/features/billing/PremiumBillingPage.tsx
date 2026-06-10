@@ -1,11 +1,10 @@
 import React, { useMemo, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useOptionalUser } from '@/features/auth/context/UserContext';
 import { BillingSurface } from './surface/BillingSurface';
 
 export function PremiumBillingPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const userCtx = useOptionalUser();
 
   const walletSummary = useMemo(() => {
@@ -26,14 +25,8 @@ export function PremiumBillingPage() {
   }, [userCtx?.stats?.wallet, userCtx?.hasUnlimitedAccess]);
 
   const handleBackToWorkspace = useCallback(() => {
-    const sourceParam = searchParams.get('source');
-    const isLibraryPath = window.location.pathname.includes('/library');
-    if (sourceParam === 'novels' || isLibraryPath) {
-      navigate('/app/library');
-    } else {
-      navigate('/app/studio');
-    }
-  }, [navigate, searchParams]);
+    navigate('/app/studio');
+  }, [navigate]);
 
   const handleRefreshEntitlements = useCallback(async () => {
     if (userCtx?.refreshEntitlements) {

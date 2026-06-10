@@ -59,7 +59,7 @@ export default function NotificationCenter({
       {/* Bell icon */}
       <button
         onClick={handleToggle}
-        className="relative rounded-lg p-2 text-slate-400 transition hover:bg-slate-700/50 hover:text-slate-200"
+        className="relative rounded-lg p-2 text-[color:var(--vf-text-muted)] transition hover:bg-[color:var(--vf-surface-soft)] hover:text-[color:var(--vf-text)]"
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
       >
         <Bell className="h-5 w-5" />
@@ -84,16 +84,16 @@ export default function NotificationCenter({
               role="dialog"
               aria-modal="true"
               aria-label="Notifications"
-              className="flex h-full flex-col bg-[color:var(--vf-surface)] sm:max-h-96 sm:rounded-2xl sm:border sm:border-slate-700/60 sm:shadow-2xl"
+              className="flex h-full flex-col bg-[color:var(--vf-surface)] sm:max-h-96 sm:rounded-2xl sm:border sm:border-[color:var(--vf-border)]/50 sm:shadow-2xl"
             >
               {/* Header */}
-              <div className="flex items-center justify-between border-b border-slate-700/50 px-4 py-3">
-                <h3 className="text-sm font-semibold text-slate-100">Notifications</h3>
+              <div className="flex items-center justify-between border-b border-[color:var(--vf-border)]/30 px-4 py-3">
+                <h3 className="text-sm font-semibold text-[color:var(--vf-text)]">Notifications</h3>
                 <div className="flex items-center gap-1">
                   {unreadCount > 0 && (
                     <button
                       onClick={onMarkAllRead}
-                      className="rounded-md px-2 py-1 text-xs text-slate-400 transition hover:bg-slate-700/50 hover:text-slate-200"
+                      className="rounded-md px-2 py-1 text-xs text-[color:var(--vf-text-muted)] transition hover:bg-[color:var(--vf-surface-soft)] hover:text-[color:var(--vf-text)]"
                       aria-label="Mark all as read"
                     >
                       <CheckCheck className="h-4 w-4" />
@@ -101,7 +101,7 @@ export default function NotificationCenter({
                   )}
                   <button
                     onClick={handleToggle}
-                    className="rounded-md p-1 text-slate-400 transition hover:bg-slate-700/50 hover:text-slate-200 sm:hidden"
+                    className="rounded-md p-1 text-[color:var(--vf-text-muted)] transition hover:bg-[color:var(--vf-surface-soft)] hover:text-[color:var(--vf-text)] sm:hidden"
                     aria-label="Close notifications"
                   >
                     <X className="h-4 w-4" />
@@ -126,8 +126,8 @@ export default function NotificationCenter({
                     {notifications.map((n) => (
                       <li
                         key={n.id}
-                        className={`flex cursor-pointer items-start gap-3 border-b border-slate-800/50 px-4 py-3 transition hover:bg-slate-800/40 ${
-                          n.readAt === null ? 'bg-slate-800/20' : ''
+                        className={`flex cursor-pointer items-start gap-3 border-b border-[color:var(--vf-border)]/20 px-4 py-3 transition hover:bg-[color:var(--vf-surface-soft)] ${
+                          n.readAt === null ? 'bg-[color:var(--vf-surface-muted)]/30' : ''
                         }`}
                         onClick={() => handleClickNotification(n)}
                       >
@@ -141,11 +141,11 @@ export default function NotificationCenter({
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-medium text-slate-200">{n.title}</p>
-                          <p className="mt-0.5 text-xs text-slate-400 line-clamp-2">
+                          <p className="text-xs font-medium text-[color:var(--vf-text)]">{n.title}</p>
+                          <p className="mt-0.5 text-xs text-[color:var(--vf-text-muted)] line-clamp-2">
                             {n.message}
                           </p>
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p className="mt-1 text-xs text-[color:var(--vf-text-muted)]">
                             {formatRelativeTime(n.createdAt)}
                           </p>
                         </div>
@@ -156,7 +156,7 @@ export default function NotificationCenter({
                               e.stopPropagation();
                               onDismiss(n.id);
                             }}
-                            className="flex-shrink-0 rounded p-0.5 text-slate-500 transition hover:text-slate-300"
+                            className="flex-shrink-0 rounded p-0.5 text-[color:var(--vf-text-muted)] transition hover:text-[color:var(--vf-text)]"
                             aria-label="Dismiss"
                           >
                             <X className="h-3.5 w-3.5" />

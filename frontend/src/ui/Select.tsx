@@ -44,7 +44,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
             "transition-colors duration-[var(--dur-fast)]",
             "disabled:cursor-not-allowed disabled:opacity-50",
             "data-[placeholder]:text-[var(--vf-color-text-muted)]",
-            error && "border-rose-500 focus:ring-rose-500",
+            error && "border-[var(--vf-color-error,#ef4444)] focus:ring-[var(--vf-color-error,#ef4444)]",
             className,
           )}
         >

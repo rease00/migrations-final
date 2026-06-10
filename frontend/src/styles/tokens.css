@@ -115,18 +115,29 @@
 
     --vf-overlay: rgba(10, 17, 34, 0.45);
     --vf-focus-ring-offset: #e2e8f0;
+
+    /* Semantic colors */
+    --vf-color-success: #10b981;
+    --vf-color-warning: #f59e0b;
+    --vf-color-error: #ef4444;
+    --vf-color-info: #3b82f6;
   }
 
   ::selection { background: var(--vf-accent/30); color: var(--vf-color-text); }
 
   /* ---------------------------------------------------------------------
    * 3. Dark mode overrides
+   *    NOTE: Only match :root (html) and body — never a generic
+   *    [data-vf-resolved-theme='dark'] attribute, because layout
+   *    components that set this attribute on a wrapper div would
+   *    force dark variables onto every descendant regardless of the
+   *    body-level light mode.
    * ------------------------------------------------------------------- */
   body.theme-dark,
   body.vf-theme-dark,
   html.theme-dark,
   html.vf-theme-dark,
-  [data-vf-resolved-theme='dark'] {
+  :root[data-vf-resolved-theme='dark'] {
     --vf-color-bg: #0a0e14;
     --vf-color-bg-deep: #040914;
     --vf-color-bg-elevated: #141a23;
@@ -202,6 +213,13 @@
 
     --vf-overlay: rgba(10, 14, 20, 0.85);
     --vf-focus-ring-offset: #0a0e14;
+
+    /* Semantic colors (dark mode) */
+    --vf-color-success: #34d399;
+    --vf-color-warning: #fbbf24;
+    --vf-color-error: #f87171;
+    --vf-color-info: #60a5fa;
+
     color-scheme: dark;
   }
 
@@ -288,7 +306,9 @@
   }
 
   body.theme-dark,
-  :root[data-theme="dark"] {
+  body.vf-theme-dark,
+  :root[data-theme="dark"],
+  :root[data-vf-resolved-theme="dark"] {
     --elev-1-bg: color-mix(in oklab, #161a2c 80%, transparent);
     --elev-1-stroke: rgba(255, 255, 255, 0.04);
     --elev-1-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);

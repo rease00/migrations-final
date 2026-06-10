@@ -24,6 +24,73 @@ export const TTS_REGIONS = [
   'southamerica-east1', 'us-central1', 'us-east1', 'us-east4',
   'us-east5', 'us-south1', 'us-west1', 'us-west2', 'us-west3', 'us-west4'
 ]
+
+/**
+ * Cloudflare colo → nearest GCP TTS region mapping.
+ * Used by `getNearestTtsRegion()` for low-latency routing.
+ * Unmapped colos fall back to `us-central1`.
+ */
+const COLO_TO_REGION: Record<string, string> = {
+  // US West
+  LAX: 'us-west2', SFO: 'us-west1', PDX: 'us-west1', SEA: 'us-west1',
+  PHX: 'us-west2', LAS: 'us-west2', SAN: 'us-west2',
+  // US Central
+  DEN: 'us-central1', ORD: 'us-central1', MSP: 'us-central1',
+  DFW: 'us-south1', IAH: 'us-south1', SAT: 'us-south1',
+  // US East
+  IAD: 'us-east4', DCA: 'us-east4', BWI: 'us-east4',
+  JFK: 'us-east1', LGA: 'us-east1', EWR: 'us-east1',
+  BOS: 'us-east4', PHL: 'us-east4', PIT: 'us-east4',
+  ATL: 'us-east4', CLT: 'us-east4', MCO: 'us-east5',
+  MIA: 'us-east5', TPA: 'us-east5', FLL: 'us-east5',
+  // Canada
+  YUL: 'northamerica-northeast1', YYZ: 'northamerica-northeast1', YVR: 'northamerica-northeast1',
+  // Europe
+  LHR: 'europe-west2', LCY: 'europe-west2', STN: 'europe-west2',
+  MAN: 'europe-west2', DUB: 'europe-west2',
+  CDG: 'europe-west9', ORY: 'europe-west9',
+  FRA: 'europe-west3', MUC: 'europe-west3',
+  AMS: 'europe-west4', RTM: 'europe-west4',
+  ZRH: 'europe-west1', GVA: 'europe-west1',
+  MXP: 'europe-west8', BGY: 'europe-west8', FCO: 'europe-west1',
+  ARN: 'europe-north1', CPH: 'europe-north1', OSL: 'europe-north1',
+  MAD: 'europe-southwest1', BCN: 'europe-southwest1',
+  LIS: 'europe-southwest1',
+  WAW: 'europe-central2', KRK: 'europe-central2', PRG: 'europe-central2',
+  BUD: 'europe-west3', VIE: 'europe-west3',
+  HEL: 'europe-north1',
+  SOF: 'europe-west3', ATH: 'europe-southwest1',
+  IST: 'europe-west1', BGW: 'europe-west1',
+  // Asia
+  NRT: 'asia-northeast1', HND: 'asia-northeast1', KIX: 'asia-northeast1',
+  ICN: 'asia-northeast1', GMP: 'asia-northeast1',
+  HKG: 'asia-east2', MFM: 'asia-east2',
+  SIN: 'asia-southeast1', KUL: 'asia-southeast1',
+  BKK: 'asia-southeast1', SGN: 'asia-southeast1', MNL: 'asia-southeast1',
+  TPE: 'asia-east1', NGB: 'asia-east1', PVG: 'asia-east1',
+  PEK: 'asia-northeast1', CAN: 'asia-east1',
+  DEL: 'asia-south1', BOM: 'asia-south1',
+  // Oceania
+  SYD: 'australia-southeast1', MEL: 'australia-southeast1', BNE: 'australia-southeast1',
+  // South America
+  GRU: 'southamerica-east1', GIG: 'southamerica-east1', BUE: 'southamerica-east1',
+  SCL: 'southamerica-east1', LIM: 'southamerica-east1',
+  // Middle East
+  DXB: 'asia-south1', AUH: 'asia-south1', DOH: 'asia-south1',
+  RUH: 'asia-south1', TLV: 'europe-west1',
+  // Africa
+  JNB: 'southamerica-east1', CPT: 'southamerica-east1',
+}
+
+/** Get the nearest TTS region for a given Cloudflare colo code. */
+export const getNearestTtsRegion = (colo?: string): string => {
+  if (colo && COLO_TO_REGION[colo.toUpperCase()]) {
+    return COLO_TO_REGION[colo.toUpperCase()]!
+  }
+  // Fallback: use colo prefix hints or lowest-latency default
+  return 'us-central1'
+}
+
 export const getRandomTtsRegion = () => TTS_REGIONS[Math.floor(Math.random() * TTS_REGIONS.length)]
 
 export const getVertexSaJsonFromEnv = (env: Record<string, string | undefined>): string => {

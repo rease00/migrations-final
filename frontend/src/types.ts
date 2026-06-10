@@ -490,12 +490,6 @@ export interface UserContextType {
   requestPasswordReset: (email: string) => Promise<AuthActionResult>;
   signOutUser: () => Promise<void>;
   signInWithGoogle: () => Promise<SignInActionResult>;
-  signInWithFacebook: () => Promise<AuthActionResult>;
-  startPhoneSignIn: (
-    phoneNumber: string,
-    recaptchaContainerId: string
-  ) => Promise<AuthActionResult>;
-  confirmPhoneSignIn: (code: string) => Promise<AuthActionResult>;
   loginAsGuest: () => void;
   isAuthenticated: boolean;
   isAdmin: boolean;

@@ -9,97 +9,13 @@ import type { ServerAuthedUserContext } from '../auth/requestAuth.ts';
 import { analyzeSupportRequest } from '../support/automation';
 import { db } from '../db/drizzleClient';
 import * as schema from '../db/schema';
-import { getCloudflareContext } from '../cfEnv';
 import { getFirebaseAdminFirestore } from '../firebaseAdmin';
-import { readD1JsonRecord, writeD1JsonRecord, readD1JsonRows, ensureD1Schema } from '../d1/util';
 
-let accountD1DatabasePromise: Promise<any | null> | null = null;
-
-const getAccountD1Database = async (): Promise<any | null> => {
-  if (!accountD1DatabasePromise) {
-    accountD1DatabasePromise = (async () => {
-      try {
-        const { env } = await getCloudflareContext({ async: true });
-        const db = (env as { DB?: any }).DB;
-        return db && typeof db.prepare === 'function' ? db : null;
-      } catch {
-        return null;
-      }
-    })();
-  }
-  return accountD1DatabasePromise;
-};
-
-const ACCOUNT_BILLING_SCHEMA = `
-CREATE TABLE IF NOT EXISTS account_profiles (
-  uid TEXT PRIMARY KEY NOT NULL,
-  payload_json TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS account_user_id_index (
-  user_id TEXT PRIMARY KEY NOT NULL,
-  uid TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS account_entitlements (
-  uid TEXT PRIMARY KEY NOT NULL,
-  payload_json TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS account_notification_preferences (
-  uid TEXT PRIMARY KEY NOT NULL,
-  payload_json TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS account_support_conversations (
-  conversation_id TEXT PRIMARY KEY NOT NULL,
-  uid TEXT NOT NULL,
-  payload_json TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS account_support_messages (
-  message_id TEXT PRIMARY KEY NOT NULL,
-  conversation_id TEXT NOT NULL,
-  uid TEXT NOT NULL,
-  payload_json TEXT NOT NULL,
-  created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS account_coupons (
-  coupon_id TEXT PRIMARY KEY NOT NULL,
-  payload_json TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS account_characters (
-  uid TEXT NOT NULL,
-  char_id TEXT NOT NULL,
-  payload_json TEXT NOT NULL,
-  updated_at TEXT NOT NULL,
-  PRIMARY KEY (uid, char_id)
-);
-`;
+const getAccountD1Database = async (): Promise<null> => null;
 
 let _schemaPromise: Promise<void> | null = null;
 
-const ensureAccountBillingD1Schema = async (d1: any): Promise<void> => {
-  if (!_schemaPromise) {
-    _schemaPromise = (async () => {
-      try {
-        await ensureD1Schema(d1, ACCOUNT_BILLING_SCHEMA);
-      } catch (error) {
-        _schemaPromise = null;
-        throw error;
-      }
-    })();
-  }
-  await _schemaPromise;
-};
+const ensureAccountBillingD1Schema = async (_d1: any): Promise<void> => {};
 
 const ACCOUNT_DELETE_CONFIRM_PHRASE = 'DELETE_MY_ACCOUNT';
 const USER_ID_PATTERN = /^[a-z0-9_]{4,24}$/;

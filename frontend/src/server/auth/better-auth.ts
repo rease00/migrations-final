@@ -29,7 +29,7 @@ export function getBetterAuth(): any {
       provider: "sqlite",
       schema: schema,
     }),
-    baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+    baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3100/api/auth",
     trustedOrigins: [
       "http://localhost:3000",
       "http://127.0.0.1:3000",
@@ -39,6 +39,8 @@ export function getBetterAuth(): any {
       "http://127.0.0.1:3101",
       "http://localhost:3102",
       "http://127.0.0.1:3102",
+      "http://localhost:3103",
+      "http://127.0.0.1:3103",
       "http://localhost:5173",
       "http://127.0.0.1:5173",
       // Production origins from env (set these in deploy env, not hardcoded).
@@ -52,7 +54,14 @@ export function getBetterAuth(): any {
         clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
       },
     },
-    emailAndPassword: { enabled: true, autoSignIn: true },
+    emailAndPassword: {
+      enabled: true,
+      autoSignIn: true,
+      minPasswordLength: 8,
+      requireUppercase: true,
+      requireLowercase: true,
+      requireNumbers: true,
+    },
     user: {
       additionalFields: { role: { type: "string", defaultValue: "user" } },
     },

@@ -104,14 +104,6 @@ export function AuthPanel({
 
   return (
     <div className="vf-auth-form-panel">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:text-black focus:px-4 focus:py-2 focus:rounded"
-      >
-        Skip to main content
-      </a>
-
-
       <div className="vf-auth-mobile-logo">
         <BrandLogo size="sm" tone="light" />
         <span className="vf-auth-mobile-eyebrow">
@@ -187,7 +179,7 @@ export function AuthPanel({
               <p
                 id="auth-displayname-error"
                 role="alert"
-                style={{ marginTop: 4, fontSize: '0.7rem', lineHeight: 1.4, color: '#fca5a5' }}
+                className="vf-auth-field-error"
               >
                 {displayNameError}
               </p>
@@ -221,7 +213,7 @@ export function AuthPanel({
             <p
               id="auth-email-error"
               role="alert"
-              style={{ marginTop: 4, fontSize: '0.7rem', lineHeight: 1.4, color: '#fca5a5' }}
+              className="vf-auth-field-error"
             >
               {emailError}
             </p>
@@ -264,7 +256,7 @@ export function AuthPanel({
             <p
               id="auth-password-error"
               role="alert"
-              style={{ marginTop: 4, fontSize: '0.7rem', lineHeight: 1.4, color: '#fca5a5' }}
+              className="vf-auth-field-error"
             >
               {passwordError}
             </p>
@@ -301,7 +293,7 @@ export function AuthPanel({
               <p
                 id="auth-confirm-password-error"
                 role="alert"
-                style={{ marginTop: 4, fontSize: '0.7rem', lineHeight: 1.4, color: '#fca5a5' }}
+                className="vf-auth-field-error"
               >
                 {confirmPasswordError}
               </p>

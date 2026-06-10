@@ -407,7 +407,14 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
 
   const [isLibraryCollapsed, setIsLibraryCollapsed] = useState(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('novel-v2-library-collapsed');
+      // Migrate from old key
+      const old = localStorage.getItem('novel-v2-library-collapsed');
+      if (old !== null) {
+        localStorage.setItem('novel-v2-nav-collapsed', old);
+        localStorage.removeItem('novel-v2-library-collapsed');
+        return old === 'true';
+      }
+      const saved = localStorage.getItem('novel-v2-nav-collapsed');
       return saved === 'true';
     }
     return false;
@@ -421,7 +428,7 @@ export const NovelWorkspaceV2: React.FC<NovelWorkspaceV2Props> = ({ settings, on
   });
 
   useEffect(() => {
-    localStorage.setItem('novel-v2-library-collapsed', String(isLibraryCollapsed));
+    localStorage.setItem('novel-v2-nav-collapsed', String(isLibraryCollapsed));
   }, [isLibraryCollapsed]);
 
   useEffect(() => {

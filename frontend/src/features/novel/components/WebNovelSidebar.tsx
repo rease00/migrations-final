@@ -14,8 +14,8 @@ export function WebNovelSidebar() {
       icon: LayoutDashboard,
     },
     {
-      to: '/novel/library',
-      label: 'Library',
+      to: '/novel',
+      label: 'Novels',
       icon: BookOpen,
     },
   ];

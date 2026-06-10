@@ -8,7 +8,7 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": "build/client",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
   },
   "vars": {
     "NODE_ENV": "production",
@@ -25,40 +25,42 @@
     "VF_ADMIN_GBP_TO_INR": "108",
     "VF_GEMINI_VERTEX_LOCATION": "us-central1",
     "FIREBASE_PROJECT_ID": "v-flow-ai-546c3",
-    "CORS_ORIGIN": "https://v-flow-ai.com,http://localhost:2000,http://localhost:2001,http://localhost:3000,http://127.0.0.1:2000,http://127.0.0.1:2001,http://127.0.0.1:3000",
-    "SHARD_COUNT": "1"
   },
   "r2_buckets": [
     {
       "binding": "VF_NOVEL_STORAGE",
-      "bucket_name": "vf-novel-storage"
+      "bucket_name": "vf-novel-storage",
     },
     {
       "binding": "AUDIO_BUCKET",
-      "bucket_name": "vf-audio-storage"
-    }
+      "bucket_name": "vf-audio-storage",
+    },
+    {
+      "binding": "BILLING_RECEIPTS",
+      "bucket_name": "vf-billing-receipts",
+    },
   ],
   "kv_namespaces": [
     {
       "binding": "CACHE",
-      "id": "vf_cache_placeholder"
-    }
+      "id": "8d2f7a0a6d1c47ea8cb9a7d2e0862057",
+    },
   ],
   "queues": {
     "producers": [
       {
         "queue": "vf-tts-jobs",
-        "binding": "JOB_QUEUE"
-      }
+        "binding": "JOB_QUEUE",
+      },
     ],
     "consumers": [
       {
         "queue": "vf-tts-jobs",
         "max_batch_size": 1,
         "max_retries": 2,
-        "dead_letter_queue": "vf-tts-jobs-dlq"
-      }
-    ]
+        "dead_letter_queue": "vf-tts-jobs-dlq",
+      },
+    ],
   },
   "rate_limiting": [
     {
@@ -66,63 +68,60 @@
       "type": "fixed_window",
       "limit": 15,
       "period": 60,
-      "action": "block"
+      "action": "block",
     },
     {
       "name": "VOICE_CLONE_LIMITER",
       "type": "fixed_window",
-      "limit": 5,
+      "limit": 15,
       "period": 60,
-      "action": "block"
+      "action": "block",
     },
     {
       "name": "API_LIMITER",
       "type": "fixed_window",
       "limit": 60,
       "period": 60,
-      "action": "block"
+      "action": "block",
     },
     {
       "name": "ADMIN_LIMITER",
       "type": "fixed_window",
       "limit": 30,
       "period": 60,
-      "action": "block"
-    }
+      "action": "block",
+    },
   ],
   "durable_objects": {
     "bindings": [
       {
         "name": "USER_SESSION",
-        "class_name": "UserSessionDO"
-      }
-    ]
+        "class_name": "UserSessionDO",
+      },
+    ],
   },
   "migrations": [
     {
       "tag": "v1",
-      "new_sqlite_classes": ["UserSessionDO"]
-    }
+      "new_sqlite_classes": ["UserSessionDO"],
+    },
   ],
   "routes": [
     {
-      "pattern": "dev.v-flow-ai.com/*",
-      "zone_name": "v-flow-ai.com"
-    }
-  ],
-  "r2_lifecycle": [
+      "pattern": "v-flow-ai.com/*",
+      "zone_name": "v-flow-ai.com",
+    },
     {
-      "bucket": "vf-audio-storage",
-      "rules": [
-        {
-          "prefix": "audio/studio/",
-          "expiration": { "days": 1 }
-        },
-        {
-          "prefix": "audio/batch/",
-          "expiration": { "days": 7 }
-        }
-      ]
-    }
-  ]
+      "pattern": "www.v-flow-ai.com/*",
+      "zone_name": "v-flow-ai.com",
+    },
+    {
+      "pattern": "app.v-flow-ai.com/*",
+      "zone_name": "v-flow-ai.com",
+    },
+    {
+      "pattern": "dev.v-flow-ai.com/*",
+      "zone_name": "v-flow-ai.com",
+    },
+  ],
 }

@@ -37,6 +37,7 @@ export default [
       route("profile", "routes/profile.tsx", { id: "app-profile" }),
       route("account", "routes/account.tsx", { id: "app-account" }),
       route("library/:bookId/read", "routes/reader-route.tsx", { id: "app-reader-route" }),
+      route("novel/:bookId/read", "routes/reader-route.tsx", { id: "app-novel-reader-route" }),
       route("reader/*", "routes/reader-redirect.tsx", { id: "app-reader-redirect" }),
       route("reader-v2", "routes/reader-v2.tsx", { id: "app-reader-v2" }),
       route("writing", "routes/novel-writing.tsx", { id: "app-writing" }),

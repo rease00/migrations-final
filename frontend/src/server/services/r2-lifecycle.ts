@@ -43,3 +43,33 @@ export async function deleteDraftAudio(
   const key = `audio/${uid}/novel/draft/${bookId}/${chapterId}.wav`
   await env.AUDIO_BUCKET.delete(key)
 }
+
+/**
+ * Store a billing receipt in the BILLING_RECEIPTS R2 bucket.
+ * Receipts are stored under `receipts/{uid}/{stripeSessionId}.json`
+ * and kept for compliance (no automatic expiry).
+ */
+export async function storeBillingReceipt(
+  env: any,
+  uid: string,
+  sessionId: string,
+  receipt: Record<string, unknown>,
+): Promise<string> {
+  const key = `receipts/${uid}/${sessionId}.json`
+  const bucket = (env as Record<string, unknown>).BILLING_RECEIPTS as
+    | { put: (key: string, body: string, opts?: { customMetadata?: Record<string, string> }) => Promise<unknown> }
+    | undefined
+  if (!bucket) {
+    console.warn('[r2-lifecycle] BILLING_RECEIPTS bucket not bound — receipt not persisted')
+    return key
+  }
+  await bucket.put(key, JSON.stringify(receipt, null, 2), {
+    customMetadata: {
+      uid,
+      sessionId,
+      storedAt: new Date().toISOString(),
+      contentType: 'application/json',
+    },
+  })
+  return key
+}

@@ -103,8 +103,9 @@ async function writeUserJobCache(
 async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, env: any): Promise<void> {
   const text = String(job.payload.text || '')
   const voice = String(job.payload.voice || 'Kore')
+  const preferredRegion = String(job.payload.preferredRegion || '').trim() || undefined
   if (!text) throw new Error('tts:batch requires text in payload')
-  const route = await router.getOptimalRoute('STANDARD')
+  const route = await router.getOptimalRoute('STANDARD', preferredRegion)
   const token = await router.getAccessToken(route.saJson, `vertex:token:${route.projectIdx}`)
   const genId = String(job.payload.genId || `gen_${Date.now()}`)
   const jobId = String(job.payload.jobId || job.payload.genId || genId)

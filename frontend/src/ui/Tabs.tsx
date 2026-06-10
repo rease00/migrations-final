@@ -32,7 +32,10 @@ export function Tabs({
       {...(onValueChange != null && { onValueChange })}
       className={className}
     >
-      <T.List className="flex gap-1 border-b border-[var(--glass-stroke-1)]">
+      <T.List
+        aria-orientation="horizontal"
+        className="flex gap-1 border-b border-[var(--glass-stroke-1)]"
+      >
         {items.map((tab) => (
           <T.Trigger
             key={tab.value}

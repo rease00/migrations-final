@@ -17,7 +17,7 @@ test.describe('Library Page', () => {
     test.skip(!credentials, 'Missing Playwright admin credentials for authenticated smoke coverage.');
     await ensureStudioSmokeAuthenticated(page, credentials!, { preloadWritingSurface: false });
 
-    await page.goto('/app/library');
+    await page.goto('/app/novel');
     await waitForLibrarySurface(page);
 
     const legacySurfaceVisible = await page.getByTestId('readers-subnav').first().isVisible().catch(() => false);

@@ -79,15 +79,21 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {...rest}
       >
         {loading ? (
-          <span
-            aria-hidden
-            className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-          />
+          <>
+            <span
+              role="status"
+              aria-label="Loading"
+              className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+            />
+            {children && <span className="ml-2">{children}</span>}
+          </>
         ) : (
-          leftIcon
+          <>
+            {leftIcon}
+            {children}
+            {rightIcon}
+          </>
         )}
-        {children}
-        {!loading && rightIcon}
       </motion.button>
     );
   },

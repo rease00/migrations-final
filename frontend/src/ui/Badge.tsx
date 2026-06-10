@@ -11,9 +11,9 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 const variantClasses: Record<BadgeVariant, string> = {
   default: "bg-[var(--glass-bg-2)] text-[var(--vf-color-text-muted)]",
-  success: "bg-emerald-500/15 text-emerald-400",
-  warning: "bg-amber-500/15 text-amber-400",
-  danger: "bg-rose-500/15 text-rose-400",
+  success: "bg-[var(--vf-color-success,#10b981)]/15 text-[var(--vf-color-success,#10b981)]",
+  warning: "bg-[var(--vf-color-warning,#f59e0b)]/15 text-[var(--vf-color-warning,#f59e0b)]",
+  danger: "bg-[var(--vf-color-error,#ef4444)]/15 text-[var(--vf-color-error,#ef4444)]",
   aurora: "aurora-bg text-white",
 };
 

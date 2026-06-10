@@ -6,8 +6,25 @@
   -webkit-backdrop-filter: blur(40px) saturate(1.6);
 }
 
+/* Light mode override for split card */
+[data-vf-resolved-theme="light"] .vf-auth-split-card,
+.vf-theme-light .vf-auth-split-card {
+  background: linear-gradient(165deg, rgba(248, 250, 255, 0.85), rgba(240, 245, 255, 0.8) 40%, rgba(255, 255, 255, 0.82));
+  backdrop-filter: blur(40px) saturate(1.6);
+  -webkit-backdrop-filter: blur(40px) saturate(1.6);
+}
+
 .vf-auth-brand-headline {
   background: linear-gradient(135deg, #cbd5e1, #8ed6eb, #c4a0f5);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Light mode: brighter gradient for brand headline */
+[data-vf-resolved-theme="light"] .vf-auth-brand-headline,
+.vf-theme-light .vf-auth-brand-headline {
+  background: linear-gradient(135deg, #1e293b, #0d9488, #7c3aed);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -17,24 +34,60 @@
   color: #94a3b8;
 }
 
+/* Light mode */
+[data-vf-resolved-theme="light"] .vf-auth-feature-label,
+.vf-theme-light .vf-auth-feature-label {
+  color: #64748b;
+}
+
 .vf-auth-form-title {
   color: #cbd5e1;
+}
+
+/* Light mode */
+[data-vf-resolved-theme="light"] .vf-auth-form-title,
+.vf-theme-light .vf-auth-form-title {
+  color: #1e293b;
 }
 
 .vf-auth-label {
   color: #64748b;
 }
 
+/* Light mode */
+[data-vf-resolved-theme="light"] .vf-auth-label,
+.vf-theme-light .vf-auth-label {
+  color: #475569;
+}
+
 .vf-auth-field {
   color: #cbd5e1;
+}
+
+/* Light mode */
+[data-vf-resolved-theme="light"] .vf-auth-field,
+.vf-theme-light .vf-auth-field {
+  color: #1e293b;
 }
 
 .vf-auth-field::placeholder {
   color: #475569;
 }
 
+/* Light mode */
+[data-vf-resolved-theme="light"] .vf-auth-field::placeholder,
+.vf-theme-light .vf-auth-field::placeholder {
+  color: #94a3b8;
+}
+
 .vf-auth-google-btn {
   color: #94a3b8;
+}
+
+/* Light mode */
+[data-vf-resolved-theme="light"] .vf-auth-google-btn,
+.vf-theme-light .vf-auth-google-btn {
+  color: #475569;
 }
 
 /* Brand logo muting specifically on login page */
@@ -44,5 +97,24 @@
 
 .vf-auth-shell [data-testid="brand-logo"] .text-slate-400 {
   color: #94a3b8;
+}
+
+/* Light mode brand logo */
+[data-vf-resolved-theme="light"] .vf-auth-shell [data-testid="brand-logo"] .text-slate-100,
+.vf-theme-light .vf-auth-shell [data-testid="brand-logo"] .text-slate-100 {
+  color: #1e293b;
+}
+
+[data-vf-resolved-theme="light"] .vf-auth-shell [data-testid="brand-logo"] .text-slate-400,
+.vf-theme-light .vf-auth-shell [data-testid="brand-logo"] .text-slate-400 {
+  color: #64748b;
+}
+
+/* Field error message — replaces hardcoded inline styles */
+.vf-auth-field-error {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--vf-color-error, #fca5a5);
 }
 

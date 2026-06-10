@@ -1,23 +1,15 @@
-import { NovelAppRoutePage } from "../../src/app/routes/NovelAppRoutePage";
-import { RouteErrorBoundary } from "../../src/ui/RouteErrorBoundary";
+import { useEffect } from "react";
+import { useNavigate } from "react-router";
 import { RouteLoadingShell } from "../../src/ui/RouteLoadingShell";
-import type { MetaArgs } from "react-router";
-
-export function meta({}: MetaArgs) {
-  return [
-    { title: "Novel Library | V FLOW AI" },
-    { name: "description", content: "Browse and discover novels in your V FLOW AI library." },
-  ];
-}
-
-export function ErrorBoundary() {
-  return <RouteErrorBoundary />;
-}
 
 export function HydrateFallback() {
-  return <RouteLoadingShell label="Opening novel library…" />;
+  return <RouteLoadingShell label="Redirecting…" />;
 }
 
 export default function NovelLibraryRoute() {
-  return <NovelAppRoutePage />;
+  const navigate = useNavigate();
+  useEffect(() => {
+    navigate("/novel", { replace: true });
+  }, [navigate]);
+  return <RouteLoadingShell label="Redirecting…" />;
 }

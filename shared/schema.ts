@@ -449,14 +449,6 @@ export const kvStore = sqliteTable('kv_store', {
   expiresIdx: index('idx_kv_store_expires').on(table.expiresAt),
 }));
 
-export const rateCounters = sqliteTable('rate_counters', {
-  key: text('key').primaryKey(),
-  value: integer('value').notNull().default(0),
-  expiresAt: timestamp('expires_at'),
-}, (table) => ({
-  expiresIdx: index('idx_rate_counters_expires').on(table.expiresAt),
-  keyIdx: index('idx_rate_counters_key').on(table.key),
-}));
 
 export const readerLegalAckTable = readerLegalAck;
 

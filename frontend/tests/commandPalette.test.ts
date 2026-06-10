@@ -12,7 +12,7 @@ import { describe, it, expect } from "vitest";
 const NAV_ITEMS = [
   { id: "studio",  label: "Studio",  href: "/app/studio"    },
   { id: "reader",  label: "Reader",  href: "/app/reader-v2" },
-  { id: "library", label: "Library", href: "/app/library"   },
+  { id: "novel", label: "Novel", href: "/app/novel"   },
   { id: "voices",  label: "Voices",  href: "/app/voices"    },
   { id: "home",    label: "Home",    href: "/app"           },
 ];
@@ -46,7 +46,7 @@ describe("CommandPalette — navigation catalogue", () => {
   });
 
   it("library route is /app/library", () => {
-    expect(NAV_ITEMS.find((i) => i.id === "library")?.href).toBe("/app/library");
+    expect(NAV_ITEMS.find((i) => i.id === "novel")?.href).toBe("/app/novel");
   });
 
   it("has 4 account items", () => {

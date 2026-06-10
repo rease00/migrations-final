@@ -98,7 +98,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
           <button
             type="button"
             onClick={() => {
-              void router.push("/app/library");
+              void router.push("/app/novel");
             }}
             className="group relative flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all duration-300 bg-gradient-to-b from-violet-600/20 to-indigo-600/10 text-violet-300 border border-violet-500/20 hover:border-violet-400/40 hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(139,92,246,0.15)] cursor-pointer"
             title="Switch to Novels Platform"

@@ -123,8 +123,8 @@ export function BillingModal({ isOpen, onClose, source = 'studio' }: BillingModa
             <div className="flex-1 overflow-y-auto min-h-0 bg-[color:var(--vf-bg)] backdrop-blur-sm select-text">
               <BillingSurface
                 mode="app"
-                returnPath={source === 'novels' ? '/app/library' : '/app/studio'}
-                appBuyUrl={source === 'novels' ? '/app/library' : '/app/studio'}
+                returnPath={source === 'novels' ? '/app/novel' : '/app/studio'}
+                appBuyUrl={source === 'novels' ? '/app/novel' : '/app/studio'}
                 homeUrl="/"
                 isAuthenticated={Boolean(userCtx?.isAuthenticated)}
                 onBackToWorkspace={onClose}

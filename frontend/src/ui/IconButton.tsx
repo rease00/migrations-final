@@ -21,7 +21,7 @@ const variantClasses: Record<IconButtonVariant, string> = {
   secondary:
     "glass-1 text-[var(--vf-color-text-muted)] hover:text-[var(--vf-color-text)]",
   danger:
-    "bg-transparent text-rose-400 hover:bg-rose-500/10",
+    "bg-transparent text-[var(--vf-color-error,#ef4444)] hover:bg-[var(--vf-color-error,#ef4444)]/10",
 };
 
 const sizeClasses: Record<IconButtonSize, string> = {

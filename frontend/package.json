@@ -8,7 +8,6 @@
   },
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 NODE_NO_WARNINGS=1 react-router dev --host 127.0.0.1",
-
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 NODE_NO_WARNINGS=1 react-router build",
     "build:deploy": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 react-router build",
     "preview": "cross-env NODE_OPTIONS=--max-old-space-size=4096 vite preview",
@@ -21,7 +20,8 @@
     "e2e:smoke": "node scripts/run-playwright-smoke.mjs launch",
     "e2e:smoke:md": "node scripts/run-playwright-smoke.mjs md",
     "e2e:smoke:full": "node scripts/run-playwright-smoke.mjs full",
-    "perf:lighthouse": "node scripts/perf-lighthouse.mjs"
+    "perf:lighthouse": "node scripts/perf-lighthouse.mjs",
+    "analyze": "cross-env ANALYZE=true NODE_OPTIONS=--max-old-space-size=8192 react-router build"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1024.0",
@@ -52,7 +52,7 @@
     "motion": "^12.40.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "react-router": "^7.1.5",
+    "react-router": "^7.15.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "3.5.0",
     "vaul": "^1.1.2",
@@ -60,7 +60,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",
-    "@react-router/dev": "^7.1.5",
+    "@react-router/dev": "^7.15.1",
     "@tailwindcss/node": "4.0.9",
     "@tailwindcss/oxide": "4.0.9",
     "@tailwindcss/postcss": "4.0.9",
@@ -77,6 +77,7 @@
     "tailwindcss": "4.0.9",
     "tailwindcss-animate": "1.0.7",
     "typescript": "5.8.3",
+    "rollup-plugin-visualizer": "^5.14.0",
     "vite": "^6.4.2",
     "vitest": "3.2.4",
     "wrangler": "^4.95.0"

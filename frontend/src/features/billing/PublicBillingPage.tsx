@@ -10,13 +10,8 @@ export function PublicBillingPage() {
 
   useEffect(() => {
     if (userCtx?.isAuthenticated) {
-      const params = new URLSearchParams(location.search);
-      const source = params.get('source');
-      const isNovels = source === 'novels';
-      const targetPath = isNovels ? '/app/library/billing' : '/app/billing';
-
       // Preserve search parameters (like tab, resumeCheckout, etc.)
-      navigate(`${targetPath}${location.search}`, { replace: true });
+      navigate(`/app/billing${location.search}`, { replace: true });
     }
   }, [userCtx?.isAuthenticated, userCtx?.authReady, location.search, navigate]);
 

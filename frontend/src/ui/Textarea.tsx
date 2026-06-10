@@ -20,7 +20,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           "transition-colors duration-[var(--dur-fast)]",
           "disabled:cursor-not-allowed disabled:opacity-50",
           "min-h-20 px-3.5 py-2.5 text-sm resize-y",
-          error && "border-rose-500 focus:ring-rose-500",
+          error && "border-[var(--vf-color-error,#ef4444)] focus:ring-[var(--vf-color-error,#ef4444)]",
           className,
         )}
         {...rest}

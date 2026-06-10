@@ -71,7 +71,7 @@ const waitForWritingWorkspace = async (page: Page): Promise<void> => {
   await Promise.any([
     page.getByTestId('novel-workspace').first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),
     page.getByTestId('novel-editor-tabs').first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),
-    page.getByTestId('novel-library-tabs').first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),
+    page.getByTestId('novel-nav-tabs').first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),
     page.getByRole('heading', { name: /Novel Workspace/i }).first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),
     page.getByRole('button', { name: /^Retry now$/i }).first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),
     page.locator('.vf-topbar').first().waitFor({ state: 'visible', timeout: ROUTE_TIMEOUT_MS }),

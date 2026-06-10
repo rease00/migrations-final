@@ -47,9 +47,6 @@ export interface AuthState {
   requestPasswordReset: (email: string) => Promise<AuthActionResult>;
   signOutUser: () => Promise<void>;
   signInWithGoogle: () => Promise<SignInActionResult>;
-  signInWithFacebook: () => Promise<AuthActionResult>;
-  startPhoneSignIn: (phoneNumber: string, recaptchaContainerId: string) => Promise<AuthActionResult>;
-  confirmPhoneSignIn: (code: string) => Promise<AuthActionResult>;
   loginAsGuest: () => void;
   bootstrapSession: () => Promise<void>;
 
@@ -133,17 +130,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  signInWithFacebook: async () => {
-    return { ok: false, error: 'Facebook sign-in is not available.' };
-  },
 
-  startPhoneSignIn: async () => {
-    return { ok: false, error: 'Phone sign-in is not available.' };
-  },
-
-  confirmPhoneSignIn: async () => {
-    return { ok: false, error: 'Phone verification is not available.' };
-  },
 
   loginAsGuest: () => undefined,
 
