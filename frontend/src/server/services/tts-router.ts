@@ -59,7 +59,7 @@ export class MultiProjectTtsRouter {
     this.projects = projects
   }
 
-  async getOptimalRoute(tier: 'ECONOMY' | 'STANDARD' | 'PREMIUM'): Promise<TtsRoutePlan> {
+  async getOptimalRoute(tier: 'ECONOMY' | 'STANDARD' | 'PREMIUM', preferredRegion?: string): Promise<TtsRoutePlan> {
     const tiersToTry = TIER_ORDER.slice(TIER_ORDER.indexOf(tier))
     for (const currentTier of tiersToTry) {
       const tierConfig = MODEL_TIERS[currentTier]

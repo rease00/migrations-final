@@ -809,11 +809,6 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 
 .vf-wall {
   z-index: 0;
-  background-color: #040b18;
-  background-image:
-    radial-gradient(120% 80% at 20% 0, rgba(15, 35, 65, 0.9), transparent 60%),
-    radial-gradient(100% 70% at 80% 100%, rgba(20, 10, 45, 0.7), transparent 55%),
-    radial-gradient(80% 60%, rgba(8, 18, 32, 0.95), transparent 70%);
   position: fixed;
   top: 0; right: 0; bottom: 0; left: 0;
   overflow: hidden;
@@ -824,6 +819,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
   height: 100%;
   position: absolute;
   top: 0; right: 0; bottom: 0; left: 0;
+  display: block;
 }
 
 .vf-wall-grain {
@@ -837,13 +833,22 @@ html[data-motion="off"] .vf-toolbar-ai svg {
   top: 0; right: 0; bottom: 0; left: 0;
 }
 
+.vf-live-canvas-wallpaper__veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 60%, transparent 25%, rgba(0,0,0,0.3) 100%);
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 1;
+}
+
 .vf-auth-shell {
   z-index: 1;
   justify-content: center;
   align-items: center;
   width: 100%;
   min-height: 100dvh;
-  padding: 1rem;
+  padding: clamp(0.5rem, 2vw, 1rem);
   display: flex;
   position: relative;
   background: transparent;
@@ -859,9 +864,9 @@ html[data-motion="off"] .vf-toolbar-ai svg {
   backdrop-filter: blur(32px) saturate(1.8);
   background: linear-gradient(165deg, rgba(10, 24, 48, 0.82), rgba(6, 18, 36, 0.78) 40%, rgba(4, 12, 28, 0.8));
   border: 1px solid rgba(70, 231, 199, 0.22);
-  border-radius: 1.375rem;
+  border-radius: clamp(1rem, 2.5vw, 1.375rem);
   width: 100%;
-  max-width: 26rem;
+  max-width: min(26rem, calc(100vw - 2rem));
   animation: 0.5s cubic-bezier(0.22, 1, 0.36, 1) both vf-card-rise;
   display: flex;
   position: relative;
@@ -876,7 +881,9 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 @media (min-width: 860px) {
-  .vf-auth-split-card { max-width: 54rem; }
+  .vf-auth-split-card {
+    max-width: min(54rem, calc(100vw - 4rem));
+  }
 }
 
 .vf-auth-split-card::before {
@@ -1007,7 +1014,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 .vf-auth-feature-icon { font-size: 0.9rem; line-height: 1; }
 
 .vf-auth-feature-label {
-  color: #b8ccdf;
+  color: var(--vf-color-text-muted);
   font-size: 0.8rem;
   font-weight: 600;
 }
@@ -1016,11 +1023,11 @@ html[data-motion="off"] .vf-toolbar-ai svg {
   z-index: 1;
   flex-direction: column;
   flex: 1;
-  max-height: 100dvh;
+  min-height: 0;
   padding:
-    calc(env(safe-area-inset-top, 0px) + 1.25rem)
-    1.375rem
-    calc(env(safe-area-inset-bottom, 0px) + 1.25rem);
+    calc(env(safe-area-inset-top, 0px) + 1rem)
+    clamp(1rem, 4vw, 1.375rem)
+    calc(env(safe-area-inset-bottom, 0px) + 1rem);
   display: flex;
   position: relative;
   overflow-y: auto;
@@ -1044,16 +1051,16 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 
 @media (min-width: 860px) {
   .vf-auth-form-panel {
-    padding: 2rem 2rem 1.75rem;
+    padding: clamp(1.5rem, 3vh, 2.5rem) clamp(1.5rem, 3vw, 2rem) clamp(1.25rem, 2vh, 1.75rem);
   }
 }
 
 .vf-auth-mobile-logo {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.25rem;
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.25rem 0 0.5rem;
+  padding: 0.25rem 0 0.35rem;
 }
 @media (min-width: 860px) { .vf-auth-mobile-logo { display: none; } }
 
@@ -1069,18 +1076,18 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .vf-auth-form-title {
-  color: #f5f7fb;
+  color: var(--vf-color-text);
   margin: 0 0 0.2rem;
-  font-size: 1.5rem;
+  font-size: clamp(1.2rem, 4vw, 1.5rem);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.2;
 }
 
 .vf-auth-form-subtitle {
-  color: #93a8be;
-  margin: 0 0 0.875rem;
-  font-size: 0.875rem;
+  color: var(--vf-color-text-muted);
+  margin: 0 0 calc(0.5rem + 0.5vh);
+  font-size: clamp(0.8rem, 2.5vw, 0.875rem);
   line-height: 1.5;
 }
 
@@ -1097,7 +1104,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .vf-auth-tab {
-  color: #7e92a8;
+  color: var(--vf-color-text-muted);
   cursor: pointer;
   background: transparent;
   border: none;
@@ -1120,7 +1127,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .vf-auth-tab:hover:not(.vf-auth-tab--active) {
-  color: #c8dcf0;
+  color: var(--vf-color-text);
   background: rgba(255, 255, 255, 0.05);
 }
 
@@ -1146,13 +1153,13 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .vf-auth-alert--error {
-  color: #ffd0d0;
+  color: var(--vf-color-error, #ffd0d0);
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.2);
 }
 
 .vf-auth-alert--info {
-  color: #c8ffe8;
+  color: var(--vf-color-info, #c8ffe8);
   background: rgba(52, 211, 153, 0.08);
   border: 1px solid rgba(52, 211, 153, 0.18);
 }
@@ -1170,7 +1177,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .vf-auth-label {
-  color: #8ea2b8;
+  color: var(--vf-color-text-muted);
   margin-bottom: 0.05rem;
   font-size: 0.78rem;
   font-weight: 600;
@@ -1181,7 +1188,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 
 .vf-auth-field {
   box-sizing: border-box;
-  color: #f5f7fb;
+  color: var(--vf-color-text);
   -webkit-appearance: none;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1196,7 +1203,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
-.vf-auth-field::placeholder { color: #4e6378; }
+.vf-auth-field::placeholder { color: var(--vf-color-text-muted); }
 
 .vf-auth-field:focus {
   background: rgba(255, 255, 255, 0.06);
@@ -1207,7 +1214,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 .vf-auth-field--pr { padding-right: 2.5rem; }
 
 .vf-auth-input-icon {
-  color: #5b7790;
+  color: var(--vf-color-text-muted);
   pointer-events: none;
   position: absolute;
   top: 50%;
@@ -1216,7 +1223,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .vf-auth-eye-btn {
-  color: #4e6378;
+  color: var(--vf-color-text-muted);
   cursor: pointer;
   background: transparent;
   border: none;
@@ -1237,12 +1244,12 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .vf-auth-eye-btn:hover {
-  color: #c8dcf0;
+  color: var(--vf-color-text);
   background: rgba(255, 255, 255, 0.05);
 }
 
 .vf-auth-forgot-link {
-  color: #5fc5dc;
+  color: var(--vf-accent-secondary, #5fc5dc);
   cursor: pointer;
   background: transparent;
   border: none;
@@ -1253,7 +1260,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
   width: 100%;
 }
 
-.vf-auth-forgot-link:hover { color: #8ee6f4; }
+.vf-auth-forgot-link:hover { color: var(--vf-accent-primary, #8ee6f4); }
 .vf-auth-forgot-link:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .vf-auth-check-row {
@@ -1272,7 +1279,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .vf-auth-checkmark {
-  color: #07131e;
+  color: var(--vf-color-text-inverse, #07131e);
   background: rgba(255, 255, 255, 0.03);
   border: 1.5px solid rgba(70, 231, 199, 0.35);
   border-radius: 0.275rem;
@@ -1292,7 +1299,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .vf-auth-check-text {
-  color: #8ea2b8;
+  color: var(--vf-color-text-muted);
   font-size: 0.76rem;
 }
 
@@ -1352,7 +1359,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 .vf-auth-submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .vf-auth-divider {
-  color: #5b7790;
+  color: var(--vf-color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.16em;
   align-items: center;
@@ -1372,7 +1379,7 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .vf-auth-google-btn {
-  color: #d0dcea;
+  color: var(--vf-color-text);
   cursor: pointer;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1410,14 +1417,14 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .vf-auth-footer-link {
-  color: #4e6378;
+  color: var(--vf-color-text-muted);
   font-size: 0.68rem;
   font-weight: 500;
   text-decoration: none;
   transition: color 0.12s;
 }
 
-.vf-auth-footer-link:hover { color: #8ea2b8; }
+.vf-auth-footer-link:hover { color: var(--vf-color-text); }
 
 .vf-auth-footer-sep {
   color: rgba(255, 255, 255, 0.12);
@@ -1436,6 +1443,19 @@ html[data-motion="off"] .vf-toolbar-ai svg {
   .vf-auth-submit-btn {
     animation: none;
   }
+}
+
+/* Also respect the vf-motion-off class (set by motion level setting) */
+body.vf-motion-off .vf-wall-canvas { display: none; }
+body.vf-motion-off .vf-auth-split-card,
+body.vf-motion-off .vf-auth-split-card::before,
+body.vf-motion-off .vf-auth-split-card::after,
+body.vf-motion-off .vf-auth-top-bar,
+body.vf-motion-off .vf-auth-brand-panel::before,
+body.vf-motion-off .vf-auth-brand-panel::after,
+body.vf-motion-off .vf-auth-form-panel::before,
+body.vf-motion-off .vf-auth-submit-btn {
+  animation: none;
 }
 
 .vf-scrollbar-invisible,
@@ -1458,30 +1478,30 @@ html[data-motion="off"] .vf-toolbar-ai svg {
   line-height: 1.75;
   font-size: 1.05rem;
   letter-spacing: 0.015em;
-  color: #f8fafc; /* slate-50 */
+  color: var(--vf-color-text);
   padding: 1.5rem 1.75rem;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .vf-studio-raw-editor::placeholder {
-  color: #475569; /* slate-600 */
+  color: var(--vf-color-text-muted);
 }
 
 .vf-studio-raw-editor:focus {
-  color: #ffffff;
+  color: var(--vf-color-text);
 }
 
 .vf-block-editor__header {
   border-bottom: 1px solid color-mix(in oklab, var(--vf-accent-primary) 15%, transparent);
-  background: rgba(2, 11, 22, 0.85);
+  background: color-mix(in oklab, var(--vf-surface-muted) 85%, transparent);
   backdrop-filter: blur(16px);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 30px color-mix(in oklab, var(--vf-text) 35%, transparent);
   padding: 0.75rem 1.25rem;
 }
 
 .vf-block-editor__mode-toggle {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid color-mix(in oklab, var(--vf-border) 50%, transparent);
+  background: color-mix(in oklab, var(--vf-surface-soft) 40%, transparent);
   border-radius: 0.75rem;
   padding: 3px;
 }
@@ -1495,16 +1515,16 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 
 /* Polishing Script Blocks in Blocks Mode */
 .vf-script-block {
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(255, 255, 255, 0.015);
-  box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.2);
+  border: 1px solid color-mix(in oklab, var(--vf-border) 40%, transparent);
+  background: color-mix(in oklab, var(--vf-surface) 20%, transparent);
+  box-shadow: 0 4px 15px -3px color-mix(in oklab, var(--vf-text) 20%, transparent);
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .vf-script-block:hover {
   border-color: color-mix(in oklab, var(--vf-accent-primary) 20%, transparent);
-  background: rgba(255, 255, 255, 0.03);
-  box-shadow: 0 8px 25px -5px rgba(0, 0, 0, 0.4);
+  background: color-mix(in oklab, var(--vf-surface) 30%, transparent);
+  box-shadow: 0 8px 25px -5px color-mix(in oklab, var(--vf-text) 24%, transparent);
   transform: translateY(-1px);
 }
 
@@ -1516,21 +1536,21 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 
 /* Fields visual polish */
 .vf-block-field {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid color-mix(in oklab, var(--vf-border) 40%, transparent);
+  background: color-mix(in oklab, var(--vf-surface) 25%, var(--vf-bg) 75%);
   border-radius: 0.75rem;
-  color: #f1f5f9;
+  color: var(--vf-color-text);
   transition: all 0.2s ease;
 }
 
 .vf-block-field:hover {
-  border-color: rgba(255, 255, 255, 0.15);
-  background: rgba(0, 0, 0, 0.3);
+  border-color: color-mix(in oklab, var(--vf-border) 60%, transparent);
+  background: color-mix(in oklab, var(--vf-surface) 30%, var(--vf-bg) 70%);
 }
 
 .vf-block-field:focus {
   border-color: color-mix(in oklab, var(--vf-accent-primary) 55%, transparent);
-  background: rgba(0, 0, 0, 0.4);
+  background: color-mix(in oklab, var(--vf-surface) 40%, var(--vf-bg) 60%);
   box-shadow: 0 0 0 2px var(--vf-accent-primary-glow);
 }
 
@@ -1542,9 +1562,9 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 .vf-editor-active-glow:hover,
 .vf-editor-active-glow:focus-within {
   border-color: color-mix(in oklab, var(--vf-accent-primary) 35%, transparent);
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 
+  box-shadow: 0 25px 60px color-mix(in oklab, var(--vf-text) 75%, transparent), 
               0 0 40px var(--vf-accent-primary-glow), 
-              inset 0 1px 0 rgba(255, 255, 255, 0.08);
+              inset 0 1px 0 color-mix(in oklab, var(--vf-text) 8%, transparent);
 }
 
 /* Custom scrollbars inside the studio */
@@ -1554,11 +1574,11 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 }
 
 .studio-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.01);
+  background: color-mix(in oklab, var(--vf-text) 1%, transparent);
 }
 
 .studio-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in oklab, var(--vf-text) 10%, transparent);
   border-radius: 9999px;
 }
 
@@ -1569,8 +1589,8 @@ html[data-motion="off"] .vf-toolbar-ai svg {
 /* Custom Select Option Styling Overrides to prevent solid white dropdowns */
 .vf-block-field option,
 select option {
-  background: #051322;
-  color: #f1f5f9;
+  background: var(--vf-color-bg);
+  color: var(--vf-color-text);
 }
 
 /* Custom scrollbars for general containers and textareas */
@@ -1580,11 +1600,11 @@ select option {
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.1);
+  background: color-mix(in oklab, var(--vf-text) 10%, transparent);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in oklab, var(--vf-text) 12%, transparent);
   border-radius: 9999px;
   transition: all 0.2s ease;
 }

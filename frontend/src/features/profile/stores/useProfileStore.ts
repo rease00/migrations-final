@@ -1,59 +1,78 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 import type {
   UserStats,
   HistoryItem,
   ClonedVoice,
   GenerationSettings,
   ActiveTtsEngineKey,
-} from '@/types';
-import { INITIAL_STATS } from '@/constants';
-import { ensureStatsUsageWindows, ensureVfUsageStats } from '@services/usageMetering';
+} from "@/types";
+import { INITIAL_STATS } from "@/constants";
+import {
+  ensureStatsUsageWindows,
+  ensureVfUsageStats,
+} from "@services/usageMetering";
 import {
   AccountEntitlements,
   clearGenerationHistory,
   fetchAccountEntitlements,
   fetchGenerationHistory,
-} from '@services/accountService';
-import { authFetch } from '@services/authHttpClient';
+} from "@services/accountService";
+import { authFetch } from "@services/authHttpClient";
 import {
   addSessionClonedVoice,
   clearSessionClonedVoices,
-} from '@services/clonedVoiceSessionStore';
-
+} from "@services/clonedVoiceSessionStore";
 
 const MAX_IN_MEMORY_HISTORY_ITEMS = 30;
 
-const normalizePlanNameForStats = (value: unknown): UserStats['planName'] => {
-  const token = String(value || '').trim().toLowerCase();
-  if (token === 'launcher' || token === 'launch') return 'Launcher';
-  if (token === 'starter') return 'Starter';
-  if (token === 'creator') return 'Creator';
-  if (token === 'pro') return 'Pro';
-  if (token === 'scale' || token === 'plus' || token === 'pro_plus' || token === 'pro-plus') return 'Scale';
-  if (token === 'enterprise') return 'Enterprise';
-  return 'Free';
+const normalizePlanNameForStats = (value: unknown): UserStats["planName"] => {
+  const token = String(value || "")
+    .trim()
+    .toLowerCase();
+  if (token === "launcher" || token === "launch") return "Launcher";
+  if (token === "starter") return "Starter";
+  if (token === "creator") return "Creator";
+  if (token === "pro") return "Pro";
+  if (
+    token === "scale" ||
+    token === "plus" ||
+    token === "pro_plus" ||
+    token === "pro-plus"
+  )
+    return "Scale";
+  if (token === "enterprise") return "Enterprise";
+  return "Free";
 };
 
-const isPaidPlanName = (planName: UserStats['planName']): boolean =>
-  planName === 'Launcher' || planName === 'Starter' || planName === 'Creator' || planName === 'Pro' || planName === 'Scale' || planName === 'Enterprise';
+const isPaidPlanName = (planName: UserStats["planName"]): boolean =>
+  planName === "Launcher" ||
+  planName === "Starter" ||
+  planName === "Creator" ||
+  planName === "Pro" ||
+  planName === "Scale" ||
+  planName === "Enterprise";
 
 const normalizeActiveEngine = (value: unknown): ActiveTtsEngineKey => {
-  const token = String(value || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  return token === 'PRIME' ? 'PRIME' : 'VECTOR';
+  const token = String(value || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return token === "PRIME" ? "PRIME" : "VECTOR";
 };
 
 const normalizeAllowedEngines = (input: unknown): ActiveTtsEngineKey[] => {
-  if (!Array.isArray(input)) return ['VECTOR'];
+  if (!Array.isArray(input)) return ["VECTOR"];
   const allowed = new Set<ActiveTtsEngineKey>();
   for (const value of input) {
     allowed.add(normalizeActiveEngine(value));
   }
-  return allowed.size > 0 ? Array.from(allowed) : ['VECTOR'];
+  return allowed.size > 0 ? Array.from(allowed) : ["VECTOR"];
 };
 
 const readCanonicalEngineBucket = (
   bucket: Record<string, { chars: number; vf: number }> | undefined,
-  engine: ActiveTtsEngineKey
+  engine: ActiveTtsEngineKey,
 ): { chars: number; vf: number } => ({
   chars: Math.max(0, Number(bucket?.[engine]?.chars || 0)),
   vf: Math.max(0, Number(bucket?.[engine]?.vf || 0)),
@@ -76,16 +95,26 @@ const createEmptyWalletStats = () => ({
 
 const mapEntitlementRatesToUsage = (
   entitlements: AccountEntitlements,
-  fallback: UserStats['vfUsage']['rates']
-): UserStats['vfUsage']['rates'] => {
-  const vfRates = (entitlements?.limits?.vfRates || {}) as Record<string, unknown>;
+  fallback: UserStats["vfUsage"]["rates"],
+): UserStats["vfUsage"]["rates"] => {
+  const vfRates = (entitlements?.limits?.vfRates || {}) as Record<
+    string,
+    unknown
+  >;
   return {
-    VECTOR: Number.isFinite(vfRates.VECTOR) ? Math.max(0, Number(vfRates.VECTOR)) : fallback.VECTOR,
-    PRIME: Number.isFinite(vfRates.PRIME) ? Math.max(0, Number(vfRates.PRIME)) : fallback.PRIME,
+    VECTOR: Number.isFinite(vfRates.VECTOR)
+      ? Math.max(0, Number(vfRates.VECTOR))
+      : fallback.VECTOR,
+    PRIME: Number.isFinite(vfRates.PRIME)
+      ? Math.max(0, Number(vfRates.PRIME))
+      : fallback.PRIME,
   };
 };
 
-const mapEntitlementsToStats = (entitlements: AccountEntitlements, prev: UserStats): UserStats => {
+const mapEntitlementsToStats = (
+  entitlements: AccountEntitlements,
+  prev: UserStats,
+): UserStats => {
   const usage = ensureVfUsageStats(prev.vfUsage);
   const monthlyByEngine = entitlements.monthly?.byEngine || {};
   const dailyByEngine = entitlements.daily?.byEngine || {};
@@ -94,23 +123,30 @@ const mapEntitlementsToStats = (entitlements: AccountEntitlements, prev: UserSta
   const planName = normalizePlanNameForStats(entitlements.plan);
 
   const dailyUsage = {
-    VECTOR: readCanonicalEngineBucket(dailyByEngine, 'VECTOR'),
-    PRIME: readCanonicalEngineBucket(dailyByEngine, 'PRIME'),
+    VECTOR: readCanonicalEngineBucket(dailyByEngine, "VECTOR"),
+    PRIME: readCanonicalEngineBucket(dailyByEngine, "PRIME"),
   };
   const monthlyUsage = {
-    VECTOR: readCanonicalEngineBucket(monthlyByEngine, 'VECTOR'),
-    PRIME: readCanonicalEngineBucket(monthlyByEngine, 'PRIME'),
+    VECTOR: readCanonicalEngineBucket(monthlyByEngine, "VECTOR"),
+    PRIME: readCanonicalEngineBucket(monthlyByEngine, "PRIME"),
   };
 
   const dailyTotalChars = dailyUsage.VECTOR.chars + dailyUsage.PRIME.chars;
-  const monthlyTotalChars = monthlyUsage.VECTOR.chars + monthlyUsage.PRIME.chars;
+  const monthlyTotalChars =
+    monthlyUsage.VECTOR.chars + monthlyUsage.PRIME.chars;
 
   return ensureStatsUsageWindows({
     ...prev,
-    generationsUsed: Math.max(0, Number(entitlements.daily?.generationUsed || 0)),
+    generationsUsed: Math.max(
+      0,
+      Number(entitlements.daily?.generationUsed || 0),
+    ),
     isPremium: isPaidPlanName(planName),
     planName,
-    billingCountry: String(entitlements.billing?.billingCountry || prev.billingCountry || '').trim() || undefined,
+    billingCountry:
+      String(
+        entitlements.billing?.billingCountry || prev.billingCountry || "",
+      ).trim() || undefined,
     lastResetDate: entitlements.daily?.periodKey,
     vfUsage: {
       ...usage,
@@ -139,7 +175,10 @@ const mapEntitlementsToStats = (entitlements: AccountEntitlements, prev: UserSta
       },
     },
     wallet: {
-      monthlyFreeRemaining: Math.max(0, Number(wallet.monthlyFreeRemaining || 0)),
+      monthlyFreeRemaining: Math.max(
+        0,
+        Number(wallet.monthlyFreeRemaining || 0),
+      ),
       monthlyFreeLimit: Math.max(0, Number(wallet.monthlyFreeLimit || 0)),
       vffBalance: Math.max(0, Number(wallet.vffBalance || 0)),
       paidVfBalance: Math.max(0, Number(wallet.paidVfBalance || 0)),
@@ -155,12 +194,25 @@ const mapEntitlementsToStats = (entitlements: AccountEntitlements, prev: UserSta
       vcMonthKey: wallet.vcMonthKey,
     },
     limits: {
-      maxCharsPerGeneration: Math.max(1, Number(entitlements?.limits?.maxCharsPerGeneration || prev.limits?.maxCharsPerGeneration || 8000)),
-      allowedEngines: normalizeAllowedEngines(entitlements?.limits?.allowedEngines || prev.limits?.allowedEngines),
-      tokenPackDiscountPercent: Number.isFinite(entitlements?.limits?.tokenPackDiscountPercent)
+      maxCharsPerGeneration: Math.max(
+        1,
+        Number(
+          entitlements?.limits?.maxCharsPerGeneration ||
+            prev.limits?.maxCharsPerGeneration ||
+            8000,
+        ),
+      ),
+      allowedEngines: normalizeAllowedEngines(
+        entitlements?.limits?.allowedEngines || prev.limits?.allowedEngines,
+      ),
+      tokenPackDiscountPercent: Number.isFinite(
+        entitlements?.limits?.tokenPackDiscountPercent,
+      )
         ? Math.max(0, Number(entitlements.limits.tokenPackDiscountPercent))
         : prev.limits?.tokenPackDiscountPercent,
-      vcTokenPackDiscountPercent: Number.isFinite(entitlements?.limits?.vcTokenPackDiscountPercent)
+      vcTokenPackDiscountPercent: Number.isFinite(
+        entitlements?.limits?.vcTokenPackDiscountPercent,
+      )
         ? Math.max(0, Number(entitlements.limits.vcTokenPackDiscountPercent))
         : prev.limits?.vcTokenPackDiscountPercent,
     },
@@ -170,17 +222,24 @@ const mapEntitlementsToStats = (entitlements: AccountEntitlements, prev: UserSta
   });
 };
 
+// TODO: fix type — textPreview and voice_id are legacy API fields not yet in HistoryItem
 const normalizeHistoryItem = (item: HistoryItem): HistoryItem => {
-  const textPreview = String((item as any).textPreview || item.text || '').trim();
-  const voiceId = String((item as any).voiceId || (item as any).voice_id || '').trim();
+  const textPreview = String(
+    (item as unknown as Record<string, unknown>).textPreview || item.text || "",
+  ).trim();
+  const voiceId = String(
+    item.voiceId || (item as unknown as Record<string, unknown>).voice_id || "",
+  ).trim();
   return {
     ...item,
     text: textPreview,
-    audioUrl: typeof item.audioUrl === 'string' ? item.audioUrl : undefined,
+    audioUrl: typeof item.audioUrl === "string" ? item.audioUrl : undefined,
     voiceName: item.voiceName,
     voiceId: voiceId || undefined,
     timestamp: Number.isFinite(item.timestamp) ? item.timestamp : Date.now(),
-    chars: Number.isFinite((item as any).chars) ? Math.max(0, Number((item as any).chars)) : undefined,
+    chars: Number.isFinite(item.chars)
+      ? Math.max(0, Number(item.chars))
+      : undefined,
   };
 };
 
@@ -192,8 +251,12 @@ export interface ProfileState {
 
   setStats: (stats: UserStats | ((prev: UserStats) => UserStats)) => void;
   updateStats: (partial: Partial<UserStats>) => void;
-  setHistory: (history: HistoryItem[] | ((prev: HistoryItem[]) => HistoryItem[])) => void;
-  setClonedVoices: (voices: ClonedVoice[] | ((prev: ClonedVoice[]) => ClonedVoice[])) => void;
+  setHistory: (
+    history: HistoryItem[] | ((prev: HistoryItem[]) => HistoryItem[]),
+  ) => void;
+  setClonedVoices: (
+    voices: ClonedVoice[] | ((prev: ClonedVoice[]) => ClonedVoice[]),
+  ) => void;
   setShowSubscriptionModal: (show: boolean) => void;
 
   refreshEntitlements: (uid?: string) => Promise<void>;
@@ -211,25 +274,35 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   clonedVoices: [],
   showSubscriptionModal: false,
 
-  setStats: (stats) => set((state) => ({ stats: typeof stats === 'function' ? stats(state.stats) : stats })),
+  setStats: (stats) =>
+    set((state) => ({
+      stats: typeof stats === "function" ? stats(state.stats) : stats,
+    })),
   updateStats: (partial) =>
     set((state) => ({
       stats: ensureStatsUsageWindows({
         ...state.stats,
         ...partial,
-        vfUsage: ensureVfUsageStats((partial as any).vfUsage ?? state.stats.vfUsage),
+        vfUsage: ensureVfUsageStats(partial.vfUsage ?? state.stats.vfUsage),
         wallet: {
           ...state.stats.wallet,
-          ...((partial as any).wallet || {}),
+          ...(partial.wallet || {}),
           spendableNowByEngine: {
             ...state.stats.wallet.spendableNowByEngine,
-            ...(((partial as any).wallet || {}).spendableNowByEngine || {}),
+            ...((partial.wallet || {}).spendableNowByEngine || {}),
           },
         },
-      })
+      }),
     })),
-  setHistory: (history) => set((state) => ({ history: typeof history === 'function' ? history(state.history) : history })),
-  setClonedVoices: (voices) => set((state) => ({ clonedVoices: typeof voices === 'function' ? voices(state.clonedVoices) : voices })),
+  setHistory: (history) =>
+    set((state) => ({
+      history: typeof history === "function" ? history(state.history) : history,
+    })),
+  setClonedVoices: (voices) =>
+    set((state) => ({
+      clonedVoices:
+        typeof voices === "function" ? voices(state.clonedVoices) : voices,
+    })),
   setShowSubscriptionModal: (show) => set({ showSubscriptionModal: show }),
 
   refreshEntitlements: async (uid) => {
@@ -239,7 +312,9 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     }
     try {
       const entitlements = await fetchAccountEntitlements();
-      set((prev) => ({ stats: mapEntitlementsToStats(entitlements, prev.stats) }));
+      set((prev) => ({
+        stats: mapEntitlementsToStats(entitlements, prev.stats),
+      }));
     } catch {
       // Keep current stats if backend is not reachable.
     }
@@ -253,7 +328,9 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     try {
       const rows = await fetchGenerationHistory(undefined, limit);
       const normalized = Array.isArray(rows)
-        ? rows.map((item) => normalizeHistoryItem(item)).sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0))
+        ? rows
+            .map((item) => normalizeHistoryItem(item))
+            .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0))
         : [];
       set({ history: normalized });
     } catch {
@@ -264,22 +341,33 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   addToHistory: (item) => {
     const normalizedItem = normalizeHistoryItem(item);
     set((prev) => {
-      const normalizedId = String(normalizedItem.id || '');
+      const normalizedId = String(normalizedItem.id || "");
       const withoutDuplicate = normalizedId
-        ? prev.history.filter((entry) => String(entry.id || '') !== normalizedId)
+        ? prev.history.filter(
+            (entry) => String(entry.id || "") !== normalizedId,
+          )
         : prev.history;
-      return { history: [normalizedItem, ...withoutDuplicate].slice(0, MAX_IN_MEMORY_HISTORY_ITEMS) };
+      return {
+        history: [normalizedItem, ...withoutDuplicate].slice(
+          0,
+          MAX_IN_MEMORY_HISTORY_ITEMS,
+        ),
+      };
     });
     const persistHistory = async () => {
       try {
-        await authFetch('/api/v1/account/generation-history', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ item: normalizedItem }),
-        }, { requireAuth: true });
+        await authFetch(
+          "/api/v1/account/generation-history",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ item: normalizedItem }),
+          },
+          { requireAuth: true },
+        );
       } catch (err) {
         // kept for prod error visibility
-        console.warn('Failed to persist history item', err);
+        console.warn("Failed to persist history item", err);
       }
     };
     if (normalizedItem.audioUrl) {
@@ -299,7 +387,12 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
   addClonedVoice: (voice) => {
     addSessionClonedVoice(voice);
-    set((prev) => ({ clonedVoices: [voice, ...prev.clonedVoices.filter((item) => item.id !== voice.id)] }));
+    set((prev) => ({
+      clonedVoices: [
+        voice,
+        ...prev.clonedVoices.filter((item) => item.id !== voice.id),
+      ],
+    }));
   },
 
   clearProfileClonedVoices: () => {

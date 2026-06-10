@@ -1,86 +1,203 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, { Suspense, lazy, useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router';
-import { useUser } from '@/contexts/UserContext';
-import { useNotifications } from '@/shared/notifications/NotificationProvider';
-import { useUiStore } from '@/features/workspace/stores/useUiStore';
-import { useStudioStore } from '@/features/studio/stores/useStudioStore';
-import { useAudioStore } from '@/features/studio/stores/useAudioStore';
-import { useCharacterStore } from '@/features/workspace/stores/useCharacterStore';
-import { useBillingStore } from '@/features/billing/stores/useBillingStore';
-import { AppScreen } from '@/types';
-import { WorkspaceTab as Tab } from '@/features/workspace/model/tabs';
-import { STORAGE_KEYS } from '@/shared/storage/keys';
-import { writeStorageJson, writeStorageString } from '@/shared/storage/localStore';
-import { resolveHistoryVoiceLabel } from '@/shared/voices/historyVoiceLabel';
-import { normalizeSpeakerMapKey, resolveTokenPackDiscountPercent, normalizeSpeakerHeaderScript, normalizePlanToken, resolveWorkspaceTabFromPathname } from './mainAppHelpers';
-import { resolveLoginPath, APP_ROUTE_PATHS } from '../navigation';
-import { useBillingActions } from '@/features/billing/hooks/useBillingActions';
-import { formatInr } from './mainAppHelpers';
-import { resolvePublicVoiceLabel } from '@/shared/voices/voicePublicName';
+import React, {
+  Suspense,
+  lazy,
+  useState,
+  useRef,
+  useEffect,
+  useMemo,
+  useCallback,
+} from "react";
+import { useLocation, useNavigate } from "react-router";
+import { useUser } from "@/contexts/UserContext";
+import { useNotifications } from "@/shared/notifications/NotificationProvider";
+import { useUiStore } from "@/features/workspace/stores/useUiStore";
+import { useStudioStore } from "@/features/studio/stores/useStudioStore";
+import { useAudioStore } from "@/features/studio/stores/useAudioStore";
+import { useCharacterUIStore } from "@/features/characters/stores/useCharacterStore";
+import { useBillingStore } from "@/features/billing/stores/useBillingStore";
+import { AppScreen } from "@/types";
+import { WorkspaceTab as Tab } from "@/features/workspace/model/tabs";
+import { STORAGE_KEYS } from "@/shared/storage/keys";
+import {
+  writeStorageJson,
+  writeStorageString,
+} from "@/shared/storage/localStore";
+import { resolveHistoryVoiceLabel } from "@/shared/voices/historyVoiceLabel";
+import {
+  normalizeSpeakerMapKey,
+  resolveTokenPackDiscountPercent,
+  normalizeSpeakerHeaderScript,
+  normalizePlanToken,
+  resolveWorkspaceTabFromPathname,
+} from "./mainAppHelpers";
+import { resolveLoginPath, APP_ROUTE_PATHS } from "../navigation";
+import { useBillingActions } from "@/features/billing/hooks/useBillingActions";
+import { formatInr } from "./mainAppHelpers";
+import { resolvePublicVoiceLabel } from "@/shared/voices/voicePublicName";
 import {
   resolveVoiceDisplayLabel,
   resolveVoiceDisplayMeta,
   resolveVoicePersonaLabel,
   resolveVoiceAccessTier,
   resolveVoiceCountry,
-  isVoiceLockedForFreeTier
-} from './studioVoiceLogic';
+  isVoiceLockedForFreeTier,
+} from "./studioVoiceLogic";
 
-import { useWorkspaceViewport } from '@/shared/ui/useWorkspaceViewport';
+import { useWorkspaceViewport } from "@/shared/ui/useWorkspaceViewport";
 
 // Import hooks
-import { useWorkspaceHelpers } from './hooks/useWorkspaceHelpers';
-import { useTtsRequest } from '@/features/studio/hooks/useTtsRequest';
-import { useStudioGenerate } from '@/features/studio/hooks/useStudioGenerate';
-import { useVoicePreview } from '@/features/voices/hooks/useVoicePreview';
-import { useCharacterManagement } from '@/features/characters/hooks/useCharacterManagement';
-import { useAiTools } from '@/features/studio/hooks/useAiTools';
-import { useTranslation } from '@/features/studio/hooks/useTranslation';
-import { useAssistant } from '@/features/assistant/hooks/useAssistant';
-import { useCharacterLibrary } from './hooks/useCharacterLibrary';
+import { useWorkspaceHelpers } from "./hooks/useWorkspaceHelpers";
+import { useTtsRequest } from "@/features/studio/hooks/useTtsRequest";
+import { useStudioGenerate } from "@/features/studio/hooks/useStudioGenerate";
+import { useVoicePreview } from "@/features/voices/hooks/useVoicePreview";
+import { useCharacterManagement } from "@/features/characters/hooks/useCharacterManagement";
+import { useAiTools } from "@/features/studio/hooks/useAiTools";
+import { useTranslation } from "@/features/studio/hooks/useTranslation";
+import { useAssistant } from "@/features/assistant/hooks/useAssistant";
+import { useCharacterLibrary } from "./hooks/useCharacterLibrary";
 
 // Import UI components
-import { MobileNavDrawer } from '@/features/workspace/ui/MobileNavDrawer';
-import { WorkspaceHeader } from '@/features/workspace/ui/WorkspaceHeader';
-import { SidebarRail } from '@/features/workspace/ui/SidebarRail';
-import { StudioWorkspaceView } from '@/features/studio/ui/StudioWorkspaceView';
-import { V2RightPanel } from '@/features/studio/ui/V2RightPanel';
+import { MobileNavDrawer } from "@/features/workspace/ui/MobileNavDrawer";
+import { WorkspaceHeader } from "@/features/workspace/ui/WorkspaceHeader";
+import { SidebarRail } from "@/features/workspace/ui/SidebarRail";
+import { StudioWorkspaceView } from "@/features/studio/ui/StudioWorkspaceView";
+import { V2RightPanel } from "@/features/studio/ui/V2RightPanel";
 import {
   getEngineLabel,
   getEngineDescription,
   getEngineRateLabel,
   getEngineCharsPerVfLabel,
   getRuntimeStateLabel,
-  getRuntimeStateClasses
-} from './studioRuntimeLogic';
-import { LiveWallpaper } from '@/components/LiveWallpaper';
-import { SkeletonShimmer } from '@/components/SkeletonShimmer';
+  getRuntimeStateClasses,
+} from "./studioRuntimeLogic";
+import { Skeleton } from "@/ui/Skeleton";
+import { RouteLoadingShell } from "@/ui/RouteLoadingShell";
 
+// Skeleton fallback helpers (inline Suspense loaders)
+function VoiceCardSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 w-full">
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          className="rounded-2xl border border-[color:var(--vf-border)]/40 p-4 bg-[color:var(--vf-surface)]/30 backdrop-blur-md flex flex-col gap-3.5"
+          style={{ height: '144px' }}
+        >
+          <div className="flex items-center gap-3">
+            <Skeleton variant="circle" className="h-10 w-10 shrink-0" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-3 w-1/3" />
+              <Skeleton className="h-2 w-1/2 opacity-70" />
+            </div>
+          </div>
+          <div className="space-y-1.5 mt-2">
+            <Skeleton className="h-2 w-5/6" />
+            <Skeleton className="h-2 w-4/6" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
+function CardSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <div className="grid gap-4 w-full">
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          className="rounded-2xl border border-[color:var(--vf-border)]/40 p-4 bg-[color:var(--vf-surface)]/30 backdrop-blur-md flex flex-col gap-3"
+        >
+          <div className="flex items-center gap-3">
+            <Skeleton variant="rect" className="h-16 w-16" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-3 w-3/4 opacity-70" />
+            </div>
+          </div>
+          <div className="space-y-1.5 mt-2">
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-5/6" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ListSkeleton({ count = 5 }: { count?: number }) {
+  return (
+    <div className="space-y-2 w-full">
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          className="rounded-lg border border-[color:var(--vf-border)]/40 p-3 bg-[color:var(--vf-surface)]/30 backdrop-blur-md flex items-center gap-3"
+        >
+          <Skeleton variant="circle" className="h-8 w-8 shrink-0" />
+          <div className="flex-1 space-y-1.5">
+            <Skeleton className="h-3 w-1/3" />
+            <Skeleton className="h-2 w-2/3 opacity-70" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 // Lazy loaded components
-const BillingCenter = lazy(() => import('@/features/billing/AppBillingPage').then(m => ({ default: m.BillingCenter })));
-const AdminTabContent = lazy(() => import('@/features/admin/components/AdminTabContent').then(m => ({ default: m.AdminTabContent })));
-const VoicesWorkspace = lazy(() => import('@/features/voices/VoicesWorkspace').then(m => ({ default: m.VoicesWorkspace })));
-const WorkspaceModals = lazy(() => import('./components/WorkspaceModals').then(m => ({ default: m.WorkspaceModals })));
+const BillingCenter = lazy(() =>
+  import("@/features/billing/AppBillingPage").then((m) => ({
+    default: m.BillingCenter,
+  })),
+);
+const AdminTabContent = lazy(() =>
+  import("@/features/admin/components/AdminTabContent").then((m) => ({
+    default: m.AdminTabContent,
+  })),
+);
+const VoicesWorkspace = lazy(() =>
+  import("@/features/voices/VoicesWorkspace").then((m) => ({
+    default: m.VoicesWorkspace,
+  })),
+);
+const WorkspaceModals = lazy(() =>
+  import("./components/WorkspaceModals").then((m) => ({
+    default: m.WorkspaceModals,
+  })),
+);
 
-export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void }) {
+const LiveWallpaper = lazy(() =>
+  import("@/components/LiveWallpaper").then((m) => ({
+    default: m.LiveWallpaper,
+  })),
+);
+
+export function MainApp({
+  setScreen,
+}: {
+  setScreen: (screen: AppScreen) => void;
+}) {
   const navigate = useNavigate();
   const location = useLocation();
   const pathname = location.pathname;
 
-  const router = useMemo(() => ({
-    push: (url: string) => navigate(url),
-    replace: (url: string) => navigate(url, { replace: true }),
-  }), [navigate]);
+  const router = useMemo(
+    () => ({
+      push: (url: string) => navigate(url),
+      replace: (url: string) => navigate(url, { replace: true }),
+    }),
+    [navigate],
+  );
 
   // Unified helpers
   const helpers = useWorkspaceHelpers();
 
   // Local Layout States
   const { isPhone } = useWorkspaceViewport();
-  const [v2RightActiveTab, setV2RightActiveTab] = useState<'voices' | 'presets' | 'settings' | 'mix' | 'translate' | 'history'>('voices');
+  const [v2RightActiveTab, setV2RightActiveTab] = useState<
+    "voices" | "presets" | "settings" | "mix" | "translate" | "history"
+  >("voices");
   const [v2RightPanelOpen, setV2RightPanelOpen] = useState(false);
 
   // Automatically collapse right panel on mobile viewports
@@ -90,12 +207,15 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
     }
   }, [isPhone]);
   const [v2Stability, setV2Stability] = useState(0.75);
-  const [v2HeaderEngineDropdownOpen, setV2HeaderEngineDropdownOpen] = useState(false);
+  const [v2HeaderEngineDropdownOpen, setV2HeaderEngineDropdownOpen] =
+    useState(false);
   const v2HeaderEngineDropdownRef = useRef<HTMLDivElement>(null);
   const [v2StyleExaggeration, setV2StyleExaggeration] = useState(0.85);
   const [v2BgMusicVolume, setV2BgMusicVolume] = useState(25);
   const [v2DeletedHistoryIds, setV2DeletedHistoryIds] = useState<string[]>([]);
-  const [v2DockStatus, setV2DockStatus] = useState<'idle' | 'generating' | 'playing' | 'paused' | 'error'>('idle');
+  const [v2DockStatus, setV2DockStatus] = useState<
+    "idle" | "generating" | "playing" | "paused" | "error"
+  >("idle");
   const [isBillingModalOpen, setIsBillingModalOpen] = useState(false);
   const [showTour, setShowTour] = useState(false);
 
@@ -113,28 +233,126 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
     duration: 0,
     isDownloading: false,
     isSavingToDrive: false,
-    driveNotice: '',
-    driveNoticeTone: 'success' as 'success' | 'error',
+    driveNotice: "",
+    driveNoticeTone: "success" as "success" | "error",
   });
 
   const [v2Presets, setV2Presets] = useState<any[]>([
-    { id: 'hero', name: 'Dramatic Narrator', voiceId: 'v3', speed: 1.1, pitch: 'Medium' },
-    { id: 'calm', name: 'Calm Storyteller', voiceId: 'v4', speed: 0.95, pitch: 'Low' }
+    {
+      id: "hero",
+      name: "Dramatic Narrator",
+      voiceId: "v3",
+      speed: 1.1,
+      pitch: "Medium",
+    },
+    {
+      id: "calm",
+      name: "Calm Storyteller",
+      voiceId: "v4",
+      speed: 0.95,
+      pitch: "Low",
+    },
   ]);
 
   // Context & Stores
-  const { user, clonedVoices, characterLibrary, stats, signOutUser, refreshEntitlements, history, hasUnlimitedAccess, isAdmin, setShowSubscriptionModal } = useUser();
-  const { emit, unreadCount, setCenterOpen, prefs, setPrefs } = useNotifications();
-  const { activeTab, setActiveTab, isMobileMenuOpen, setIsMobileMenuOpen, setShowSettings, initialAdminOpsTab, resolvedTheme, uiTheme, setUiTheme, uiBrandTheme, setUiBrandTheme, uiFontScale, setUiFontScale, showSettings, setResolvedTheme, uiMotionLevel, setUiMotionLevel, uiStaticMode, setUiStaticMode } = useUiStore();
-  const { settings, setSettings, isGenerating, progress, text, setText, setStudioRailTab, isStudioEditorFullscreen, setIsStudioEditorFullscreen, studioEditorMode, setStudioEditorMode, studioDirectorPreview, setStudioDirectorPreview, customMusicTrackUpload, setCustomMusicTrackUpload, targetLang, setTargetLang, isAiWriting, setIsAiWriting, isStudioImporting, detectedLang, detectedSpeakers, previewState, setPreviewState, ttsRuntimeStatus, engineSwitchInProgress, managedActiveEngine, ttsAccessState } = useStudioStore();
-  const { generatedAudioUrl, audioPlayerAutoplayNonce, audioPlayerSessionKey, liveAudioChunks, setLiveAudioChunks, studioQueueState } = useAudioStore();
-  const { speakerVcReferenceMap, setSpeakerVcReferenceMap, isVoiceCloneModalOpen, setIsVoiceCloneModalOpen, voiceCloneTarget, setVoiceCloneTarget, isAutoAssigningCast } = useCharacterStore();
-  const { couponCode, setCouponCode, setIsRedeemingCoupon, setIsBuyingTokenPack, selectedTokenPack } = useBillingStore();
+  const {
+    user,
+    clonedVoices,
+    characterLibrary,
+    stats,
+    signOutUser,
+    refreshEntitlements,
+    history,
+    hasUnlimitedAccess,
+    isAdmin,
+    setShowSubscriptionModal,
+  } = useUser();
+  const { emit, unreadCount, setCenterOpen, prefs, setPrefs } =
+    useNotifications();
+  const {
+    activeTab,
+    setActiveTab,
+    isMobileMenuOpen,
+    setIsMobileMenuOpen,
+    setShowSettings,
+    initialAdminOpsTab,
+    resolvedTheme,
+    uiTheme,
+    setUiTheme,
+    uiBrandTheme,
+    setUiBrandTheme,
+    uiFontScale,
+    setUiFontScale,
+    showSettings,
+    setResolvedTheme,
+    uiMotionLevel,
+    setUiMotionLevel,
+    uiStaticMode,
+    setUiStaticMode,
+  } = useUiStore();
+  const {
+    settings,
+    setSettings,
+    isGenerating,
+    progress,
+    text,
+    setText,
+    setStudioRailTab,
+    isStudioEditorFullscreen,
+    setIsStudioEditorFullscreen,
+    studioEditorMode,
+    setStudioEditorMode,
+    studioDirectorPreview,
+    setStudioDirectorPreview,
+    customMusicTrackUpload,
+    setCustomMusicTrackUpload,
+    targetLang,
+    setTargetLang,
+    isAiWriting,
+    setIsAiWriting,
+    isStudioImporting,
+    detectedLang,
+    detectedSpeakers,
+    previewState,
+    setPreviewState,
+    ttsRuntimeStatus,
+    engineSwitchInProgress,
+    managedActiveEngine,
+    ttsAccessState,
+  } = useStudioStore();
+  const {
+    generatedAudioUrl,
+    audioPlayerAutoplayNonce,
+    audioPlayerSessionKey,
+    liveAudioChunks,
+    setLiveAudioChunks,
+    studioQueueState,
+  } = useAudioStore();
+  const {
+    speakerVcReferenceMap,
+    setSpeakerVcReferenceMap,
+    isVoiceCloneModalOpen,
+    setIsVoiceCloneModalOpen,
+    voiceCloneTarget,
+    setVoiceCloneTarget,
+    isAutoAssigningCast,
+  } = useCharacterUIStore();
+  const {
+    couponCode,
+    setCouponCode,
+    setIsRedeemingCoupon,
+    setIsBuyingTokenPack,
+    selectedTokenPack,
+  } = useBillingStore();
 
-  const isGuestSession = Boolean(String(user.email || '').trim().toLowerCase() === 'guest@voiceflow.local');
+  const isGuestSession = Boolean(
+    String(user.email || "")
+      .trim()
+      .toLowerCase() === "guest@voiceflow.local",
+  );
   const tokenPackDiscountPercent = resolveTokenPackDiscountPercent(
     normalizePlanToken(stats.planName),
-    stats.limits?.tokenPackDiscountPercent || 0
+    stats.limits?.tokenPackDiscountPercent || 0,
   );
 
   // Sub-hooks Setup
@@ -155,9 +373,9 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
   const voicePreview = useVoicePreview({
     ...helpers,
     ...ttsRequest,
-    normalizeRuntimeUrl: (url) => (url || '').trim().replace(/\/+$/, ''),
-    isGemRuntimeEngine: (engine) => engine === 'PRIME' || engine === 'VECTOR',
-    loadGeminiService: () => import('@services/geminiService'),
+    normalizeRuntimeUrl: (url) => (url || "").trim().replace(/\/+$/, ""),
+    isGemRuntimeEngine: (engine) => engine === "PRIME" || engine === "VECTOR",
+    loadGeminiService: () => import("@services/geminiService"),
     audioBufferToWav: (buffer) => new Blob(),
   });
 
@@ -182,7 +400,7 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
     toUserFriendlySystemMessage: helpers.toUserFriendlySystemMessage,
     setCustomMusicTrackUploadManaged: setCustomMusicTrackUpload,
     customMusicTrackInputRef,
-    loadGeminiService: () => import('@services/geminiService'),
+    loadGeminiService: () => import("@services/geminiService"),
   });
 
   const translation = useTranslation({
@@ -192,17 +410,18 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
     targetLang,
     settings,
     setIsAiWriting,
-    loadGeminiService: () => import('@services/geminiService'),
+    loadGeminiService: () => import("@services/geminiService"),
   });
 
   const assistant = useAssistant({
     ...helpers,
-    loadGeminiService: () => import('@services/geminiService'),
+    loadGeminiService: () => import("@services/geminiService"),
   });
 
   const billingActions = useBillingActions({
-    baseUrl: '/api/v2',
-    returnPath: typeof window !== 'undefined' ? window.location.pathname : '/app/studio'
+    baseUrl: "/api/v2",
+    returnPath:
+      typeof window !== "undefined" ? window.location.pathname : "/app/studio",
   });
 
   // Derived variables
@@ -210,15 +429,18 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
     return (history || []).map((item: any) => {
       const voiceLabel = resolveHistoryVoiceLabel(item);
       const timestampString = item.timestamp
-        ? new Date(Number(item.timestamp)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        : '';
+        ? new Date(Number(item.timestamp)).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "";
       return {
-        id: item.id || '',
-        text: item.text || '',
+        id: item.id || "",
+        text: item.text || "",
         voiceName: voiceLabel,
         timestamp: timestampString,
-        duration: item.duration || '0:24',
-        audioUrl: item.audioUrl || '',
+        duration: item.duration || "0:24",
+        audioUrl: item.audioUrl || "",
       };
     });
   }, [history]);
@@ -234,33 +456,39 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
     }
   }, [user.uid, settings]);
 
-
   // Delegated cursor glow handler for premium SaaS hover effects
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
     let rafId: number | null = null;
 
     const handleMouseMove = (e: MouseEvent) => {
       if (rafId) return;
       rafId = requestAnimationFrame(() => {
-        const targets = document.querySelectorAll('.vf-glow-card, .vf-glow-border');
+        const targets = document.querySelectorAll(
+          ".vf-glow-card, .vf-glow-border",
+        );
         targets.forEach((el) => {
           const rect = el.getBoundingClientRect();
           const x = e.clientX - rect.left;
           const y = e.clientY - rect.top;
           // Performance safeguard: only compute custom style updates if the cursor is relatively close to the component box
-          if (x >= -100 && x <= rect.width + 100 && y >= -100 && y <= rect.height + 100) {
-            (el as HTMLElement).style.setProperty('--mouse-x', `${x}px`);
-            (el as HTMLElement).style.setProperty('--mouse-y', `${y}px`);
+          if (
+            x >= -100 &&
+            x <= rect.width + 100 &&
+            y >= -100 &&
+            y <= rect.height + 100
+          ) {
+            (el as HTMLElement).style.setProperty("--mouse-x", `${x}px`);
+            (el as HTMLElement).style.setProperty("--mouse-y", `${y}px`);
           }
         });
         rafId = null;
       });
     };
 
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener("mousemove", handleMouseMove);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);
@@ -274,26 +502,25 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
   }, [pathname, activeTab]);
 
   const openBillingCenter = useCallback(() => {
-    const sourceParam = (activeTab as any) === Tab.LIBRARY || (activeTab as any) === Tab.NOVEL ? 'novels' : 'studio';
     if (helpers.hasSessionIdentity && !isGuestSession) {
       setIsMobileMenuOpen(false);
       setIsBillingModalOpen(true);
       return;
     }
-    writeStorageString(STORAGE_KEYS.authIntent, 'login');
+    writeStorageString(STORAGE_KEYS.authIntent, "login");
     setIsMobileMenuOpen(false);
-    const returnPathWithBillingOpen = sourceParam === 'novels' ? `/app/library?billing_open=1` : `/app/studio?billing_open=1`;
-    router.push(resolveLoginPath('login', returnPathWithBillingOpen));
-  }, [helpers.hasSessionIdentity, isGuestSession, activeTab]);
+    const returnPathWithBillingOpen = `/app/studio?billing_open=1`;
+    router.push(resolveLoginPath("login", returnPathWithBillingOpen));
+  }, [helpers.hasSessionIdentity, isGuestSession]);
 
   const handleSignOut = async () => {
     try {
       await signOutUser();
       setIsMobileMenuOpen(false);
       setScreen(AppScreen.LOGIN);
-      helpers.showToast('Signed out successfully.', 'success');
+      helpers.showToast("Signed out successfully.", "success");
     } catch (error: any) {
-      helpers.showToast(error?.message || 'Sign out failed.', 'error');
+      helpers.showToast(error?.message || "Sign out failed.", "error");
     }
   };
 
@@ -303,11 +530,14 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
     setIsRedeemingCoupon(true);
     try {
       const result = await billingActions.redeemWalletCoupon(code);
-      setCouponCode('');
-      helpers.showToast(`Coupon applied: +${result.creditedVf.toLocaleString()} VF`, 'success');
+      setCouponCode("");
+      helpers.showToast(
+        `Coupon applied: +${result.creditedVf.toLocaleString()} VF`,
+        "success",
+      );
       await refreshEntitlements();
     } catch (error: any) {
-      helpers.showToast(error?.message || 'Coupon redeem failed.', 'error');
+      helpers.showToast(error?.message || "Coupon redeem failed.", "error");
     } finally {
       setIsRedeemingCoupon(false);
     }
@@ -316,7 +546,8 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
   const handleBuyTokenPack = async () => {
     setIsBuyingTokenPack(true);
     try {
-      const result = await billingActions.startTokenPackCheckout(selectedTokenPack);
+      const result =
+        await billingActions.startTokenPackCheckout(selectedTokenPack);
       await billingActions.launchCheckout(result, {
         onSuccess: () => {
           router.push(`${APP_ROUTE_PATHS.billing}?billing=success`);
@@ -325,86 +556,128 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
           setIsBuyingTokenPack(false);
         },
       });
-      if (Number.isFinite(result.packVf) && Number.isFinite(result.finalAmountInr)) {
-        const checkoutDiscount = Math.max(0, Number(result.discountPercent ?? tokenPackDiscountPercent));
+      if (
+        Number.isFinite(result.packVf) &&
+        Number.isFinite(result.finalAmountInr)
+      ) {
+        const checkoutDiscount = Math.max(
+          0,
+          Number(result.discountPercent ?? tokenPackDiscountPercent),
+        );
         helpers.showToast(
-          `Checkout: ${(result.packVf || 0).toLocaleString()} VF for ${formatInr(result.finalAmountInr || 0)}${checkoutDiscount > 0 ? ` after ${checkoutDiscount}% plan savings` : ''}.`,
-          'info'
+          `Checkout: ${(result.packVf || 0).toLocaleString()} VF for ${formatInr(result.finalAmountInr || 0)}${checkoutDiscount > 0 ? ` after ${checkoutDiscount}% plan savings` : ""}.`,
+          "info",
         );
       }
     } catch (error: any) {
-      helpers.showToast(error?.message || 'Could not start token pack checkout.', 'error');
+      helpers.showToast(
+        error?.message || "Could not start token pack checkout.",
+        "error",
+      );
     } finally {
       setIsBuyingTokenPack(false);
     }
   };
 
   const enableStudioMultiSpeaker = useCallback(() => {
-    setSettings((prev) => (prev.multiSpeakerEnabled === false ? { ...prev, multiSpeakerEnabled: true } : prev));
-    setStudioRailTab('cast');
+    setSettings((prev) =>
+      prev.multiSpeakerEnabled === false
+        ? { ...prev, multiSpeakerEnabled: true }
+        : prev,
+    );
+    setStudioRailTab("cast");
   }, []);
 
   const toggleStudioMultiSpeaker = useCallback(() => {
     if (settings.multiSpeakerEnabled) {
       setSettings((prev) => ({ ...prev, multiSpeakerEnabled: false }));
-      setStudioRailTab('voice');
+      setStudioRailTab("voice");
       return;
     }
     setSettings((prev) => ({ ...prev, multiSpeakerEnabled: true }));
-    setStudioRailTab('cast');
+    setStudioRailTab("cast");
   }, [settings.multiSpeakerEnabled]);
 
-  const openVoiceConversionForVoiceId = useCallback((voiceId: string, speakerName?: string, characterId?: string) => {
-    enableStudioMultiSpeaker();
-    const voice = helpers.getVoiceById(voiceId);
-    const sourceVoiceLabel = voice ? (resolvePublicVoiceLabel(voice.name, voice.geminiVoiceName, voice.id) || voice.name) : String(speakerName || 'Selected speaker').trim() || 'Selected speaker';
-    setVoiceCloneTarget({
-      voiceId,
-      speakerName: speakerName ? String(speakerName).trim() : undefined,
-      characterId,
-      sourceVoiceLabel,
-      sourceVoiceEngine: String(voice?.engine || settings.engine || '').trim(),
-      sourceVoiceUrl: '',
-      sourceVoiceUrlNeedsCleanup: false,
-    });
-    setIsVoiceCloneModalOpen(true);
-  }, [enableStudioMultiSpeaker, helpers.getVoiceById, settings.engine]);
+  const openVoiceConversionForVoiceId = useCallback(
+    (voiceId: string, speakerName?: string, characterId?: string) => {
+      enableStudioMultiSpeaker();
+      const voice = helpers.getVoiceById(voiceId);
+      const sourceVoiceLabel = voice
+        ? resolvePublicVoiceLabel(
+            voice.name,
+            voice.geminiVoiceName,
+            voice.id,
+          ) || voice.name
+        : String(speakerName || "Selected speaker").trim() ||
+          "Selected speaker";
+      setVoiceCloneTarget({
+        voiceId,
+        speakerName: speakerName ? String(speakerName).trim() : undefined,
+        characterId,
+        sourceVoiceLabel,
+        sourceVoiceEngine: String(
+          voice?.engine || settings.engine || "",
+        ).trim(),
+        sourceVoiceUrl: "",
+        sourceVoiceUrlNeedsCleanup: false,
+      });
+      setIsVoiceCloneModalOpen(true);
+    },
+    [enableStudioMultiSpeaker, helpers.getVoiceById, settings.engine],
+  );
 
-  const handleVoiceCloneCreated = useCallback((result: any) => {
-    const target = voiceCloneTargetRef.current;
-    const speakerName = String(target?.speakerName || '').trim();
-    if (!speakerName) {
+  const handleVoiceCloneCreated = useCallback(
+    (result: any) => {
+      const target = voiceCloneTargetRef.current;
+      const speakerName = String(target?.speakerName || "").trim();
+      if (!speakerName) {
+        setIsVoiceCloneModalOpen(false);
+        helpers.showToast("Reference audio saved for this session.", "success");
+        return;
+      }
+      const speakerKey = normalizeSpeakerMapKey(speakerName);
+      if (!speakerKey) {
+        setIsVoiceCloneModalOpen(false);
+        helpers.showToast("Reference audio saved for this session.", "success");
+        return;
+      }
+      const nextReference = {
+        referenceArtifactId:
+          String(result.referenceArtifactId || "").trim() || undefined,
+        referenceAudioUrl: String(result.referenceAudioUrl || "").trim(),
+        referenceAudioName:
+          String(result.referenceAudioName || "reference.wav").trim() ||
+          "reference.wav",
+        sourceVoiceId: String(
+          result.sourceVoiceId || target?.voiceId || "",
+        ).trim(),
+        sourceVoiceName: String(
+          result.sourceVoiceName || target?.sourceVoiceLabel || speakerName,
+        ).trim(),
+        sourceVoiceEngine: String(
+          result.sourceVoiceEngine ||
+            target?.sourceVoiceEngine ||
+            settings.engine ||
+            "",
+        ).trim(),
+        consumedVcUnits: Math.max(0, Number(result.consumedVcUnits || 0)),
+        updatedAt: Date.now(),
+      };
+      const existingReference = speakerVcReferenceMap[speakerKey];
+      setSpeakerVcReferenceMap((prev: any) => ({
+        ...prev,
+        [speakerKey]: nextReference,
+      }));
       setIsVoiceCloneModalOpen(false);
-      helpers.showToast('Reference audio saved for this session.', 'success');
-      return;
-    }
-    const speakerKey = normalizeSpeakerMapKey(speakerName);
-    if (!speakerKey) {
-      setIsVoiceCloneModalOpen(false);
-      helpers.showToast('Reference audio saved for this session.', 'success');
-      return;
-    }
-    const nextReference = {
-      referenceArtifactId: String(result.referenceArtifactId || '').trim() || undefined,
-      referenceAudioUrl: String(result.referenceAudioUrl || '').trim(),
-      referenceAudioName: String(result.referenceAudioName || 'reference.wav').trim() || 'reference.wav',
-      sourceVoiceId: String(result.sourceVoiceId || target?.voiceId || '').trim(),
-      sourceVoiceName: String(result.sourceVoiceName || target?.sourceVoiceLabel || speakerName).trim(),
-      sourceVoiceEngine: String(result.sourceVoiceEngine || target?.sourceVoiceEngine || settings.engine || '').trim(),
-      consumedVcUnits: Math.max(0, Number(result.consumedVcUnits || 0)),
-      updatedAt: Date.now(),
-    };
-    const existingReference = speakerVcReferenceMap[speakerKey];
-    setSpeakerVcReferenceMap((prev: any) => ({
-      ...prev,
-      [speakerKey]: nextReference,
-    }));
-    setIsVoiceCloneModalOpen(false);
-    helpers.showToast(
-      existingReference ? `Reference audio updated for ${speakerName}.` : `Reference audio added for ${speakerName}.`,
-      'success'
-    );
-  }, [settings.engine, helpers.showToast, speakerVcReferenceMap]);
+      helpers.showToast(
+        existingReference
+          ? `Reference audio updated for ${speakerName}.`
+          : `Reference audio added for ${speakerName}.`,
+        "success",
+      );
+    },
+    [settings.engine, helpers.showToast, speakerVcReferenceMap],
+  );
 
   const handleApplyPreset = (preset: any) => {
     setSettings((prev) => ({
@@ -413,21 +686,32 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
       speed: preset.speed,
       pitch: preset.pitch as any,
     }));
-    setV2RightActiveTab('settings');
+    setV2RightActiveTab("settings");
   };
 
-  const handleStudioImportInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleStudioImportInputChange = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const files = e.target.files;
     if (files && files.length > 0) {
       await aiTools.handleStudioImportFiles(files);
     }
   };
 
-  const liveWallpaperMode = uiMotionLevel === 'off' ? 'saver' : uiMotionLevel === 'balanced' ? 'balanced' : 'quality';
-  const showLiveWallpaper = !uiStaticMode && (uiBrandTheme === 'vflow' || activeTab === Tab.STUDIO);
+  const liveWallpaperMode =
+    uiMotionLevel === "off"
+      ? "saver"
+      : uiMotionLevel === "balanced"
+        ? "balanced"
+        : "quality";
+  const showLiveWallpaper =
+    !uiStaticMode && (uiBrandTheme === "vflow" || activeTab === Tab.STUDIO);
 
   return (
-    <div data-studio-v2="true" className="fixed inset-0 h-[100dvh] w-full bg-[image:var(--vf-brand-backdrop)] text-[color:var(--vf-text)] flex flex-col overflow-hidden select-none">
+    <div
+      data-studio-v2="true"
+      className="fixed inset-0 h-[100dvh] w-full bg-[image:var(--vf-brand-backdrop)] text-[color:var(--vf-text)] flex flex-col overflow-hidden select-none"
+    >
       {showLiveWallpaper && <LiveWallpaper mode={liveWallpaperMode} />}
       <MobileNavDrawer
         isPhone={helpers.isPhone}
@@ -473,8 +757,21 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
           router={router}
           setShowSettings={setShowSettings}
         />
-        <div key={activeTab} className="flex-1 h-full overflow-y-auto flex flex-col z-10 relative bg-transparent studio-scrollbar vf-workspace-panel pb-16 md:pb-0"
-          style={activeTab === Tab.STUDIO ? { paddingRight: isPhone ? '0rem' : v2RightPanelOpen ? '26rem' : '4rem' } : undefined}>
+        <div
+          key={activeTab}
+          className="flex-1 h-full overflow-y-auto flex flex-col z-10 relative bg-transparent studio-scrollbar vf-workspace-panel pb-16 md:pb-0"
+          style={
+            activeTab === Tab.STUDIO
+              ? {
+                  paddingRight: isPhone
+                    ? "0rem"
+                    : v2RightPanelOpen
+                      ? "26rem"
+                      : "4rem",
+                }
+              : undefined
+          }
+        >
           {activeTab === Tab.STUDIO && (
             <StudioWorkspaceView
               studioImportInputRef={studioImportInputRef}
@@ -486,12 +783,16 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
                 }
                 setStudioDirectorPreview(null);
               }}
-              handleDiscardStudioDirectorPreview={() => setStudioDirectorPreview(null)}
+              handleDiscardStudioDirectorPreview={() =>
+                setStudioDirectorPreview(null)
+              }
               text={text}
               setText={setText}
               studioEditorMode={studioEditorMode}
               castSpeakers={helpers.castSpeakers}
-              normalizeStudioSpeakerHeaders={(s) => normalizeSpeakerHeaderScript(String(s || ''))}
+              normalizeStudioSpeakerHeaders={(s) =>
+                normalizeSpeakerHeaderScript(String(s || ""))
+              }
               STUDIO_EDITOR_HARD_CAP={8000}
               handleDirectorAI={aiTools.handleDirectorAI}
               isAiWriting={isAiWriting}
@@ -500,15 +801,19 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
               isStudioEditorFullscreen={isStudioEditorFullscreen}
               setIsStudioEditorFullscreen={setIsStudioEditorFullscreen}
               handleProofread={aiTools.handleProofread}
-              detectedLang={detectedLang || ''}
+              detectedLang={detectedLang || ""}
               isStudioImporting={isStudioImporting}
-              setGeneratedAudioUrlManaged={ttsRequest.setGeneratedAudioUrlManaged}
+              setGeneratedAudioUrlManaged={
+                ttsRequest.setGeneratedAudioUrlManaged
+              }
               maxCharsPerGeneration={helpers.maxCharsPerGeneration}
               isStudioQueueModeEnabled={false}
               setStudioQueueModeEnabled={() => {}}
               isGenerating={isGenerating}
               studioQueueState={studioQueueState}
-              isStudioMultiSpeakerEnabled={settings.multiSpeakerEnabled === true}
+              isStudioMultiSpeakerEnabled={
+                settings.multiSpeakerEnabled === true
+              }
               setStudioRailTab={setStudioRailTab}
               toggleStudioMultiSpeaker={toggleStudioMultiSpeaker}
               isPhone={helpers.isPhone}
@@ -535,7 +840,9 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
             />
           )}
           {activeTab === Tab.VOICE_CLONING && (
-            <Suspense fallback={<SkeletonShimmer type="voice-card" count={6} />}>
+            <Suspense
+              fallback={<VoiceCardSkeleton count={6} />}
+            >
               <VoicesWorkspace
                 layoutMode={helpers.viewportMode}
                 backendBaseUrl="/api/v2"
@@ -544,7 +851,13 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
                 clonedVoices={clonedVoices}
                 galleryVoicePool={helpers.galleryVoicePool}
                 previewState={previewState}
-                createCharacterDraft={(presetVoiceId) => characterLibraryHook.handleCreateCharacterDraft(presetVoiceId, helpers.getValidVoiceIdForEngine, helpers.getEngineVoiceCatalog)}
+                createCharacterDraft={(presetVoiceId) =>
+                  characterLibraryHook.handleCreateCharacterDraft(
+                    presetVoiceId,
+                    helpers.getValidVoiceIdForEngine,
+                    helpers.getEngineVoiceCatalog,
+                  )
+                }
                 onPreviewCharacter={voicePreview.handlePreviewCharacter}
                 onPreviewVoice={voicePreview.handleVoicePreview}
                 onSaveCharacter={characterManagement.handleSaveCharacter}
@@ -556,17 +869,23 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
                 resolveVoicePersonaLabel={resolveVoicePersonaLabel}
                 resolveVoiceAccessTier={resolveVoiceAccessTier}
                 resolveVoiceCountry={resolveVoiceCountry}
-                isVoiceLockedForFreeTier={(engine, voice) => isVoiceLockedForFreeTier(helpers.isFreeTierUser, engine, voice)}
+                isVoiceLockedForFreeTier={(engine, voice) =>
+                  isVoiceLockedForFreeTier(
+                    helpers.isFreeTierUser,
+                    engine,
+                    voice,
+                  )
+                }
               />
             </Suspense>
           )}
           {activeTab === Tab.BILLING && (
-            <Suspense fallback={<SkeletonShimmer type="card" count={3} />}>
+            <Suspense fallback={<CardSkeleton count={3} />}>
               <BillingCenter />
             </Suspense>
           )}
           {activeTab === Tab.ADMIN && helpers.hasAdminConsoleAccess && (
-            <Suspense fallback={<SkeletonShimmer type="list" count={5} />}>
+            <Suspense fallback={<ListSkeleton count={5} />}>
               <AdminTabContent
                 adminApiBaseUrl="/api/v2/admin"
                 onToast={helpers.showToast}
@@ -619,7 +938,7 @@ export function MainApp({ setScreen }: { setScreen: (screen: AppScreen) => void 
           activateTtsEngine={helpers.activateTtsEngine}
         />
       )}
-      <Suspense fallback={null}>
+      <Suspense fallback={<RouteLoadingShell label="Loading workspace…" />}>
         <WorkspaceModals
           showTour={showTour}
           setShowTour={setShowTour}

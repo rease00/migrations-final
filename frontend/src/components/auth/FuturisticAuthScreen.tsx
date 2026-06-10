@@ -28,6 +28,16 @@ export default function FuturisticAuthScreen(props: FuturisticAuthScreenProps) {
   return (
     <main className="relative isolate min-h-[100dvh] w-full overflow-hidden" style={{ backgroundColor: '#040b18' }}>
       <CanvasWallpaper />
+      {/* Gradient overlays for depth */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[1]"
+        style={{
+          background: `
+            radial-gradient(ellipse 80% 60% at 50% -10%, rgba(70, 231, 199, 0.08) 0%, transparent 60%),
+            radial-gradient(ellipse 60% 50% at 80% 80%, rgba(79, 124, 255, 0.06) 0%, transparent 50%),
+            radial-gradient(ellipse 50% 40% at 10% 70%, rgba(124, 106, 255, 0.05) 0%, transparent 50%)
+          `
+        }}
+      />
       <div className="vf-auth-shell" data-testid="auth-shell" data-auth-hydrated="true">
         <div data-testid="auth-card">
           <GlassCard>

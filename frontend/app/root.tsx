@@ -207,16 +207,10 @@ function ThemeStoreHydration() {
 export default function Root() {
   const data = useLoaderData<typeof loader>();
   return (
-    <html
-      lang="en"
-      data-scroll-behavior="smooth"
-      data-theme-mode={data.themeMode}
-      data-vf-resolved-theme={data.resolvedTheme}
-      data-vf-theme-mode={data.themeMode}
-      data-vf-brand-theme={data.brandTheme}
-    >
+    <html lang="en" data-scroll-behavior="smooth" data-theme-mode={data.themeMode}>
       <head>
-        <Meta />
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Links />
       </head>
       <body className={`${data.resolvedTheme === 'dark' ? 'vf-theme-dark' : 'vf-theme-light'} min-h-[100dvh] bg-vf-bg text-vf-text antialiased`}>

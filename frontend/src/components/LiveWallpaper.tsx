@@ -1,15 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useCanvasGating } from '@/shared/hooks/useCanvasGating';
 
-type Particle = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  radius: number;
-  alpha: number;
-};
-
 export type LiveWallpaperMode = 'quality' | 'balanced' | 'saver';
 
 interface LiveWallpaperProps {
@@ -27,58 +18,13 @@ const MODE_CONFIG: Record<
   {
     fps: number;
     maxDpr: number;
-    minParticles: number;
-    maxParticles: number;
-    particleAreaFactor: number;
     allowBlend: boolean;
-    dynamicGradients: boolean;
-    animateParticles: boolean;
   }
 > = {
-  quality: {
-    fps: 24,
-    maxDpr: 1.5,
-    minParticles: 14,
-    maxParticles: 52,
-    particleAreaFactor: 52000,
-    allowBlend: true,
-    dynamicGradients: true,
-    animateParticles: true,
-  },
-  balanced: {
-    fps: 12,
-    maxDpr: 1.0,
-    minParticles: 8,
-    maxParticles: 24,
-    particleAreaFactor: 90000,
-    allowBlend: false,
-    dynamicGradients: false,
-    animateParticles: true,
-  },
-  saver: {
-    fps: 0,
-    maxDpr: 1.0,
-    minParticles: 0,
-    maxParticles: 0,
-    particleAreaFactor: 999999999,
-    allowBlend: false,
-    dynamicGradients: false,
-    animateParticles: false,
-  },
+  quality: { fps: 30, maxDpr: 1.5, allowBlend: true },
+  balanced: { fps: 15, maxDpr: 1.0, allowBlend: false },
+  saver: { fps: 0, maxDpr: 1.0, allowBlend: false },
 };
-
-const clamp = (value: number, min: number, max: number): number => (
-  Math.max(min, Math.min(max, value))
-);
-
-const createParticle = (width: number, height: number): Particle => ({
-  x: Math.random() * Math.max(1, width),
-  y: Math.random() * Math.max(1, height),
-  vx: (Math.random() - 0.5) * 0.9,
-  vy: (Math.random() - 0.5) * 0.9,
-  radius: 0.8 + Math.random() * 2.3,
-  alpha: 0.14 + Math.random() * 0.3,
-});
 
 const getBrandColor = (prop: string, fallback: string): string => {
   if (typeof document === 'undefined') return fallback;
@@ -236,101 +182,155 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
       let running = false;
       let lastFrameMs = 0;
 
-      const syncParticleAndDraw = (timestampMs: number, animate: boolean, dtSeconds: number = 0) => {
-        const phase = timestampMs * 0.0002;
-        const dark = isDarkThemeFn();
-        const colors = getColorsFn();
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // ─── Scene state (main-thread fallback) ─────────────────────
+      interface Star { x: number; y: number; size: number; baseAlpha: number; twinkleSpeed: number; twinklePhase: number; layer: number; }
+      interface NebulaBlob { cx: number; cy: number; targetCx: number; targetCy: number; radius: number; baseRadius: number; color: string; angle: number; speed: number; }
+      interface DustP { x: number; y: number; vx: number; vy: number; size: number; alpha: number; }
+      interface ShootS { x: number; y: number; vx: number; vy: number; tail: number; life: number; maxLife: number; alpha: number; }
 
-        const baseGradient = ctx.createLinearGradient(0, 0, width, height);
-        if (dark) {
-          baseGradient.addColorStop(0, '#070b10');
-          baseGradient.addColorStop(0.48, '#0a0f16');
-          baseGradient.addColorStop(1, '#0d1219');
-        } else {
-          baseGradient.addColorStop(0, '#f0fafa');
-          baseGradient.addColorStop(0.45, '#eaf3fc');
-          baseGradient.addColorStop(1, '#e3ecf5');
+      let sceneStars: Star[] = [];
+      let sceneBlobs: NebulaBlob[] = [];
+      let sceneDust: DustP[] = [];
+      let sceneShooting: ShootS[] = [];
+      let sceneTime = 0;
+      let sceneFrameCount = 0;
+      let lastShootingSpawn = 0;
+
+      const seededRandom = (s: number) => { let seed2 = s; seed2 = (seed2 * 16807) % 2147483647; return (seed2 - 1) / 2147483646; };
+      const fbm = (t: number, freq: number = 1) => Math.sin(t * freq * 0.7) * 0.5 + Math.sin(t * freq * 1.3 + 1.2) * 0.3 + Math.sin(t * freq * 2.1 + 3.7) * 0.2;
+
+      const initFallbackScene = () => {
+        const area = width * height;
+        const starCount = Math.min(Math.round((area * 220) / 1_000_000), 800);
+        sceneStars = [];
+        let s = 42 + Math.round(width) + Math.round(height);
+        for (let i = 0; i < starCount; i++) {
+          const layer = Math.floor(seededRandom(s) * 3); s = (s * 16807) % 2147483647;
+          const sizeScale = [0.4, 0.8, 1.6][layer]!;
+          sceneStars.push({ x: seededRandom(s) * width, y: seededRandom(s + 1000) * height, size: (0.5 + seededRandom(s + 2000) * 1.5) * sizeScale, baseAlpha: 0.2 + seededRandom(s + 3000) * (layer === 2 ? 0.5 : 0.3), twinkleSpeed: 0.5 + seededRandom(s + 4000) * 2.5, twinklePhase: seededRandom(s + 5000) * Math.PI * 2, layer });
+          s = (s * 16807) % 2147483647;
         }
 
-        const auroraA = ctx.createRadialGradient(
-          width * (0.2 + Math.sin(phase * 1.2) * 0.08),
-          height * (0.15 + Math.cos(phase * 1.1) * 0.06),
-          0,
-          width * 0.3,
-          height * 0.25,
-          Math.max(width, height) * 0.9
-        );
-        const auroraB = ctx.createRadialGradient(
-          width * (0.82 + Math.cos(phase * 0.9) * 0.07),
-          height * (0.78 + Math.sin(phase * 1.05) * 0.08),
-          0,
-          width * 0.8,
-          height * 0.7,
-          Math.max(width, height) * 0.85
-        );
-        const auroraC = ctx.createRadialGradient(
-          width * (0.45 + Math.sin(phase * 0.8) * 0.1),
-          height * (0.85 + Math.cos(phase * 1.3) * 0.05),
-          0,
-          width * 0.5,
-          height * 0.75,
-          Math.max(width, height) * 0.75
-        );
+        const c = getColors();
+        const colorSet = [c.accent, c.accent2, c.accent3, c.accent, c.accent2, '#9f7aea'];
+        sceneBlobs = [];
+        for (let i = 0; i < 6; i++) {
+          const isLarge = i < 3;
+          sceneBlobs.push({
+            cx: width * (0.1 + seededRandom(s) * 0.8), cy: height * (0.1 + seededRandom(s + 100) * 0.8),
+            targetCx: 0, targetCy: 0,
+            radius: isLarge ? Math.max(width, height) * (0.35 + seededRandom(s + 200) * 0.25) : Math.max(width, height) * (0.15 + seededRandom(s + 300) * 0.15),
+            baseRadius: 0, color: colorSet[i % colorSet.length]!, angle: seededRandom(s + 400) * Math.PI * 2, speed: 0.15 + seededRandom(s + 500) * 0.2,
+          });
+          s = (s * 16807) % 2147483647;
+        }
+        for (const b of sceneBlobs) { b.targetCx = b.cx; b.targetCy = b.cy; b.baseRadius = b.radius; }
 
-        const darkAlpha = 0.14;
-        const lightAlpha = 0.17;
-        auroraA.addColorStop(0, dark ? rgbaFromHex(colors.accent, darkAlpha) : rgbaFromHex(colors.accent, lightAlpha));
-        auroraA.addColorStop(1, 'rgba(0,0,0,0)');
-        auroraB.addColorStop(0, dark ? rgbaFromHex(colors.accent2, darkAlpha * 0.85) : rgbaFromHex(colors.accent2, lightAlpha * 0.85));
-        auroraB.addColorStop(1, 'rgba(0,0,0,0)');
-        auroraC.addColorStop(0, dark ? rgbaFromHex(colors.accent3, darkAlpha * 0.72) : rgbaFromHex(colors.accent3, lightAlpha * 0.72));
-        auroraC.addColorStop(1, 'rgba(0,0,0,0)');
+        sceneDust = [];
+        for (let i = 0; i < 35; i++) {
+          sceneDust.push({ x: Math.random() * width, y: Math.random() * height, vx: (Math.random() - 0.5) * 0.15, vy: (Math.random() - 0.5) * 0.15 - 0.05, size: 1.5 + Math.random() * 3, alpha: 0.04 + Math.random() * 0.1 });
+        }
+        sceneShooting = [];
+        lastShootingSpawn = 0;
+      };
 
+      const drawFallbackFrame = (timestampMs: number, animate: boolean, dtSeconds: number = 0) => {
+        const dark = isDarkThemeFn();
+        const cols = getColorsFn();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sceneFrameCount++;
+
+        // Background
+        const baseGrad = ctx.createLinearGradient(0, 0, width * 0.7, height);
+        if (dark) {
+          baseGrad.addColorStop(0, '#060a12'); baseGrad.addColorStop(0.35, '#0a0f1a'); baseGrad.addColorStop(0.7, '#0c1420'); baseGrad.addColorStop(1, '#080e18');
+        } else {
+          baseGrad.addColorStop(0, '#f0f4fa'); baseGrad.addColorStop(0.35, '#eaf1f8'); baseGrad.addColorStop(0.7, '#e5edf5'); baseGrad.addColorStop(1, '#ecf2f8');
+        }
         ctx.globalCompositeOperation = 'source-over';
-        ctx.fillStyle = baseGradient;
-        ctx.fillRect(0, 0, width, height);
-        ctx.globalCompositeOperation = config.allowBlend ? 'lighter' : 'source-over';
-        ctx.fillStyle = auroraA;
-        ctx.fillRect(0, 0, width, height);
-        ctx.fillStyle = auroraB;
-        ctx.fillRect(0, 0, width, height);
-        ctx.fillStyle = auroraC;
+        ctx.fillStyle = baseGrad;
         ctx.fillRect(0, 0, width, height);
 
-        const particleCount = clamp(
-          Math.round((width * height) / config.particleAreaFactor),
-          config.minParticles,
-          config.maxParticles
-        );
+        if (animate) sceneTime += dtSeconds;
 
-        ctx.globalCompositeOperation = 'source-over';
-        for (let i = 0; i < particleCount; i++) {
-          const seed = i * 7919;
-          const px = ((seed * 13 + 17) % 10000) / 10000 * width;
-          const py = ((seed * 29 + 37) % 10000) / 10000 * height;
-          const pr = 0.8 + ((seed * 41 + 53) % 1000) / 1000 * 2.3;
-          const pa = 0.14 + ((seed * 59 + 71) % 1000) / 1000 * 0.3;
-
-          let drawX = px;
-          let drawY = py;
-          if (animate && config.animateParticles) {
-            const vx = (((seed * 11) % 1000) / 1000 - 0.5) * 0.9;
-            const vy = (((seed * 23) % 1000) / 1000 - 0.5) * 0.9;
-            drawX = ((px + vx * dtSeconds * 26 * 100) % (width + 12)) - 6;
-            drawY = ((py + vy * dtSeconds * 26 * 100) % (height + 12)) - 6;
-            if (drawX < -6) drawX += width + 12;
-            if (drawX > width + 6) drawX -= width + 12;
-            if (drawY < -6) drawY += height + 12;
-            if (drawY > height + 6) drawY -= height + 12;
+        // Nebula blobs
+        for (const blob of sceneBlobs) {
+          if (animate) {
+            const noiseX = fbm(sceneTime * blob.speed + blob.angle, 0.3);
+            const noiseY = fbm(sceneTime * blob.speed * 0.7 + blob.angle + 1.5, 0.3);
+            blob.cx += (blob.targetCx + noiseX * width * 0.08 - blob.cx) * 0.005;
+            blob.cy += (blob.targetCy + noiseY * height * 0.08 - blob.cy) * 0.005;
+            blob.radius = blob.baseRadius * (1 + 0.08 * fbm(sceneTime * blob.speed * 0.5 + blob.angle, 0.4));
+            if (sceneFrameCount % 120 === Math.round(blob.angle * 10) % 120) {
+              blob.targetCx = width * (0.1 + 0.8 * (0.5 + 0.5 * fbm(sceneTime * 0.02 + blob.angle, 0.15)));
+              blob.targetCy = height * (0.1 + 0.8 * (0.5 + 0.5 * fbm(sceneTime * 0.015 + blob.angle + 1.2, 0.15)));
+            }
           }
-          const opacity = dark ? pa * 0.85 : pa;
+          const grad = ctx.createRadialGradient(blob.cx, blob.cy, 0, blob.cx, blob.cy, blob.radius);
+          const alpha = dark ? 0.09 : 0.06;
+          grad.addColorStop(0, rgbaFromHex(blob.color, alpha));
+          grad.addColorStop(0.5, rgbaFromHex(blob.color, alpha * 0.4));
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalCompositeOperation = config.allowBlend ? 'lighter' : 'source-over';
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, width, height);
+        }
+        ctx.globalCompositeOperation = 'source-over';
+
+        // Stars
+        for (const star of sceneStars) {
+          const twinkle = animate ? 0.4 + 0.6 * Math.sin(sceneTime * star.twinkleSpeed + star.twinklePhase) : 1;
+          const alpha = star.baseAlpha * twinkle;
+          if (alpha < 0.01) continue;
           ctx.beginPath();
-          ctx.arc(drawX, drawY, pr, 0, Math.PI * 2);
-          ctx.fillStyle = dark
-            ? `rgba(148, 226, 255, ${opacity.toFixed(3)})`
-            : `rgba(15, 118, 110, ${opacity.toFixed(3)})`;
+          ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+          ctx.fillStyle = dark ? `rgba(220, 235, 255, ${alpha.toFixed(3)})` : `rgba(15, 60, 90, ${(alpha * 0.5).toFixed(3)})`;
           ctx.fill();
+          if (star.layer === 2 && alpha > 0.3) {
+            ctx.beginPath(); ctx.arc(star.x, star.y, star.size * 3, 0, Math.PI * 2);
+            ctx.fillStyle = dark ? `rgba(180, 220, 255, ${(alpha * 0.08).toFixed(3)})` : `rgba(15, 60, 90, ${(alpha * 0.04).toFixed(3)})`;
+            ctx.fill();
+          }
+        }
+
+        // Dust
+        for (const p of sceneDust) {
+          if (animate) {
+            p.x += p.vx * dtSeconds * 60; p.y += p.vy * dtSeconds * 60;
+            p.alpha = 0.04 + 0.08 * (0.5 + 0.5 * Math.sin(sceneTime * 0.3 + p.x * 0.01));
+            if (p.x < -10) p.x = width + 10; if (p.x > width + 10) p.x = -10;
+            if (p.y < -10) p.y = height + 10; if (p.y > height + 10) p.y = -10;
+          }
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = dark ? `rgba(180, 200, 255, ${p.alpha.toFixed(3)})` : `rgba(60, 100, 140, ${(p.alpha * 0.5).toFixed(3)})`;
+          ctx.fill();
+        }
+
+        // Shooting stars
+        if (animate) {
+          lastShootingSpawn += dtSeconds * 1000;
+          if (lastShootingSpawn > 12000 && sceneShooting.length < 3) {
+            lastShootingSpawn = 0;
+            const angle = -Math.PI * (0.1 + Math.random() * 0.3);
+            const speed = 4 + Math.random() * 6;
+            sceneShooting.push({ x: Math.random() * width * 1.2 - width * 0.1, y: Math.random() * height * 0.3, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, tail: 60 + Math.random() * 80, life: 0, maxLife: 40 + Math.random() * 30, alpha: 1 });
+          }
+        }
+        for (let i = sceneShooting.length - 1; i >= 0; i--) {
+          const s = sceneShooting[i]!;
+          if (animate) { s.x += s.vx * dtSeconds * 60; s.y += s.vy * dtSeconds * 60; s.life += dtSeconds * 60; s.alpha = Math.max(0, 1 - s.life / s.maxLife); }
+          if (s.life >= s.maxLife || s.x > width + 50 || s.y > height + 50 || s.alpha <= 0) { sceneShooting.splice(i, 1); continue; }
+          const tailLen = s.tail * s.alpha;
+          const g = ctx.createLinearGradient(s.x - s.vx * tailLen / 60, s.y - s.vy * tailLen / 60, s.x, s.y);
+          g.addColorStop(0, 'rgba(255,255,255,0)');
+          g.addColorStop(0.3, dark ? `rgba(200, 220, 255, ${(s.alpha * 0.6).toFixed(3)})` : `rgba(80, 120, 180, ${(s.alpha * 0.3).toFixed(3)})`);
+          g.addColorStop(1, dark ? `rgba(255,255,255,${(s.alpha * 0.9).toFixed(3)})` : `rgba(60,100,160,${(s.alpha * 0.5).toFixed(3)})`);
+          ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * tailLen / 60, s.y - s.vy * tailLen / 60);
+          ctx.strokeStyle = g; ctx.lineWidth = 1.2 + s.alpha * 0.8; ctx.lineCap = 'round'; ctx.stroke();
+          ctx.beginPath(); ctx.arc(s.x, s.y, 1.5 * s.alpha, 0, Math.PI * 2);
+          ctx.fillStyle = dark ? `rgba(255,255,255,${(s.alpha * 0.9).toFixed(3)})` : `rgba(100,140,200,${(s.alpha * 0.5).toFixed(3)})`; ctx.fill();
+          ctx.beginPath(); ctx.arc(s.x, s.y, 4 * s.alpha, 0, Math.PI * 2);
+          ctx.fillStyle = dark ? `rgba(180,200,255,${(s.alpha * 0.15).toFixed(3)})` : `rgba(80,120,180,${(s.alpha * 0.08).toFixed(3)})`; ctx.fill();
         }
       };
 
@@ -346,14 +346,14 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
         if (!running) return;
         if (config.fps <= 0 || modeRef.current === 'saver' || !activeRef.current) {
           stopLoop();
-          syncParticleAndDraw(timestampMs, false);
+          drawFallbackFrame(timestampMs, false);
           return;
         }
         const elapsed = timestampMs - lastFrameMs;
         if (elapsed >= frameIntervalMs) {
           const dt = Math.min(0.06, Math.max(0.001, elapsed / 1000));
           lastFrameMs = timestampMs;
-          syncParticleAndDraw(timestampMs, true, dt);
+          drawFallbackFrame(timestampMs, true, dt);
         }
         rafId = requestAnimationFrame(frameLoop);
       };
@@ -376,12 +376,14 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
       };
 
       syncCanvasSize();
-      syncParticleAndDraw(performance.now(), false);
+      initFallbackScene();
+      drawFallbackFrame(performance.now(), false);
       startLoop();
 
       const onResize = () => {
         syncCanvasSize();
-        syncParticleAndDraw(performance.now(), false);
+        initFallbackScene();
+        drawFallbackFrame(performance.now(), false);
         startLoop();
       };
 
@@ -407,6 +409,7 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
   return (
     <div className="vf-live-wallpaper vf-live-canvas-wallpaper" aria-hidden="true">
       <canvas ref={canvasRef} className="vf-live-canvas-wallpaper__canvas" />
+      <div className="vf-live-canvas-wallpaper__veil" />
     </div>
   );
 };
