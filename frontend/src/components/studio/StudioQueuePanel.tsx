@@ -55,15 +55,15 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
     : '');
   const isEmbedded = visualVariant === 'embedded';
   const panelToneClass = isDarkUi
-    ? 'border-cyan-500/20 bg-slate-900/75'
+    ? 'border-[color:var(--vf-accent-primary)]/30 bg-[color:var(--vf-surface-soft)]'
     : 'border-cyan-100/70 bg-cyan-50/60';
   const headingToneClass = isDarkUi ? 'text-cyan-300' : 'text-cyan-600';
   const summaryToneClass = isDarkUi ? 'text-cyan-100/80' : 'text-cyan-700';
-  const surfaceClass = isDarkUi ? 'border-slate-700 bg-slate-950/80' : 'border-[color:var(--vf-border)] bg-vf-surface';
-  const mutedSurfaceClass = isDarkUi ? 'border-slate-700 bg-slate-950/90 text-slate-300' : 'border-[color:var(--vf-border)] bg-vf-surface/90 text-vf-text-muted';
+  const surfaceClass = isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]' : 'border-[color:var(--vf-border)] bg-vf-surface';
+  const mutedSurfaceClass = isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] text-[color:var(--vf-text-muted)]' : 'border-[color:var(--vf-border)] bg-vf-surface text-vf-text-muted';
   const queueModeBadgeClass = isQueueModeEnabled
     ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-    : (isDarkUi ? 'border-slate-700 bg-slate-950 text-slate-400' : 'border-gray-200 bg-white text-gray-500');
+    : (isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] text-[color:var(--vf-text-muted)]' : 'border-gray-200 bg-white text-gray-500');
   const variantClass = visualVariant === 'embedded' ? '' : 'shadow-sm';
 
   return (
@@ -179,10 +179,10 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
                     }}
                     className={`rounded-2xl border p-3 shadow-sm ${
                       isRunning
-                        ? (isDarkUi ? 'border-cyan-500/40 bg-slate-950' : 'border-cyan-300 bg-white')
+                        ? (isDarkUi ? 'border-cyan-500/40 bg-[color:var(--vf-surface)]' : 'border-cyan-300 bg-white')
                         : isFailed
                           ? (isDarkUi ? 'border-rose-500/30 bg-rose-950/20' : 'border-rose-200 bg-rose-50/70')
-                          : (isDarkUi ? 'border-slate-700 bg-slate-950/90' : 'border-cyan-100 bg-white/90')
+                          : (isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]' : 'border-cyan-100 bg-white/90')
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -206,11 +206,11 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
                             }`}>
                               {item.status}
                             </span>
-                            <span className={`text-xs font-semibold ${isDarkUi ? 'text-slate-400' : 'text-gray-500'}`}>
+                            <span className={`text-xs font-semibold ${isDarkUi ? 'text-[color:var(--vf-text-muted)]' : 'text-gray-500'}`}>
                               {item.charCount.toLocaleString()} chars
                             </span>
                           </div>
-                          <p className={`mt-2 line-clamp-2 text-xs ${isDarkUi ? 'text-slate-300' : 'text-gray-600'}`}>
+                          <p className={`mt-2 line-clamp-2 text-xs ${isDarkUi ? 'text-[color:var(--vf-text-muted)]' : 'text-gray-600'}`}>
                             {item.sourceText}
                           </p>
                         </div>

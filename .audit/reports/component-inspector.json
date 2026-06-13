@@ -1,0 +1,58 @@
+{
+  "agent": "component-inspector",
+  "domain": "frontend",
+  "totalComponents": 218,
+  "totalFiles": 218,
+  "godComponents": [
+    {"file":"frontend/src/features/library/components/ReaderView.tsx","lines":2550,"name":"ReaderView","issues":["Monolithic component exceeding 2500 lines","Mixes data fetching, rendering, and business logic","Contains 12+ useEffect hooks","Inline HTML generation via dangerouslySetInnerHTML","Should be split into 5-8 focused sub-components"]},
+    {"file":"frontend/src/app/workspace/MainApp.tsx","lines":650,"name":"MainApp","issues":["Component exceeds 500 lines (650+ lines)","Multiple useEffect hooks for side effects","Should extract sidebar, header, content area into sub-components"]},
+    {"file":"frontend/src/features/admin/components/AdminTabContent.tsx","lines":580,"name":"AdminTabContent","issues":["God component pattern: single file manages all admin tabs","Should split per admin panel (users, money, safety, runtime, coupons)"]},
+    {"file":"frontend/src/shared/notifications/NotificationProvider.tsx","lines":850,"name":"NotificationProvider","issues":["Exceeds 500 lines","Contains both provider logic and UI rendering","Should separate notification management from UI"]},
+    {"file":"frontend/src/features/voices/VoiceCloningTabContent.tsx","lines":520,"name":"VoiceCloningTabContent","issues":["Mono-component handling voice cloning, model training, and voice library","Should split into training, library, settings sub-components"]}
+  ],
+  "propDrillingInstances": [
+    {"file":"frontend/src/app/workspace/MainApp.tsx","depth":4,"props":["user","session","onNavigate","theme"],"recommendation":"Use Zustand store or context for user/session data instead of prop drilling through MainApp"},
+    {"file":"frontend/src/features/workspace/WorkspaceScreen.tsx","depth":3,"props":["activeTab","onTabChange","workspaceId"],"recommendation":"Consider extracting tab state into Zustand or URL params"}
+  ],
+  "rerenderRisks": [
+    {"file":"frontend/src/components/AudioPlayer.tsx","component":"AudioPlayer","pattern":"Inline arrow functions in JSX onClick handlers","fix":"Extract handlers to useCallback or memoized callbacks"},
+    {"file":"frontend/src/features/workspace/ui/MobileNavDrawer.tsx","component":"MobileNavDrawer","pattern":"New object/array literals passed to child components each render","fix":"Memoize style objects and callback arrays with useMemo/useCallback"},
+    {"file":"frontend/src/features/app-chrome/CommandPalette.tsx","component":"CommandPalette","pattern":"useEffect with missing dependency array","fix":"Add proper dependency array or use useEvent pattern"},
+    {"file":"frontend/src/features/library/v2/LibraryHubV2.tsx","component":"LibraryHubV2","pattern":"key={virtualRow.index} — using index as key in virtual list","fix":"Use stable item.id as key instead of virtualRow.index"}
+  ],
+  "hookViolations": [
+    {"file":"frontend/src/features/library/components/ReaderView.tsx","line":429,"hook":"useEffect","issue":"12+ useEffect hooks — missing cleanup on some, missing deps on others","fix":"Consolidate related effects, add cleanup functions, audit dependency arrays"},
+    {"file":"frontend/src/features/workspace/ui/AppearancePopover.tsx","line":271,"hook":"useEffect","issue":"Multiple useEffects without cleanup for subscriptions","fix":"Add return cleanup functions for event listeners"},
+    {"file":"frontend/src/app/providers/ThemeWatcher.tsx","line":55,"hook":"useEffect","issue":"8 useEffect hooks in a theme component — should simplify","fix":"Consolidate into 2-3 focused effects with proper cleanup"},
+    {"file":"frontend/src/shared/notifications/NotificationProvider.tsx","line":459,"hook":"useEffect","issue":"Multiple useEffects for setting up notification listeners without cleanup","fix":"Add AbortController cleanup on unmount"}
+  ],
+  "listRenderingIssues": [
+    {"file":"frontend/src/features/library/v2/LibraryHubV2.tsx","line":421,"issue":"Using virtualRow.index as key instead of unique item ID","fix":"Use book.id or stable identifier instead of index"},
+    {"file":"frontend/src/features/landing/MarketingAudioCard.tsx","line":173,"issue":"Using index as key in badge list","fix":"Use unique badge label + title combination or stable ID"}
+  ],
+  "eventIssues": [
+    {"file":"frontend/src/features/voice-cloning/VoiceCloneModal.tsx","line":84,"issue":"useEffect without cleanup for async operations","fix":"Add cleanup flag to prevent state updates after unmount"}
+  ],
+  "react19Issues": [
+    {"file":"frontend/src/app/workspace/MainApp.tsx","line":0,"issue":"Not using startTransition for non-urgent state updates","fix":"Wrap non-critical state updates in startTransition"},
+    {"file":"frontend/src/features/workspace/WorkspaceScreen.tsx","line":0,"issue":"Could leverage use() hook for data fetching instead of useEffect","fix":"Migrate to React 19 use() hook for data loading"}
+  ],
+  "imageIssues": [
+    {"file":"frontend/src/features/reader/v2/TextCanvas.tsx","line":107,"issue":"Hardcoded alt='Illustration' — not descriptive","fix":"Use dynamic alt text from image metadata"},
+    {"file":"frontend/src/ui/Avatar.tsx","line":57,"issue":"alt={alt ?? ''} — empty alt fallback","fix":"Provide meaningful default alt text for user avatar"}
+  ],
+  "errorBoundaryGaps": [
+    {"file":"frontend/src/features/voice-cloning/VoiceCloningTabContent.tsx","component":"VoiceCloningTabContent","recommendation":"Wrap in ErrorBoundary — audio/ML operations can throw runtime errors"},
+    {"file":"frontend/src/features/studio/StudioScreen.tsx","component":"StudioScreen","recommendation":"Add ErrorBoundary for TTS generation errors"},
+    {"file":"frontend/src/app/workspace/WorkspaceScreen.tsx","component":"WorkspaceScreen","recommendation":"Wrap individual workspace tabs in ErrorBoundary"}
+  ],
+  "recommendations": [
+    {"priority":"high","category":"architecture","text":"Split ReaderView.tsx (2550 lines) into focused sub-components"},
+    {"priority":"high","category":"performance","text":"Audit all useEffect hooks for missing cleanup and dependency arrays"},
+    {"priority":"high","category":"performance","text":"Fix virtual list using index as key in LibraryHubV2"},
+    {"priority":"medium","category":"architecture","text":"Wrap error-prone components (studio, voice-cloning) in ErrorBoundary"},
+    {"priority":"medium","category":"a11y","text":"Improve image alt text quality across components"},
+    {"priority":"low","category":"performance","text":"Add React.memo to pure presentational components"}
+  ],
+  "score": 62
+}

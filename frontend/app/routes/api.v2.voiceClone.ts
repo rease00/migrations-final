@@ -1,5 +1,6 @@
 import { type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
-import { parseJsonBody, VoiceCloneJobSchema, RequestValidationError } from "../../src/server/validation/requestSchemas";
+import { VoiceCloneJobSchema } from "../../src/server/validation/requestSchemas";
+import { safeJsonParse } from "../../src/shared/utils/safeJson";
 import { apiHandler } from "../../src/server/middleware/apiWrapper";
 import { db } from "../../src/server/db/drizzleClient";
 import { voiceCloneJobs } from "../../src/server/db/schema";
@@ -40,7 +41,7 @@ const readJobRecord = async (jobId: string) => {
   }).from(voiceCloneJobs).where(eq(voiceCloneJobs.id, jobId)).get();
   
   if (!row) return null;
-  const payload = row.payloadJson ? JSON.parse(row.payloadJson) : {};
+  const payload = safeJsonParse(row.payloadJson, {});
   return {
     id: row.id,
     ownerUid: row.uid,
@@ -94,7 +95,7 @@ export const loader = apiHandler(async (request, user) => {
     }).from(voiceCloneJobs).where(eq(voiceCloneJobs.ownerUid, user.uid)).all();
 
     const jobs = rows.map(row => {
-      const payload = row.payloadJson ? JSON.parse(row.payloadJson) : {};
+      const payload = safeJsonParse(row.payloadJson, {});
       return toJobStatusResponse({
         id: row.id,
         ownerUid: row.uid,
@@ -134,12 +135,28 @@ export const action = apiHandler(async (request, user) => {
   }
 
   if (request.method === "POST" && path.length === 1 && path[0] === "jobs") {
-    const body = (await request.json().catch(() => ({}))) as Record<string, any>;
-    const requestId = asString(body.requestId) || `req_${Date.now()}`;
+    // 🔒 Use Zod schema for validation + add size limit on decoded audio
+    let rawBody: Record<string, unknown>;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return Response.json({ error: 'Invalid JSON body.' }, { status: 400 });
+    }
+
+    const parsedResult = VoiceCloneJobSchema.safeParse(rawBody);
+    if (!parsedResult.success) {
+      return Response.json({
+        error: 'Validation failed',
+        details: parsedResult.error.issues.map(i => ({ path: i.path.join('.'), message: i.message })),
+      }, { status: 400 });
+    }
+    const parsedBody = parsedResult.data;
+
+    const requestId = String(parsedBody.requestId || `req_${Date.now()}`);
     const jobId = `vc_${buildHashId("job", user.uid, requestId)}`;
     const now = toIsoNow();
 
-    const refAudioBase64 = body.referenceAudioBase64 || body.referenceAudio;
+    const refAudioBase64 = parsedBody.refAudioBase64;
     if (!refAudioBase64) {
       return Response.json({ error: "referenceAudio is required." }, { status: 400 });
     }
@@ -149,6 +166,16 @@ export const action = apiHandler(async (request, user) => {
       buffer = Buffer.from(refAudioBase64, 'base64');
     } catch (e) {
       return Response.json({ error: "Invalid base64 encoding for reference audio." }, { status: 400 });
+    }
+
+    // 🔒 Size limit: reject decoded audio > 15MB (prevents OOM/DOS)
+    const MAX_AUDIO_SIZE = 15 * 1024 * 1024; // 15MB
+    if (buffer.length > MAX_AUDIO_SIZE) {
+      return Response.json({
+        error: `Audio file too large. Maximum size is ${MAX_AUDIO_SIZE / 1024 / 1024}MB.`,
+        maxSizeMB: MAX_AUDIO_SIZE / 1024 / 1024,
+        actualSizeMB: Math.round(buffer.length / 1024 / 1024 * 100) / 100,
+      }, { status: 413 });
     }
 
     const r2Path = `voice-clone/${jobId}/input.wav`;
@@ -179,7 +206,7 @@ export const action = apiHandler(async (request, user) => {
         detail: "Job accepted and uploaded reference voice.",
       },
       payload: {
-        ...body,
+        ...parsedBody,
         referenceAudioBase64: undefined,
         sourceAudioBase64: undefined,
         referenceAudioPath: r2Path,
@@ -195,10 +222,10 @@ export const action = apiHandler(async (request, user) => {
       requestId,
       referenceAudioPath: r2Path,
       referenceAudioUrl,
-      sourceAudioName: body.sourceAudioName || body.targetAudioName,
-      language: body.language || "EN",
-      mode: body.mode || "vc",
-      sourceAudioBase64: body.sourceAudioBase64 || body.targetAudioBase64,
+      sourceAudioName: String(rawBody.sourceAudioName ?? rawBody.targetAudioName ?? ''),
+      language: String(rawBody.language ?? 'EN'),
+      mode: String(rawBody.mode ?? 'vc'),
+      sourceAudioBase64: String(rawBody.sourceAudioBase64 ?? rawBody.targetAudioBase64 ?? ''),
     };
 
     const adminToken = process.env.GEMINI_RUNTIME_ADMIN_TOKEN || "";

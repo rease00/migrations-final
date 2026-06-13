@@ -1,6 +1,8 @@
 import { drizzle } from 'drizzle-orm/libsql';
 import { createClient } from '@libsql/client';
 import * as schema from '../shared/schema';
+import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 import path from 'node:path';
 import { eq, or } from 'drizzle-orm';
@@ -109,9 +111,26 @@ async function main() {
       }),
       updatedAt: new Date().toISOString(),
     }).run();
+
+    // Read admin password from environment (MUST be set)
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!adminPassword) {
+      console.error('ADMIN_PASSWORD environment variable is required. Set it before running this script.');
+      process.exit(1);
+    }
+    const hashedPassword = await bcrypt.hash(adminPassword, 10);
+    await db.insert(schema.account).values({
+      id: crypto.randomUUID(),
+      accountId: adm.email,
+      providerId: 'email',
+      userId: adm.uid,
+      password: hashedPassword,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }).run();
   }
 
-  console.log('Admin reset complete. NOTE: Passwords must be set manually to "rease1999" via UI or Better Auth CLI.');
+  console.log('Admin reset complete. Passwords were set from ADMIN_PASSWORD env var.');
   client.close();
 }
 

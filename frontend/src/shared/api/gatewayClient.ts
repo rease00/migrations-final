@@ -22,6 +22,16 @@ const TTS_V2_CREATE_RECENT_TTL_MS = 60_000;
 const TTS_V2_AUTO_REQUEST_ID_TTL_MS = 24 * 60 * 60 * 1000;
 const TTS_V2_AUTO_REQUEST_ID_STORAGE_PREFIX = 'vf:tts:auto-request-id:v1';
 const TTS_V2_SESSION_CACHE = new Map<string, { sessionKey: string; expiresAtMs: number }>();
+const TTS_V2_SESSION_CACHE_MAX_SIZE = 500;
+const ttsV2SessionCacheSet = (key: string, value: { sessionKey: string; expiresAtMs: number }): void => {
+  TTS_V2_SESSION_CACHE.set(key, value);
+  if (TTS_V2_SESSION_CACHE.size > TTS_V2_SESSION_CACHE_MAX_SIZE) {
+    const oldest = TTS_V2_SESSION_CACHE.keys().next().value;
+    if (oldest !== undefined) {
+      TTS_V2_SESSION_CACHE.delete(oldest);
+    }
+  }
+};
 const TTS_V2_SESSION_IN_FLIGHT = new Map<string, Promise<string>>();
 const TTS_V2_CREATE_IN_FLIGHT = new Map<string, Promise<TtsJobStatusResponse>>();
 const TTS_V2_CREATE_RECENT = new Map<string, { response: TtsJobStatusResponse; expiresAtMs: number }>();
@@ -292,7 +302,7 @@ export const issueTtsV2SessionKey = async (options?: {
     const ttlSeconds = Math.max(60, Math.floor(Number(issued?.ttlSeconds || 1800)));
     const expiresAtMsRaw = Math.floor(Number(issued?.expiresAtMs || 0));
     const expiresAtMs = expiresAtMsRaw > now ? expiresAtMsRaw : (now + (ttlSeconds * 1000));
-    TTS_V2_SESSION_CACHE.set(cacheKey, { sessionKey, expiresAtMs });
+    ttsV2SessionCacheSet(cacheKey, { sessionKey, expiresAtMs });
     return sessionKey;
   })();
 

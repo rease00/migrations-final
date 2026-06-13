@@ -1,0 +1,36 @@
+{
+  "skill": "cloudflare-architect",
+  "sessionId": "master-20260611-full",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "score": 74,
+  "criticalCount": 3,
+  "highCount": 4,
+  "mediumCount": 5,
+  "lowCount": 3,
+  "topIssues": [
+    "🔥 CRITICAL: UserSessionDO Durable Object configured with v1 migration but NO class implementation — first request referencing USER_SESSION binding will crash Worker",
+    "🔥 CRITICAL: 15+ getAdminD1Database() calls returning null in admin/service.ts — silent data loss risk for Turso fallback paths",
+    "🔥 CRITICAL: No Turnstile bot protection on signup/login forms — vulnerable to credential stuffing and account enumeration",
+    "⚠️ HIGH: Smart Placement not enabled — 15 minute config change for 30-50% latency reduction (free)",
+    "⚠️ HIGH: KV used for SSR cache instead of Cache API — 50-100ms unnecessary TTFB penalty, eventual consistency issues",
+    "⚠️ HIGH: Monolith Worker handles SSR + API + Auth + Queue consumer + Cron + Static routing — won't survive 50K+ users",
+    "⚠️ HIGH: No Workers Analytics Engine — zero cost observability before hitting paid tiers"
+  ],
+  "outputFile": ".audit/cloudflare/CLOUDFLARE_REPORT.md",
+  "agentScores": {
+    "cf1_architecture_auditor": 58,
+    "cf2_cost_strategist": 72,
+    "cf3_service_value_maximizer": 74,
+    "cf4_alternative_comparator": 82,
+    "cf5_scale_architect": 68,
+    "cf6_hard_truth_analyst": 95,
+    "cf7_migration_planner": 72
+  },
+  "currentMonthlyCost": 0,
+  "projectedCostAt1M": 26,
+  "projectedCostAt10M": 80,
+  "quickWinsAvailable": 5,
+  "servicesActive": 8,
+  "servicesUnusedFree": 5,
+  "recommendation": "Strong CF foundation but 3 critical issues need immediate attention. Fix D1 remnants and UserSessionDO within days. Add Turnstile within the week. Enable Smart Placement and Cache API — both free and directly improve performance. Start planning Worker split at 50K users. Set up cost observability before hitting paid tiers."
+}

@@ -1,0 +1,168 @@
+{
+  "agent": "requirements-parser",
+  "timestamp": "2026-06-11T12:05:00.000Z",
+  "featureName": "V-Flow AI Full Re-Architecture",
+  "analysis": {
+    "edgeCases": [
+      {
+        "scenario": "User with no data on first login",
+        "handling": "Lazy-create user_profile, wallet, and default subscription on first access; show onboarding wizard",
+        "priority": "medium"
+      },
+      {
+        "scenario": "Concurrent TTS requests exceeding 15 RPM",
+        "handling": "Cloudflare native rate limiting returns 429 with Retry-After header; queue additional requests",
+        "priority": "high"
+      },
+      {
+        "scenario": "TTS generation failure (Vertex API down)",
+        "handling": "Retry with exponential backoff across 3 GCP regions; fail with user-friendly error message after all retries exhausted",
+        "priority": "high"
+      },
+      {
+        "scenario": "R2 upload failure during TTS generation",
+        "handling": "Store audio in temporary buffer; retry upload; if persistent failure, surface to user and log for admin",
+        "priority": "medium"
+      },
+      {
+        "scenario": "User deletes account with active subscription",
+        "handling": "Cancel subscription first, soft-delete user data, preserve billing records for compliance (3 year retention)",
+        "priority": "high"
+      },
+      {
+        "scenario": "Voice clone deleted while TTS job using it is queued",
+        "handling": "Add voice_clone_id FK with ON DELETE SET NULL; fall back to default voice",
+        "priority": "medium"
+      },
+      {
+        "scenario": "Multiple browser tabs with same session",
+        "handling": "better-auth handles multi-tab; session refresh tokens ensure seamless experience",
+        "priority": "low"
+      }
+    ],
+    "conflictingRequirements": [
+      {
+        "conflict": "SSR landing page + SPA app under same Cloudflare Pages domain",
+        "resolution": "Use Cloudflare Pages Functions to detect route: /, /about, /pricing, /blog/* handled by SSR landing Worker; /app/* handled by SPA Worker; split into two Pages projects or use Functions routing",
+        "priority": "high"
+      },
+      {
+        "conflict": "Minimize Workers vs domain-based modular split",
+        "resolution": "Use Cloudflare Pages Functions as the primary compute layer; create 3 domain Workers (auth, tts, billing) for specialized processing; background Workers (queue consumer, cron) are separate by necessity",
+        "priority": "critical"
+      },
+      {
+        "conflict": "Turso native (serverless SQLite) vs high-concurrency writes",
+        "resolution": "Use Turso's embedded replica for reads; writes go to primary; implement write queue for TTS job creation to avoid contention",
+        "priority": "high"
+      }
+    ],
+    "gapAnalysis": {
+      "missingRequirements": [
+        "GDPR/CCPA compliance and data export mechanism",
+        "Content moderation policy for published novels",
+        "Offline/limited connectivity behavior for editor",
+        "Multilingual support beyond English/Hindi",
+        "Rate limit escalation path (what happens when user hits limit consistently)"
+      ],
+      "unclearRequirements": [
+        "Watermark branding audio — is this per-novel, per-user, or per-voice-clone?",
+        "Admin panel tech stack — is this a separate SPA or part of the main app?",
+        "CDN strategy — is CF Cache or R2 public buckets used for static audio delivery?"
+      ]
+    },
+    "acceptanceCriteriaByStory": {
+      "US-1": [
+        "GIVEN authenticated user WHEN navigating to /app/novels THEN show novel list with create button",
+        "GIVEN novel editor open WHEN typing THEN auto-save every 30 seconds",
+        "GIVEN completed novel WHEN publish clicked THEN status changes to published AND appears in public listing"
+      ],
+      "US-2": [
+        "GIVEN text selected WHEN TTS requested THEN job created with status 'queued'",
+        "GIVEN job completed WHEN 7 days elapsed THEN audio file deleted from R2 AND DB record marked expired",
+        "GIVEN rate limited WHEN 15th request in minute THEN 429 returned AND header 'Retry-After: 60'"
+      ],
+      "US-3": [
+        "GIVEN authenticated WHEN upload voice sample THEN clone created with 'processing' status",
+        "GIVEN clone processed WHEN selected for TTS THEN output uses cloned voice",
+        "GIVEN 15 RPM limit reached WHEN cloning again THEN 429 until window resets"
+      ],
+      "US-4": [
+        "GIVEN new Google user WHEN first sign-in THEN account created AND redirected to onboarding",
+        "GIVEN returning user WHEN email sign-in THEN verified via magic link OR password",
+        "GIVEN authenticated WHEN update profile THEN changes reflected immediately"
+      ],
+      "US-5": [
+        "GIVEN authenticated WHEN view subscriptions THEN current plan, limits, and usage displayed",
+        "GIVEN upgrade WHEN payment confirmed THEN new plan active immediately AND prorated billing applied"
+      ],
+      "US-6": [
+        "GIVEN admin WHEN view dashboard THEN show MAU, TTS jobs, storage, revenue",
+        "GIVEN analytics WHEN filter by date THEN data updates via client-side fetch"
+      ]
+    },
+    "permissionModel": {
+      "type": "role-based",
+      "roles": ["user", "admin", "superadmin"],
+      "defaultRole": "user",
+      "permissions": {
+        "user": ["create:own_novel", "read:own_novel", "update:own_novel", "delete:own_novel",
+                 "create:own_tts", "read:own_tts", "delete:own_tts",
+                 "create:own_voice_clone", "read:own_voice_clone", "delete:own_voice_clone",
+                 "read:own_profile", "update:own_profile",
+                 "read:own_billing", "create:own_subscription"],
+        "admin": ["ALL user permissions", "read:any_novel", "read:any_user", "read:analytics",
+                  "manage:content_moderation", "read:system_health"],
+        "superadmin": ["ALL admin permissions", "manage:users", "manage:system_config",
+                       "manage:billing_override", "read:all_data"]
+      }
+    },
+    "deletionPolicy": {
+      "userData": "soft-delete with 30-day recovery window",
+      "novels": "soft-delete, admin can restore within 90 days",
+      "ttsAudio": "hard-delete after 7 days (R2 lifecycle policy + DB flag)",
+      "voiceClones": "soft-delete, hard-delete after 30 days",
+      "billingRecords": "preserved for 3 years (regulatory compliance)",
+      "sessions": "hard-delete on expiry or logout",
+      "analytics": "anonymized and retained indefinitely"
+    },
+    "recommendedModules": [
+      {
+        "name": "landing",
+        "type": "pages-ssr",
+        "description": "Public landing pages: home, about, pricing, blog, docs. Full SSR with SEO."
+      },
+      {
+        "name": "app",
+        "type": "pages-spa",
+        "description": "Main authenticated SPA: dashboard, novels, editor, settings."
+      },
+      {
+        "name": "novel",
+        "type": "domain-worker",
+        "description": "Novel CRUD, chapter management, publishing workflow."
+      },
+      {
+        "name": "tts",
+        "type": "domain-worker",
+        "description": "TTS generation orchestration, voice clone management, audio lifecycle."
+      },
+      {
+        "name": "billing",
+        "type": "domain-worker",
+        "description": "Subscription management, payment processing, invoice generation."
+      },
+      {
+        "name": "auth",
+        "type": "pages-function",
+        "description": "Authentication via better-auth, integrated as Pages Function."
+      },
+      {
+        "name": "admin",
+        "type": "pages-spa",
+        "description": "Admin dashboard for platform management, analytics, moderation."
+      }
+    ],
+    "outputFile": ".design/audit-architecture/reports/requirements-parser.json"
+  }
+}

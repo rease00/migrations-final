@@ -473,7 +473,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
 
   return (
     <div
-      className="vf-audio-player w-full rounded-[24px] border border-[color:var(--vf-border)]/50 p-5 sm:p-6 bg-[color:var(--vf-surface)]/50 backdrop-blur-3xl shadow-[0_16px_40px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.06)] hover:shadow-[0_24px_50px_rgba(0,0,0,0.18)] transition-all duration-300 relative overflow-hidden"
+      className="vf-audio-player w-full rounded-[24px] border border-[color:var(--vf-border)]/50 p-5 sm:p-6 bg-[color:var(--vf-surface)] shadow-[0_16px_40px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.06)] hover:shadow-[0_24px_50px_rgba(0,0,0,0.18)] transition-all duration-300 relative overflow-hidden"
     >
       {/* Dynamic Background Glow Overlay */}
       <div 
@@ -608,7 +608,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
               const el = audioRef.current;
               if (el) el.currentTime = Math.max(0, el.currentTime - TRANSPORT_SKIP_SECONDS);
             }}
-            className="p-2.5 rounded-xl text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-accent-primary)]/40 active:scale-95 shadow-sm cursor-pointer"
+            className="p-2.5 rounded-xl text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-accent-primary)]/40 active:scale-95 shadow-sm cursor-pointer"
             title="-5s"
           >
             <SkipBack size={15} />
@@ -644,7 +644,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
               if (!el || !duration) return;
               el.currentTime = Math.min(duration, el.currentTime + TRANSPORT_SKIP_SECONDS);
             }}
-            className="p-2.5 rounded-xl text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-accent-primary)]/40 active:scale-95 shadow-sm cursor-pointer"
+            className="p-2.5 rounded-xl text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-accent-primary)]/40 active:scale-95 shadow-sm cursor-pointer"
             title="+5s"
           >
             <SkipForward size={15} />
@@ -654,7 +654,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
         {/* Action Controls */}
         <div className="flex items-center gap-2.5">
           {/* Volume */}
-          <div className="hidden sm:flex items-center gap-2 text-[color:var(--vf-text-muted)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md px-3 py-2 rounded-xl">
+          <div className="hidden sm:flex items-center gap-2 text-[color:var(--vf-text-muted)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] px-3 py-2 rounded-xl">
             <Volume2 size={14} className="shrink-0 text-slate-400" />
             <input
               type="range"
@@ -680,7 +680,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
             <button
               onClick={() => { void handleSecureDownload(); }}
               disabled={isDownloading}
-              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:border-[color:var(--vf-accent-primary)]/40 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:border-[color:var(--vf-accent-primary)]/40 disabled:opacity-50 cursor-pointer"
               title="Download with watermark"
             >
               {isDownloading ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
@@ -693,7 +693,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
             <button
               onClick={() => { void handleSaveToDrive(); }}
               disabled={isSavingToDrive}
-              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:border-[color:var(--vf-accent-primary)]/40 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-[color:var(--vf-text)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] transition-all duration-300 hover:scale-105 hover:bg-[color:var(--vf-surface-soft)]/60 hover:border-[color:var(--vf-accent-primary)]/40 disabled:opacity-50 cursor-pointer"
               title="Save to Google Drive"
             >
               {isSavingToDrive ? <Loader2 size={12} className="animate-spin" /> : <GoogleDriveIcon />}
@@ -704,7 +704,7 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
           {/* Reset Generation */}
           <button
             onClick={handleReset}
-            className="p-2.5 rounded-xl text-[color:var(--vf-text-muted)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 backdrop-blur-md transition-all duration-300 hover:text-rose-400 hover:scale-105 hover:border-rose-500/20 active:scale-95 cursor-pointer"
+            className="p-2.5 rounded-xl text-[color:var(--vf-text-muted)] border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] transition-all duration-300 hover:text-rose-400 hover:scale-105 hover:border-rose-500/20 active:scale-95 cursor-pointer"
             title="Reset / New Generation"
           >
             <RefreshCw size={14} />

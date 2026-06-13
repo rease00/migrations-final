@@ -5,6 +5,20 @@ import { applyCacheHeaders } from "./ssrCache";
 import { parseResolvedUiTheme } from "./cookies";
 
 /**
+ * Generate a CSP nonce — a single-use random token bound to each request.
+ * The nonce is embedded in the Content-Security-Policy header and added to
+ * inline <script> tags so the browser can distinguish trusted scripts from
+ * injected ones.
+ */
+const generateNonce = (): string => {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+};
+
+/**
  * SSR entry point.
  *
  * Uses `onShellReady` to flush the HTML shell to the network BEFORE all
@@ -31,6 +45,52 @@ export default async function handleRequest(
 ) {
   const url = new URL(request.url);
   const isPublicRoute = isPublicPath(url.pathname);
+
+  // ── CSP nonce ──────────────────────────────────────────────────────
+  // Generate a single-use nonce bound to this request so inline scripts
+  // can be trusted via Content-Security-Policy without resorting to
+  // 'unsafe-inline'.
+  const nonce = generateNonce();
+  const isDev = process.env.NODE_ENV === 'development' || !process.env.NODE_ENV;
+
+  // ── Security headers ───────────────────────────────────────────────
+  // X-Content-Type-Options: prevent MIME-type sniffing
+  responseHeaders.set('X-Content-Type-Options', 'nosniff');
+  // X-Frame-Options: prevent clickjacking
+  responseHeaders.set('X-Frame-Options', 'DENY');
+  // HSTS: enforce HTTPS for 1 year (includeSubDomains, preload-ready)
+  responseHeaders.set(
+    'Strict-Transport-Security',
+    'max-age=31536000; includeSubDomains; preload',
+  );
+  // Referrer-Policy: no referrer info on cross-origin navigation
+  responseHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // Permissions-Policy: restrict powerful features (geolocation, camera, etc.)
+  responseHeaders.set(
+    'Permissions-Policy',
+    'camera=(), display-capture=(), fullscreen=(self), geolocation=(), microphone=(), payment=(), publickey-credentials-get=(), usb=()',
+  );
+
+  // Content-Security-Policy: production only — in dev, Vite HMR injects inline
+  // scripts that can't be nonced. In production, the nonce-based CSP blocks
+  // XSS while 'strict-dynamic' propagates trust to lazy-loaded chunks.
+  if (!isDev) {
+    responseHeaders.set(
+      'Content-Security-Policy',
+      [
+        `default-src 'self'`,
+        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`,
+        `style-src 'self' 'nonce-${nonce}'`,
+        `img-src 'self' data: blob: https: http:`,
+        `font-src 'self' data:`,
+        `connect-src 'self' https: wss: https://challenges.cloudflare.com`,
+        `frame-src 'self' https: https://challenges.cloudflare.com`,
+        `base-uri 'self'`,
+        `object-src 'none'`,
+        `form-action 'self'`,
+      ].join('; '),
+    );
+  }
 
   // Parse the theme cookies once per request. The result is the
   // single source of truth for the rest of the SSR pipeline; the
@@ -82,6 +142,7 @@ export default async function handleRequest(
     ...(routerContext as unknown as Record<string, unknown>),
     appContext: {
       ...baseAppContext,
+      nonce,
       resolvedTheme: resolvedThemeSnapshot,
     },
   } as unknown as EntryContext;
@@ -91,12 +152,8 @@ export default async function handleRequest(
     renderOptions,
   );
 
-  // For streaming responses, set content-encoding hints so the browser
-  // doesn't try to content-encode already-compressed streams.
+  // Set the remaining response headers after streaming setup.
   responseHeaders.set('Content-Type', 'text/html; charset=utf-8');
-  if (isPublicRoute) {
-    responseHeaders.set('X-Content-Type-Options', 'nosniff');
-  }
 
   return new Response(stream, {
     status: responseStatusCode,

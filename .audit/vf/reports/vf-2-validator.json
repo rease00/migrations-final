@@ -1,0 +1,28 @@
+{
+  "agent": "vf-2-validator",
+  "phase": 2,
+  "archetype": "validator",
+  "workers": [
+    {"name":"v-flow-ai","issues":["SPA route detection via hardcoded pathname.startsWith('/app/') — fragile","SPA_EXCEPTIONS set needs manual updates for new public /app/* routes"]},
+    {"name":"v-flow-ai-landing","issues":[]},
+    {"name":"v-flow-ai-studio","issues":["Missing rate limit bindings in wrangler.jsonc — rate limiting not fully configured"]}
+  ],
+  "strengths": [
+    "CORS with proper origin whitelist, no wildcard",
+    "Security headers (CSP, HSTS, XFO) configured in entry.worker.ts",
+    "Rate limiting well-designed with Cloudflare native bindings",
+    "Zod validation schemas in server/validation/",
+    "R2 bucket bindings for audio, billing receipts, watermarks, artifacts",
+    "Queue-based async processing for TTS jobs (vf-tts-jobs)",
+    "Multi-project Vertex AI routing for redundancy",
+    "PII encryption for bank fields in auth/piiFields.ts"
+  ],
+  "issues": [
+    "env initialization mutates process.env/globalThis — cross-request contamination risk",
+    "Some handlers use `any` types instead of proper env typing",
+    "entry.worker.ts duplicated with similar logic across 3 apps",
+    "Missing rate limiter declarations in apps/studio/wrangler.jsonc",
+    "Some error handlers may leak stack traces (no consistent error envelope)"
+  ],
+  "score": 78
+}

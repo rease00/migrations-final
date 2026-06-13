@@ -1,0 +1,222 @@
+{
+  "agentId": "CF-7",
+  "agentName": "migration-planner",
+  "timestamp": "2026-06-11T18:00:00.000Z",
+  "consolidatedRecommendations": [
+    { "id": "R01", "source": "CF-1", "text": "Remove D1 code remnants (runD1WriteWithRetry, d1Rows naming)", "type": "bug", "priority": "P0" },
+    { "id": "R02", "source": "CF-1", "text": "Remove S3 SDK compatibility wrapper from r2.ts", "type": "bug", "priority": "P1" },
+    { "id": "R03", "source": "CF-1", "text": "Implement Cache API + Cache Tags for SSR page caching", "type": "performance", "priority": "P0" },
+    { "id": "R04", "source": "CF-1", "text": "Set up Workers Analytics Engine for usage tracking", "type": "cost", "priority": "P1" },
+    { "id": "R05", "source": "CF-1", "text": "Plan and execute Worker split (auth, billing, queue consumer)", "type": "architecture", "priority": "P0" },
+    { "id": "R06", "source": "CF-1", "text": "Consolidate redundant security headers (_headers vs entry.worker.ts)", "type": "bug", "priority": "P3" },
+    { "id": "R07", "source": "CF-1", "text": "Evaluate Hyperdrive for Turso connection pooling", "type": "performance", "priority": "P2" },
+    { "id": "R08", "source": "CF-2", "text": "Implement R2 lifecycle policies for temp audio (7-day TTL)", "type": "cost", "priority": "P1" },
+    { "id": "R09", "source": "CF-3", "text": "Verify Turnstile integration and replace test key", "type": "security", "priority": "P0" },
+    { "id": "R10", "source": "CF-3", "text": "Complete Turnstile server-side validation", "type": "security", "priority": "P0" },
+    { "id": "R11", "source": "CF-4", "text": "Complete multi-region Vertex AI setup (project 2 + 3 keys)", "type": "architecture", "priority": "P1" },
+    { "id": "R12", "source": "CF-5", "text": "Consolidate rate limiters (merge ADMIN_LIMITER into API_LIMITER)", "type": "architecture", "priority": "P2" },
+    { "id": "R13", "source": "CF-6", "text": "Add Tail Workers for production observability", "type": "monitoring", "priority": "P2" }
+  ],
+  "phases": [
+    {
+      "phase": 0,
+      "sprint": "Sprint 1 (NOW)",
+      "focus": "🔥 Critical Bug Fixes & Security",
+      "estimatedDuration": "2-3 days",
+      "overallRisk": "high",
+      "migrations": [
+        {
+          "id": "M01",
+          "action": "Remove D1 code remnants",
+          "files": ["frontend/src/features/characters/stores/useCharacterStore.ts (remove runD1WriteWithRetry, replace with Turso/libsql)", "frontend/app/routes/api.v2.admin.ts (rename d1Rows)", "frontend/app/routes/api.v2.ops.ts (update comments)"],
+          "risk": "medium",
+          "effort": "2-4 hours",
+          "dependencies": [],
+          "rollback": "Git revert",
+          "details": "UseCharacterStore D1 calls are dead code paths. Replace with Turso persistence or remove entirely. Rename d1Rows variable."
+        },
+        {
+          "id": "M02",
+          "action": "Verify and complete Turnstile integration",
+          "files": ["frontend/wrangler.jsonc (replace test key)", "frontend/app/routes/api.auth.ts (add server validation)", "frontend/app/routes/login.tsx + signup (verify widget rendering)"],
+          "risk": "low",
+          "effort": "2-4 hours",
+          "dependencies": [],
+          "rollback": "Git revert or key replacement",
+          "details": "Verify Turnstile widget renders on login/signup. Add server-side token validation in auth route. Replace test key with production key from CF dashboard."
+        }
+      ]
+    },
+    {
+      "phase": 1,
+      "sprint": "Sprint 2 (Week 2)",
+      "focus": "⚡ Performance Quick Wins",
+      "estimatedDuration": "2-3 days",
+      "overallRisk": "low",
+      "migrations": [
+        {
+          "id": "M03",
+          "action": "Implement Cache API + Cache Tags for SSR",
+          "files": ["frontend/app/entry.server.tsx (add cache.put logic)", "frontend/app/ssrCache.ts (extend with Cache Tags support)", "frontend/app/routes/landing.tsx (add cache headers)"],
+          "risk": "low",
+          "effort": "1-2 hours",
+          "dependencies": [],
+          "rollback": "Disable cache via env var",
+          "details": "Use caches.default.put() for SSR responses. Add Cache Tags for granular invalidation. Start with landing page only."
+        },
+        {
+          "id": "M04",
+          "action": "Remove S3 SDK compatibility wrapper",
+          "files": ["frontend/src/lib/r2.ts (audit callers, remove S3 compatibility)"],
+          "risk": "medium",
+          "effort": "1-2 hours",
+          "dependencies": ["Audit all imports of r2.ts in codebase first"],
+          "rollback": "Git revert if any caller breaks",
+          "details": "Remove r2Client adapter, isR2Configured S3-style checks, PutObjectCommand/HeadObjectCommand handling. All callers should use r2.novel/r2.audio API directly via r2-native.ts."
+        },
+        {
+          "id": "M05",
+          "action": "Set up Workers Analytics Engine",
+          "files": ["frontend/wrangler.jsonc (add Analytics Engine binding)", "frontend/src/services/ (add metering module)"],
+          "risk": "low",
+          "effort": "1 day",
+          "dependencies": [],
+          "rollback": "Remove binding from wrangler.jsonc",
+          "details": "Add Analytics Engine dataset binding. Create metering module for tracking Worker CPU time, R2 ops, KV reads by feature. Dashboard in CF dashboard."
+        }
+      ]
+    },
+    {
+      "phase": 2,
+      "sprint": "Sprint 3 (Week 3)",
+      "focus": "🔒 Security Hardening & Observability",
+      "estimatedDuration": "2-3 days",
+      "overallRisk": "low",
+      "migrations": [
+        {
+          "id": "M06",
+          "action": "Complete multi-region Vertex AI setup",
+          "files": ["frontend/.dev.vars (populate project 2 + 3 keys)", "frontend/src/services/ (verify tts-router failover logic)"],
+          "risk": "medium",
+          "effort": "2-3 hours",
+          "dependencies": ["GCP project 2 and 3 service accounts must be created"],
+          "rollback": "Fall back to single project",
+          "details": "Create service accounts for GCP projects 2 and 3. Populate keys in env. Verify MultiProjectTtsRouter failover logic. Test region fallback."
+        },
+        {
+          "id": "M07",
+          "action": "Implement R2 lifecycle policies for temporary audio",
+          "files": ["frontend/scripts/ (R2 lifecycle policy script)", "frontend/wrangler.jsonc (lifecycle rules not supported in wrangler — use S3 API or dashboard)"],
+          "risk": "low",
+          "effort": "1-2 hours",
+          "dependencies": [],
+          "rollback": "Remove/disable lifecycle rule",
+          "details": "Set 7-day TTL for TTS audio in AUDIO_BUCKET. Use S3-compatible lifecycle API via R2 dashboard or script. Audio is stored with expiresAt metadata — cleanup script already exists (studio:cleanup queue job)."
+        },
+        {
+          "id": "M08",
+          "action": "Consolidate security headers",
+          "files": ["frontend/public/_headers (remove redundant Worker-level headers)"],
+          "risk": "low",
+          "effort": "30 min",
+          "dependencies": [],
+          "rollback": "Git revert",
+          "details": "Remove X-Content-Type-Options, X-Frame-Options, and HSTS from _headers file. These are already set in entry.worker.ts with more granular control."
+        }
+      ]
+    },
+    {
+      "phase": 3,
+      "sprint": "Sprints 4-5 (Weeks 4-5)",
+      "focus": "🏗️ Architecture Split (Worker Separation)",
+      "estimatedDuration": "1-2 weeks",
+      "overallRisk": "high",
+      "migrations": [
+        {
+          "id": "M09",
+          "action": "Split Auth Worker",
+          "files": ["workers/auth/ (new directory)", "workers/auth/wrangler.jsonc", "workers/auth/src/index.ts", "shared/types/auth.d.ts"],
+          "risk": "high",
+          "effort": "2-3 days",
+          "dependencies": ["Phase 0-2 completed (clean D1, Turnstile, S3, cache)"],
+          "rollback": "Route /api/auth/* back to main Worker",
+          "details": "Extract better-auth and auth routes into separate Worker. Shared env types. Update route patterns so main Worker delegates /api/auth/* to auth Worker via service binding."
+        },
+        {
+          "id": "M10",
+          "action": "Split Billing Worker",
+          "files": ["workers/billing/ (new directory)", "workers/billing/wrangler.jsonc", "workers/billing/src/index.ts"],
+          "risk": "medium",
+          "effort": "2-3 days",
+          "dependencies": ["Auth Worker split complete"],
+          "rollback": "Route /api/v2/billing/* back to main Worker",
+          "details": "Extract billing routes + Stripe webhook handling into separate Worker. Critical for reliability — a billing bug shouldn't affect TTS."
+        }
+      ]
+    },
+    {
+      "phase": 4,
+      "sprint": "Sprint 6 (Week 6)",
+      "focus": "🔧 Optimization",
+      "estimatedDuration": "1 week",
+      "overallRisk": "medium",
+      "migrations": [
+        {
+          "id": "M11",
+          "action": "Split Queue Consumer Worker",
+          "files": ["workers/queue-consumer/ (new directory)", "workers/queue-consumer/wrangler.jsonc", "workers/queue-consumer/src/index.ts"],
+          "risk": "medium",
+          "effort": "2-3 days",
+          "dependencies": ["Auth + Billing splits complete"],
+          "rollback": "Route queue back to main Worker",
+          "details": "Extract tts-consumer.ts into standalone Worker with its own env bindings (AUDIO_BUCKET, CACHE, Turso DB). This Worker handles queue messages independently."
+        },
+        {
+          "id": "M12",
+          "action": "Evaluate Hyperdrive for Turso",
+          "files": ["frontend/wrangler.jsonc (add Hyperdrive binding)", "frontend/src/server/db/drizzleClient.ts (update Turso URL)"],
+          "risk": "low",
+          "effort": "2-3 hours",
+          "dependencies": [],
+          "rollback": "Revert to direct Turso URL",
+          "details": "Set up Hyperdrive for Turso database. Compare cold-start latency with/without Hyperdrive. If no significant improvement, remove."
+        }
+      ]
+    },
+    {
+      "phase": 5,
+      "sprint": "Sprint 7 (Week 7)",
+      "focus": "🌍 Scale Readiness",
+      "estimatedDuration": "1 week",
+      "overallRisk": "medium",
+      "migrations": [
+        {
+          "id": "M13",
+          "action": "Consolidate rate limiters",
+          "files": ["frontend/wrangler.jsonc (merge ADMIN+API limiters)", "frontend/app/entry.worker.ts (update rate limiter routing)"],
+          "risk": "low",
+          "effort": "1 hour",
+          "dependencies": [],
+          "rollback": "Restore separate limiters",
+          "details": "Merge ADMIN_LIMITER (30rpm) and API_LIMITER (60rpm) into a single 60rpm global API limit. Frees up one rate limiter slot."
+        },
+        {
+          "id": "M14",
+          "action": "Set up Tail Workers for observability",
+          "files": ["infra/cloudflare/tail-worker/ (new)", "frontend/wrangler.jsonc (add tail binding)"],
+          "risk": "low",
+          "effort": "1 day",
+          "dependencies": [],
+          "rollback": "Remove tail binding",
+          "details": "Create Tail Worker for structured log streaming. Configure production log destination."
+        }
+      ]
+    }
+  ],
+  "totalEffortEstimate": "4-6 weeks (full plan), 1 week (critical fixes only)",
+  "quickestWin": "Remove D1 code remnants — 30 min, eliminates runtime error risk",
+  "biggestRisk": "Worker split (Phase 3) — high complexity, potential routing issues. Mitigate by: (1) keeping old routes working during transition, (2) deploying auth Worker first (lowest blast radius), (3) thorough routing table testing.",
+  "costImpactOfPlan": "All Phase 0-2 migrations are free. Phase 3+ (Worker splits) don't increase CF costs directly — each Worker on Workers Paid is still included in the $5/mo plan. The only cost increase is developer time (~4-6 weeks).",
+  "migrationPlanScore": 78,
+  "score": 78
+}

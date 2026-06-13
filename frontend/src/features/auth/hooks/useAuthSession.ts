@@ -20,8 +20,6 @@ export const useAuthSession = () => {
     isAuthenticated,
     isAdmin,
     hasUnlimitedAccess,
-    isFirebaseConfigured: true,
-    firebaseConfigIssue: '',
     signInWithEmail,
     signUpWithEmail,
     resendEmailVerification,

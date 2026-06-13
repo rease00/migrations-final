@@ -10,7 +10,7 @@ interface VisualizerProps {
 
 export const Visualizer: React.FC<VisualizerProps> = ({ isPlaying, height }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const { uiMotionLevel } = useUiStore();
+  const { uiStaticMode } = useUiStore();
   const rafIdRef = useRef<number | null>(null);
   const phaseRef = useRef(0);
   const runningRef = useRef(false);
@@ -22,11 +22,7 @@ export const Visualizer: React.FC<VisualizerProps> = ({ isPlaying, height }) => 
     { amplitude: 5,  frequency: 0.05,  speed: -0.18, color: 'rgba(236, 72, 153, 0.2)' },
   ];
 
-  const waves = uiMotionLevel === 'off'
-    ? []
-    : uiMotionLevel === 'balanced'
-    ? allWaves.slice(0, 2)
-    : allWaves;
+  const waves = uiStaticMode ? [] : allWaves;
 
   const stopLoop = useCallback(() => {
     runningRef.current = false;
@@ -64,7 +60,7 @@ export const Visualizer: React.FC<VisualizerProps> = ({ isPlaying, height }) => 
       }
       ctx.stroke();
 
-      if (uiMotionLevel === 'off') {
+      if (uiStaticMode) {
         ctx.beginPath();
         ctx.strokeStyle = 'rgba(56, 232, 208, 0.3)';
         ctx.lineWidth = 1.5;
@@ -74,7 +70,7 @@ export const Visualizer: React.FC<VisualizerProps> = ({ isPlaying, height }) => 
         return;
       }
 
-      const step = uiMotionLevel === 'balanced' ? 12 : 8;
+      const step = 8;
       waves.forEach((wave) => {
         ctx.beginPath();
         ctx.lineWidth = 2.2;
@@ -114,7 +110,7 @@ export const Visualizer: React.FC<VisualizerProps> = ({ isPlaying, height }) => 
     };
     window.addEventListener('resize', handleResize, { passive: true });
     (canvas as any).__resizeHandler = handleResize;
-  }, [isPlaying, height, uiMotionLevel, waves]);
+  }, [isPlaying, height, uiStaticMode, waves]);
 
   const handleStop = useCallback(() => {
     const canvas = canvasRef.current;

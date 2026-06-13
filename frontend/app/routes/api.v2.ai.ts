@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 import { createPrivateKey, createSign } from "node:crypto";
+import { safeJsonParse } from "../../src/shared/utils/safeJson";
 import { apiHandler } from "../../src/server/middleware/apiWrapper";
 
 // In-memory token cache for Vertex access tokens
@@ -28,7 +29,7 @@ const getVertexProjectId = (saJson: string): string => {
 };
 
 const getVertexAccessTokenRaw = async (saJson: string): Promise<string> => {
-  const sa = JSON.parse(saJson);
+  const sa = safeJsonParse<Record<string, any>>(saJson, {});
   const jwtHeader = { alg: "RS256", typ: "JWT" };
   const now = Math.floor(Date.now() / 1000);
   const jwtClaimSet = {
@@ -259,4 +260,4 @@ export const action = apiHandler(async (request, user) => {
   }
 
   return Response.json({ error: "Not Found" }, { status: 404 });
-}, { enforceTokenLimit: true, rateLimitType: "none" });
+}, { enforceTokenLimit: true, rateLimitType: "tts" });

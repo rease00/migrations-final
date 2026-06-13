@@ -34,7 +34,7 @@
   100% { background-position:  200% center; }
 }
 @keyframes lp-border-glow {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(71,214,202,.12), 0 0 20px rgba(71,214,202,.04); }
-  50%       { box-shadow: 0 0 0 1px rgba(71,214,202,.28), 0 0 40px rgba(71,214,202,.12); }
+  0%, 100% { box-shadow: 0 0 0 1px rgba(56,232,208,.12), 0 0 20px rgba(56,232,208,.04); }
+  50%       { box-shadow: 0 0 0 1px rgba(56,232,208,.28), 0 0 40px rgba(56,232,208,.12); }
 }
 

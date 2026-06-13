@@ -19,19 +19,19 @@ import { GenerationSettings, VfUsageWindow } from '@/types';
 import { AccountBillingSummary } from '@services/accountService';
 import { getEngineDisplayName } from '@services/engineDisplay';
 
-export const ENGINE_ORDER: GenerationSettings['engine'][] = ['VECTOR', 'PRIME'];
+export const ENGINE_ORDER: GenerationSettings['engine'][] = ['VECTOR', 'PRIME', 'PRIME_V2'];
 
 export const surfaceClass = (isDarkUi: boolean): string =>
   isDarkUi
-    ? 'border-white/5 bg-[#0a0e14]/60 backdrop-blur-3xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] ring-1 ring-white/10'
-    : 'border-slate-200/60 bg-white/90 backdrop-blur-2xl shadow-[0_32px_60px_-16px_rgba(15,23,42,0.1)] ring-1 ring-slate-200/50';
+    ? 'border-white/5 bg-[#0a0e14] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] ring-1 ring-white/10'
+    : 'border-slate-200/60 bg-white shadow-[0_32px_60px_-16px_rgba(15,23,42,0.1)] ring-1 ring-slate-200/50';
 
 export const mutedClass = (isDarkUi: boolean): string => (isDarkUi ? 'text-slate-400' : 'text-slate-500');
 export const subduedClass = (isDarkUi: boolean): string => (isDarkUi ? 'text-slate-500' : 'text-slate-400');
 
 export const cardInsetClass = (isDarkUi: boolean): string =>
   isDarkUi 
-    ? 'border-white/5 bg-slate-950/40 backdrop-blur-3xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.03)] ring-1 ring-white/5' 
+    ? 'border-white/5 bg-slate-950 shadow-[inset_0_1px_1px_rgba(255,255,255,0.03)] ring-1 ring-white/5' 
     : 'border-slate-200/40 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.8),transparent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] ring-1 ring-slate-200/20';
 
 export const labelClass = (isDarkUi: boolean): string =>

@@ -1,0 +1,20 @@
+{
+  "overallScore": 52,
+  "criticalCount": 12,
+  "highCount": 18,
+  "mediumCount": 15,
+  "lowCount": 8,
+  "topIssues": [
+    {"rank":1,"category":"performance","issue":"api.auth chunk 763KB (193KB gzip) — blocks auth flow","file":"frontend/app/routes/api.auth.ts","line":0,"agent":"bundle-detective","priority":"critical","effort":"4h","fix":"Code-split better-auth to reduce chunk size"},
+    {"rank":2,"category":"security","issue":"6 security headers missing (CSP, HSTS, XFO, XCTO, RP, PP)","file":"frontend/app/entry.worker.ts","line":0,"agent":"security-hardener","priority":"critical","effort":"2h","fix":"Add all 6 security headers as Worker middleware"},
+    {"rank":3,"category":"security","issue":"Email verification disabled — unverified email sign-in","file":"frontend/src/server/auth/better-auth.ts","line":0,"agent":"auth-sentinel","priority":"critical","effort":"4h","fix":"Enable requireEmailVerification: true and configure email verification flow"},
+    {"rank":4,"category":"security","issue":"XSS risk — dangerouslySetInnerHTML without DOMPurify in ReaderView","file":"frontend/src/features/library/components/ReaderView.tsx","line":2549,"agent":"security-hardener","priority":"critical","effort":"2h","fix":"Wrap user HTML with DOMPurify.sanitize() before rendering"},
+    {"rank":5,"category":"bug","issue":"Type error in apiWrapper.ts — uid column doesn't match schema","file":"frontend/src/server/middleware/apiWrapper.ts","line":206,"agent":"ts-strict-enforcer","priority":"critical","effort":"1h","fix":"Fix column name to match drizzle schema"},
+    {"rank":6,"category":"security","issue":"No Zod validation on 6/7 API route groups","file":"frontend/app/routes/api.v2.*.ts","line":0,"agent":"api-scout","priority":"critical","effort":"8h","fix":"Add Zod schemas for all API request bodies and query params"},
+    {"rank":7,"category":"security","issue":"npm vulnerabilities — 1 critical (vitest) + 6 moderate","file":"frontend/package.json","line":0,"agent":"security-hardener","priority":"critical","effort":"1h","fix":"Run npm audit fix"},
+    {"rank":8,"category":"architecture","issue":"ReaderView.tsx 2550 lines — extreme god component","file":"frontend/src/features/library/components/ReaderView.tsx","line":0,"agent":"component-inspector","priority":"critical","effort":"8h","fix":"Split into 5-8 focused sub-components"},
+    {"rank":9,"category":"security","issue":"No ErrorBoundary on ANY route — crashes cascade","file":"frontend/app/routes/*.tsx","line":0,"agent":"routing-analyst","priority":"critical","effort":"3h","fix":"Add ErrorBoundary to every route definition"},
+    {"rank":10,"category":"security","issue":"Admin API routes may lack explicit role checks","file":"frontend/app/routes/api.v2.admin.ts","line":0,"agent":"auth-sentinel","priority":"critical","effort":"2h","fix":"Verify/add admin role check to every admin sub-handler"}
+  ],
+  "productionReady": false
+}

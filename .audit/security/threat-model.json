@@ -1,0 +1,72 @@
+{
+  "modelVersion": "2.1",
+  "sessionId": "master-20260611-reaudit-final",
+  "date": "2026-06-11",
+  "note": "RE-AUDIT — Updated after security fixes (email verification, CSP nonce, Permissions-Policy, BETTER_AUTH_SECRET hardening). Focus on REMAINING vulnerabilities.",
+  "application": "V-Flow AI — full-stack AI novel reading/voice platform",
+  "stack": "React 19 + RRv7 SSR + React Router v7 on CF Pages + Drizzle ORM + libsql (Turso) + better-auth + Vertex AI REST + R2 + KV + Queues + Stripe",
+  "sensitiveData": [
+    { "id": "SD-01", "dataType": "User PII (email, name, profile)", "storage": "Turso DB - `user` table via better-auth", "risk": "HIGH", "notes": "Email stored plaintext in better-auth user table" },
+    { "id": "SD-02", "dataType": "Auth tokens / sessions", "storage": "better-auth session table (DB) + HTTP-only cookies", "risk": "CRITICAL", "notes": "Session tokens in DB + cookies. 7-day expiry, 24h refresh window" },
+    { "id": "SD-03", "dataType": "Password hashes", "storage": "better-auth `account` table (hashed)", "risk": "HIGH", "notes": "Hashed by better-auth internally (scrypt/bcrypt)" },
+    { "id": "SD-04", "dataType": "Stripe payment credentials", "storage": "Environment vars (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET)", "risk": "CRITICAL", "notes": "Full payment processing access. Verify test/live key separation." },
+    { "id": "SD-05", "dataType": "GCP Vertex AI API Keys", "storage": "Wrangler secrets (GCP_PROJECT_1/2/3_API_KEY)", "risk": "CRITICAL", "notes": "3 GCP project API keys. If leaked, could lead to financial abuse of Vertex AI." },
+    { "id": "SD-06", "dataType": "Voice clone runtime tokens", "storage": "Environment vars (8+ tokens for Modal, OpenVoice, watermark runtimes)", "risk": "HIGH", "notes": "Bearer tokens for external AI model runtimes. Large attack surface (32+ distinct credential vars)." },
+    { "id": "SD-07", "dataType": "Audio / voice clone biometric data", "storage": "R2 buckets (vf-audio-storage, vf-watermarks)", "risk": "HIGH", "notes": "Voice biometric data. 7-day retention policy for TTS audio." },
+    { "id": "SD-08", "dataType": "Database (Turso) auth token", "storage": "Wrangler secret (TURSO_AUTH_TOKEN)", "risk": "CRITICAL", "notes": "Full read-write JWT token for Turso database." },
+    { "id": "SD-09", "dataType": "OAuth tokens (Google)", "storage": "better-auth `account` table", "risk": "HIGH", "notes": "Google OAuth access/refresh tokens. Account takeover if leaked." },
+    { "id": "SD-10", "dataType": "Billing receipts / payment history", "storage": "R2 (vf-billing-receipts) + Turso DB", "risk": "MEDIUM", "notes": "PCI compliance via Stripe. Receipts in R2 may contain PII." }
+  ],
+  "trustBoundaries": [
+    { "id": "TB-01", "name": "Public / Unauthenticated", "routes": ["/", "/api/auth/**", "/api/public/**", "/assets/*"], "auth": "none", "rateLimit": "PUBLIC_LIMITER: 30 rpm" },
+    { "id": "TB-02", "name": "Authenticated User", "routes": ["/app/**", "/api.v2.library/**", "/api.v2.studio/**", "/api.v2.account/**"], "auth": "better-auth session", "rateLimit": "API_LIMITER: 60 rpm" },
+    { "id": "TB-03", "name": "Admin", "routes": ["/api.v2.admin/**", "/admin/**"], "auth": "session + role=admin check", "rateLimit": "ADMIN_LIMITER: 30 rpm" },
+    { "id": "TB-04", "name": "Webhook (Stripe)", "routes": ["/api.v2.billing/webhook"], "auth": "Stripe signature verification", "notes": "verifyStripeSignature implemented" }
+  ],
+  "externalIntegrations": [
+    { "name": "Turso/libsql", "type": "database", "auth": "TURSO_AUTH_TOKEN (Bearer JWT)", "data": "All user data, sessions, novels, voice profiles" },
+    { "name": "Cloudflare R2 (5 buckets)", "type": "storage", "auth": "Wrangler binding", "data": "Novels, audio, watermarks, billing receipts, artifacts" },
+    { "name": "Vertex AI (Gemini API)", "type": "ai", "auth": "3 GCP project API keys + service account JWT", "data": "TTS, translation, novel analysis" },
+    { "name": "Stripe", "type": "payments", "auth": "STRIPE_SECRET_KEY + webhook secret", "data": "Subscriptions, payments, invoices" },
+    { "name": "Google OAuth", "type": "auth", "auth": "GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET", "data": "Social login" },
+    { "name": "Voice Clone Runtimes (Modal/OpenVoice)", "type": "ai", "auth": "8+ separate Bearer tokens", "data": "Voice model inference, audio processing" },
+    { "name": "Cloudflare Queues", "type": "async", "auth": "Wrangler binding", "data": "TTS job processing" }
+  ],
+  "whatWasFixed": [
+    "✅ Email verification ENABLED — requireEmailVerification: true, sendOnSignUp: true, autoSignInAfterVerification: true, 24h expiry",
+    "✅ CSP nonce-based — frontend uses 'nonce-${nonce}' 'strict-dynamic' instead of 'unsafe-inline' for scripts",
+    "✅ Permissions-Policy added — to frontend, landing, and studio entry.server.tsx",
+    "✅ BETTER_AUTH_SECRET now REQUIRED — throws error if missing, length check in production",
+    "✅ HSTS with preload — added preload directive",
+    "✅ Turnstile CSP pre-configured — challenges.cloudflare.com allowed in script/connect/frame-src"
+  ],
+  "remainingGaps": [
+    "❌ Dev auth bypass (x-dev-uid) still exists in requestAuth.ts + admin/service.ts — production-guarded but still risky",
+    "❌ No account lockout after failed login attempts — only CF rate limiter at 10 req/min",
+    "❌ Email verification email not sent — sendVerificationEmail callback only console.logs (no provider)",
+    "❌ CSP missing on landing app — apps/landing/app/entry.server.tsx has no CSP",
+    "❌ CSP missing on studio app — apps/studio/app/entry.server.tsx has no CSP",
+    "❌ CSP overly permissive — connect-src 'self' https: wss: (allows any https endpoint), frame-src 'self' https: (allows any https frame)",
+    "❌ Turnstile widget not integrated — no bot protection on auth forms despite CSP pre-config",
+    "❌ No MFA/2FA — better-auth twoFactor plugin not enabled",
+    "❌ runMultiStatementSql with sql.raw() still present — SQL injection surface",
+    "❌ JSON.parse() without try/catch in ~10+ files — ReDoS/crash vector",
+    "❌ .env.local files with secrets on disk",
+    "❌ trustedOrigins includes 12 localhost variants — CSRF surface",
+    "❌ No explicit CSRF token beyond SameSite"
+  ],
+  "owaspTop10Mappings": {
+    "A01_BrokenAccessControl": { "risk": "HIGH", "findings": ["Dev auth bypass (x-dev-uid header) STILL EXISTS", "No email verification SENDING (callback is console.log)", "Admin role check in some endpoints but not all"] },
+    "A02_CryptographicFailures": { "risk": "MEDIUM", "findings": ["BETTER_AUTH_SECRET in env file (gitignored but on disk)"] },
+    "A03_Injection": { "risk": "MEDIUM", "findings": ["DOMPurify sanitizes reader content", "runMultiStatementSql with sql.raw() STILL EXISTS", "JSON.parse() without try/catch in ~10+ files"] },
+    "A04_InsecureDesign": { "risk": "MEDIUM", "findings": ["No account lockout mechanism STILL", "Email verification callback is no-op STILL"] },
+    "A05_SecurityMisconfiguration": { "risk": "HIGH", "findings": ["CSP on frontend IMPROVED (nonce+strict-dynamic)", "CSP MISSING on landing and studio apps", "CSP has https: wildcards in connect-src/frame-src"] },
+    "A06_VulnerableComponents": { "risk": "HIGH", "findings": ["Check npm audit for current CVEs"] },
+    "A07_IdentificationAuthFailures": { "risk": "HIGH", "findings": ["No account lockout STILL", "Email verification email not actually sent STILL", "Dev auth bypass STILL EXISTS"] },
+    "A08_DataIntegrityFailures": { "risk": "LOW", "findings": ["No subresource integrity checks on CDN assets"] },
+    "A09_SecurityLoggingFailures": { "risk": "MEDIUM", "findings": ["Admin audit events logged to D1", "No auth event logging visible"] },
+    "A10_SSRF": { "risk": "LOW", "findings": ["Voice clone runtimes accept download URLs from DB"] }
+  },
+  "riskScore": 6.5,
+  "riskRating": "HIGH"
+}

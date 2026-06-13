@@ -27,18 +27,18 @@ export const UI_BRAND_THEME_CONFIGS: Record<UiBrandThemeId, UiBrandThemeConfig> 
     id: 'vflow',
     label: 'V FLOW AI',
     description: 'The official V FLOW AI aesthetic with mint accents and aurora depth.',
-    accent: '#47d6ca',
+    accent: '#38e8d0',
     accent2: '#4f7cff',
-    accent3: '#f3b86b',
+    accent3: '#ffb76b',
     modes: {
       dark: {
-        glow: 'rgba(71, 214, 202, 0.16)',
+        glow: 'rgba(56, 232, 208, 0.16)',
         backdrop: 'linear-gradient(180deg, #0a0e14 0%, #10151d 48%, #0a0e14 100%)',
         surface: 'rgba(21, 27, 37, 0.65)',
         surfaceStrong: 'rgba(23, 30, 40, 0.85)',
       },
       light: {
-        glow: 'rgba(71, 214, 202, 0.08)',
+        glow: 'rgba(56, 232, 208, 0.08)',
         backdrop: 'linear-gradient(160deg, #f0fdfa 0%, #e0f2fe 42%, #eef2ff 72%, #fff7ed 100%)',
         surface: 'rgba(255, 255, 255, 0.92)',
         surfaceStrong: 'rgba(248, 250, 252, 0.98)',

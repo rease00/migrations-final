@@ -41,8 +41,7 @@ interface UiV2FlagProviderProps {
  *
  * On first mount it:
  *   1. Reads the localStorage cache (instant — no flash).
- *   2. If the cache is stale or missing, fetches from Firestore and refreshes
- *      the cache (no-ops gracefully if db is null).
+ *   2. If the cache is stale or missing, fetches via D1 API (no-ops gracefully if unavailable).
  *
  * Both steps are client-only so SSR always starts from DEFAULT_UI_V2_FLAG,
  * preventing hydration mismatches.
@@ -59,7 +58,7 @@ export function UiV2FlagProvider({ children }: UiV2FlagProviderProps) {
     const cached = readCachedFlag();
     if (cached) setFlag(cached);
 
-    // Step 2 — refresh from Firestore in the background
+    // Step 2 — refresh from API in the background
     fetchUiV2Flag()
       .then((fresh) => {
         if (fresh) {

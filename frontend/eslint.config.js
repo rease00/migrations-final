@@ -1,6 +1,7 @@
 import tsParser from '@typescript-eslint/parser';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
 
 export default [
   {
@@ -37,9 +38,11 @@ export default [
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
+      'jsx-a11y': jsxA11y,
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      ...jsxA11y.flatConfigs.recommended.rules,
       // The compiler advisory pass is currently unstable on a few large workspace files
       // in this repo and can crash ESLint before normal hook diagnostics are reported.
       'react-hooks/static-components': 'off',

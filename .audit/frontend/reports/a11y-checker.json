@@ -1,0 +1,25 @@
+{
+  "agent": "a11y-checker",
+  "violations": [
+    {"wcag":"1.1.1","level":"A","component":"Visualizer.tsx","line":116,"fix":"Canvas elements need role='img' and aria-label describing the visualization"},
+    {"wcag":"1.1.1","level":"A","component":"BrandLogo.tsx","line":69,"fix":"alt={BRAND_LOGO_ALT} is present — GOOD but verify all logo instances have descriptive alt"},
+    {"wcag":"2.1.1","level":"A","component":"Multiple","line":"various","fix":"div onClick handlers found without role='button', tabIndex, or keyboard event handlers — violates keyboard accessibility"},
+    {"wcag":"2.4.4","level":"A","component":"Multiple","line":"various","fix":"Interactive icons (lucide-react icons in buttons) missing aria-label in several components. Verify all icon-only buttons have labels."},
+    {"wcag":"2.4.1","level":"A","component":"App-wide","line":0,"fix":"Skip-to-content link not found. Add <a href='#main-content'>Skip to content</a> as first focusable element."},
+    {"wcag":"1.4.3","level":"AA","component":"Multiple","line":"various","fix":"Custom Tailwind color combinations need WCAG 4.5:1 contrast ratio verification. System-theme-aware contrast not checked."},
+    {"wcag":"4.1.2","level":"A","component":"Multiple","line":"various","fix":"Custom interactive elements without ARIA role — LiveWallpaper, Visualizer, and animated sections need proper roles"},
+    {"wcag":"2.4.7","level":"AA","component":"Multiple","line":"various","fix":"Focus indicators need verification — custom-styled buttons and interactive elements need visible :focus-visible styles"},
+    {"wcag":"3.3.2","level":"A","component":"ImportModal.tsx","line":234,"fix":"aria-label on Remove button is present — GOOD pattern. Verify all modal form inputs have labels."}
+  ],
+  "warnings": [
+    {"component":"EngineRuntimeStrip.tsx","detail":"aria-pressed and aria-label are well-implemented — GOOD pattern for toggle buttons"},
+    {"component":"BookDetail.tsx","detail":"aria-modal, aria-labelledby, aria-label all properly set — GOOD dialog pattern"},
+    {"component":"ImportModal.tsx","detail":"aria-modal, aria-label, proper role='dialog' — GOOD"},
+    {"component":"MemoryLedgerPanel.tsx","detail":"aria-busy and aria-labels used correctly — GOOD"},
+    {"component":"Button.tsx","detail":"role='status' and aria-label='Loading' for loading state — GOOD pattern, use more broadly"},
+    {"component":"RouteErrorBoundary.tsx","detail":"role='alert' — GOOD for error announcements"},
+    {"component":"RouteLoadingFallback.tsx","detail":"role='status' — GOOD pattern"},
+    {"component":"AudioPlayer.tsx","detail":"Good aria-label usage on seek and volume controls — expand to other controls"}
+  ],
+  "score": 70
+}

@@ -35,8 +35,7 @@
     "src/server/voiceClone",
     "src/server/workers",
     "src/server/bookDiscovery.ts",
-    "src/server/firebaseAdmin.ts",
-    "src/server/googleCredentials.ts",
+    // Firebase removed
     "src/server/vertexTextService.ts",
     "src/shared/api/proxyBackendRequest.ts",
     "src/shared/auth/apiAuthMiddleware.ts",

@@ -1,0 +1,639 @@
+{
+  "info": {
+    "_postman_id": "vflow-api-20260610",
+    "name": "V-Flow AI API",
+    "description": "REST API for V-Flow AI platform — TTS, Voice Cloning, Publishing, Billing\n\nBase URL: https://v-flow-ai.workers.dev\nAuth: Bearer JWT",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://v-flow-ai.workers.dev",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "me"]
+            },
+            "description": "Get the currently authenticated user's profile"
+          }
+        },
+        {
+          "name": "Sign In",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-in/email",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "sign-in", "email"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"yourpassword\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Bootstrap",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/bootstrap",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "bootstrap"]
+            }
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "profile"]
+            }
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "profile"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"John Doe\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Bootstrap Profile",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/profile/bootstrap",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "profile", "bootstrap"]
+            }
+          }
+        },
+        {
+          "name": "Get Entitlements",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/entitlements",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "entitlements"]
+            }
+          }
+        },
+        {
+          "name": "Get Generation History",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/generation-history?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "generation-history"],
+              "query": [{ "key": "limit", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Get Notifications",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/notifications?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "notifications"],
+              "query": [{ "key": "limit", "value": "20" }]
+            }
+          }
+        },
+        {
+          "name": "Get Characters",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/characters",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "characters"]
+            }
+          }
+        },
+        {
+          "name": "Get Reader Legal Ack",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/reader/legal-ack",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "reader", "legal-ack"]
+            }
+          }
+        },
+        {
+          "name": "Get KYC Status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/kyc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "kyc"]
+            }
+          }
+        },
+        {
+          "name": "Send Support Message",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/support/messages",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "support", "messages"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"I need help with billing\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Support Conversations",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/account/support/conversations/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "account", "support", "conversations", "me"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Billing",
+      "item": [
+        {
+          "name": "Account Summary",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/billing/account-summary",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "billing", "account-summary"]
+            }
+          }
+        },
+        {
+          "name": "Checkout Session",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/billing/checkout-session",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "billing", "checkout-session"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planKey\": \"starter\",\n  \"cycle\": \"monthly\",\n  \"successUrl\": \"https://vflowai.com/success\",\n  \"cancelUrl\": \"https://vflowai.com/cancel\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Portal Session",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/billing/portal-session",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "billing", "portal-session"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"returnUrl\": \"https://vflowai.com/billing\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cancel Subscription",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/billing/subscription/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "billing", "subscription", "cancel"]
+            }
+          }
+        },
+        {
+          "name": "Resume Subscription",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/billing/subscription/resume",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "billing", "subscription", "resume"]
+            }
+          }
+        },
+        {
+          "name": "Redeem Coupon",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/billing/coupons/redeem",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "billing", "coupons", "redeem"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"WELCOME20\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Convert Wallet",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/billing/wallet/vc/convert",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "billing", "wallet", "vc", "convert"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000,\n  \"sourceCurrency\": \"VF\",\n  \"targetCurrency\": \"VC\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "TTS",
+      "item": [
+        {
+          "name": "Create TTS Job",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/tts/v2/jobs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "tts", "v2", "jobs"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Hello world, this is a test of the TTS system.\",\n  \"voice\": \"Kore\",\n  \"language\": \"en-US\",\n  \"engine\": \"VECTOR\",\n  \"speed\": 1.0\n}"
+            }
+          }
+        },
+        {
+          "name": "Get TTS Job",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/tts/v2/jobs/:jobId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "tts", "v2", "jobs", ":jobId"],
+              "variable": [{ "key": "jobId", "value": "" }]
+            }
+          }
+        },
+        {
+          "name": "Get TTS Audio",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/tts/v2/jobs/:jobId/result/audio",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "tts", "v2", "jobs", ":jobId", "result", "audio"],
+              "variable": [{ "key": "jobId", "value": "" }]
+            }
+          }
+        },
+        {
+          "name": "Cancel TTS Job",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/tts/v2/jobs/:jobId/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "tts", "v2", "jobs", ":jobId", "cancel"],
+              "variable": [{ "key": "jobId", "value": "" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Studio",
+      "item": [
+        {
+          "name": "Engine Status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/studio/tts/engines/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "studio", "tts", "engines", "status"]
+            }
+          }
+        },
+        {
+          "name": "Synthesize TTS",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/studio/tts/synthesize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "studio", "tts", "synthesize"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"This is a studio TTS test.\",\n  \"voice\": \"Kore\",\n  \"language\": \"en-US\",\n  \"engine\": \"VECTOR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Modernize Text",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/studio/modernize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "studio", "modernize"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Hello, how are you?\",\n  \"targetLanguage\": \"hi\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Export to Drive",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/studio/export/drive",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "studio", "export", "drive"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileName\": \"my-audio.mp3\",\n  \"googleAccessToken\": \"ya29...\",\n  \"audioBase64\": \"<base64>\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI",
+      "item": [
+        {
+          "name": "Generate Text",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/ai/generate-text",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "ai", "generate-text"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"Write a haiku about AI\",\n  \"temperature\": 0.7\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Voice Clone",
+      "item": [
+        {
+          "name": "Provider Status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/voice-clone",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "voice-clone"]
+            }
+          }
+        },
+        {
+          "name": "List Jobs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/voice-clone/jobs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "voice-clone", "jobs"]
+            }
+          }
+        },
+        {
+          "name": "Create Job",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/voice-clone/jobs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "voice-clone", "jobs"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My Voice\",\n  \"refAudioBase64\": \"<base64>\",\n  \"consent\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Job",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/voice-clone/jobs/:jobId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "voice-clone", "jobs", ":jobId"],
+              "variable": [{ "key": "jobId", "value": "" }]
+            }
+          }
+        },
+        {
+          "name": "Delete Job",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/voice-clone/jobs/:jobId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "voice-clone", "jobs", ":jobId"],
+              "variable": [{ "key": "jobId", "value": "" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Publishing",
+      "item": [
+        {
+          "name": "List Books",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/publishing/books",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "publishing", "books"]
+            }
+          }
+        },
+        {
+          "name": "Create Book",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/publishing/books",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "publishing", "books"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"My Novel\",\n  \"description\": \"A great story\",\n  \"language\": \"en\",\n  \"status\": \"draft\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Import Content",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/publishing/import",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "publishing", "import"]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"text\",\n  \"content\": \"Once upon a time...\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/admin/dashboard/summary",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "admin", "dashboard", "summary"]
+            }
+          }
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/admin/users?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "admin", "users"],
+              "query": [{ "key": "limit", "value": "20" }]
+            }
+          }
+        },
+        {
+          "name": "Audit Log",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/admin/audit-log",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "admin", "audit-log"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ops",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/ops/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "ops", "health"]
+            }
+          }
+        },
+        {
+          "name": "Contracts Inventory",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/ops/contracts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v2", "ops", "contracts"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

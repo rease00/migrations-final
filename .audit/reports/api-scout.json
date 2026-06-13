@@ -1,0 +1,34 @@
+{
+  "agent": "api-scout",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "routes": [
+    {"method":"GET","path":"/api/v2/tts/*","file":"app/routes/api.v2.tts.ts","issues":["BOLA: job lookups by ID without user-ownership check (HIGH)","No Zod validation on query params","Inconsistent response shapes (plain text vs JSON)","Error responses lack CORS headers"]},
+    {"method":"POST","path":"/api/v2/tts/*","file":"app/routes/api.v2.tts.ts","issues":["Text capped at 50K but no Zod schema for request body","No explicit auth guard — relies on apiHandler wrapper","Response shapes vary between endpoints"]},
+    {"method":"GET","path":"/api/v2/admin/*","file":"app/routes/api.v2.admin.ts","issues":["Massive file (~2000+ lines single page) violates single-responsibility","Uses `as any` casts on schema imports bypassing type safety","Raw SQL in ADMIN_SCHEMA string bypasses Drizzle ORM","Missing Zod validation on many query params","No pagination limits on list endpoints (DoS vector)"]},
+    {"method":"POST","path":"/api/v2/admin/*","file":"app/routes/api.v2.admin.ts","issues":["as any casts on all Drizzle schema imports","No rate-limit distinction between read vs mutate operations","Error handling inconsistent — some return 400, some 500, some empty"]},
+    {"method":"GET","path":"/api/v2/ai/*","file":"app/routes/api.v2.ai.ts","issues":["Need to verify auth guards and error handling"]},
+    {"method":"GET","path":"/api/v2/billing/*","file":"app/routes/api.v2.billing.ts","issues":["Payment-related routes need enhanced auth"]},
+    {"method":"GET","path":"/api/v2/publishing/*","file":"app/routes/api.v2.publishing.ts","issues":["Need to verify Zod validation"]},
+    {"method":"GET","path":"/api/v2/ops/*","file":"app/routes/api.v2.ops.ts","issues":["Operations routes need audit logging verification"]},
+    {"method":"GET","path":"/api/v2/voice-clone/*","file":"app/routes/api.v2.voiceClone.ts","issues":["Voice clone routes — sensitive operations","Need ownership verification on clone artifacts"]},
+    {"method":"GET","path":"/api/v2/library/*","file":"app/routes/api.v2.library.ts","issues":["Library routes — need ownership scoping"]},
+    {"method":"GET","path":"/api/auth/*","file":"app/routes/api.auth.ts","issues":["Auth routes — sign-in intercept logic is custom and bypasses better-auth normal flow","Manual DB queries for profile sync could race","Missing email verification enforcement"]},
+    {"method":"GET","path":"/api/v2/account/*","file":"app/routes/api.v2.account.ts","issues":["Account routes — verify auth guards"]}
+  ],
+  "criticalIssues": [
+    "BOLA vulnerability in TTS job endpoints: /api/v2/tts/v2/jobs/:jobId/result/audio and /api/v2/tts/v2/jobs/:jobId retrieve any user's TTS output by jobId without ownership check",
+    "api.v2.admin.ts uses `as any` casts on all Drizzle schema imports, bypassing type safety entirely",
+    "Raw SQL string embedded in admin route handler bypasses Drizzle ORM and creates SQL injection risk",
+    "No standardized API response envelope — some endpoints return {ok, data}, some return plain text, some return different JSON shapes"
+  ],
+  "warnings": [
+    "Admin route file is ~2000+ lines — needs splitting into domain-specific modules",
+    "CORS headers list is duplicated across entry.worker.ts, apiWrapper.ts, _middleware.js — maintainability risk",
+    "Dev route `/api/dev/*` is commented out but the warning suggests it was used recently",
+    "Rate limiting is checked at both middleware level and in individual handlers — potential double-enforcement",
+    "No request body size limits documented on any POST route beyond the TTS 50K char cap",
+    "Several API routes (admin, account) lack explicit Zod schema validation on query parameters",
+    "The forwardToBackend function in TTS route proxies to an external worker — adds latency and external dependency"
+  ],
+  "score": 62
+}

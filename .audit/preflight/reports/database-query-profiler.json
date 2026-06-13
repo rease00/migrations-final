@@ -1,0 +1,80 @@
+{
+  "agent": "database-query-profiler",
+  "score": 58,
+  "rating": "MEDIUM",
+  "findings": [
+    {
+      "id": "DB-001",
+      "severity": "HIGH",
+      "category": "unoptimized-query",
+      "title": "SELECT * (db.select() without columns) used extensively in production queries",
+      "location": "server/billing/service.ts, server/account/service.ts, server/publishing/service.ts, services/signupBonusService.ts (30+ instances)",
+      "description": "Over 30 instances of `db.select()` without specifying columns. Fetches ALL columns even when only a few are needed. Increases Turso row read costs.",
+      "estimatedImpact": "20-50% higher per-query latency. At 10M users: thousands of extra dollars/month in Turso row reads.",
+      "fix": "Replace `db.select()` with `db.select({ col1: table.col1, col2: table.col2 })` to fetch only required columns.",
+      "codeSnippet": "const rows = await db.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);"
+    },
+    {
+      "id": "DB-002",
+      "severity": "HIGH",
+      "category": "unoptimized-query",
+      "title": "Raw string db.delete bypasses Drizzle ORM type safety",
+      "location": "frontend/src/shared/storage/bookStorage.ts:85,89,91",
+      "description": "Three calls to `db.delete('books', ...)`, `db.delete('audioChunks', ...)`, `db.delete('playbackState', ...)` bypass Drizzle's type-safe query builder.",
+      "estimatedImpact": "If table names change, these will fail silently at runtime. No compile-time validation.",
+      "fix": "Convert to typed Drizzle: `db.delete(schema.books).where(eq(schema.books.id, bookId))`.",
+      "codeSnippet": "await db.delete('books', String(bookId));"
+    },
+    {
+      "id": "DB-003",
+      "severity": "MEDIUM",
+      "category": "schema-design",
+      "title": "payloadJson columns in migrated tables — dual-write overhead",
+      "location": "shared/schema.ts (multiple tables)",
+      "description": "Many tables retain payloadJson columns after jsonTable migration. Dual-write pattern doubles write time and storage costs.",
+      "estimatedImpact": "2x write latency. Storage bloat. payloadJson can go stale if only typed columns are updated.",
+      "fix": "After verifying all read paths use typed columns, drop payloadJson from migrated tables.",
+      "codeSnippet": "payloadJson: text('payload_json').notNull().default('{}')"
+    },
+    {
+      "id": "DB-004",
+      "severity": "MEDIUM",
+      "category": "schema-design",
+      "title": "Inconsistent timestamp types across tables",
+      "location": "shared/schema.ts (all tables)",
+      "description": "Tables use mixed timestamp formats: text('created_at') (ISO), integer('created_at', {mode:'timestamp_ms'}) (epoch), and plain integer('created_at') (unix).",
+      "estimatedImpact": "Cross-table time-range queries require manual conversion. High bug risk for date filtering.",
+      "fix": "Standardize on `integer('created_at', { mode: 'timestamp_ms' })` for all tables.",
+      "codeSnippet": "createdAt: text('created_at'), createdAt: integer('created_at')"
+    },
+    {
+      "id": "DB-005",
+      "severity": "MEDIUM",
+      "category": "missing-index",
+      "title": "Missing composite indexes for common pagination queries",
+      "location": "shared/schema.ts: account_notification_inbox, library_reader_sessions, library_reader_progress",
+      "description": "Tables have individual indexes on uid but lack composite (uid, created_at) indexes for paginated queries that filter by user and sort by date.",
+      "estimatedImpact": "Queries filtering by uid + created_at will sort in memory rather than using index range scan.",
+      "fix": "Add composite indexes: (uid, created_at) on account_notification_inbox, library_reader_sessions, library_reader_progress.",
+      "codeSnippet": "uidIdx: index('idx_account_notification_inbox_uid').on(t.uid)"
+    },
+    {
+      "id": "DB-006",
+      "severity": "LOW",
+      "category": "connection-pool",
+      "title": "libsql client uses default connection pool config",
+      "location": "frontend/src/server/db/drizzleClient.ts",
+      "description": "No explicit libsql connection pool configuration. Workers scale horizontally; default pool settings may lead to connection exhaustion under load.",
+      "estimatedImpact": "Under high concurrency: connection exhaustion, increased latency, dropped connections.",
+      "fix": "Configure explicit pool settings: max connections, idle timeout, connection TTL. Recommended: max 10 per Worker instance.",
+      "codeSnippet": "Not explicitly configured"
+    }
+  ],
+  "summary": {
+    "critical": 0,
+    "high": 2,
+    "medium": 3,
+    "low": 1,
+    "total": 6
+  }
+}

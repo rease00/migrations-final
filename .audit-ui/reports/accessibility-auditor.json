@@ -1,0 +1,171 @@
+{
+  "agent": "accessibility-auditor",
+  "violations": [
+    {
+      "wcag": "2.4.1",
+      "level": "A",
+      "component": "Root Layout (app/root.tsx)",
+      "description": "No skip-to-content link. The #main-content target exists but there is no visible skip-navigation link as the first focusable element",
+      "fix": "Add a SkipToContent component as the first focusable element: <a href='#main-content' className='sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-toast focus:p-4 focus:bg-vf-bg focus:text-vf-text'>Skip to content</a>"
+    },
+    {
+      "wcag": "1.1.1",
+      "level": "A",
+      "component": "Avatar (src/ui/Avatar.tsx)",
+      "description": "Avatar component uses alt={alt ?? ''} for img element. When alt is not provided, the empty string '' is used but a null/undefined alt should fallback to initials text rather than empty string which marks the image as decorative",
+      "fix": "Change to: alt={alt || initials} so screen readers announce the initials when no alt text is provided"
+    },
+    {
+      "wcag": "2.1.1",
+      "level": "A",
+      "component": "Sheet/Drawer (src/ui/Sheet.tsx)",
+      "description": "Vaul Drawer may not properly trap keyboard focus when open. Vaul's built-in focus trap depends on version — needs verification",
+      "fix": "Verify Vaul version supports keyboard focus trapping. Add manual focus management if needed using @radix-ui/react-focus-scope"
+    },
+    {
+      "wcag": "4.1.2",
+      "level": "A",
+      "component": "Select (src/ui/Select.tsx)",
+      "description": "Radix Select has built-in aria attributes but the S.Item elements may lack proper aria-selected state announcements depending on Radix version",
+      "fix": "Verify Radix Select ^2.0.0+ is used — older versions had screen reader announcement gaps"
+    },
+    {
+      "wcag": "1.4.3",
+      "level": "AA",
+      "component": "Global: Glass surfaces (light mode)",
+      "description": "Glass panel surfaces (--vf-glass-panel: rgba(255,255,255,0.8)) over light backgrounds may reduce contrast for text. --vf-color-text-muted (#5f6f84) over light glass may fall below 4.5:1 ratio",
+      "fix": "Increase glass surface opacity to 0.88+ for text-bearing areas. Verify contrast ratio of --vf-color-text-muted over glass backgrounds exceeds 4.5:1"
+    },
+    {
+      "wcag": "1.4.3",
+      "level": "AA",
+      "component": "Global: Glass surfaces (dark mode)",
+      "description": "Dark mode glass surfaces (--vf-glass-panel: rgba(10,18,32,0.88)) with --vf-color-text-muted (#b7c5d8) — contrast may be marginal (~4.2:1 estimated)",
+      "fix": "Lighten --vf-color-text-muted in dark mode to #c8d6e8 or increase glass surface transparency to 0.92"
+    },
+    {
+      "wcag": "1.4.3",
+      "level": "AA",
+      "component": "Button: aurora variant",
+      "description": "Aurora gradient text may not maintain minimum 4.5:1 contrast against gradient backgrounds. --vf-danger token referenced but not defined in tokens.css",
+      "fix": "Ensure aurora-button text is always white (#ffffff) and verify gradient base luminance > 4.5:1 ratio"
+    },
+    {
+      "wcag": "2.4.7",
+      "level": "AA",
+      "component": "Global: focus-visible",
+      "description": "Focus-visible styles are defined in globals.css but some custom interactive elements (Card, GlassPanel) may not have tabIndex or onKeyDown handlers for keyboard activation",
+      "fix": "Ensure all interactive custom components have role, tabIndex (if needed), and keyboard event handlers"
+    },
+    {
+      "wcag": "1.3.1",
+      "level": "A",
+      "component": "Form Fields (Input, Select, Textarea)",
+      "description": "Input.tsx has an 'error' prop but does not associate error messages with aria-describedby. No visible error message rendering in the input component itself",
+      "fix": "Add aria-describedby={errorId} prop binding to Input when in error state, and render an error message element with role='alert'"
+    },
+    {
+      "wcag": "1.4.1",
+      "level": "A",
+      "component": "Badge (src/ui/Badge.tsx)",
+      "description": "Badge variants use color alone (success=green, danger=red, warning=amber) to convey meaning. No icon or text prefix for color-blind users",
+      "fix": "Add optional icon prop to Badge, or ensure badges always include text labels that convey the meaning"
+    },
+    {
+      "wcag": "2.1.1",
+      "level": "A",
+      "component": "Switch (src/ui/Switch.tsx)",
+      "description": "Switch uses Radix Switch primitive which has built-in keyboard support — but verify it works with screen readers for the checked/unchecked state announcement",
+      "fix": "Ensure Switch has aria-label or visible label associated via id/name props"
+    },
+    {
+      "wcag": "1.4.4",
+      "level": "AA",
+      "component": "Global: font scale",
+      "description": "Font scale cookie (fontScaleCookie) suggests zoom/scale is supported but the mechanism isn't visible to users. Text must be resizable up to 200% without loss of functionality",
+      "fix": "Verify all layouts support text zoom up to 200% without horizontal scrolling"
+    },
+    {
+      "wcag": "2.2.1",
+      "level": "A",
+      "description": "AppToaster component — if notifications auto-dismiss, users must be able to extend time or disable auto-dismiss. Verify timing adjustable",
+      "component": "AppToaster",
+      "fix": "Add pause-on-hover or persistent notification option for screen reader users"
+    },
+    {
+      "wcag": "2.4.3",
+      "level": "A",
+      "component": "Global: focus order",
+      "description": "App shell has LiveWallpaper background, CommandPalette, and GenerationIndicator — verify focus order is logical: skip background, go to main content first",
+      "fix": "Use tabIndex={-1} on decorative/non-interactive backgrounds. Ensure main content region receives focus on navigation"
+    },
+    {
+      "wcag": "3.2.2",
+      "level": "A",
+      "component": "AuthGuard (auth-guard.tsx)",
+      "description": "AuthGuard automatically redirects unauthenticated users to login without warning — unexpected context change violates 3.2.2",
+      "fix": "Add a brief notification or intermediate state before redirect: 'You'll be redirected to sign in'"
+    },
+    {
+      "wcag": "4.1.3",
+      "level": "AA",
+      "component": "Global: scrollbar",
+      "description": "Global scrollbar-width: none and -ms-overflow-style: none hides scrollbars on all elements. Windows/Linux users rely on scrollbars to identify scrollable content areas",
+      "fix": "Remove global scrollbar hiding. Use a custom thin scrollbar design instead that keeps scrollbar visible but styled. Apply scrollbar hiding only on specific decorative containers"
+    }
+  ],
+  "warnings": [
+    {
+      "wcag": "2.5.3",
+      "level": "AA",
+      "component": "Button (src/ui/Button.tsx)",
+      "description": "Button uses motion.button which may have different touch target behavior than native button. Verify touch target is at least 44x44px",
+      "fix": "Ensure icon-size buttons have min-width/min-height of 44px"
+    },
+    {
+      "wcag": "2.5.2",
+      "level": "A",
+      "component": "Global",
+      "description": "No indication that pointer-cancel events are handled for drag/gesture interactions",
+      "fix": "Ensure all pointer interactions have pointer-cancel/pointer-up handlers"
+    },
+    {
+      "wcag": "3.3.2",
+      "level": "A",
+      "component": "Form labels",
+      "description": "Input component doesn't render a label — relies on parent to provide aria-label or visible label. Inconsistent labeling across forms",
+      "fix": "Create a FormField molecule that pairs label + input + error message"
+    },
+    {
+      "wcag": "1.4.10",
+      "level": "AA",
+      "component": "Global: responsive layout",
+      "description": "App shell with LiveWallpaper and multiple panels may not reflow properly at 320px width. Mobile responsiveness needs verification",
+      "fix": "Test all layouts at 320px viewport width and ensure no horizontal scrolling"
+    },
+    {
+      "wcag": "1.2.1",
+      "level": "A",
+      "component": "AudioPlayer",
+      "description": "AudioPlayer may need transcripts/captions for audio content. Verify audio controls are keyboard accessible",
+      "fix": "Add captions/transcript support for any published audio. Ensure all audio controls are operable by keyboard"
+    }
+  ],
+  "passes": [
+    "Tooltip uses @radix-ui/react-tooltip with proper keyboard invocation (focus + hover)",
+    "Dialog uses @radix-ui/react-dialog with built-in focus trap and escape key handling",
+    "Popover uses @radix-ui/react-popover with proper keyboard dismissal",
+    "Tabs uses @radix-ui/react-tabs with proper arrow key navigation",
+    "Select uses @radix-ui/react-select with keyboard navigation and type-ahead",
+    "Focus-visible outline styles are defined globally (2px solid var(--vf-accent-primary))",
+    "Button honors prefers-reduced-motion via Framer Motion's automatic handling",
+    "Skeleton component has role='status' and aria-label='Loading' for screen readers",
+    "Spinner component has role='status' and aria-label='Loading' for screen readers",
+    "RouteErrorBoundary has role='alert' and aria-live='assertive' for error announcements",
+    "RouteLoadingFallback has aria-live='polite' for non-disruptive loading announcements",
+    "AuthGuard loading state has role='status' and aria-label='Checking authentication…'",
+    "Color scheme supports both light and dark modes",
+    "Semantic colors (success, warning, error, info) are defined as CSS variables"
+  ],
+  "score": 55
+}

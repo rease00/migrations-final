@@ -2,11 +2,12 @@ import { ActiveTtsEngineKey, GenerationSettings, UserStats, UserWalletStats, VfE
 
 export const VF_UNIT = 'VF' as const;
 const normalizeActiveEngine = (engine: GenerationSettings['engine']): ActiveTtsEngineKey =>
-  engine === 'PRIME' ? 'PRIME' : 'VECTOR';
+  engine === 'PRIME_V2' ? 'PRIME_V2' : engine === 'PRIME' ? 'PRIME' : 'VECTOR';
 
 export const VF_ENGINE_RATES: Record<ActiveTtsEngineKey, number> = {
-  VECTOR: 1.2,
+  VECTOR: 1,
   PRIME: 1.5,
+  PRIME_V2: 2,
 };
 
 const sanitizeEngineRate = (value: unknown, fallback: number): number => (
@@ -16,6 +17,7 @@ const sanitizeEngineRate = (value: unknown, fallback: number): number => (
 const sanitizeRateMap = (value: any): Record<ActiveTtsEngineKey, number> => ({
   VECTOR: sanitizeEngineRate(value?.VECTOR, VF_ENGINE_RATES.VECTOR),
   PRIME: sanitizeEngineRate(value?.PRIME, VF_ENGINE_RATES.PRIME),
+  PRIME_V2: sanitizeEngineRate(value?.PRIME_V2, VF_ENGINE_RATES.PRIME_V2),
 });
 
 const createEngineUsage = (): VfEngineUsage => ({ chars: 0, vf: 0 });
@@ -27,6 +29,7 @@ const createWindow = (key: string): VfUsageWindow => ({
   byEngine: {
     VECTOR: createEngineUsage(),
     PRIME: createEngineUsage(),
+    PRIME_V2: createEngineUsage(),
   },
 });
 
@@ -64,6 +67,7 @@ export const createEmptyWalletStats = (): UserWalletStats => ({
   spendableNowByEngine: {
     VECTOR: 0,
     PRIME: 0,
+    PRIME_V2: 0,
   },
   vffMonthKey: undefined,
   vcMonthKey: undefined,
@@ -86,6 +90,7 @@ const sanitizeWindow = (value: any, key: string): VfUsageWindow => ({
   byEngine: {
     VECTOR: sanitizeEngineUsage(value?.byEngine?.VECTOR),
     PRIME: sanitizeEngineUsage(value?.byEngine?.PRIME),
+    PRIME_V2: sanitizeEngineUsage(value?.byEngine?.PRIME_V2),
   },
 });
 

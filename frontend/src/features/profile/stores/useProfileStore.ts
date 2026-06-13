@@ -58,7 +58,7 @@ const normalizeActiveEngine = (value: unknown): ActiveTtsEngineKey => {
     .toUpperCase()
     .replace(/[^A-Z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  return token === "PRIME" ? "PRIME" : "VECTOR";
+  return token === "PRIME_V2" ? "PRIME_V2" : token === "PRIME" ? "PRIME" : "VECTOR";
 };
 
 const normalizeAllowedEngines = (input: unknown): ActiveTtsEngineKey[] => {
@@ -87,10 +87,9 @@ const createEmptyWalletStats = () => ({
   vcGrantedBalance: 0,
   vcPaidBalance: 0,
   vcSpendableBalance: 0,
-  spendableNowByEngine: { VECTOR: 0, PRIME: 0 },
+  spendableNowByEngine: { VECTOR: 0, PRIME: 0, PRIME_V2: 0 },
   vffMonthKey: undefined,
   vcMonthKey: undefined,
-  vnBalance: undefined,
 });
 
 const mapEntitlementRatesToUsage = (
@@ -108,6 +107,9 @@ const mapEntitlementRatesToUsage = (
     PRIME: Number.isFinite(vfRates.PRIME)
       ? Math.max(0, Number(vfRates.PRIME))
       : fallback.PRIME,
+    PRIME_V2: Number.isFinite(vfRates.PRIME_V2)
+      ? Math.max(0, Number(vfRates.PRIME_V2))
+      : fallback.PRIME_V2,
   };
 };
 
@@ -125,15 +127,17 @@ const mapEntitlementsToStats = (
   const dailyUsage = {
     VECTOR: readCanonicalEngineBucket(dailyByEngine, "VECTOR"),
     PRIME: readCanonicalEngineBucket(dailyByEngine, "PRIME"),
+    PRIME_V2: readCanonicalEngineBucket(dailyByEngine, "PRIME_V2"),
   };
   const monthlyUsage = {
     VECTOR: readCanonicalEngineBucket(monthlyByEngine, "VECTOR"),
     PRIME: readCanonicalEngineBucket(monthlyByEngine, "PRIME"),
+    PRIME_V2: readCanonicalEngineBucket(monthlyByEngine, "PRIME_V2"),
   };
 
-  const dailyTotalChars = dailyUsage.VECTOR.chars + dailyUsage.PRIME.chars;
+  const dailyTotalChars = dailyUsage.VECTOR.chars + dailyUsage.PRIME.chars + dailyUsage.PRIME_V2.chars;
   const monthlyTotalChars =
-    monthlyUsage.VECTOR.chars + monthlyUsage.PRIME.chars;
+    monthlyUsage.VECTOR.chars + monthlyUsage.PRIME.chars + monthlyUsage.PRIME_V2.chars;
 
   return ensureStatsUsageWindows({
     ...prev,

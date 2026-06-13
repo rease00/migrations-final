@@ -1,0 +1,49 @@
+{
+  "agent": "security-hardener",
+  "domain": "backend",
+  "threatModel": {
+    "sensitiveData": ["User PII (email, displayName, photoUrl)", "Bank account numbers (encrypted)", "OAuth tokens", "Session tokens", "Stripe API keys", "Vertex AI API keys (3 GCP projects)", "R2 bucket secrets"],
+    "trustBoundaries": ["Client browser → Cloudflare Pages → Worker → Turso DB", "Client browser → Cloudflare Pages → Worker → Vertex AI REST", "Stripe → Webhook → Worker"],
+    "externalIntegrations": ["Vertex AI REST (3 GCP projects)", "Stripe", "Google OAuth", "Cloudflare R2", "Turso DB", "Firebase"]
+  },
+  "headerIssues": [
+    {"header":"Content-Security-Policy","status":"missing","risk":"XSS attacks possible — no CSP restricts script sources","fix":"Add strict CSP header to all HTML responses","file":"frontend/app/entry.server.tsx","line":0},
+    {"header":"X-Content-Type-Options","status":"missing","risk":"MIME sniffing attacks possible","fix":"Add X-Content-Type-Options: nosniff","file":"frontend/app/entry.worker.ts","line":0},
+    {"header":"X-Frame-Options","status":"missing","risk":"Clickjacking attacks possible","fix":"Add X-Frame-Options: DENY or CSP frame-ancestors 'none'","file":"frontend/app/entry.worker.ts","line":0},
+    {"header":"Strict-Transport-Security","status":"missing","risk":"No HSTS — downgrade attack possible on HTTP","fix":"Add Strict-Transport-Security: max-age=31536000; includeSubDomains","file":"frontend/app/entry.worker.ts","line":0},
+    {"header":"Referrer-Policy","status":"missing","risk":"Referrer leakage across origins","fix":"Add Referrer-Policy: strict-origin-when-cross-origin","file":"frontend/app/entry.worker.ts","line":0},
+    {"header":"Permissions-Policy","status":"missing","risk":"Browser APIs (camera, microphone, geolocation) could be abused","fix":"Add Permissions-Policy: camera=(), microphone=(), geolocation=()","file":"frontend/app/entry.worker.ts","line":0}
+  ],
+  "corsIssues": [
+    {"endpoint":"entry.worker.ts","issue":"CORS origin whitelist includes preview origin regex — ensure regex is tight","risk":"Overly permissive regex could allow unauthorized origins","fix":"Review and tighten PREVIEW_ORIGIN_RE pattern"}
+  ],
+  "secretsFound": [
+    {"type":"api-key","file":".env file or env vars","line":0,"severity":"critical","recommendation":"Verify NO hardcoded secrets in source code — check for committed .env files"}
+  ],
+  "injectionRisks": [
+    {"type":"xss","file":"frontend/src/features/library/components/ReaderView.tsx","line":2549,"risk":"dangerouslySetInnerHTML used to render reader HTML content","fix":"Use DOMPurify on all user-generated HTML content before rendering with dangerouslySetInnerHTML"},
+    {"type":"xss","file":"frontend/src/features/landing/PublicLandingPage.tsx","line":108,"risk":"dangerouslySetInnerHTML used for JSON-LD structured data","fix":"JSON-LD is safe when using JSON.stringify — verify no user input flows into structured data"}
+  ],
+  "dependencyVulnerabilities": [
+    {"package":"vitest","severity":"critical","cve":"GHSA-5xrq-8626-4rwp","currentVersion":"3.2.6","fixVersion":"3.2.6+","fix":"npm audit fix — Vitest UI server arbitrary file read"},
+    {"package":"esbuild (via drizzle-kit)","severity":"moderate","cve":"GHSA-67mh-4wv8-2f99","currentVersion":"0.24.x","fixVersion":"0.25.0+","fix":"npm audit fix --force (may need drizzle-kit upgrade)"},
+    {"package":"uuid (via gaxios)","severity":"moderate","cve":"GHSA-w5hq-g745-h8pq","currentVersion":"<11.1.1","fixVersion":"11.1.1+","fix":"npm audit fix"}
+  ],
+  "inputValidationGaps": [
+    {"endpoint":"/api/v2/tts/*","missing":"Request body Zod validation","risk":"Malformed TTS requests could cause runtime errors or resource misuse","fix":"Add Zod schema for TTS request"},
+    {"endpoint":"/api/v2/voice-clone/*","missing":"Request body Zod validation","risk":"Voice clone requests could be malformed","fix":"Add Zod schema for voice clone request"},
+    {"endpoint":"/api/v2/ai/*","missing":"Request body Zod validation","risk":"AI endpoint could receive unexpected payloads","fix":"Add Zod schema for AI request"}
+  ],
+  "dataExposureRisks": [
+    {"file":"frontend/src/services/geminiRegionRouting.ts","line":231,"data":"__VF_REGION_HINT / __VF_REGION_SOURCE — exposes GCP region routing info on window object","risk":"Internal routing internals exposed to client-side JavaScript","fix":"Prefix with __ (already done) and ensure no sensitive data in the hints"}
+  ],
+  "recommendations": [
+    {"priority":"critical","category":"security","text":"Add all 6 missing security headers (CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) to Worker responses"},
+    {"priority":"critical","category":"security","text":"Run DOMPurify on all user-generated HTML before dangerouslySetInnerHTML in ReaderView"},
+    {"priority":"high","category":"security","text":"Fix 3 npm vulnerabilities — especially critical vitest CVE"},
+    {"priority":"high","category":"security","text":"Add Zod validation to all unmigrated API endpoints"},
+    {"priority":"medium","category":"security","text":"Review preview origin regex for CORS whitelist tightness"},
+    {"priority":"low","category":"security","text":"Remove sensitive internal state exposure from window globals"}
+  ],
+  "score": 35
+}

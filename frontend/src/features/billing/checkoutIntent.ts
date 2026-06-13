@@ -1,6 +1,6 @@
 import type { AuthRouteMode } from '../../app/navigation';
 import { resolveSafeInternalNextPath } from '../../app/navigation';
-import type { BillingPlanKey, TokenPackKey, VnTokenPackKey } from '@services/accountService';
+import type { BillingPlanKey, TokenPackKey } from '@services/accountService';
 
 import type { BillingVcPackCatalogKey } from './catalog';
 import { STORAGE_KEYS } from '../../shared/storage/keys';
@@ -9,7 +9,7 @@ import { readStorageJson, removeStorageKey, writeStorageJson } from '../../share
 export const BILLING_CHECKOUT_INTENT_TTL_MS = 60 * 60 * 1000;
 export const BILLING_CHECKOUT_RESUME_PATH = '/billing';
 
-export type BillingCheckoutKind = 'subscription' | 'token-pack' | 'vc-token-pack' | 'vn-token-pack';
+export type BillingCheckoutKind = 'subscription' | 'token-pack' | 'vc-token-pack';
 
 export type BillingCheckoutSelection =
   | {
@@ -21,9 +21,6 @@ export type BillingCheckoutSelection =
     }
   | {
       vcPackKey: BillingVcPackCatalogKey;
-    }
-  | {
-      vnPackKey: VnTokenPackKey;
     };
 
 export interface BillingCheckoutIntent {
@@ -47,7 +44,6 @@ export interface BillingCheckoutIntentDraft {
 const VALID_BILLING_PLAN_KEYS = new Set<BillingPlanKey>(['launcher', 'starter', 'creator', 'pro', 'scale']);
 const VALID_TOKEN_PACK_KEYS = new Set<TokenPackKey>(['micro', 'standard', 'mega', 'ultra']);
 const VALID_VC_PACK_KEYS = new Set<BillingVcPackCatalogKey>(['starter', 'standard', 'growth', 'pro', 'scale']);
-const VALID_VN_PACK_KEYS = new Set<VnTokenPackKey>(['vn_micro', 'vn_standard', 'vn_mega', 'vn_ultra']);
 
 const isAuthRouteMode = (value: unknown): value is AuthRouteMode => value === 'login' || value === 'signup';
 
@@ -77,12 +73,6 @@ const normalizeSelection = (kind: BillingCheckoutKind, selection: BillingCheckou
     return { vcPackKey };
   }
 
-  const vnPackKey = String((selection as { vnPackKey?: unknown }).vnPackKey || '').trim() as VnTokenPackKey;
-  if (kind === 'vn-token-pack') {
-    if (!VALID_VN_PACK_KEYS.has(vnPackKey)) return null;
-    return { vnPackKey };
-  }
-
   return null;
 };
 
@@ -96,7 +86,7 @@ const normalizeIntent = (value: unknown, now = Date.now()): BillingCheckoutInten
     createdAt?: unknown;
     expiresAt?: unknown;
   };
-  const kind = raw.kind === 'subscription' || raw.kind === 'token-pack' || raw.kind === 'vc-token-pack' || raw.kind === 'vn-token-pack' ? raw.kind : null;
+  const kind = raw.kind === 'subscription' || raw.kind === 'token-pack' || raw.kind === 'vc-token-pack' ? raw.kind : null;
   if (!kind) return null;
   const authMode = isAuthRouteMode(raw.authMode) ? raw.authMode : null;
   if (!authMode) return null;
@@ -125,7 +115,7 @@ export const createBillingCheckoutIntent = (
   draft: BillingCheckoutIntentDraft,
   now = Date.now()
 ): BillingCheckoutIntent | null => {
-  const kind = draft.kind === 'subscription' || draft.kind === 'token-pack' || draft.kind === 'vc-token-pack' || draft.kind === 'vn-token-pack' ? draft.kind : null;
+  const kind = draft.kind === 'subscription' || draft.kind === 'token-pack' || draft.kind === 'vc-token-pack' ? draft.kind : null;
   if (!kind) return null;
   const authMode = isAuthRouteMode(draft.authMode) ? draft.authMode : null;
   if (!authMode) return null;

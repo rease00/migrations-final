@@ -1,0 +1,399 @@
+{
+  "agent": "data-modeler",
+  "timestamp": "2026-06-11T12:05:00.000Z",
+  "featureName": "V-Flow AI Full Re-Architecture",
+  "schemaSummary": {
+    "totalTables": 21,
+    "newTables": 5,
+    "modifiedTables": 12,
+    "removedTables": 3,
+    "notes": "account_profiles merged into user_profiles; jsonTable anti-patterns replaced with typed columns; wallet extracted from user_profiles"
+  },
+  "tables": [
+    {
+      "name": "user",
+      "source": "better-auth (Drizzle adapter)",
+      "type": "existing",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "email", "type": "text", "constraints": "NOT NULL, UNIQUE"},
+        {"name": "emailVerified", "type": "boolean", "constraints": "NOT NULL, default false"},
+        {"name": "name", "type": "text"},
+        {"name": "image", "type": "text"},
+        {"name": "role", "type": "text", "constraints": "NOT NULL, default 'user' CHECK(role IN ('user','admin','superadmin'))"},
+        {"name": "banned", "type": "boolean", "constraints": "NOT NULL, default false"},
+        {"name": "banReason", "type": "text"},
+        {"name": "banExpires", "type": "integer", "constraints": "timestamp"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"},
+        {"name": "updatedAt", "type": "integer", "constraints": "NOT NULL, on update unixepoch()"}
+      ],
+      "indexes": ["idx_user_email ON email"],
+      "relations": ["has_one user_profile", "has_many sessions", "has_many accounts"]
+    },
+    {
+      "name": "session",
+      "source": "better-auth",
+      "type": "existing",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK"},
+        {"name": "userId", "type": "text", "constraints": "NOT NULL, FK -> user.id CASCADE"},
+        {"name": "token", "type": "text", "constraints": "NOT NULL, UNIQUE"},
+        {"name": "expiresAt", "type": "integer", "constraints": "NOT NULL, timestamp"},
+        {"name": "ipAddress", "type": "text"},
+        {"name": "userAgent", "type": "text"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"}
+      ],
+      "indexes": ["idx_session_userId ON userId", "idx_session_token ON token"],
+      "relations": ["belongs_to user"]
+    },
+    {
+      "name": "account",
+      "source": "better-auth",
+      "type": "existing",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK"},
+        {"name": "userId", "type": "text", "constraints": "NOT NULL, FK -> user.id CASCADE"},
+        {"name": "providerId", "type": "text", "constraints": "NOT NULL"},
+        {"name": "providerAccountId", "type": "text", "constraints": "NOT NULL"},
+        {"name": "accessToken", "type": "text"},
+        {"name": "refreshToken", "type": "text"},
+        {"name": "expiresAt", "type": "integer"},
+        {"name": "idToken", "type": "text"},
+        {"name": "scope", "type": "text"}
+      ],
+      "indexes": ["idx_account_userId ON userId", "UNIQUE idx_account_provider ON (providerId, providerAccountId)"],
+      "relations": ["belongs_to user"]
+    },
+    {
+      "name": "verification",
+      "source": "better-auth",
+      "type": "existing",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK"},
+        {"name": "identifier", "type": "text", "constraints": "NOT NULL"},
+        {"name": "value", "type": "text", "constraints": "NOT NULL"},
+        {"name": "expiresAt", "type": "integer", "constraints": "NOT NULL, timestamp"},
+        {"name": "createdAt", "type": "integer"}
+      ]
+    },
+    {
+      "name": "user_profile",
+      "source": "consolidated from user_profiles + account_profiles",
+      "type": "modified",
+      "changes": "Merged account_profiles into user_profile; added typed columns for all JSON fields; extracted wallet to separate table",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "userId", "type": "text", "constraints": "NOT NULL, UNIQUE, FK -> user.id CASCADE"},
+        {"name": "displayName", "type": "text"},
+        {"name": "bio", "type": "text"},
+        {"name": "avatarUrl", "type": "text"},
+        {"name": "preferredLanguage", "type": "text", "constraints": "default 'en'"},
+        {"name": "timezone", "type": "text", "constraints": "default 'UTC'"},
+        {"name": "onboardingComplete", "type": "boolean", "constraints": "default false"},
+        {"name": "googleProfileJson", "type": "text", "constraints": "JSON string from Google OAuth, nullable"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"},
+        {"name": "updatedAt", "type": "integer", "constraints": "NOT NULL, on update unixepoch()"},
+        {"name": "deletedAt", "type": "integer", "constraints": "nullable, soft delete"}
+      ],
+      "indexes": ["idx_user_profile_userId ON userId UNIQUE"],
+      "relations": ["belongs_to user", "has_one wallet"]
+    },
+    {
+      "name": "wallet",
+      "source": "extracted from user_profiles",
+      "type": "new",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "userId", "type": "text", "constraints": "NOT NULL, UNIQUE, FK -> user.id CASCADE"},
+        {"name": "balance", "type": "integer", "constraints": "NOT NULL, default 0"},
+        {"name": "lifetimeCredits", "type": "integer", "constraints": "NOT NULL, default 0"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"},
+        {"name": "updatedAt", "type": "integer", "constraints": "NOT NULL, on update unixepoch()"}
+      ],
+      "indexes": ["idx_wallet_userId ON userId UNIQUE"],
+      "relations": ["belongs_to user", "has_many transactions"]
+    },
+    {
+      "name": "transaction",
+      "source": "new",
+      "type": "new",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "walletId", "type": "text", "constraints": "NOT NULL, FK -> wallet.id CASCADE"},
+        {"name": "amount", "type": "integer", "constraints": "NOT NULL, signed integer (negative=debit, positive=credit)"},
+        {"name": "type", "type": "text", "constraints": "NOT NULL CHECK(type IN ('tts_characters','voice_clone','subscription','refund','bonus','admin_adjustment'))"},
+        {"name": "description", "type": "text"},
+        {"name": "referenceId", "type": "text", "constraints": "nullable, links to tts_jobs.id or subscriptions.id etc"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"}
+      ],
+      "indexes": ["idx_transaction_walletId ON walletId", "idx_transaction_type ON type"],
+      "relations": ["belongs_to wallet"]
+    },
+    {
+      "name": "subscription",
+      "source": "existing, modified",
+      "type": "modified",
+      "changes": "Added typed plan fields, removed JSON blobs",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "userId", "type": "text", "constraints": "NOT NULL, FK -> user.id CASCADE"},
+        {"name": "plan", "type": "text", "constraints": "NOT NULL CHECK(plan IN ('free','creator','pro','enterprise'))"},
+        {"name": "status", "type": "text", "constraints": "NOT NULL CHECK(status IN ('active','canceled','past_due','trialing','incomplete','expired'))"},
+        {"name": "stripeCustomerId", "type": "text"},
+        {"name": "stripeSubscriptionId", "type": "text"},
+        {"name": "currentPeriodStart", "type": "integer", "constraints": "timestamp"},
+        {"name": "currentPeriodEnd", "type": "integer", "constraints": "timestamp"},
+        {"name": "trialStart", "type": "integer", "constraints": "timestamp, nullable"},
+        {"name": "trialEnd", "type": "integer", "constraints": "timestamp, nullable"},
+        {"name": "canceledAt", "type": "integer", "constraints": "timestamp, nullable"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"},
+        {"name": "updatedAt", "type": "integer", "constraints": "NOT NULL, on update unixepoch()"}
+      ],
+      "indexes": ["idx_subscription_userId ON userId", "idx_subscription_status ON status"],
+      "relations": ["belongs_to user"]
+    },
+    {
+      "name": "novel",
+      "source": "existing, modified",
+      "type": "modified",
+      "changes": "Added typed columns for metadata, removed JSON",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "userId", "type": "text", "constraints": "NOT NULL, FK -> user.id CASCADE"},
+        {"name": "title", "type": "text", "constraints": "NOT NULL"},
+        {"name": "description", "type": "text"},
+        {"name": "coverImageUrl", "type": "text"},
+        {"name": "categoryId", "type": "text", "constraints": "FK -> category.id, nullable"},
+        {"name": "status", "type": "text", "constraints": "NOT NULL, default 'draft' CHECK(status IN ('draft','published','archived'))"},
+        {"name": "tags", "type": "text", "constraints": "comma-separated tags, nullable"},
+        {"name": "language", "type": "text", "constraints": "default 'en'"},
+        {"name": "wordCount", "type": "integer", "constraints": "default 0"},
+        {"name": "publishedAt", "type": "integer", "constraints": "timestamp, nullable"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"},
+        {"name": "updatedAt", "type": "integer", "constraints": "NOT NULL, on update unixepoch()"},
+        {"name": "deletedAt", "type": "integer", "constraints": "nullable, soft delete"}
+      ],
+      "indexes": ["idx_novel_userId ON userId", "idx_novel_status ON status", "idx_novel_categoryId ON categoryId"],
+      "relations": ["belongs_to user", "has_many chapters", "has_many tts_jobs"]
+    },
+    {
+      "name": "chapter",
+      "source": "existing, modified",
+      "type": "modified",
+      "changes": "Added typed columns for content stats",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "novelId", "type": "text", "constraints": "NOT NULL, FK -> novel.id CASCADE"},
+        {"name": "title", "type": "text"},
+        {"name": "content", "type": "text", "constraints": "NOT NULL"},
+        {"name": "chapterNumber", "type": "integer", "constraints": "NOT NULL"},
+        {"name": "wordCount", "type": "integer", "constraints": "default 0"},
+        {"name": "characterCount", "type": "integer", "constraints": "default 0"},
+        {"name": "isPublished", "type": "boolean", "constraints": "default false"},
+        {"name": "sortOrder", "type": "integer", "constraints": "default 0"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"},
+        {"name": "updatedAt", "type": "integer", "constraints": "NOT NULL, on update unixepoch()"},
+        {"name": "deletedAt", "type": "integer", "constraints": "nullable, soft delete"}
+      ],
+      "indexes": ["idx_chapter_novelId ON novelId", "idx_chapter_novelNumber ON (novelId, chapterNumber)"],
+      "relations": ["belongs_to novel"]
+    },
+    {
+      "name": "tts_job",
+      "source": "existing, modified",
+      "type": "modified",
+      "changes": "Added typed columns for status, queue tracking, GCP region routing",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "userId", "type": "text", "constraints": "NOT NULL, FK -> user.id CASCADE"},
+        {"name": "novelId", "type": "text", "constraints": "FK -> novel.id ON DELETE SET NULL"},
+        {"name": "chapterId", "type": "text", "constraints": "FK -> chapter.id ON DELETE SET NULL"},
+        {"name": "voiceCloneId", "type": "text", "constraints": "FK -> voice_clone.id ON DELETE SET NULL"},
+        {"name": "text", "type": "text", "constraints": "NOT NULL"},
+        {"name": "characterCount", "type": "integer", "constraints": "NOT NULL"},
+        {"name": "status", "type": "text", "constraints": "NOT NULL, default 'queued' CHECK(status IN ('queued','processing','completed','failed','expired'))"},
+        {"name": "gcpProject", "type": "text", "constraints": "GCP project used for this job, nullable"},
+        {"name": "gcpRegion", "type": "text", "constraints": "GCP region used, nullable"},
+        {"name": "errorMessage", "type": "text"},
+        {"name": "attemptCount", "type": "integer", "constraints": "default 0"},
+        {"name": "queueId", "type": "text"},
+        {"name": "ttsAudioId", "type": "text", "constraints": "FK -> tts_audio.id ON DELETE SET NULL"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"},
+        {"name": "updatedAt", "type": "integer", "constraints": "NOT NULL, on update unixepoch()"}
+      ],
+      "indexes": ["idx_tts_job_userId ON userId", "idx_tts_job_status ON status", "idx_tts_job_createdAt ON createdAt"],
+      "relations": ["belongs_to user", "belongs_to novel", "belongs_to chapter", "belongs_to voice_clone"]
+    },
+    {
+      "name": "tts_audio",
+      "source": "existing, modified",
+      "type": "modified",
+      "changes": "Added expiration tracking for 7-day TTL",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "userId", "type": "text", "constraints": "NOT NULL, FK -> user.id CASCADE"},
+        {"name": "ttsJobId", "type": "text", "constraints": "FK -> tts_job.id"},
+        {"name": "r2Key", "type": "text", "constraints": "NOT NULL"},
+        {"name": "r2Bucket", "type": "text", "constraints": "NOT NULL"},
+        {"name": "fileSize", "type": "integer"},
+        {"name": "duration", "type": "integer", "constraints": "duration in seconds"},
+        {"name": "format", "type": "text", "constraints": "default 'mp3'"},
+        {"name": "status", "type": "text", "constraints": "NOT NULL, default 'active' CHECK(status IN ('active','expired','deleted'))"},
+        {"name": "expiresAt", "type": "integer", "constraints": "NOT NULL, timestamp (createdAt + 7 days)"},
+        {"name": "deletedAt", "type": "integer", "constraints": "nullable, actual deletion time"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"}
+      ],
+      "indexes": ["idx_tts_audio_userId ON userId", "idx_tts_audio_expiresAt ON expiresAt", "idx_tts_audio_status ON status"],
+      "relations": ["belongs_to user", "belongs_to tts_job"]
+    },
+    {
+      "name": "voice_clone",
+      "source": "existing, modified",
+      "type": "modified",
+      "changes": "Added typed columns for voice metadata, removed JSON",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "userId", "type": "text", "constraints": "NOT NULL, FK -> user.id CASCADE"},
+        {"name": "name", "type": "text", "constraints": "NOT NULL"},
+        {"name": "description", "type": "text"},
+        {"name": "status", "type": "text", "constraints": "NOT NULL, default 'processing' CHECK(status IN ('processing','active','failed','deleted'))"},
+        {"name": "gender", "type": "text", "constraints": "CHECK(gender IN ('male','female','neutral'))"},
+        {"name": "accent", "type": "text"},
+        {"name": "sampleCount", "type": "integer", "constraints": "default 0"},
+        {"name": "voiceId", "type": "text", "constraints": "Vertex AI voice ID reference"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"},
+        {"name": "updatedAt", "type": "integer", "constraints": "NOT NULL, on update unixepoch()"},
+        {"name": "deletedAt", "type": "integer", "constraints": "nullable, soft delete"}
+      ],
+      "indexes": ["idx_voice_clone_userId ON userId"],
+      "relations": ["belongs_to user", "has_many voice_samples", "has_many tts_jobs"]
+    },
+    {
+      "name": "voice_sample",
+      "source": "existing",
+      "type": "existing",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "voiceCloneId", "type": "text", "constraints": "NOT NULL, FK -> voice_clone.id CASCADE"},
+        {"name": "r2Key", "type": "text", "constraints": "NOT NULL"},
+        {"name": "r2Bucket", "type": "text", "constraints": "NOT NULL"},
+        {"name": "duration", "type": "integer"},
+        {"name": "format", "type": "text"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"}
+      ],
+      "indexes": ["idx_voice_sample_cloneId ON voiceCloneId"],
+      "relations": ["belongs_to voice_clone"]
+    },
+    {
+      "name": "billing_invoice",
+      "source": "new, replacing JSON storage",
+      "type": "new",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "userId", "type": "text", "constraints": "NOT NULL, FK -> user.id CASCADE"},
+        {"name": "subscriptionId", "type": "text", "constraints": "FK -> subscription.id"},
+        {"name": "stripeInvoiceId", "type": "text"},
+        {"name": "amount", "type": "integer", "constraints": "NOT NULL, amount in cents"},
+        {"name": "currency", "type": "text", "constraints": "default 'usd'"},
+        {"name": "status", "type": "text", "constraints": "NOT NULL CHECK(status IN ('draft','open','paid','uncollectible','void'))"},
+        {"name": "periodStart", "type": "integer", "constraints": "timestamp"},
+        {"name": "periodEnd", "type": "integer", "constraints": "timestamp"},
+        {"name": "paidAt", "type": "integer", "constraints": "timestamp, nullable"},
+        {"name": "receiptUrl", "type": "text"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"}
+      ],
+      "indexes": ["idx_billing_invoice_userId ON userId", "idx_billing_invoice_status ON status"],
+      "relations": ["belongs_to user", "belongs_to subscription"]
+    },
+    {
+      "name": "category",
+      "source": "existing",
+      "type": "existing",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "name", "type": "text", "constraints": "NOT NULL, UNIQUE"},
+        {"name": "slug", "type": "text", "constraints": "NOT NULL, UNIQUE"},
+        {"name": "description", "type": "text"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"}
+      ],
+      "relations": ["has_many novels"]
+    },
+    {
+      "name": "api_key",
+      "source": "new",
+      "type": "new",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "userId", "type": "text", "constraints": "NOT NULL, FK -> user.id CASCADE"},
+        {"name": "name", "type": "text", "constraints": "NOT NULL"},
+        {"name": "keyHash", "type": "text", "constraints": "NOT NULL, UNIQUE, SHA-256 hash of key"},
+        {"name": "keyPrefix", "type": "text", "constraints": "NOT NULL, first 8 chars for identification"},
+        {"name": "scopes", "type": "text", "constraints": "comma-separated, nullable"},
+        {"name": "lastUsedAt", "type": "integer", "constraints": "timestamp, nullable"},
+        {"name": "expiresAt", "type": "integer", "constraints": "timestamp, nullable"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"},
+        {"name": "deletedAt", "type": "integer", "constraints": "nullable, soft delete"}
+      ],
+      "indexes": ["idx_api_key_userId ON userId", "idx_api_key_hash ON keyHash UNIQUE"],
+      "relations": ["belongs_to user"]
+    },
+    {
+      "name": "rate_limit_log",
+      "source": "new",
+      "type": "new",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "userId", "type": "text", "constraints": "FK -> user.id, nullable (anonymous requests)"},
+        {"name": "action", "type": "text", "constraints": "NOT NULL CHECK(action IN ('tts_generate','voice_clone','api_call'))"},
+        {"name": "identifier", "type": "text", "constraints": "NOT NULL, IP or user ID or API key prefix"},
+        {"name": "windowStart", "type": "integer", "constraints": "NOT NULL, timestamp of rate limit window start"},
+        {"name": "requestCount", "type": "integer", "constraints": "NOT NULL, default 1"},
+        {"name": "limited", "type": "boolean", "constraints": "NOT NULL, default false, whether request was blocked"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"}
+      ],
+      "indexes": ["idx_rate_limit_log_userId ON userId", "idx_rate_limit_log_action ON action", "idx_rate_limit_log_window ON (action, windowStart)"]
+    },
+    {
+      "name": "analytics_event",
+      "source": "new",
+      "type": "new",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "userId", "type": "text", "constraints": "FK -> user.id, nullable (anonymized)"},
+        {"name": "event", "type": "text", "constraints": "NOT NULL"},
+        {"name": "properties", "type": "text", "constraints": "JSON string, nullable"},
+        {"name": "sessionId", "type": "text"},
+        {"name": "ipAddress", "type": "text"},
+        {"name": "userAgent", "type": "text"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"}
+      ],
+      "indexes": ["idx_analytics_event ON event", "idx_analytics_createdAt ON createdAt"]
+    },
+    {
+      "name": "gcp_project_usage",
+      "source": "new",
+      "type": "new",
+      "columns": [
+        {"name": "id", "type": "text", "constraints": "PK, default: genId()"},
+        {"name": "projectName", "type": "text", "constraints": "NOT NULL, UNIQUE"},
+        {"name": "gcpRegion", "type": "text", "constraints": "NOT NULL"},
+        {"name": "apiKeyPrefix", "type": "text", "constraints": "NOT NULL"},
+        {"name": "rpmLimit", "type": "integer", "constraints": "NOT NULL, default 60"},
+        {"name": "currentRpm", "type": "integer", "constraints": "default 0"},
+        {"name": "totalRequests", "type": "integer", "constraints": "default 0"},
+        {"name": "lastResetAt", "type": "integer", "constraints": "timestamp"},
+        {"name": "status", "type": "text", "constraints": "NOT NULL, default 'active' CHECK(status IN ('active','degraded','exhausted','disabled'))"},
+        {"name": "createdAt", "type": "integer", "constraints": "NOT NULL, default unixepoch()"},
+        {"name": "updatedAt", "type": "integer", "constraints": "NOT NULL, on update unixepoch()"}
+      ],
+      "indexes": ["idx_gcp_usage_project ON projectName UNIQUE"]
+    }
+  ],
+  "migrationPlan": {
+    "phase1": "Create new tables (wallet, transaction, billing_invoice, api_key, rate_limit_log, analytics_event, gcp_project_usage); add new columns to existing tables",
+    "phase2": "Backfill data from old JSON columns to new typed columns; migrate user_profiles data to wallet table",
+    "phase3": "Drop old JSON columns; drop account_profiles table; add NOT NULL constraints where appropriate",
+    "phase4": "Add composite indexes for query patterns; verify FK constraints"
+  },
+  "outputFile": ".design/audit-architecture/reports/data-modeler.json"
+}

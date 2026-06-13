@@ -74,10 +74,10 @@ export const formatInr = (value: unknown): string => `INR ${Math.round(asNumber(
 
 export const moneyRiskTone = (value?: string | null): string => {
   const token = String(value || '').toLowerCase();
-  if (token === 'critical') return 'border-red-200 bg-red-50 text-red-700';
-  if (token === 'warning' || token === 'stale' || token === 'missing') return 'border-amber-200 bg-amber-50 text-amber-700';
-  if (token === 'ok') return 'border-emerald-200 bg-emerald-50 text-emerald-700';
-  return 'border-gray-200 bg-gray-50 text-gray-700';
+  if (token === 'critical') return 'border-[color:var(--vf-accent-danger)]/30 bg-[color:var(--vf-accent-danger)]/10 text-[color:var(--vf-accent-danger)]';
+  if (token === 'warning' || token === 'stale' || token === 'missing') return 'border-[color:var(--vf-accent-warning)]/30 bg-[color:var(--vf-accent-warning)]/10 text-[color:var(--vf-accent-warning)]';
+  if (token === 'ok') return 'border-[color:var(--vf-accent-success)]/30 bg-[color:var(--vf-accent-success)]/10 text-[color:var(--vf-accent-success)]';
+  return 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)]';
 };
 
 export const describeMoneyAction = (action: string): string => {

@@ -203,25 +203,25 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
   );
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+    <section className="rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-4 shadow-[var(--vf-shadow-soft)]">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm font-bold text-gray-800">
-          <Ticket size={16} className="text-indigo-600" />
+        <div className="flex items-center gap-2 text-sm font-bold text-[color:var(--vf-text)]">
+          <Ticket size={16} className="text-[color:var(--vf-accent-primary)]" />
           Coupons
         </div>
-        <div className="inline-flex rounded-lg border border-gray-200 p-0.5" {...couponTabs.listProps}>
+        <div className="inline-flex rounded-lg border border-[color:var(--vf-border)]/40 p-0.5" {...couponTabs.listProps}>
           <button
             {...couponTabs.getTabProps('wallet_credit')}
-            className={`rounded px-2 py-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
-              couponTab === 'wallet_credit' ? 'bg-indigo-600 text-white' : 'text-gray-600'
+            className={`rounded px-2 py-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--vf-accent-primary)]/50 ${
+              couponTab === 'wallet_credit' ? 'border-[color:var(--vf-accent-primary)]/30 bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)]' : 'text-[color:var(--vf-text-muted)]'
             }`}
           >
             Wallet
           </button>
           <button
             {...couponTabs.getTabProps('subscription_discount')}
-            className={`rounded px-2 py-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
-              couponTab === 'subscription_discount' ? 'bg-indigo-600 text-white' : 'text-gray-600'
+            className={`rounded px-2 py-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--vf-accent-primary)]/50 ${
+              couponTab === 'subscription_discount' ? 'border-[color:var(--vf-accent-primary)]/30 bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)]' : 'text-[color:var(--vf-text-muted)]'
             }`}
           >
             Subscription
@@ -230,7 +230,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
       </div>
       <div {...couponTabs.getPanelProps(couponTab)}>
         {!canCouponsRead ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">
+          <div className="rounded-xl border border-[color:var(--vf-accent-warning)]/30 bg-[color:var(--vf-accent-warning)]/10 p-3 text-xs text-[color:var(--vf-accent-warning)]">
             Missing `coupons.read` permission.
           </div>
         ) : (
@@ -242,7 +242,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                     value={newCouponCode}
                     onChange={(event) => setNewCouponCode(event.target.value)}
                     placeholder="Code"
-                    className="col-span-2 h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                    className="col-span-2 h-9 rounded-lg border border-[color:var(--vf-border)]/40 px-2.5 text-xs"
                   />
                   <button
                     onClick={() => {
@@ -250,7 +250,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                         await hydrateGeneratedCouponCode();
                       });
                     }}
-                    className="h-9 rounded-lg border border-gray-200 px-2 text-xs font-semibold text-gray-700"
+                    className="h-9 rounded-lg border border-[color:var(--vf-border)]/40 px-2 text-xs font-semibold text-[color:var(--vf-text)]"
                   >
                     Auto Code
                   </button>
@@ -260,55 +260,55 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                     value={newCouponCredit}
                     onChange={(event) => setNewCouponCredit(event.target.value)}
                     placeholder="Credit VF"
-                    className="h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                    className="h-9 rounded-lg border border-[color:var(--vf-border)]/40 px-2.5 text-xs"
                   />
                 ) : (
                   <div className="grid gap-2">
                     <select
                       value={newCouponDiscountType}
                       onChange={(event) => setNewCouponDiscountType(event.target.value as 'percent' | 'fixed_inr')}
-                      className="h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                      className="h-9 rounded-lg border border-[color:var(--vf-border)]/40 px-2.5 text-xs"
                       title="Discount type"
                     >
                       <option value="percent">Percent</option>
                       <option value="fixed_inr">Fixed INR</option>
                     </select>
-                    <div className="rounded-lg border border-gray-200 p-2">
+                    <div className="rounded-lg border border-[color:var(--vf-border)]/40 p-2">
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <div className="text-xs font-semibold text-gray-700">Plan-specific discounts</div>
+                        <div className="text-xs font-semibold text-[color:var(--vf-text)]">Plan-specific discounts</div>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => addCouponPlanRow('starter')}
-                            className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
+                            className="rounded border border-[color:var(--vf-border)]/40 px-2 py-1 text-xs font-semibold text-[color:var(--vf-text)]"
                           >
                             + Starter
                           </button>
                           <button
                             type="button"
                             onClick={() => addCouponPlanRow('creator')}
-                            className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
+                            className="rounded border border-[color:var(--vf-border)]/40 px-2 py-1 text-xs font-semibold text-[color:var(--vf-text)]"
                           >
                             + Creator
                           </button>
                           <button
                             type="button"
                             onClick={() => addCouponPlanRow('pro')}
-                            className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
+                            className="rounded border border-[color:var(--vf-border)]/40 px-2 py-1 text-xs font-semibold text-[color:var(--vf-text)]"
                           >
                             + Pro
                           </button>
                           <button
                             type="button"
                             onClick={() => addCouponPlanRow('scale')}
-                            className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
+                            className="rounded border border-[color:var(--vf-border)]/40 px-2 py-1 text-xs font-semibold text-[color:var(--vf-text)]"
                           >
                             + Scale
                           </button>
                           <button
                             type="button"
                             onClick={() => addCouponPlanRow()}
-                            className="rounded border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700"
+                            className="rounded border border-[color:var(--vf-accent-primary)]/30 bg-[color:var(--vf-accent-primary-soft)] px-2 py-1 text-xs font-semibold text-[color:var(--vf-accent-primary)]"
                           >
                             + Add plan
                           </button>
@@ -321,27 +321,27 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                               value={row.plan}
                               onChange={(event) => updateCouponPlanRow(row.id, { plan: event.target.value })}
                               placeholder="Plan key (starter, creator, pro, scale)"
-                              className="col-span-6 h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                              className="col-span-6 h-9 rounded-lg border border-[color:var(--vf-border)]/40 px-2.5 text-xs"
                             />
                             {newCouponDiscountType === 'percent' ? (
                               <input
                                 value={row.percentOff}
                                 onChange={(event) => updateCouponPlanRow(row.id, { percentOff: event.target.value })}
                                 placeholder="% Off"
-                                className="col-span-4 h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                                className="col-span-4 h-9 rounded-lg border border-[color:var(--vf-border)]/40 px-2.5 text-xs"
                               />
                             ) : (
                               <input
                                 value={row.amountOffInr}
                                 onChange={(event) => updateCouponPlanRow(row.id, { amountOffInr: event.target.value })}
                                 placeholder="INR Off"
-                                className="col-span-4 h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                                className="col-span-4 h-9 rounded-lg border border-[color:var(--vf-border)]/40 px-2.5 text-xs"
                               />
                             )}
                             <button
                               type="button"
                               onClick={() => removeCouponPlanRow(row.id)}
-                              className="col-span-2 rounded-lg border border-gray-200 px-2 text-xs font-semibold text-gray-600"
+                              className="col-span-2 rounded-lg border border-[color:var(--vf-border)]/40 px-2 text-xs font-semibold text-[color:var(--vf-text-muted)]"
                               disabled={couponPlanRows.length <= 1}
                             >
                               Remove
@@ -356,7 +356,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                   <select
                     value={newCouponPolicy}
                     onChange={(event) => setNewCouponPolicy(event.target.value as CouponPolicy)}
-                    className="h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                    className="h-9 rounded-lg border border-[color:var(--vf-border)]/40 px-2.5 text-xs"
                     title="Coupon policy"
                   >
                     <option value="single_global">single_global</option>
@@ -367,26 +367,26 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                     value={newCouponUsageLimit}
                     onChange={(event) => setNewCouponUsageLimit(event.target.value)}
                     placeholder="Usage limit"
-                    className="h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                    className="h-9 rounded-lg border border-[color:var(--vf-border)]/40 px-2.5 text-xs"
                   />
                   <input
                     value={newCouponExpiry}
                     onChange={(event) => setNewCouponExpiry(event.target.value)}
                     placeholder="Expiry ISO (optional)"
-                    className="h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                    className="h-9 rounded-lg border border-[color:var(--vf-border)]/40 px-2.5 text-xs"
                   />
                 </div>
                 <input
                   value={newCouponNote}
                   onChange={(event) => setNewCouponNote(event.target.value)}
                   placeholder="Note"
-                  className="h-9 rounded-lg border border-gray-200 px-2.5 text-xs"
+                  className="h-9 rounded-lg border border-[color:var(--vf-border)]/40 px-2.5 text-xs"
                 />
                 <button
                   onClick={() => {
                     void handleCreateCoupon();
                   }}
-                  className="h-9 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-700"
+                  className="h-9 rounded-lg border border-[color:var(--vf-accent-primary)]/30 bg-[color:var(--vf-accent-primary-soft)] text-xs font-semibold text-[color:var(--vf-accent-primary)]"
                 >
                   {isSaving === 'coupon_create' ? (
                     <Loader2 size={13} className="mx-auto animate-spin" />
@@ -396,9 +396,9 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                 </button>
               </div>
             )}
-            <div className="mt-3 max-h-72 overflow-auto rounded-xl border border-gray-100">
+            <div className="mt-3 max-h-72 overflow-auto rounded-xl border border-[color:var(--vf-border)]/40">
               <table className="min-w-full text-xs">
-                <thead className="sticky top-0 bg-gray-50 text-gray-600">
+                <thead className="sticky top-0 bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)]">
                   <tr>
                     <th className="px-2 py-2 text-left">Code</th>
                     <th className="px-2 py-2 text-left">Value</th>
@@ -410,15 +410,15 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                 <tbody>
                   {isLoadingCoupons && (
                     <tr>
-                      <td className="px-2 py-3 text-center text-gray-500" colSpan={5}>
+                      <td className="px-2 py-3 text-center text-[color:var(--vf-text-muted)]" colSpan={5}>
                         <Loader2 size={14} className="mx-auto animate-spin" />
                       </td>
                     </tr>
                   )}
                   {!isLoadingCoupons &&
                     filteredCoupons.map((coupon) => (
-                      <tr key={coupon.id} className="border-t border-gray-100">
-                        <td className="px-2 py-2 font-semibold text-gray-800">{coupon.code}</td>
+                      <tr key={coupon.id} className="border-t border-[color:var(--vf-border)]/40">
+                        <td className="px-2 py-2 font-semibold text-[color:var(--vf-text)]">{coupon.code}</td>
                         <td className="px-2 py-2">
                           {normalizeType(coupon.couponType) === 'wallet_credit'
                             ? `${asNumber(coupon.creditVf).toLocaleString()} VF`
@@ -459,7 +459,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                                 });
                               }}
                               className={`rounded border px-2 py-1 text-xs font-semibold ${
-                                coupon.active ? 'border-emerald-200 text-emerald-700' : 'border-gray-200 text-gray-600'
+                                coupon.active ? 'border-[color:var(--vf-accent-success)]/30 text-[color:var(--vf-accent-success)]' : 'border-[color:var(--vf-border)]/40 text-[color:var(--vf-text-muted)]'
                               }`}
                             >
                               {coupon.active ? 'Active' : 'Inactive'}
@@ -467,7 +467,7 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                           ) : (
                             <span
                               className={`rounded border px-2 py-1 text-xs font-semibold ${
-                                coupon.active ? 'border-emerald-200 text-emerald-700' : 'border-gray-200 text-gray-600'
+                                coupon.active ? 'border-[color:var(--vf-accent-success)]/30 text-[color:var(--vf-accent-success)]' : 'border-[color:var(--vf-border)]/40 text-[color:var(--vf-text-muted)]'
                               }`}
                             >
                               {coupon.active ? 'Active' : 'Inactive'}

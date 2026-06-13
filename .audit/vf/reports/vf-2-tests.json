@@ -1,0 +1,25 @@
+{
+  "agent": "vf-2-tests",
+  "phase": 2,
+  "archetype": "tests",
+  "totalTestFiles": 127,
+  "backendTestFiles": 15,
+  "integrationTests": 0,
+  "testQualityIssues": [
+    "No Miniflare/worker integration tests found",
+    "No API contract tests for route handlers",
+    "No tests for rate limiting enforcement",
+    "Backend server modules largely untested",
+    "auth, billing, tts services have no unit tests"
+  ],
+  "recommendations": [
+    "Add Miniflare integration tests for critical worker routes",
+    "Add unit tests for billing service (cancelSubscription, resumeSubscription)",
+    "Add unit tests for rate limiting logic",
+    "Add unit tests for Vertex AI service calls",
+    "Add unit tests for TTS queue consumer",
+    "Add unit tests for auth/PII encryption",
+    "Add unit tests for document storage (R2 operations)"
+  ],
+  "score": 25
+}

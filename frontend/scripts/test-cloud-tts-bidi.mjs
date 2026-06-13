@@ -1,48 +1,55 @@
 #!/usr/bin/env node
+
+/**
+ * Vertex AI Text-to-Speech bidirectional streaming smoke test.
+ *
+ * Uses sequential REST calls (since gRPC bidirectional streaming is not
+ * available in Cloudflare Workers) to simulate streaming TTS.
+ *
+ * Environment variables:
+ *   GCP_PROJECT_1_NUMBER  — GCP project number (default: '')
+ *   GCP_PROJECT_1_API_KEY — Vertex AI API key (default: '')
+ *   VF_BIDI_TEST_REGION   — GCP region (default: 'us-central1')
+ *   VF_BIDI_TEST_MODEL    — TTS model (default: 'gemini-2.5-flash-tts')
+ *   VF_BIDI_TEST_VOICE    — Voice name (default: 'Kore')
+ *   VF_BIDI_TEST_LANGUAGE — Language code (default: 'en-US')
+ *   VF_BIDI_TEST_PROMPT   — Optional prompt for first chunk
+ *
+ * Usage: node scripts/test-cloud-tts-bidi.mjs
+ */
+
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { TextToSpeechClient } from '@google-cloud/text-to-speech';
-
-import { resolveCloudTtsApiEndpoint, resolveCloudTtsCredentialPool } from '../src/server/googleCredentials.ts';
-import { applyRuntimeEnv } from './load-runtime-env.mjs';
-
-const frontendRoot = path.resolve(import.meta.dirname, '..');
-applyRuntimeEnv(frontendRoot);
-
-const credentialsPool = resolveCloudTtsCredentialPool();
-if (credentialsPool.length === 0) {
-  throw new Error('No Google Cloud TTS credentials configured for bidi streaming test.');
-}
-
-const account = credentialsPool[0];
-const apiEndpoint = resolveCloudTtsApiEndpoint();
-const modelName = String(process.env.VF_BIDI_TEST_MODEL || 'gemini-2.5-flash-tts').trim() || 'gemini-2.5-flash-tts';
-const voiceName = String(process.env.VF_BIDI_TEST_VOICE || 'Kore').trim() || 'Kore';
-const languageCode = String(process.env.VF_BIDI_TEST_LANGUAGE || 'en-US').trim() || 'en-US';
-const prompt = String(
+const PROJECT_NUMBER = process.env.GCP_PROJECT_1_NUMBER || '';
+const API_KEY = process.env.GCP_PROJECT_1_API_KEY || '';
+const REGION = String(process.env.VF_BIDI_TEST_REGION || 'us-central1').trim() || 'us-central1';
+const MODEL = String(process.env.VF_BIDI_TEST_MODEL || 'gemini-2.5-flash-tts').trim() || 'gemini-2.5-flash-tts';
+const VOICE = String(process.env.VF_BIDI_TEST_VOICE || 'Kore').trim() || 'Kore';
+const LANGUAGE = String(process.env.VF_BIDI_TEST_LANGUAGE || 'en-US').trim() || 'en-US';
+const PROMPT = String(
   process.env.VF_BIDI_TEST_PROMPT
   || 'Read the following in a clean, natural audiobook style with steady pacing.',
 ).trim();
+
+if (!PROJECT_NUMBER || !API_KEY) {
+  console.error('Error: GCP_PROJECT_1_NUMBER and GCP_PROJECT_1_API_KEY must be set.');
+  process.exitCode = 1;
+}
+
+const ENDPOINT = `https://${REGION}-aiplatform.googleapis.com/v1beta1/projects/${PROJECT_NUMBER}/locations/${REGION}/publishers/google/models/${MODEL}:predict`;
+
+const frontendRoot = path.resolve(import.meta.dirname, '..');
 const outputDir = path.resolve(frontendRoot, '.artifacts');
 const outputPath = path.join(outputDir, 'cloud-tts-bidi-smoke.wav');
 
 const textChunks = [
   'This is a bidirectional streaming smoke test for V FLOW AI.',
-  'We are measuring how quickly the first audio bytes arrive from Google Cloud Text-to-Speech.',
+  'We are measuring how quickly the first audio bytes arrive from Vertex AI Text-to-Speech.',
   'If this sounds smooth and starts fast, the streaming path is healthy.',
 ];
 
-const buildClient = () => new TextToSpeechClient({
-  projectId: account.projectId,
-  apiEndpoint,
-  credentials: {
-    client_email: account.clientEmail,
-    private_key: account.privateKey,
-  },
-});
-
-const buildWavHeader = (dataLength) => {
+function buildWavHeader(dataLength) {
   const header = Buffer.alloc(44);
   const blockAlign = 2;
   const byteRate = 24000 * blockAlign;
@@ -60,67 +67,65 @@ const buildWavHeader = (dataLength) => {
   header.write('data', 36);
   header.writeUInt32LE(dataLength, 40);
   return header;
-};
+}
 
-const run = async () => {
+async function synthesizeChunk(text, isFirst) {
+  const textWithPrompt = isFirst && PROMPT ? `${PROMPT}\n\n${text}` : text;
+
+  const payload = {
+    instances: [{
+      text: textWithPrompt,
+      voice: { name: VOICE, languageCode: LANGUAGE },
+      audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: 24000 },
+    }],
+    parameters: { sampleRateHertz: 24000 },
+  };
+
+  const response = await fetch(ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${API_KEY}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Vertex AI TTS error (${response.status}): ${errorText}`);
+  }
+
+  const data = await response.json();
+  const base64 = data.predictions?.[0]?.bytesBase64Encoded;
+  if (!base64) {
+    throw new Error('Vertex AI TTS: No audio content in response');
+  }
+
+  return Buffer.from(base64, 'base64');
+}
+
+async function run() {
   await fs.mkdir(outputDir, { recursive: true });
 
-  const client = buildClient();
   const startedAt = performance.now();
   let firstChunkAt = 0;
   let chunkCount = 0;
   let totalBytes = 0;
   const audioChunks = [];
 
-  const stream = client.streamingSynthesize();
-  const completion = new Promise((resolve, reject) => {
-    stream.on('data', (response) => {
-      const audioContent = response?.audioContent;
-      const buffer = Buffer.isBuffer(audioContent)
-        ? audioContent
-        : Buffer.from(audioContent || []);
-      if (buffer.length === 0) return;
-      if (firstChunkAt === 0) {
-        firstChunkAt = performance.now();
-      }
-      chunkCount += 1;
-      totalBytes += buffer.length;
-      audioChunks.push(buffer);
-    });
-    stream.on('error', reject);
-    stream.on('end', resolve);
-  });
-
-  stream.write({
-    streamingConfig: {
-      voice: {
-        languageCode,
-        name: voiceName,
-        modelName,
-      },
-      streamingAudioConfig: {
-        audioEncoding: 'PCM',
-        sampleRateHertz: 24000,
-      },
-    },
-  });
-
   for (let index = 0; index < textChunks.length; index += 1) {
-    stream.write({
-      input: {
-        text: textChunks[index],
-        prompt: index === 0 ? prompt : undefined,
-      },
-    });
-  }
-  stream.end();
+    const pcmBuffer = await synthesizeChunk(textChunks[index], index === 0);
+    if (pcmBuffer.length === 0) continue;
 
-  await completion;
-  await client.close();
+    if (firstChunkAt === 0) firstChunkAt = performance.now();
+    chunkCount += 1;
+    totalBytes += pcmBuffer.length;
+    audioChunks.push(pcmBuffer);
+  }
 
   const pcm = Buffer.concat(audioChunks);
   if (pcm.length === 0) {
-    throw new Error('Bidi streaming returned no audio bytes.');
+    throw new Error('Streaming returned no audio bytes.');
   }
 
   const wav = Buffer.concat([buildWavHeader(pcm.length), pcm]);
@@ -133,13 +138,12 @@ const run = async () => {
 
   console.log(JSON.stringify({
     ok: true,
-    apiEndpoint,
-    projectId: account.projectId,
-    credentialSource: account.source,
-    modelName,
-    voiceName,
-    languageCode,
-    prompt,
+    endpoint: ENDPOINT,
+    projectNumber: PROJECT_NUMBER,
+    model: MODEL,
+    voice: VOICE,
+    languageCode: LANGUAGE,
+    prompt: PROMPT,
     textChunkCount: textChunks.length,
     responseChunkCount: chunkCount,
     totalBytes,
@@ -148,19 +152,16 @@ const run = async () => {
     audioDurationSeconds,
     outputPath,
   }, null, 2));
-};
+}
 
 run().catch((error) => {
   console.error(JSON.stringify({
     ok: false,
     message: error instanceof Error ? error.message : String(error),
     stack: error instanceof Error ? error.stack : undefined,
-    apiEndpoint,
-    projectId: account?.projectId,
-    credentialSource: account?.source,
-    modelName,
-    voiceName,
-    languageCode,
+    model: MODEL,
+    voice: VOICE,
+    languageCode: LANGUAGE,
   }, null, 2));
   process.exitCode = 1;
 });

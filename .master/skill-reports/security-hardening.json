@@ -1,0 +1,51 @@
+{
+  "skill": "security-hardening",
+  "sessionId": "master-20260611-full",
+  "date": "2026-06-11",
+  "score": 62,
+  "criticalCount": 3,
+  "highCount": 7,
+  "mediumCount": 10,
+  "lowCount": 15,
+  "totalFindings": 35,
+  "topIssues": [
+    "BETTER_AUTH_SECRET and TURSO_AUTH_TOKEN exposed in .env.local files (CRITICAL)",
+    "vitest < 3.2.6 — arbitrary file read/execute CVSS 9.8 (CRITICAL)",
+    "No email verification required before sign-in (HIGH)",
+    "No account lockout after failed login attempts (HIGH)",
+    "Dev-mode auth bypass via x-dev-uid header (HIGH)",
+    "CSP uses 'unsafe-inline' and 'unsafe-eval' — minimal XSS protection (HIGH)",
+    "31+ distinct credential environment variables — large attack surface (HIGH)"
+  ],
+  "outputFile": ".audit/security/SECURITY_REPORT.md",
+  "artifactFiles": {
+    "threatModel": ".audit/security/threat-model.json",
+    "secretsScanner": ".audit/security/reports/secrets-scanner.json",
+    "authHardener": ".audit/security/reports/auth-hardener.json",
+    "injectionScanner": ".audit/security/reports/injection-scanner.json",
+    "headersAuditor": ".audit/security/reports/headers-auditor.json",
+    "dependencyScanner": ".audit/security/reports/dependency-scanner.json",
+    "synthesisReport": ".audit/security/SECURITY_REPORT.md"
+  },
+  "agentSummaries": {
+    "secrets-scanner": { "critical": 2, "high": 2, "medium": 2, "low": 1, "total": 7 },
+    "auth-hardener": { "critical": 0, "high": 3, "medium": 3, "low": 4, "total": 10 },
+    "injection-scanner": { "critical": 0, "high": 0, "medium": 2, "low": 5, "total": 7 },
+    "headers-auditor": { "critical": 0, "high": 2, "medium": 2, "low": 6, "total": 10 },
+    "dependency-scanner": { "critical": 1, "high": 0, "moderate": 3, "low": 4, "total": 8 }
+  },
+  "recommendedImmediateActions": [
+    "Rotate BETTER_AUTH_SECRET and TURSO_AUTH_TOKEN — both exposed in .env.local",
+    "Patch vitest to >=3.2.6 (npm install vitest@^3.2.6 --save-dev)",
+    "Remove dev auth bypass (x-dev-uid/x-dev-admin headers) from requestAuth.ts",
+    "Enable email verification in better-auth config",
+    "Add Permissions-Policy header to middleware"
+  ],
+  "fixAvailable": true,
+  "fixesReady": [
+    "vitest patch command included in report",
+    "Permissions-Policy header code patch included in report",
+    "safeJsonParse helper function included in report",
+    "CSP unsafe-eval removal path described"
+  ]
+}

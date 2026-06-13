@@ -1,0 +1,47 @@
+# ═══════════════════════════════════════════════════════════════════════
+# V-Flow AI — Local Development Environment Variables
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Copy this file to `.dev.vars` and fill in your actual values.
+#   cp .dev.vars.example .dev.vars
+#
+# These vars are injected by `wrangler pages dev` automatically
+# when running the local dev server.
+#
+# 🔒 NEVER commit .dev.vars to version control.
+# ═══════════════════════════════════════════════════════════════════════
+
+# ── Database ──────────────────────────────────────────────────────────
+TURSO_DATABASE_URL=
+TURSO_AUTH_TOKEN=
+
+# ── Auth ──────────────────────────────────────────────────────────────
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:3100
+
+# ── Cloudflare Turnstile ──────────────────────────────────────────────
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
+
+# ── GCP / Vertex AI (Gemini API keys) ─────────────────────────────────
+GCP_PROJECT_1_API_KEY=
+GCP_PROJECT_2_API_KEY=
+GCP_PROJECT_3_API_KEY=
+
+# ── Stripe ────────────────────────────────────────────────────────────
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+
+# ── R2 Buckets ────────────────────────────────────────────────────────
+R2_AUDIO_BUCKET_NAME=
+R2_NOVEL_STORAGE_BUCKET_NAME=
+R2_BILLING_RECEIPTS_BUCKET_NAME=
+
+# ── Firebase ──────────────────────────────────────────────────────────
+FIREBASE_PROJECT_ID=
+FIREBASE_CLIENT_EMAIL=
+FIREBASE_PRIVATE_KEY=
+
+# ── External API Keys ─────────────────────────────────────────────────
+HUGGINGFACE_API_KEY=
+ELEVENLABS_API_KEY=

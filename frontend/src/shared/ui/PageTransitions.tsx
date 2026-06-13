@@ -133,7 +133,7 @@ export function ModalTransition({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-black/60"
           />
           {reduced ? (
             <div className={`fixed inset-0 z-50 flex items-center justify-center ${className}`}>
@@ -189,11 +189,11 @@ export function BottomSheet({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-black/60"
           />
           {reduced ? (
             <div
-              className={`fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-[color:var(--vf-surface)] backdrop-blur-sm ${className}`}
+              className={`fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-[color:var(--vf-surface)] ${className}`}
             >
               {children}
             </div>
@@ -204,7 +204,7 @@ export function BottomSheet({
               animate="animate"
               exit="exit"
               transition={sheetSpring}
-              className={`fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-[color:var(--vf-surface)] backdrop-blur-sm ${className}`}
+              className={`fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-[color:var(--vf-surface)] ${className}`}
             >
               {children}
             </motion.div>

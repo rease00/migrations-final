@@ -461,7 +461,7 @@ export const TOKEN_PACK_MATRIX: Record<TokenPackKey, { label: string; vf: number
 };
 
 export const WORKSPACE_TAB_DETAILS: Record<Tab, string> = {
-  [Tab.NOVEL]: 'Write novels, manage chapters, adapt stories, and generate audiobooks',
+  // [Tab.NOVEL]: 'Novel app moved to separate deployment — see VITE_NOVEL_APP_URL',
   [Tab.STUDIO]: 'Write, direct, and preview your next scene',
   [Tab.VOICE_CLONING]: 'Manage voices, cloning, and cast-ready voice assets',
   [Tab.BILLING]: 'Manage plans, credits, and billing',
@@ -478,9 +478,8 @@ export const formatInr = (amount: number): string =>
 export type AdminOpsTab = 'usage' | 'tokens' | 'guardian' | 'alerts' | 'scheduler' | 'audit' | 'analytics' | 'accounting';
 
 const WORKSPACE_PATH_TO_TAB: Array<{ prefix: string; tab: Tab }> = [
+  // Novel routes removed — app moved to separate deployment
   { prefix: '/app/novel/billing', tab: Tab.BILLING },
-  { prefix: '/app/novel', tab: Tab.NOVEL },
-  { prefix: '/app/writing', tab: Tab.NOVEL },
   { prefix: '/app/studio', tab: Tab.STUDIO },
   { prefix: '/app/voice-lab', tab: Tab.VOICE_CLONING },
   { prefix: '/app/voices', tab: Tab.VOICE_CLONING },
@@ -502,8 +501,9 @@ export const resolveWorkspaceTabFromPathname = (pathnameInput: string | null | u
 
 export const resolveWorkspaceRoutePath = (tab: Tab): string => {
   switch (tab) {
-    case Tab.NOVEL:
-      return '/app/novel';
+    // NOVEL tab removed — novel app moved to separate deployment
+    case 'NOVEL' as any:
+      return '/app/studio';
     case Tab.VOICE_CLONING:
       return '/app/voices';
     case Tab.BILLING:
@@ -556,7 +556,7 @@ export const resolveWorkspaceTabFromUrl = (): Tab | null => {
 
 export const resolveWorkspaceTabFromStorage = (): Tab | null => {
   const persisted = String(readStorageString(STORAGE_KEYS.workspaceActiveTab) || '').trim().toUpperCase();
-  if (persisted === 'NOVEL' || persisted === 'WRITING') return Tab.NOVEL;
+  if (persisted === 'NOVEL' || persisted === 'WRITING') return Tab.STUDIO;
   return Object.values(Tab).includes(persisted as Tab) ? (persisted as Tab) : null;
 };
 

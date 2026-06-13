@@ -1,0 +1,51 @@
+{
+  "agent": "db-archaeologist",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "tables": [
+    {"name":"user_profiles","columns":22,"indexes":3,"issues":["PII fields (bankAccountNumber, bankIfsc, bankBeneficiaryName) noted as encrypted at rest but encryption/decryption not verified in schema","userId field nullable with no unique constraint — potential duplicate linking"]},
+    {"name":"wallets","columns":10,"indexes":1,"issues":["Foreign key to users.uid with onDelete cascade — verified present"]},
+    {"name":"account_profiles","columns":8,"indexes":0,"issues":["DEPRECATED — duplicates user_profiles table","payloadJson column retained for backward compat but creates sync risk","No foreign key to users table"]},
+    {"name":"account_entitlements","columns":9,"indexes":0,"issues":["payloadJson retained — dual-write sync risk between typed columns and JSON blob"]},
+    {"name":"account_generation_history","columns":5,"indexes":1,"issues":["generations column stores JSON array as text — querying individual generations requires parsing entire string"]},
+    {"name":"library_books_cache","columns":6,"indexes":1,"issues":["payloadJson with TTL pattern — no cleanup mechanism for expired rows","No foreign key references"]},
+    {"name":"audio_novel_jobs","columns":7,"indexes":1,"issues":["payloadJson retained — typed migration incomplete"]},
+    {"name":"studio_sessions","columns":9,"indexes":2,"issues":["payloadJson retained — typed migration incomplete"]},
+    {"name":"studio_character_presets","columns":9,"indexes":1,"issues":["payloadJson retained — typed migration incomplete"]},
+    {"name":"voice_clone_jobs","columns":7,"indexes":2,"issues":["payloadJson retained — typed migration incomplete"]},
+    {"name":"voice_clone_artifacts","columns":6,"indexes":1,"issues":["No foreign key on owner_uid to users table"]},
+    {"name":"domain_jobs","columns":9,"indexes":3,"issues":["Missing foreign key on uid to users table"]},
+    {"name":"billing_operations","columns":10,"indexes":3,"issues":["Missing foreign key on uid to users table"]},
+    {"name":"billing_webhook_events","columns":7,"indexes":3,"issues":["No uid/ownership column — can't identify which user a webhook affects"]},
+    {"name":"billing_stripe_customers","columns":10,"indexes":2,"issues":["Has foreign key to users.uid — verified present"]},
+    {"name":"billing_wallet_transactions","columns":13,"indexes":3,"issues":["Has foreign key to users.uid — verified present"]},
+    {"name":"admin_audit_events","columns":8,"indexes":5,"issues":["Has typed columns AND payloadJson — dual-write sync risk"]},
+    {"name":"admin_rbac_assignments","columns":6,"indexes":0,"issues":["permissions column stores JSON array as text — no typed columns for RBAC queries"]},
+    {"name":"admin_records","columns":4,"indexes":0,"issues":["Generic key-value pattern — no type safety on payloadJson content"]},
+    {"name":"admin_config","columns":5,"indexes":0,"issues":["Key-value store — valid use case"]},
+    {"name":"published_books","columns":null,"indexes":0,"issues":["Schema not fully reviewed — additional tables may exist past line 500 of schema.ts"]}
+  ],
+  "nPlusOneRisks": [
+    "user_profiles + wallets queries — many handlers query both separately instead of using JOIN",
+    "Account entitlements fetched separately from user profile in several places",
+    "No eager-loading patterns (Drizzle .with()) detected in the reviewed route handlers"
+  ],
+  "migrationGaps": [
+    "account_profiles remains as deprecated table with no migration plan for dropping it",
+    "At least 10 tables still use payloadJson pattern — partial migration from jsonTable to typed columns",
+    "No cleanup mechanism for library_books_cache expired rows (garbage collection)",
+    "Raw SQL in admin route (ADMIN_SCHEMA string) creates migration drift risk — schema defined in both Drizzle schema.ts and inline SQL"
+  ],
+  "missingIndexes": [
+    "voice_clone_artifacts.owner_uid — has index but missing FK to users table",
+    "monthly_tokens (uid, month) composite — need to verify compound index exists",
+    "billing_operations.uid — has index but no FK constraint",
+    "domain_jobs.uid — has index but no FK constraint"
+  ],
+  "cascadeIssues": [
+    "voice_clone_jobs — no FK on owner_uid, so onDelete cascade impossible",
+    "domain_jobs — no FK on uid",
+    "billing_operations — no FK on uid",
+    "account_profiles — no FK to users"
+  ],
+  "score": 68
+}

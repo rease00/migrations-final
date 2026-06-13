@@ -1,0 +1,62 @@
+{
+  "agent": "perf-profiler",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "bundleSizeKb": null,
+  "lazyLoadedRoutes": 0,
+  "totalRoutes": 32,
+  "rerenderRisks": [
+    {
+      "severity": "MEDIUM",
+      "title": "useUiStore has 18 state fields but no selector optimization detected",
+      "detail": "Components may be subscribing to the entire store instead of selecting individual fields. Store has 17 separate setter actions and 18 state fields — broad subscriptions cause unnecessary re-renders.",
+      "file": "frontend/src/features/workspace/stores/useUiStore.ts"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "useAuthStore crams all auth state into single store",
+      "detail": "Auth store mixes UI state (authReady, sessionCookieReady) with data operations (signIn, signUp, etc.). No separation between auth data and auth UI state.",
+      "file": "frontend/src/features/auth/stores/useAuthStore.ts"
+    },
+    {
+      "severity": "LOW",
+      "title": "Multiple Zustand stores detected — potential over-subscription",
+      "detail": "11 Zustand stores identified: auth, ui, assistant, studio, runtime, audio, profile, settings, reader, characters, billing. Need to verify each uses narrow selectors.",
+      "count": 11
+    }
+  ],
+  "imageIssues": [
+    {
+      "severity": "LOW",
+      "title": "Asset loading patterns need audit",
+      "detail": "Need to verify images use loading='lazy', width/height attributes, and WebP format across the component tree."
+    }
+  ],
+  "viteConfigFindings": [
+    {
+      "severity": "LOW",
+      "title": "Vendor chunking could be more granular",
+      "detail": "Current splits: vendor-radix, vendor-motion, vendor-state, vendor-icons, vendor-misc. React/ReactDOM fall into default chunk. Consider explicit react chunk.",
+      "file": "frontend/vite.config.ts"
+    },
+    {
+      "severity": "LOW",
+      "title": "No lazy-loaded routes detected",
+      "detail": "All 32 routes are statically imported. Route-based code splitting via React.lazy could significantly reduce initial bundle for SPA routes.",
+      "file": "frontend/app/routes.ts"
+    }
+  ],
+  "ssrFindings": [
+    {
+      "severity": "MEDIUM",
+      "title": "SSR/SPA boundary manual in Pages function",
+      "detail": "The [[path]].js function manually determines SSR vs SPA routes, duplicating route config logic. Could drift from routes.ts definitions.",
+      "file": "frontend/functions/[[path]].js"
+    },
+    {
+      "severity": "LOW",
+      "title": "Framer Motion animation defer not verified",
+      "detail": "Need to verify that Framer Motion animations are deferred until after hydration to avoid layout shift."
+    }
+  ],
+  "score": 74
+}

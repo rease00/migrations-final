@@ -1,0 +1,118 @@
+{
+  "agent": "auth-hardener",
+  "sessionId": "master-20260611-reaudit-final",
+  "note": "RE-AUDIT — Fresh scan after email verification fix",
+  "reauditStatus": "PENDING — Agent results will be appended below",
+  "originalSessionId": "master-20260611-full",
+  "date": "2026-06-11",
+  "scanScope": "workers/auth/, better-auth config, session handling, all auth endpoints",
+  "findings": [
+    {
+      "id": "AUTH-001",
+      "severity": "HIGH",
+      "title": "No email verification required before sign-in",
+      "location": "frontend/src/server/auth/better-auth.ts:76-80",
+      "description": "Email verification is not required. Users can sign in and access the app without a verified email address. The config has a code comment acknowledging this gap. This enables creation of disposable accounts and increases spam/abuse risk.",
+      "cwe": "CWE-287",
+      "cvss": 7.5,
+      "fix": "Enable email verification: add `emailVerification: { sendVerificationEmail: true }` and set `requireEmailVerification: true` in the better-auth config."
+    },
+    {
+      "id": "AUTH-002",
+      "severity": "HIGH",
+      "title": "No account lockout after failed login attempts",
+      "location": "frontend/src/server/auth/better-auth.ts (no lockout config found)",
+      "description": "There is no account lockout mechanism after multiple failed login attempts. An attacker can brute-force passwords indefinitely against any account (subject only to the 10 req/min AUTH_LIMITER).",
+      "cwe": "CWE-307",
+      "cvss": 7.4,
+      "fix": "Implement account lockout after 5-10 failed attempts using better-auth's built-in rate limiting or a custom middleware that tracks failed attempts per email/uid."
+    },
+    {
+      "id": "AUTH-003",
+      "severity": "HIGH",
+      "title": "Dev-mode auth bypass via x-dev-uid header",
+      "location": "frontend/src/server/auth/requestAuth.ts:33-44",
+      "description": "The x-dev-uid header can bypass authentication in non-production environments when VF_DEV_UID_HEADER_ENABLED is set. A x-dev-admin header is also implicitly checked. While gated by env var, this is a dangerous pattern that could accidentally be enabled in staging or if the env check is misconfigured.",
+      "cwe": "CWE-287",
+      "cvss": 8.0,
+      "fix": "Remove the dev auth bypass entirely. Use proper test accounts in staging environments. This is too dangerous even for development."
+    },
+    {
+      "id": "AUTH-004",
+      "severity": "MEDIUM",
+      "title": "trustedOrigins includes 12 localhost variants",
+      "location": "frontend/src/server/auth/better-auth.ts:40-57",
+      "description": "The trustedOrigins array includes 12 localhost origins (ports 3000, 3100-3103, 5173, both 127.0.0.1 and localhost). Acceptable for development but increases CSRF surface if any dev dependency serves a malicious page on these ports.",
+      "cwe": "CWE-352",
+      "cvss": 4.2,
+      "fix": "Filter trustedOrigins based on NODE_ENV. Production should only contain production domains."
+    },
+    {
+      "id": "AUTH-005",
+      "severity": "MEDIUM",
+      "title": "No explicit CSRF token validation beyond SameSite cookies",
+      "location": "frontend/src/server/auth/better-auth.ts, requestAuth.ts",
+      "description": "CSRF protection relies solely on SameSite cookie attribute. SameSite=Lax is better-auth's default but doesn't protect against all CSRF vectors (cross-site WebSocket, navigation-based attacks).",
+      "cwe": "CWE-352",
+      "cvss": 5.0,
+      "fix": "Verify better-auth's CSRF protection is enabled. Add explicit CSRF token endpoints for custom API routes if needed."
+    },
+    {
+      "id": "AUTH-006",
+      "severity": "MEDIUM",
+      "title": "No MFA/2FA configured",
+      "location": "frontend/src/server/auth/better-auth.ts",
+      "description": "Multi-factor authentication is not configured. Better-auth supports TOTP-based 2FA but it is not enabled.",
+      "cwe": "CWE-308",
+      "cvss": 5.0,
+      "fix": "Enable better-auth's twoFactor plugin for TOTP 2FA support, especially for admin accounts."
+    },
+    {
+      "id": "AUTH-007",
+      "severity": "LOW",
+      "title": "Cookie security attributes — httpOnly/secure/sameSite defaults",
+      "location": "frontend/src/server/auth/better-auth.ts",
+      "description": "better-auth sets session cookies with httpOnly, secure, and sameSite attributes by default. In dev (localhost), secure flag is not set (expected). Verify production uses HTTPS so secure flag is applied.",
+      "cwe": "CWE-614",
+      "cvss": 3.0,
+      "fix": "Verify production URLs use HTTPS. The secure flag is automatically set by better-auth when the baseURL uses HTTPS."
+    },
+    {
+      "id": "AUTH-008",
+      "severity": "LOW",
+      "title": "Session expiry and refresh properly configured",
+      "location": "frontend/src/server/auth/better-auth.ts:72-73",
+      "description": "Session expiry is set to 7 days (604800 seconds) with refresh every 24 hours. Reasonable balance between security and UX.",
+      "cwe": "CWE-613",
+      "cvss": 2.0,
+      "fix": "No fix needed — session expiry is properly configured."
+    },
+    {
+      "id": "AUTH-009",
+      "severity": "LOW",
+      "title": "Password complexity requirements configured",
+      "location": "frontend/src/server/auth/better-auth.ts:68-73",
+      "description": "Password policy requires: minimum 8 characters, uppercase, lowercase, and numbers. Meets OWASP recommendations.",
+      "cwe": "CWE-521",
+      "cvss": 1.5,
+      "fix": "No fix needed. Consider adding special character requirement for additional strength."
+    },
+    {
+      "id": "AUTH-010",
+      "severity": "LOW",
+      "title": "OAuth state parameter validation handled by better-auth",
+      "location": "frontend/src/server/auth/better-auth.ts:58-62",
+      "description": "better-auth handles OAuth state parameter validation internally. Google OAuth clientId/clientSecret from env vars.",
+      "cwe": "N/A",
+      "cvss": 0,
+      "fix": "No fix needed — OAuth state validation handled by library."
+    }
+  ],
+  "summary": {
+    "critical": 0,
+    "high": 3,
+    "medium": 3,
+    "low": 4,
+    "total": 10
+  }
+}

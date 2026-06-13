@@ -1,0 +1,65 @@
+{
+  "agent": "vf-1-architecture",
+  "phase": 1,
+  "archetype": "architecture",
+  "godComponents": [
+    {"file":"frontend/src/features/landing/MarketingLandingV2.tsx","lines":510,"name":"MarketingLandingV2","recommendation":"Extract into sub-components: Hero, Features, Demos, HowItWorks, FAQ, Footer"},
+    {"file":"frontend/src/features/studio/v2/StudioShellV2.tsx","lines":870,"name":"StudioShellV2","recommendation":"CRITICAL — extract generation logic to useStudioGeneration hook, extract Header/MobileMenu/RightPanel as separate components"},
+    {"file":"frontend/src/features/voice-cloning/VoiceCloningTabContent.tsx","lines":350,"name":"VoiceCloningTabContent","recommendation":"Extract tab orchestration to hook, split into individual tab page components"}
+  ],
+  "separationConcerns": [
+    {"file":"frontend/src/features/studio/v2/StudioShellV2.tsx","issue":"Local useState duplicates Zustand store — 20+ local fields","fix":"Migrate all shared state to store selectors"},
+    {"file":"frontend/src/features/auth/stores/useAuthStore.ts","issue":"API call logic mixed into Zustand actions","fix":"Move API calls to service layer, keep store as pure state container"},
+    {"file":"frontend/src/features/studio/v2/StudioShellV2.tsx","issue":"Audio synthesis logic inline in component","fix":"Move to useStudioGenerate hook"}
+  ],
+  "stateManagementIssues": [
+    {"issue":"State duplication between useState and Zustand in StudioShellV2","recommendation":"Pick one source of truth per piece of state — most critical antipattern"},
+    {"issue":"useUiStore has 15+ fields — kitchen-sink store","recommendation":"Split into useThemeStore, useLayoutStore, useWorkspaceStore"},
+    {"issue":"useStudioStore has 24 fields — too large","recommendation":"Split into useStudioEditorStore, useStudioGenerationStore, useStudioRuntimeStore, useStudioLayoutStore"},
+    {"issue":"Auth store mixes async side effects with state","recommendation":"Move signIn/signUp/bootStrap to service functions"}
+  ],
+  "folderStructureIssues": [
+    {"issue":"Triplicated UI kit: packages/ui/ + frontend/src/ui/ + apps/studio/src/ui/ (~2800 duplicate lines)","recommendation":"Consolidate into packages/ui/ as single source of truth"},
+    {"issue":"Three separate React Router apps with duplicated route configs","recommendation":"Extract shared API routes into packages/shared-routes/"},
+    {"issue":"Inconsistent feature folder conventions","recommendation":"Standardize: each feature has components/, hooks/, stores/, model/ as needed"}
+  ],
+  "routeArchitecture": {
+    "issues": [
+      "Three near-identical route configs with copy-pasted API routes",
+      "Catch-all uses legacy-redirect → workspace-catchall chain — two hops for 404",
+      "/app/index redirects to account.tsx, also accessible at /app/account — route confusion"
+    ],
+    "recommendation":"Consolidate route configs, extract shared API/proxy routes"
+  },
+  "ssrArchitecture": {
+    "issues": [
+      "SPA routes detected via hardcoded string matching (pathname.startsWith('/app/'))",
+      "SPA_EXCEPTIONS set is fragile — new public /app/* routes need manual additions",
+      "entry.server.tsx duplicated across 3 apps with nearly identical logic",
+      "env initialization mutating process.env/globalThis — cross-request contamination risk"
+    ],
+    "recommendation":"Extract shared SSR entry logic, use allowlist for SSR paths"
+  },
+  "mobileResponsiveness": {
+    "issues": [
+      "StudioShellV2 renders completely different UIs for mobile vs desktop — double maintenance",
+      "MobileNavDrawer and StudioShellV2 both have their own mobile menu overlay — duplicated",
+      "Right panel uses createPortal for mobile, sibling div for desktop in same component",
+      "No SSR-safe responsive patterns — isPhone defaults to desktop on server"
+    ],
+    "recommendation":"CSS-first responsive strategy with Tailwind prefixes"
+  },
+  "recommendations": [
+    "[P0] Consolidate triplicated UI kit — single source of truth in packages/ui/",
+    "[P0] Refactor StudioShellV2 (870 lines) — extract generation, header, mobile menu, panels",
+    "[P0] Split useStudioStore (24 fields) into domain-specific stores",
+    "[P1] Refactor MarketingLandingV2 (510 lines) into section components",
+    "[P1] Consolidate route configs — extract shared API routes",
+    "[P1] Split useUiStore into useThemeStore, useLayoutStore, useWorkspaceStore",
+    "[P2] Move auth API calls out of useAuthStore into service layer",
+    "[P2] Replace imperative isPhone checks with CSS responsive prefixes",
+    "[P2] Extract shared SSR entry logic (CSP, headers) into shared utility",
+    "[P3] Add route-based code-splitting for large features"
+  ],
+  "score": 62
+}

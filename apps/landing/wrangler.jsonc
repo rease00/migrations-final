@@ -1,0 +1,56 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "v-flow-ai-landing",
+  "workers_dev": true,
+  "compatibility_date": "2026-04-18",
+  "main": "build/server/index.js",
+  "minify": true,
+  "placement": { "mode": "smart" },
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "build/client",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "NODE_ENV": "production"
+  },
+  "rate_limiting": [
+    { "name": "AUTH_LIMITER", "type": "fixed_window", "limit": 10, "period": 60, "action": "block", "description": "Auth rate limiter (10 req/min)" },
+    { "name": "PUBLIC_LIMITER", "type": "fixed_window", "limit": 30, "period": 60, "action": "block", "description": "Public endpoint rate limiter (30 req/min)" },
+    { "name": "API_LIMITER", "type": "fixed_window", "limit": 60, "period": 60, "action": "block", "description": "API rate limiter (60 req/min)" }
+  ],
+  "r2_buckets": [
+    { "binding": "VF_NOVEL_STORAGE", "bucket_name": "vf-novel-storage" },
+    { "binding": "AUDIO_BUCKET", "bucket_name": "vf-audio-storage" },
+    { "binding": "BILLING_RECEIPTS", "bucket_name": "vf-billing-receipts" },
+    { "binding": "VF_WATERMARKS", "bucket_name": "vf-watermarks" },
+    { "binding": "VF_ARTIFACTS", "bucket_name": "vf-artifacts" }
+  ],
+  "routes": [
+    {
+      "pattern": "v-flow-ai.com/*",
+      "zone_name": "v-flow-ai.com"
+    },
+    {
+      "pattern": "www.v-flow-ai.com/*",
+      "zone_name": "v-flow-ai.com"
+    }
+  ],
+  "env": {
+    "staging": {
+      "name": "v-flow-ai-landing-staging",
+      "routes": [
+        { "pattern": "staging.v-flow-ai.com/*", "zone_name": "v-flow-ai.com" }
+      ],
+      "vars": { "NODE_ENV": "staging" }
+    },
+    "production": {
+      "name": "v-flow-ai-landing",
+      "routes": [
+        { "pattern": "v-flow-ai.com/*", "zone_name": "v-flow-ai.com" },
+        { "pattern": "www.v-flow-ai.com/*", "zone_name": "v-flow-ai.com" }
+      ],
+      "vars": { "NODE_ENV": "production" }
+    }
+  }
+}

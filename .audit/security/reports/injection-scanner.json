@@ -1,0 +1,88 @@
+{
+  "agent": "injection-scanner",
+  "sessionId": "master-20260611-reaudit-final",
+  "note": "RE-AUDIT — Fresh scan",
+  "reauditStatus": "PENDING — Agent results will be appended below",
+  "originalSessionId": "master-20260611-full",
+  "date": "2026-06-11",
+  "scanScope": "All Drizzle queries, all worker request handlers, React components, server-side code",
+  "findings": [
+    {
+      "id": "INJ-001",
+      "severity": "MEDIUM",
+      "title": "SQL injection via runMultiStatementSql with DDL operations",
+      "location": "frontend/app/routes/api.v2.admin.ts:339-360",
+      "description": "The runMultiStatementSql function uses sql.raw() to execute SQL statements. The function includes deduplication and is currently only called with the ADMIN_SCHEMA constant. However, if the call pattern changes or any dynamic SQL is passed, this would be a critical SQL injection vector. The raw() bypasses Drizzle's parameterization entirely.",
+      "cwe": "CWE-89",
+      "cvss": 5.0,
+      "fix": "Keep runMultiStatementSql restricted to ADMIN_SCHEMA constant only. Add a warning comment that this function must NEVER receive user input. Consider replacing with Drizzle migration-based schema management."
+    },
+    {
+      "id": "INJ-002",
+      "severity": "MEDIUM",
+      "title": "JSON.parse() without try/catch in ~10+ locations creates crash vectors",
+      "location": "Multiple files: billing/service.ts:218,740,760,844,864; gatewayClient.ts:79,146; runtimePollCoordinator.ts:52; novelIdeaService.ts:36; geminiTtsService.ts:180,233; appErrorBoundary.tsx:54",
+      "description": "JSON.parse() is called on user-controlled or external data without try/catch in at least 10 files. A malformed JSON payload causes an unhandled runtime exception, resulting in 500 errors or crashed worker requests. Enables DoS.",
+      "cwe": "CWE-754",
+      "cvss": 5.3,
+      "fix": "Wrap all JSON.parse() calls on external/user data in try/catch blocks. Provide a safe fallback value. Consider creating a helper function safeJsonParse<T>(raw: string, fallback: T): T."
+    },
+    {
+      "id": "INJ-003",
+      "severity": "LOW",
+      "title": "dangerouslySetInnerHTML with DOMPurify — XSS properly mitigated",
+      "location": "frontend/src/features/library/components/ReaderView.tsx:125,2549",
+      "description": "ReaderView uses dangerouslySetInnerHTML with DOMPurify.sanitize(). The sanitize is configured with ALLOWED_TAGS and ALLOWED_ATTR, providing defense-in-depth. The renderReaderHtml function escapes user-controlled text before applying transformations. Well-implemented XSS mitigation.",
+      "cwe": "CWE-79",
+      "cvss": 1.0,
+      "fix": "No fix needed — XSS is properly mitigated with DOMPurify."
+    },
+    {
+      "id": "INJ-004",
+      "severity": "LOW",
+      "title": "dangerouslySetInnerHTML in SEO structured data — safe (hardcoded)",
+      "location": "frontend/src/features/landing/PublicLandingPage.tsx:108,112; SeoMetaTags.tsx:196",
+      "description": "Structured data (JSON-LD) is injected via dangerouslySetInnerHTML but the content is hardcoded JSON.stringify output of constants. No user input flows into these values.",
+      "cwe": "CWE-79",
+      "cvss": 0.5,
+      "fix": "No fix needed. Content is hardcoded, not user-controlled."
+    },
+    {
+      "id": "INJ-005",
+      "severity": "LOW",
+      "title": "Open redirect potential in voice clone download",
+      "location": "frontend/src/server/voiceClone/service.ts:725",
+      "description": "Response.redirect(record.downloadUrl, 307) redirects to a URL from the database. The downloadUrl is server-set when the voice clone job completes. Low risk because downloadUrl is not user-controllable.",
+      "cwe": "CWE-601",
+      "cvss": 3.0,
+      "fix": "Validate that record.downloadUrl starts with the expected R2 bucket URL pattern before redirecting."
+    },
+    {
+      "id": "INJ-006",
+      "severity": "LOW",
+      "title": "No eval() usage found — good practice",
+      "location": "Whole project",
+      "description": "Zero occurrences of eval() found across the codebase.",
+      "cwe": "CWE-95",
+      "cvss": 0,
+      "fix": "No fix needed."
+    },
+    {
+      "id": "INJ-007",
+      "severity": "LOW",
+      "title": "D1 prepare() queries use parameterized bindings",
+      "location": "d1Storage.ts, domainJobStore.ts, readerLegalAck.ts, library/service.ts",
+      "description": "All D1 queries use prepare() with ? parameter placeholders and .bind() for values. Table names are interpolated from constants (not user input). Correct pattern for SQL injection prevention.",
+      "cwe": "CWE-89",
+      "cvss": 0,
+      "fix": "No fix needed. All D1 queries are properly parameterized."
+    }
+  ],
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 5,
+    "total": 7
+  }
+}

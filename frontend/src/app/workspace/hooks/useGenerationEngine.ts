@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
 import { useAudioStore } from '@/features/studio/stores/useAudioStore';
+import { useShallow } from 'zustand/react/shallow';
 import { useUser } from '@/contexts/UserContext';
 import { useNotifications } from '@/shared/notifications/NotificationProvider';
 import { 
@@ -64,7 +65,19 @@ export const useGenerationEngine = () => {
     setGenerationTiming,
     engineSwitchInProgress,
     studioDirectorPreview,
-  } = useStudioStore();
+  } = useStudioStore(
+    useShallow((s) => ({
+      text: s.text,
+      setText: s.setText,
+      isGenerating: s.isGenerating,
+      setIsGenerating: s.setIsGenerating,
+      progress: s.progress,
+      setProgress: s.setProgress,
+      setGenerationTiming: s.setGenerationTiming,
+      engineSwitchInProgress: s.engineSwitchInProgress,
+      studioDirectorPreview: s.studioDirectorPreview,
+    }))
+  );
 
   const {
     setAudioPlayerSessionKey,

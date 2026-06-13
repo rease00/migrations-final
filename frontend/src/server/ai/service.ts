@@ -2,7 +2,7 @@ import {
   generateTextWithVertex,
   isVertexTextConfigured,
 } from '../vertexTextService';
-import { verifyFirebaseRequest } from '../auth/requestAuth.ts';
+import { verifySession } from '../auth/requestAuth.ts';
 
 interface GenerateTextRequestBody {
   systemPrompt?: string;
@@ -43,7 +43,7 @@ export const handleAiGenerateTextRoute = async (request: Request): Promise<Respo
       return errorResponse(503, 'Vertex text service is not configured.');
     }
 
-    await verifyFirebaseRequest(request);
+    await verifySession(request);
 
     const body = await parseJsonBody<GenerateTextRequestBody>(request);
     const systemPrompt = String(body?.systemPrompt || '').trim();

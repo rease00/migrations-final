@@ -1,6 +1,7 @@
 import { createPrivateKey, createSign } from 'node:crypto'
 
 import { encodeBase64, encodeUtf8 } from '../bytes'
+import { safeJsonParse } from '../../shared/utils/safeJson'
 
 export interface VertexProjectConfig {
   projectId: string
@@ -27,12 +28,13 @@ const TTS_REGIONS: readonly string[] = [
 ]
 
 const MODEL_TIERS: Record<string, { model: string; rpm: number }> = {
-  ECONOMY:  { model: 'gemini-2.5-flash-lite-tts', rpm: 100 },
-  STANDARD: { model: 'gemini-2.5-flash-tts',       rpm: 100 },
-  PREMIUM:  { model: 'gemini-2.5-pro-tts',          rpm: 80 },
+  ECONOMY:    { model: 'gemini-2.5-flash-lite-tts', rpm: 100 },
+  STANDARD:   { model: 'gemini-2.5-flash-tts',       rpm: 100 },
+  PREMIUM:    { model: 'gemini-2.5-pro-tts',          rpm: 80 },
+  PREMIUM_V2: { model: 'gemini-3.1-flash-tts',        rpm: 60 },
 }
 
-const TIER_ORDER: Array<'ECONOMY' | 'STANDARD' | 'PREMIUM'> = ['ECONOMY', 'STANDARD', 'PREMIUM']
+const TIER_ORDER: Array<'ECONOMY' | 'STANDARD' | 'PREMIUM' | 'PREMIUM_V2'> = ['ECONOMY', 'STANDARD', 'PREMIUM', 'PREMIUM_V2']
 
 const KV_USAGE_PREFIX = 'vertex:tts:'
 const KV_BLOCK_PREFIX = 'vertex:block:'
@@ -59,7 +61,7 @@ export class MultiProjectTtsRouter {
     this.projects = projects
   }
 
-  async getOptimalRoute(tier: 'ECONOMY' | 'STANDARD' | 'PREMIUM', preferredRegion?: string): Promise<TtsRoutePlan> {
+  async getOptimalRoute(tier: 'ECONOMY' | 'STANDARD' | 'PREMIUM' | 'PREMIUM_V2', preferredRegion?: string): Promise<TtsRoutePlan> {
     const tiersToTry = TIER_ORDER.slice(TIER_ORDER.indexOf(tier))
     for (const currentTier of tiersToTry) {
       const tierConfig = MODEL_TIERS[currentTier]
@@ -118,7 +120,7 @@ export class MultiProjectTtsRouter {
   async getAccessToken(saJson: string, cacheKey: string): Promise<string> {
     const cached = await this.kv.get(cacheKey)
     if (cached) return cached
-    const sa = JSON.parse(saJson)
+    const sa = safeJsonParse<Record<string, any>>(saJson, {})
     const jwtHeader = { alg: 'RS256', typ: 'JWT' }
     const now = Math.floor(Date.now() / 1000)
     const jwtClaimSet = {

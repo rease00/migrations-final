@@ -13,9 +13,14 @@ const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' });
 const epochMs = timestamp; // Alias for compatibility with backend definitions
 
 // 1. USERS
-// Use backend version (table name 'user_profiles', has userId)
+// Maps to better-auth's `user` table — `uid` is set to `better-auth.user.id` at
+// runtime (populated by the auto-provisioning logic in api.auth.ts).
+// No FK constraint on `uid` because better-auth manages its own `user` table;
+// this table is a separate Drizzle entity that mirrors the better-auth user.
+// See `accountProfiles.uid` below for the FK that DOES reference this table.
+// Table name: 'user_profiles' (legacy name, kept for backward compatibility).
 export const users = sqliteTable('user_profiles', {
-  uid: text('uid').primaryKey(), // Firebase UID
+  uid: text('uid').primaryKey(), // FK → better-auth.user.id (set at runtime by auto-provision)
   email: text('email').notNull(),
   displayName: text('display_name'),
   photoUrl: text('photo_url'),
@@ -24,16 +29,6 @@ export const users = sqliteTable('user_profiles', {
   status: text('status').default('active'),
   plan: text('plan').default('free'),
   userId: text('user_id'),
-  
-  // Wallet / Balance
-  vnBalance: real('vn_balance').default(0).notNull(),
-  vffBalance: real('vff_balance').default(0).notNull(),
-  monthlyFreeRemaining: real('monthly_free_remaining').default(0).notNull(),
-  paidVfBalance: real('paid_vf_balance').default(0).notNull(),
-
-  // Voice Cloning Balances
-  vcFreeBalance: real('vc_free_balance').default(0).notNull(),
-  vcPaidBalance: real('vc_paid_balance').default(0).notNull(),
 
   // Optimistic locking: increment on every balance update to detect lost-update races
   version: integer('version').notNull().default(1),
@@ -46,81 +41,52 @@ export const users = sqliteTable('user_profiles', {
   // Settings
   uiTheme: text('ui_theme').default('dark'),
   showScrollbars: integer('show_scrollbars', { mode: 'boolean' }).default(false),
-  favoriteBooks: text('favorite_books').default('[]'),
-  
-  // Agreement / Bank (For Authors)
-  // CRITICAL: These fields MUST be encrypted at rest using encryptPII before storage.
-  agreementSigned: integer('agreement_signed', { mode: 'boolean' }).default(false),
-  agreementVersion: text('agreement_version'),
-  bankAccountNumber: text('bank_account_number'), // Encrypted: [iv]:[ciphertext]
-  bankIfsc: text('bank_ifsc'), // Encrypted: [iv]:[ciphertext]
-  bankBeneficiaryName: text('bank_beneficiary_name'), // Encrypted: [iv]:[ciphertext]
-
   introOfferClaimed: integer('intro_offer_claimed').notNull().default(0),
 
-  createdAt: timestamp('created_at').notNull(),
-  updatedAt: timestamp('updated_at').notNull(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
 }, (table) => ({
   emailIdx: uniqueIndex('idx_users_email').on(table.email),
   statusIdx: index('idx_users_status').on(table.status),
   roleIdx: index('idx_users_role').on(table.role),
 }));
 
+// Wallet balances — separated from user_profiles for normalized access
+export const wallets = sqliteTable('wallets', {
+  uid: text('uid').primaryKey().references(() => users.uid, { onDelete: 'cascade' }),
+  vffBalance: integer('vff_balance').default(0).notNull(),
+  paidVfBalance: integer('paid_vf_balance').default(0).notNull(),
+  vcFreeBalance: integer('vc_free_balance').default(0).notNull(),
+  vcPaidBalance: integer('vc_paid_balance').default(0).notNull(),
+  monthlyFreeRemaining: integer('monthly_free_remaining').default(0).notNull(),
+  updatedAt: timestamp('updated_at').notNull(),
+  createdAt: timestamp('created_at').notNull(),
+});
+
 // Compatibility Aliases
 export const userProfiles = users;
-export const wallets = users;
 
-// 2. GENERIC JSON STORAGE TABLES
-const jsonTable = (name: string, pk: string = 'id', addUidIndex: boolean = false) => {
-  const columns: any = {
-    payloadJson: text('payload_json').notNull().default('{}'),
-    updatedAt: text('updated_at').notNull(),
-    createdAt: text('created_at'),
-  };
-  let jsPkName = pk;
-  let dbPkName = pk;
-  if (pk === 'user_id' || pk === 'userId') {
-    jsPkName = 'userId';
-    dbPkName = 'user_id';
-  } else if (pk === 'conversation_id' || pk === 'conversationId') {
-    jsPkName = 'conversationId';
-    dbPkName = 'conversation_id';
-  } else if (pk === 'message_id' || pk === 'messageId') {
-    jsPkName = 'messageId';
-    dbPkName = 'message_id';
-  } else if (pk === 'session_id' || pk === 'sessionId') {
-    jsPkName = 'sessionId';
-    dbPkName = 'session_id';
-  } else if (pk === 'customer_id' || pk === 'customerId') {
-    jsPkName = 'customerId';
-    dbPkName = 'customer_id';
-  } else if (pk === 'transaction_id' || pk === 'transactionId') {
-    jsPkName = 'transactionId';
-    dbPkName = 'transaction_id';
-  } else if (pk === 'redemption_id' || pk === 'redemptionId') {
-    jsPkName = 'redemptionId';
-    dbPkName = 'redemption_id';
-  }
-  columns[jsPkName] = text(dbPkName).primaryKey().notNull();
-  if (jsPkName !== 'uid') {
-    columns.uid = text('uid');
-  }
-  const table = sqliteTable(name, columns, (table: any) => {
-    const configs: any = {};
-    if (addUidIndex && table.uid) {
-      configs.uidIdx = index(`idx_${name}_uid`).on(table.uid);
-    }
-    return configs;
-  });
-  return table;
-};
-
-// Refactored from jsonTable → sqliteTable: typed columns for most-queried fields.
-// payload_json retained for backward compat with any code still reading/writing
-// the full JSON blob. New write paths should set BOTH the typed columns and
-// keep payload_json in sync. Read paths can use the typed columns directly.
+/** @deprecated Use `users` table instead. This table duplicates user_profiles
+ * and is preserved only for backward compatibility. New code should read/write
+ * profile data through the `users` table.
+ *
+ * MIGRATION PATH (Phase 5):
+ *   - Add `billingProfile` typed column to `users` table (currently only in payloadJson)
+ *   - Migrate existing data from accountProfiles.payloadJson → users typed columns
+ *   - Remove all reads/writes in account/service.ts (readPersistedProfileRecord,
+ *     writePersistedProfileRecord, getAccountProfile, upsertAccountProfile)
+ *   - Drop this table once migration is verified
+ *
+ * Refactored from jsonTable → sqliteTable: typed columns for most-queried fields.
+ * payload_json retained for backward compat with any code still reading/writing
+ * the full JSON blob. New write paths should set BOTH the typed columns and
+ * keep payload_json in sync. Read paths can use the typed columns directly.
+ *
+ * Current usage (2026-06): account/service.ts still reads/writes this table via
+ * readPersistedProfileRecord/writePersistedProfileRecord. Do NOT remove until
+ * the users table has a billingProfile column. */
 export const accountProfiles = sqliteTable('account_profiles', {
-  uid: text('uid').primaryKey().notNull(),
+  uid: text('uid').primaryKey().notNull().references(() => users.uid, { onDelete: 'cascade' }),
   userId: text('user_id'),
   displayName: text('display_name'),
   email: text('email'),
@@ -130,7 +96,7 @@ export const accountProfiles = sqliteTable('account_profiles', {
   updatedAt: text('updated_at').notNull(),
 });
 export const accountEntitlements = sqliteTable('account_entitlements', {
-  uid: text('uid').primaryKey().notNull(),
+  uid: text('uid').primaryKey().notNull().references(() => users.uid, { onDelete: 'cascade' }),
   plan: text('plan').default('free'),
   status: text('status').default('active'),
   monthlyVfLimit: integer('monthly_vf_limit').default(0),
@@ -140,11 +106,39 @@ export const accountEntitlements = sqliteTable('account_entitlements', {
   createdAt: text('created_at'),
   updatedAt: text('updated_at').notNull(),
 });
-export const accountGenerationHistory = jsonTable('account_generation_history', 'uid');
-export const accountNotificationPreferences = jsonTable('account_notification_preferences', 'uid');
-export const readerLegalAck = jsonTable('reader_legal_ack', 'uid');
-export const libraryReaderPreferences = jsonTable('library_reader_preferences', 'uid');
-export const accountUserIdIndex = jsonTable('account_user_id_index', 'userId');
+
+export const accountGenerationHistory = sqliteTable('account_generation_history', {
+  uid: text('uid').primaryKey().references(() => users.uid, { onDelete: 'cascade' }),
+  generations: text('generations').default('[]'),
+  lastGenerationAt: integer('last_generation_at'),
+  totalGenerations: integer('total_generations').default(0),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  uidIdx: index('idx_agh_uid').on(t.uid),
+}));
+
+export const accountNotificationPreferences = sqliteTable('account_notification_preferences', {
+  uid: text('uid').primaryKey().references(() => users.uid, { onDelete: 'cascade' }),
+  emailNotifications: integer('email_notifications').default(1),
+  pushNotifications: integer('push_notifications').default(1),
+  digestFrequency: text('digest_frequency').default('daily'),
+  marketingOptIn: integer('marketing_opt_in').default(0),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  uidIdx: index('idx_anp_uid').on(t.uid),
+}));
+
+export const accountUserIdIndex = sqliteTable('account_user_id_index', {
+  userId: text('user_id').primaryKey(),
+  vflowUid: text('vflow_uid'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at'),
+}, (t) => ({
+  vflowUidIdx: index('idx_aui_vflow_uid').on(t.vflowUid),
+}));
 
 // Redesigned: payloadJson contains standard notifications and notice types
 // notice types include: 'changelog', 'important', 'announcement'
@@ -158,7 +152,19 @@ export const accountNotificationInbox = sqliteTable('account_notification_inbox'
   uidIdx: index('idx_account_notification_inbox_uid').on(t.uid),
 }));
 
-export const accountSupportConversations = jsonTable('account_support_conversations', 'conversation_id', true);
+export const accountSupportConversations = sqliteTable('account_support_conversations', {
+  conversationId: text('conversation_id').primaryKey(),
+  uid: text('uid').notNull(),
+  subject: text('subject'),
+  status: text('status').default('open'),
+  lastMessageAt: integer('last_message_at'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  uidIdx: index('idx_asc_uid').on(t.uid),
+}));
+
 export const accountSupportMessages = sqliteTable('account_support_messages', {
   messageId: text('message_id').primaryKey().notNull(),
   conversationId: text('conversation_id').notNull(),
@@ -181,33 +187,52 @@ export const accountCharacters = sqliteTable('account_characters', {
   uidIdx: index('idx_account_characters_uid').on(t.uid),
 }));
 
-export const libraryBooksCache = jsonTable('library_books_cache');
-export const libraryReaderProgress = sqliteTable('library_reader_progress', {
+
+
+export const studioGenerations = sqliteTable('studio_generations', {
+  id: text('id').primaryKey(),
   uid: text('uid').notNull(),
-  bookId: text('book_id').notNull(),
-  payloadJson: text('payload_json').notNull(),
-  updatedAt: text('updated_at').notNull(),
+  type: text('type').notNull(),
+  status: text('status').default('queued'),
+  prompt: text('prompt'),
+  resultKey: text('result_key'),
+  createdAt: integer('created_at').notNull(),
+  completedAt: integer('completed_at'),
+  updatedAt: integer('updated_at').notNull(),
 }, (t) => ({
-  pk: primaryKey({ columns: [t.uid, t.bookId] }),
-  uidIdx: index('idx_library_reader_progress_uid').on(t.uid),
-  bookIdx: index('idx_library_reader_progress_book_id').on(t.bookId),
-}));
-export const libraryReaderSessions = jsonTable('library_reader_sessions', 'session_id', true);
-export const audioNovelJobs = sqliteTable('audio_novel_jobs', {
-  id: text('id').primaryKey().notNull(),
-  uid: text('uid'),
-  payloadJson: text('payload_json').notNull().default('{}'),
-  status: text('status').notNull().default('queued'),
-  batchJobId: text('batch_job_id'),
-  createdAt: text('created_at'),
-  updatedAt: text('updated_at').notNull(),
-}, (t) => ({
-  uidIdx: index('idx_audio_novel_jobs_uid').on(t.uid),
+  uidIdx: index('idx_sg_uid').on(t.uid),
 }));
 
-export const studioGenerations = jsonTable('studio_generations', 'id', true);
-export const studioSessions = jsonTable('studio_sessions', 'id', true);
-export const studioCharacterPresets = jsonTable('studio_character_presets', 'id', true);
+// Studio workspace sessions
+// Refactored from jsonTable: typed columns for queried fields.
+export const studioSessions = sqliteTable('studio_sessions', {
+  id: text('id').primaryKey(),
+  uid: text('uid'),
+  type: text('type').notNull().default('general'),
+  status: text('status').notNull().default('active'),
+  name: text('name'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  uidIdx: index('idx_ss_uid').on(t.uid),
+  statusIdx: index('idx_ss_status').on(t.status),
+}));
+// Character voice presets for studio TTS
+// Refactored from jsonTable: typed columns for queried fields.
+export const studioCharacterPresets = sqliteTable('studio_character_presets', {
+  id: text('id').primaryKey(),
+  uid: text('uid'),
+  name: text('name').notNull(),
+  voiceId: text('voice_id'),
+  model: text('model'),
+  engine: text('engine').default('PRIME'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  uidIdx: index('idx_scp_uid').on(t.uid),
+}));
 
 export const voiceCloneJobs = sqliteTable('voice_clone_jobs', {
   id: text('id').primaryKey().notNull(),
@@ -233,31 +258,159 @@ export const voiceCloneArtifacts = sqliteTable('voice_clone_artifacts', {
   // Performance: index on owner_uid avoids full table scan on every user request.
   ownerIdx: index('idx_voice_clone_artifacts_owner_uid').on(t.ownerUid),
 }));
-export const domainJobs = jsonTable('domain_jobs', 'id', true);
+// Background job tracking for various domain operations
+// Refactored from jsonTable: typed columns for queried fields.
+export const domainJobs = sqliteTable('domain_jobs', {
+  id: text('id').primaryKey(),
+  uid: text('uid'),
+  type: text('type').notNull(),
+  status: text('status').notNull().default('queued'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  errorMessage: text('error_message'),
+  createdAt: integer('created_at').notNull(),
+  completedAt: integer('completed_at'),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  uidIdx: index('idx_dj_uid').on(t.uid),
+  statusIdx: index('idx_dj_status').on(t.status),
+  typeStatusIdx: index('idx_dj_type_status').on(t.type, t.status),
+}));
 
-export const billingOperations = jsonTable('billing_operations', 'id', true);
-export const billingWebhookEvents = jsonTable('billing_webhook_events');
-export const billingStripeCustomers = jsonTable('billing_stripe_customers', 'customer_id', true);
-export const billingCoupons = jsonTable('billing_coupons', 'code');
-export const billingCouponRedemptions = jsonTable('billing_coupon_redemptions', 'redemption_id', true);
-export const billingWalletTransactions = jsonTable('billing_wallet_transactions', 'transaction_id', true);
+// Billing operation audit trail
+// Refactored from jsonTable: typed columns for queried fields.
+export const billingOperations = sqliteTable('billing_operations', {
+  id: text('id').primaryKey(),
+  uid: text('uid').references(() => users.uid, { onDelete: 'cascade' }),
+  type: text('type').notNull(),
+  status: text('status').notNull().default('pending'),
+  amount: integer('amount').default(0),
+  description: text('description'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  uidIdx: index('idx_bo_uid').on(t.uid),
+  statusIdx: index('idx_bo_status').on(t.status),
+  uidCreatedIdx: index('idx_bo_uid_created').on(t.uid, t.createdAt),
+}));
+// Stripe webhook event log
+// Refactored from jsonTable: typed columns for queried fields.
+export const billingWebhookEvents = sqliteTable('billing_webhook_events', {
+  id: text('id').primaryKey(),
+  stripeEventId: text('stripe_event_id'),
+  type: text('type').notNull(),
+  status: text('status').notNull().default('received'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  processedAt: integer('processed_at'),
+  createdAt: integer('created_at').notNull(),
+}, (t) => ({
+  stripeEventIdx: index('idx_bwe_stripe_event_id').on(t.stripeEventId),
+  typeIdx: index('idx_bwe_type').on(t.type),
+  statusIdx: index('idx_bwe_status').on(t.status),
+}));
+// ─── BILLING: TYPED TABLES (migrated from jsonTable) ────────────────
+// payload_json retained for backward compat. New write paths should set
+// BOTH the typed columns AND keep payload_json in sync.
+
+// Stripe customer records linked to V-Flow users
+export const billingStripeCustomers = sqliteTable('billing_stripe_customers', {
+  customerId: text('customer_id').primaryKey(),
+  uid: text('uid').notNull().references(() => users.uid),
+  email: text('email'),
+  name: text('name'),
+  status: text('status').default('active'), // 'active' | 'incomplete' | 'past_due' | 'canceled' | 'deleted'
+  paymentMethodId: text('payment_method_id'),
+  metadata: text('metadata').default('{}'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  createdAt: integer('created_at'),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  uidIdx: index('idx_bsc_uid').on(t.uid),
+  statusIdx: index('idx_bsc_status').on(t.status),
+}));
+
+// Coupon/promo code definitions
+// Refactored from jsonTable: typed columns for queried fields.
+export const billingCoupons = sqliteTable('billing_coupons', {
+  code: text('code').primaryKey(),
+  type: text('type').notNull().default('fixed'),
+  value: real('value').default(0),
+  maxRedemptions: integer('max_redemptions').default(0),
+  currentRedemptions: integer('current_redemptions').default(0),
+  status: text('status').notNull().default('active'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+  expiresAt: integer('expires_at'),
+}, (t) => ({
+  statusIdx: index('idx_bc_status').on(t.status),
+}));
+
+// Coupon redemption records — tracks which user redeemed which coupon
+export const billingCouponRedemptions = sqliteTable('billing_coupon_redemptions', {
+  redemptionId: text('redemption_id').primaryKey(),
+  uid: text('uid').notNull().references(() => users.uid),
+  couponCode: text('coupon_code').notNull(),
+  creditedVf: integer('credited_vf').default(0),
+  channel: text('channel').default('wallet'), // 'wallet' | 'direct'
+  status: text('status').notNull().default('redeemed'), // 'redeemed' | 'revoked' | 'expired'
+  metadata: text('metadata').default('{}'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  createdAt: integer('created_at'),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  uidIdx: index('idx_bcr_uid').on(t.uid),
+  statusIdx: index('idx_bcr_status').on(t.status),
+  couponIdx: index('idx_bcr_coupon_code').on(t.couponCode),
+  uidCreatedIdx: index('idx_bcr_uid_created').on(t.uid, t.createdAt),
+}));
+
+// Wallet transaction ledger — every credit, debit, refund, or purchase
+export const billingWalletTransactions = sqliteTable('billing_wallet_transactions', {
+  transactionId: text('transaction_id').primaryKey(),
+  uid: text('uid').notNull().references(() => users.uid),
+  type: text('type').notNull(), // 'credit' | 'debit' | 'refund' | 'purchase'
+  amount: integer('amount').notNull(),
+  currency: text('currency').notNull().default('INR'),
+  description: text('description'),
+  status: text('status').notNull().default('completed'), // 'pending' | 'completed' | 'failed'
+  stripePaymentIntentId: text('stripe_payment_intent_id'),
+  metadata: text('metadata').default('{}'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  createdAt: integer('created_at'),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  uidIdx: index('idx_bwt_uid').on(t.uid),
+  statusIdx: index('idx_bwt_status').on(t.status),
+  uidCreatedIdx: index('idx_bwt_uid_created').on(t.uid, t.createdAt),
+}));
 
 export const adminAuditEvents = sqliteTable('admin_audit_events', {
   eventId: text('event_id').primaryKey().notNull(),
   payloadJson: text('payload_json').notNull().default('{}'),
   sequence: integer('sequence'),
   ts: text('ts'),
-  actorUid: text('actor_uid'),
+  actorUid: text('actor_uid').references(() => users.uid),
   action: text('action'),
   resourceType: text('resource_type'),
-  subjectUid: text('subject_uid'),
+  subjectUid: text('subject_uid').references(() => users.uid),
 }, (t) => ({
   // Performance: composite (actor_uid, ts) speeds up "what did admin X do?" queries
   actorTsIdx: index('idx_admin_audit_events_actor_uid_ts').on(t.actorUid, t.ts),
   // Performance: speeds up "what happened to user Y?" subject-scoped lookups
   subjectIdx: index('idx_admin_audit_events_subject_uid').on(t.subjectUid),
 }));
-export const adminRbacAssignments = jsonTable('admin_rbac_assignments', 'uid');
+// Admin RBAC role/permission assignments
+// Refactored from jsonTable: typed columns for queried fields.
+export const adminRbacAssignments = sqliteTable('admin_rbac_assignments', {
+  uid: text('uid').primaryKey(),
+  role: text('role').notNull().default('admin'),
+  permissions: text('permissions').notNull().default('[]'),
+  grantedBy: text('granted_by'),
+  payloadJson: text('payload_json').notNull().default('{}'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+});
 export const adminRecords = sqliteTable('admin_records', {
   recordId: text('record_id').notNull(),
   collection: text('collection').notNull(),
@@ -266,79 +419,18 @@ export const adminRecords = sqliteTable('admin_records', {
 }, (t) => ({
   pk: primaryKey({ columns: [t.collection, t.recordId] }),
 }));
-export const adminConfig = jsonTable('admin_config', 'config_key');
-
-// 3. PUBLISHING
-export const publishedBooks = sqliteTable('published_books', {
-  id: text('id').primaryKey(),
-  title: text('title').notNull(),
+// Key-value admin configuration store
+// Refactored from jsonTable: typed columns for queried fields.
+export const adminConfig = sqliteTable('admin_config', {
+  configKey: text('config_key').primaryKey(),
+  value: text('value').notNull().default(''),
   description: text('description'),
-  genre: text('genre'),
-  language: text('language'),
-  coverUrl: text('cover_url'),
-  // FK: SET NULL — preserve published content in marketplace even if author deletes account
-  authorId: text('author_id').references(() => users.uid, { onDelete: 'set null' }),
-  authorName: text('author_name'),
-  status: text('status').default('draft').notNull(),
-  chapterPrice: real('chapter_price').default(0).notNull(),
-  fullNovelPrice: real('full_novel_price').default(0).notNull(),
-  aggregatedRating: real('aggregated_rating').default(0).notNull(),
-  totalRatings: integer('total_ratings').default(0).notNull(),
-  totalReads: integer('total_reads').default(0).notNull(),
-  publishedAt: timestamp('published_at'),
-  updatedAt: timestamp('updated_at').notNull(),
-}, (t) => ({
-  authorIdx: index('idx_published_books_author_id').on(t.authorId),
-}));
+  payloadJson: text('payload_json').notNull().default('{}'),
+  updatedAt: integer('updated_at').notNull(),
+  createdAt: integer('created_at').notNull(),
+});
 
-export const publishedBooksStore = sqliteTable('published_books_store', {
-  id: text('id').primaryKey(),
-  authorId: text('author_id').notNull(),
-  dataJson: text('data_json').notNull(),
-  status: text('status').notNull().default('draft'),
-  chapterCount: integer('chapter_count').default(0).notNull(),
-  totalCharacters: integer('total_characters').default(0).notNull(),
-  createdAt: text('created_at').notNull(),
-  updatedAt: text('updated_at').notNull(),
-}, (t) => ({
-  authorIdx: index('idx_published_books_store_author_id').on(t.authorId),
-}));
 
-export const chapters = sqliteTable('chapters', {
-  id: text('id').primaryKey(),
-  // FK: CASCADE — chapters belong to a book; delete them when book is removed
-  bookId: text('book_id').notNull().references(() => publishedBooks.id, { onDelete: 'cascade' }),
-  idx: integer('idx').notNull(),
-  title: text('title').notNull(),
-  driveDocId: text('drive_doc_id'),
-  summary: text('summary'),
-  audioR2Key: text('audio_r2_key'),
-  price: real('price').default(0).notNull(),
-  charCount: integer('char_count').default(0).notNull(),
-  createdAt: timestamp('created_at').notNull(),
-  updatedAt: timestamp('updated_at').notNull(),
-}, (t) => ({
-  bookIdx: index('idx_chapters_book_id').on(t.bookId),
-}));
-
-export const publishedChapters = sqliteTable('published_chapters', {
-  id: text('id').primaryKey(),
-  bookId: text('book_id').notNull(),
-  authorId: text('author_id').notNull(),
-  dataJson: text('data_json').notNull(),
-  index: integer('index').notNull(),
-  price: real('price').default(0).notNull(),
-  charCount: integer('char_count').default(0).notNull(),
-  createdAt: text('created_at').notNull(),
-  updatedAt: text('updated_at').notNull(),
-}, (t) => ({
-  // Performance: composite index on (book_id, index) eliminates filesort when
-  // ordering chapters within a book (the most common query pattern).
-  bookIdxIdx: index('idx_published_chapters_book_id_idx').on(t.bookId, t.index),
-  authorIdx: index('idx_published_chapters_author_id').on(t.authorId),
-}));
-
-export const publishedImports = jsonTable('published_imports', 'id', true);
 
 // 4. VOICES, INTERNAL BOOKS, GENERATIONS, STUDIO QUEUE
 export const voices = sqliteTable('voices', {
@@ -388,7 +480,7 @@ export const generations = sqliteTable('generations', {
   status: text('status').default('pending'),
   error: text('error'),
   charCount: integer('char_count').default(0),
-  vfUsed: real('vf_used').default(0),
+  vfUsed: integer('vf_used').default(0),
   settingsJson: text('settings_json').default('{}'),
   createdAt: timestamp('created_at').notNull(),
   completedAt: timestamp('completed_at'),
@@ -419,7 +511,7 @@ export const transactions = sqliteTable('transactions', {
   // FK: SET NULL — retain financial transaction records for audit; sever user link on delete
   userId: text('user_id').references(() => users.uid, { onDelete: 'set null' }),
   type: text('type').notNull(),
-  amount: real('amount').notNull(),
+  amount: integer('amount').notNull(),
   tokenType: text('token_type').notNull(),
   status: text('status').default('pending').notNull(),
   timestamp: text('timestamp').notNull(),
@@ -450,8 +542,6 @@ export const kvStore = sqliteTable('kv_store', {
 }));
 
 
-export const readerLegalAckTable = readerLegalAck;
-
 // 6. BETTER AUTH TABLES
 export const user = sqliteTable('user', {
   id: text('id').primaryKey(),
@@ -474,7 +564,9 @@ export const session = sqliteTable('session', {
   userAgent: text('user_agent'),
   // FK: CASCADE — sessions are ephemeral; clean up when user is deleted
   userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
-});
+}, (t) => ({
+  userIdIdx: index('session_user_id_idx').on(t.userId),
+}));
 
 export const account = sqliteTable('account', {
   id: text('id').primaryKey(),
@@ -491,7 +583,9 @@ export const account = sqliteTable('account', {
   password: text('password'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
-});
+}, (t) => ({
+  userIdIdx: index('account_user_id_idx').on(t.userId),
+}));
 
 export const verification = sqliteTable('verification', {
   id: text('id').primaryKey(),
@@ -500,5 +594,68 @@ export const verification = sqliteTable('verification', {
   expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
   createdAt: integer('created_at', { mode: 'timestamp' }),
   updatedAt: integer('updated_at', { mode: 'timestamp' }),
+});
+
+// ─── 7. WATERMARK SYSTEM ─────────────────────────────────────────────
+// Stores watermark metadata for legal compliance.
+// Each TTS/VC generated audio file has a watermark record.
+export const watermarkMetadata = sqliteTable('watermark_metadata', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.uid, { onDelete: 'cascade' }),
+  audioKey: text('audio_key').notNull(),
+  model: text('model').notNull(),
+  generatedAt: timestamp('generated_at').notNull(),
+  expiresAt: timestamp('expires_at').notNull(),
+  contentFingerprint: text('content_fingerprint').notNull(),
+  brandingOverlayKey: text('branding_overlay_key'),
+  brandingMixLevel: real('branding_mix_level').default(0.15).notNull(),
+  licenseId: text('license_id').notNull(),
+  verificationStatus: text('verification_status').default('pending').notNull(),
+  extraJson: text('extra_json').default('{}'),
+}, (t) => ({
+  userIdIdx: index('idx_watermark_user_id').on(t.userId),
+  audioKeyIdx: index('idx_watermark_audio_key').on(t.audioKey),
+  expiresIdx: index('idx_watermark_expires').on(t.expiresAt),
+}));
+
+// ─── 8. TTS GENERATION HISTORY (7-day retention) ────────────────────
+// Tracks TTS audio generations with 7-day storage expiry notice.
+export const ttsGenerationHistory = sqliteTable('tts_generation_history', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.uid, { onDelete: 'cascade' }),
+  type: text('type').notNull().default('tts'), // 'tts' | 'voice-clone' | 'book-chapter'
+  inputText: text('input_text'),
+  voiceId: text('voice_id'),
+  audioKey: text('audio_key'),
+  durationSeconds: real('duration_seconds'),
+  charCount: integer('char_count').default(0),
+  vfCost: integer('vf_cost').default(0),
+  status: text('status').default('completed'), // 'pending' | 'processing' | 'completed' | 'failed' | 'expired'
+  contentFingerprint: text('content_fingerprint'),
+  watermarkId: text('watermark_id'),
+  errorMessage: text('error_message'),
+  createdAt: timestamp('created_at').notNull(),
+  expiresAt: timestamp('expires_at'),
+  isExpired: integer('is_expired', { mode: 'boolean' }).default(false),
+  r2Bucket: text('r2_bucket').default('AUDIO_BUCKET'),
+}, (t) => ({
+  userIdIdx: index('idx_tts_gen_history_user_id').on(t.userId),
+  createdAtIdx: index('idx_tts_gen_history_created_at').on(t.createdAt),
+  expiresIdx: index('idx_tts_gen_history_expires').on(t.expiresAt),
+  compositeIdx: index('idx_tts_gen_user_created').on(t.userId, t.createdAt),
+}));
+
+// ─── 9. WATERMARK BRANDING AUDIO ─────────────────────────────────────
+// Stores references to watermark branding audio overlays.
+export const watermarkBranding = sqliteTable('watermark_branding', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  audioKey: text('audio_key').notNull(),
+  durationSeconds: real('duration_seconds').default(1).notNull(),
+  defaultMixLevel: real('default_mix_level').default(0.15).notNull(),
+  language: text('language').default('en-US'),
+  isDefault: integer('is_default', { mode: 'boolean' }).default(false),
+  createdAt: timestamp('created_at').notNull(),
+  jurisdictions: text('jurisdictions').default('[]'),
 });
 

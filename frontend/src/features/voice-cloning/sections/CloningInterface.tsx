@@ -82,7 +82,7 @@ export const CloningInterface: React.FC<CloningInterfaceProps> = (props) => {
               <h2 className="text-[14px] font-semibold text-slate-900 sm:text-[15px]">
                 Seed VC v2
               </h2>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50/60 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 backdrop-blur-sm sm:px-3 sm:py-1 transition-all duration-300 hover:bg-indigo-100/80 shadow-sm" data-testid="vc-balance-badge">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 sm:px-3 sm:py-1 transition-all duration-300 hover:bg-indigo-100 shadow-sm" data-testid="vc-balance-badge">
                 <Coins size={12} className="text-indigo-500 animate-pulse" />
                 <span>VC Balance:</span>
                 <span className="font-bold font-mono text-indigo-900">{vcSpendableBalance.toLocaleString()} VC</span>

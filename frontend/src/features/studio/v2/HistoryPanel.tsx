@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigation } from "react-router";
 import { History, Download, Trash2, Copy, Check } from "lucide-react";
 import { EmptyState } from "@/ui/EmptyState";
+import { TtsStorageNotice } from "@/features/studio/components/TtsStorageNotice";
 
 export interface HistoryItem {
   id: string;
@@ -52,6 +53,8 @@ export function HistoryPanel({
         <History className="h-4 w-4 text-[var(--aurora-2)]" aria-hidden="true" />
         Generation History
       </h3>
+
+      <TtsStorageNotice variant="inline" />
 
       <div className="flex-1 space-y-2">
         {items.length === 0 ? (

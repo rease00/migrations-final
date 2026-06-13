@@ -19,13 +19,9 @@
     <link rel="preconnect" href="https://oauth2.googleapis.com" crossorigin />
     <link rel="dns-prefetch" href="https://v-flow-ai-api.1wasim9851229685.workers.dev" />
 
-    <!-- Performance: preload the brand logo so it is available immediately for
-         first paint and doesn't block LCP. -->
+    <!-- Performance: preload brand logo for first paint -->
     <link rel="preload" href="/brand-logo.svg" as="image" type="image/svg+xml" fetchpriority="high" />
     <link rel="preload" href="/cdn-cgi/image/width=1200,quality=80,format=avif/og-landing.png" as="image" type="image/avif" fetchpriority="high" imagesrcset="/cdn-cgi/image/width=600,quality=80,format=avif/og-landing.png 600w, /cdn-cgi/image/width=1200,quality=80,format=avif/og-landing.png 1200w" imagesizes="100vw" />
-
-    <!-- Performance: preload primary self-hosted font to eliminate FOIT -->
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/vfsora.woff2" />
 
     <script>
       var theme = document.cookie.replace(/(?:(?:^|.*;\s*)vf_ui_theme\s*\=\s*([^;]*).*$)|^.*$/, "$1");

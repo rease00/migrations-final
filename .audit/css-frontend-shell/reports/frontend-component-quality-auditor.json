@@ -1,0 +1,66 @@
+{
+  "agent": "frontend-component-quality-auditor",
+  "scores": { "ssrSafety": 65, "errorBoundaries": 82, "propsState": 78, "hooksRules": 75, "reRenderOpt": 35, "radixUsage": 88, "composition": 60, "a11yAttributes": 80, "tailwindPatterns": 55, "overall": 62 },
+  "componentCount": 310,
+  "ssrViolations": [
+    {"file":"apps/landing/src/components/DevCanonicalHostRedirect.tsx","line":8,"code":"window.location.hostname","description":"window.location accessed without typeof window guard — crashes SSR","severity":"critical"},
+    {"file":"apps/studio/src/components/DevCanonicalHostRedirect.tsx","line":8,"code":"window.location.hostname","description":"window.location accessed without typeof window guard — crashes SSR","severity":"critical"},
+    {"file":"frontend/src/components/DevCanonicalHostRedirect.tsx","line":8,"code":"window.location.hostname","description":"window.location accessed without typeof window guard — crashes SSR","severity":"critical"},
+    {"file":"apps/landing/src/shared/ui/useWorkspaceViewport.ts","line":27,"code":"useLayoutEffect","description":"useLayoutEffect used in shared hook — SSR warning","severity":"high"},
+    {"file":"apps/studio/src/shared/ui/useWorkspaceViewport.ts","line":27,"code":"useLayoutEffect","description":"useLayoutEffect used in shared hook — SSR warning","severity":"high"},
+    {"file":"frontend/src/shared/ui/useWorkspaceViewport.ts","line":27,"code":"useLayoutEffect","description":"useLayoutEffect used in shared hook — SSR warning","severity":"high"}
+  ],
+  "missingErrorBoundaries": [
+    {"file":"frontend/app/routes/upcoming-soon.tsx","description":"No exported ErrorBoundary — crashes produce blank page"},
+    {"file":"apps/landing/app/routes/upcoming-soon.tsx","description":"No exported ErrorBoundary"},
+    {"file":"apps/studio/app/routes/upcoming-soon.tsx","description":"No exported ErrorBoundary"}
+  ],
+  "hooksViolations": [
+    {"file":"frontend/app/routes/upcoming-soon.tsx","line":8,"code":"useEffect missing dep: location","severity":"medium"},
+    {"file":"apps/landing/src/features/MarketingLandingV2.tsx","line":137,"code":"useEffect empty deps referencing inline onKey","severity":"low"}
+  ],
+  "reRenderRisks": [
+    {"component":"All components","file":"frontend/src/**/*.tsx","issue":"Zero React.memo across ~64/68 components — massive wasted re-renders","severity":"critical"},
+    {"component":"MainApp.tsx","file":"frontend/src/app/workspace/MainApp.tsx","issue":"key={i} array index used as key in 3 places","severity":"high"},
+    {"component":"AiAssistantPanel.tsx","file":"frontend/src/app/workspace/components/AiAssistantPanel.tsx","issue":"key={i} for chat messages","severity":"medium"},
+    {"component":"UserContext","file":"frontend/src/contexts/UserContext.tsx","issue":"20+ Zustand selectors passed through context — cascading re-renders","severity":"high"}
+  ],
+  "radixIssues": [
+    {"file":"frontend/src/ui/Select.tsx","line":40,"description":"Select.Trigger has no aria-label — screen readers can't identify trigger","severity":"medium"},
+    {"file":"frontend/src/ui/Popover.tsx","line":27,"description":"asChild doesn't enforce aria-label on trigger","severity":"low"}
+  ],
+  "largeComponents": [
+    {"file":"frontend/src/features/billing/surface/BillingSurface.tsx","lineCount":600,"description":"Mixed concerns: auth, Stripe, tab nav, wallet, promo codes"},
+    {"file":"frontend/src/features/voices/VoicesWorkspace.tsx","lineCount":700,"description":"Voice CRUD, previews, modals, audio controls, grid/list"},
+    {"file":"frontend/src/features/admin/pages/AdminOpsPage.tsx","lineCount":500,"description":"4-level callback closures with deeply nested inline JSX"},
+    {"file":"frontend/src/shared/notifications/NotificationProvider.tsx","lineCount":900,"description":"Idle detection, audio, notification sync, remote persistence, sound management"},
+    {"file":"frontend/src/app/workspace/MainApp.tsx","lineCount":500,"description":"Router setup, subscription, onboarding, loading states"}
+  ],
+  "a11yIssues": [
+    {"file":"frontend/src/ui/Input.tsx","line":1,"description":"No id prop — can't use <label htmlFor>","severity":"high"},
+    {"file":"frontend/src/ui/Textarea.tsx","line":1,"description":"No id prop — can't use <label htmlFor>","severity":"high"},
+    {"file":"frontend/src/ui/Select.tsx","line":40,"description":"No aria-label on trigger","severity":"medium"},
+    {"file":"frontend/src/ui/Switch.tsx","line":1,"description":"No built-in aria-label","severity":"medium"}
+  ],
+  "tailwindIssues": [
+    {"file":"frontend/src/features/workspace/ui/WorkspaceHeader.tsx","line":87,"description":"14-class className string (80+ chars)","severity":"medium"},
+    {"file":"frontend/src/features/workspace/ui/SidebarRail.tsx","line":25,"description":"~18-class className with custom CSS vars in arbitrary values","severity":"medium"},
+    {"file":"frontend/src/features/workspace/ui/SidebarRail.tsx","line":102,"description":"18-class string with hover/active states — pattern repeated","severity":"medium"}
+  ],
+  "criticalIssues": [
+    "DevCanonicalHostRedirect.tsx accesses window.location without typeof window guard — crashes SSR in all 3 apps",
+    "Zero React.memo across ~64/68 components — expect significant wasted re-renders and UI jank",
+    "upcoming-soon.tsx (3 copies) missing ErrorBoundary — crashes produce blank page",
+    "AdminOpsPage.tsx has 4-level callback closures — impossible to maintain",
+    "NotificationProvider.tsx is ~900 lines — violates single-responsibility principle"
+  ],
+  "warnings": [
+    "useLayoutEffect in 3 copies of useWorkspaceViewport.ts — SSR warning",
+    "6 components using key={i} array index anti-pattern",
+    "UserContext passes 20+ Zustand selectors — cascading re-renders",
+    "Input.tsx and Textarea.tsx lack id prop — no label association possible",
+    "BillingSurface.tsx (600+ lines) mixes multiple concerns",
+    "Long className strings (>12 classes) in 40+ locations"
+  ],
+  "score": 62
+}

@@ -1,5 +1,4 @@
 import { generateTextWithVertex, isVertexTextConfigured } from '../vertexTextService';
-import { splitLongLine } from '../audioNovel/input';
 
 const MAX_SCRIPT_INPUT_CHARS = 15_000;
 const SUPPORTED_EMOTIONS = [
@@ -49,6 +48,22 @@ export interface GenerateReaderScriptResult {
   annotatedText: string;
   source: 'vertex' | 'fallback';
 }
+
+const splitLongLine = (text: string, maxLength: number): string[] => {
+  const parts: string[] = [];
+  let current = '';
+  for (const word of text.split(' ')) {
+    const next = current ? `${current} ${word}` : word;
+    if (next.length > maxLength && current) {
+      parts.push(current);
+      current = word;
+    } else {
+      current = next;
+    }
+  }
+  if (current) parts.push(current);
+  return parts.length > 0 ? parts : [text];
+};
 
 const normalizeWhitespace = (value: string): string => (
   String(value || '')

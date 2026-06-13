@@ -11,7 +11,7 @@ export const SectionCard = React.memo(function SectionCard({
 }: SectionCardProps) {
   return (
     <div
-      className={`relative overflow-hidden rounded-3xl border border-white/5 bg-slate-950/40 shadow-2xl backdrop-blur-2xl ring-1 ring-white/10 transition-all duration-500 hover:ring-white/20 ${className}`}
+      className={`relative overflow-hidden rounded-3xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] shadow-2xl ring-1 ring-[color:var(--vf-border)]/30 transition-all duration-500 hover:ring-white/20 ${className}`}
       {...props}
     >
       {/* Subtle Inner Glow */}

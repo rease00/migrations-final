@@ -85,7 +85,7 @@ const AppErrorFallback: React.FC<{ message: string; onRetry: () => void }> = ({ 
       style={{
         position: 'absolute', top: '38%', left: '50%',
         width: '600px', height: '600px', borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(71,214,202,.09) 0%, rgba(79,124,255,.05) 45%, transparent 70%)',
+        background: 'radial-gradient(circle, rgba(56,232,208,.09) 0%, rgba(79,124,255,.05) 45%, transparent 70%)',
         pointerEvents: 'none',
         animation: 'vf-err-orb 14s ease-in-out infinite',
       }}
@@ -96,7 +96,7 @@ const AppErrorFallback: React.FC<{ message: string; onRetry: () => void }> = ({ 
       className="relative w-full max-w-md rounded-2xl p-6"
       style={{
         background: '#151b25',
-        border: '1px solid rgba(71,214,202,.15)',
+        border: '1px solid rgba(56,232,208,.15)',
         animation: 'vf-err-card-glow 3.5s ease-in-out infinite',
       }}
     >
@@ -109,7 +109,7 @@ const AppErrorFallback: React.FC<{ message: string; onRetry: () => void }> = ({ 
         <span
           style={{
             width: 7, height: 7, borderRadius: '50%',
-            background: '#47d6ca', flexShrink: 0,
+            background: 'var(--vf-accent-primary)', flexShrink: 0,
             animation: 'vf-err-dot 2s ease-in-out infinite',
           }}
         />
@@ -143,7 +143,7 @@ const AppErrorFallback: React.FC<{ message: string; onRetry: () => void }> = ({ 
           type="button"
           onClick={onRetry}
           style={{
-            background: 'linear-gradient(100deg,#47d6ca 0%,#38b2ac 50%,#4f7cff 100%)',
+            background: 'linear-gradient(100deg,var(--vf-accent-primary) 0%,#38b2ac 50%,var(--vf-accent-secondary) 100%)',
             backgroundSize: '200% auto',
             animation: 'vf-err-shimmer 4s linear infinite',
             border: 'none', borderRadius: 8,
@@ -167,7 +167,7 @@ const AppErrorFallback: React.FC<{ message: string; onRetry: () => void }> = ({ 
             transition: 'border-color .2s, color .2s',
           }}
           onMouseEnter={e => {
-            (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(71,214,202,.3)';
+            (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(56,232,208,.3)';
             (e.currentTarget as HTMLButtonElement).style.color = '#e3e8ef';
           }}
           onMouseLeave={e => {

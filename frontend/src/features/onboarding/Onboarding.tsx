@@ -1,8 +1,9 @@
 import React, { type CSSProperties } from 'react';
 import { ArrowRight, AudioLines, BookOpen, Mic2, Sparkles, WandSparkles, Zap } from 'lucide-react';
-import { AppScreen } from '@/types';
+import { useNavigate } from 'react-router';
 import { BrandLogo } from '@/components/BrandLogo';
 import { STORAGE_KEYS } from '../../shared/storage/keys';
+import '../../styles/auth-onboarding.css';
 import { writeStorageString } from '../../shared/storage/localStore';
 import type { AuthRouteMode } from '../../app/navigation';
 import {
@@ -11,7 +12,6 @@ import {
 } from '../../shared/auth/signupLock';
 
 interface OnboardingProps {
-  setScreen: (screen: AppScreen) => void;
   openAuthScreen?: (mode: AuthRouteMode) => void;
 }
 
@@ -51,17 +51,19 @@ const FEATURE_CHIPS = [
 
 const WAVE_HEIGHTS = [0.45, 0.78, 0.55, 0.92, 0.65, 0.82, 0.48, 0.7, 0.58, 0.88, 0.42, 0.72] as const;
 
-export const Onboarding: React.FC<OnboardingProps> = ({ setScreen, openAuthScreen }) => {
+export const Onboarding: React.FC<OnboardingProps> = ({ openAuthScreen }) => {
+  const navigate = useNavigate();
+
   const goToSignup = () => {
     writeStorageString(STORAGE_KEYS.authIntent, 'login');
     if (openAuthScreen) { openAuthScreen('login'); return; }
-    setScreen(AppScreen.LOGIN);
+    navigate('/app/login');
   };
 
   const goToLogin = () => {
     writeStorageString(STORAGE_KEYS.authIntent, 'login');
     if (openAuthScreen) { openAuthScreen('login'); return; }
-    setScreen(AppScreen.LOGIN);
+    navigate('/app/login');
   };
 
   return (
@@ -163,7 +165,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ setScreen, openAuthScree
               onClick={goToLogin}
               className="ap-btn-secondary sm:w-auto"
             >
-              Sign In
+              Learn More <ArrowRight size={14} />
             </button>
           </div>
         </section>

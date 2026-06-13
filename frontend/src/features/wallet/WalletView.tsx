@@ -1,40 +1,28 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNavigation } from 'react-router';
 import {
   Wallet,
   ArrowDownToLine,
-  ArrowUpFromLine,
-  BookOpen,
   Mic,
   Zap,
   ChevronRight,
   RefreshCw,
-  AlertCircle,
-  Receipt,
 } from 'lucide-react';
-import type {
-  VnTransaction,
-} from '../../../types';
-import { fetchVnTransactions } from '@services/vnTokenService';
-import { EmptyState } from '@/ui/EmptyState';
-import { Spinner } from '@/ui/Spinner';
-
 /* ────────────────────────────── Types ────────────────────────────── */
 
-export type WalletTab = 'vf' | 'vc' | 'vn';
+export type WalletTab = 'vf' | 'vc';
 
 export interface WalletBalances {
   vfSpendable: number;
   vfFreeRemaining: number;
   vfPaid: number;
   vcSpendable: number;
-  vnBalance: number;
 }
 
 export interface WalletViewProps {
   balances: WalletBalances;
   isAuthor?: boolean;
-  onBuyTokens?: (tab: 'token' | 'vc' | 'vn') => void;
+  onBuyTokens?: (tab: 'token' | 'vc') => void;
   onWithdraw?: () => void;
   onRefresh?: () => void;
 }
@@ -50,17 +38,6 @@ function fmt(n: number): string {
 const TAB_META: Record<WalletTab, { label: string; icon: React.ReactNode; color: string }> = {
   vf: { label: 'Voice Flow', icon: <Zap className="h-4 w-4" />, color: 'text-amber-400' },
   vc: { label: 'Voice Credits', icon: <Mic className="h-4 w-4" />, color: 'text-purple-400' },
-  vn: { label: 'Novel Tokens', icon: <BookOpen className="h-4 w-4" />, color: 'text-emerald-400' },
-};
-
-const TXN_TYPE_LABELS: Record<string, string> = {
-  vn_purchase: 'Purchased VN',
-  chapter_unlock: 'Chapter unlock',
-  full_novel_unlock: 'Novel unlock',
-  author_earning: 'Author earning',
-  withdrawal: 'Withdrawal',
-  refund: 'Refund',
-  daily_free_unlock: 'Daily free unlock',
 };
 
 /* ────────────────────────────── Component ────────────────────────── */
@@ -73,48 +50,14 @@ export default function WalletView({
   onRefresh,
 }: WalletViewProps) {
   const [activeTab, setActiveTab] = useState<WalletTab>('vf');
-  const [transactions, setTransactions] = useState<VnTransaction[]>([]);
-  const [loadingTxns, setLoadingTxns] = useState(false);
-  const [txnsError, setTxnsError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
 
   const navigation = useNavigation();
   const isRouteLoading = navigation.state === 'loading';
 
-  const retryTxns = useCallback(() => {
-    setTxnsError(null);
-    setReloadKey((k) => k + 1);
-  }, []);
-
-  /* ── Fetch VN transactions when VN tab is active ── */
-  useEffect(() => {
-    if (activeTab !== 'vn') return;
-    let cancelled = false;
-    setLoadingTxns(true);
-    setTxnsError(null);
-    fetchVnTransactions(20)
-      .then((txns) => {
-        if (!cancelled) setTransactions(txns);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          const msg = err instanceof Error ? err.message : 'Failed to load transactions.';
-          setTxnsError(msg);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingTxns(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeTab, reloadKey]);
-
   const handleBuy = useCallback(() => {
-    const mapping: Record<WalletTab, 'token' | 'vc' | 'vn'> = {
+    const mapping: Record<WalletTab, 'token' | 'vc'> = {
       vf: 'token',
       vc: 'vc',
-      vn: 'vn',
     };
     onBuyTokens?.(mapping[activeTab]);
   }, [activeTab, onBuyTokens]);
@@ -122,8 +65,8 @@ export default function WalletView({
   /* ────────────── Render ────────────── */
   return (
     <div
-      className="flex min-h-0 flex-col rounded-2xl border border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface)]/80 backdrop-blur-md"
-      aria-busy={isRouteLoading || loadingTxns}
+      className="flex min-h-0 flex-col rounded-2xl border border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface)]"
+      aria-busy={isRouteLoading}
     >
       {/* ── Header ── */}
       <div className="flex items-center justify-between border-b border-[color:var(--vf-border)]/30 px-4 py-3 sm:px-6">
@@ -183,14 +126,6 @@ export default function WalletView({
             ]}
           />
         )}
-        {activeTab === 'vn' && (
-          <BalanceGrid
-            items={[
-              { label: 'Balance', value: fmt(balances.vnBalance), unit: 'VN' },
-            ]}
-          />
-        )}
-
         {/* ── Action buttons ── */}
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           <button
@@ -200,66 +135,8 @@ export default function WalletView({
             <ArrowDownToLine className="h-4 w-4" />
             Buy {activeTab.toUpperCase()} Tokens
           </button>
-          {isAuthor && activeTab === 'vn' && onWithdraw && (
-            <button
-              onClick={onWithdraw}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)] px-4 py-2.5 text-sm font-semibold text-[color:var(--vf-text-muted)] transition hover:bg-[color:var(--vf-surface-soft)]/80"
-            >
-              <ArrowUpFromLine className="h-4 w-4" />
-              Withdraw VN
-            </button>
-          )}
         </div>
       </div>
-
-      {/* ── Transaction history (VN tab only) ── */}
-      {activeTab === 'vn' && (
-        <div className="border-t border-[color:var(--vf-border)]/30 px-4 pb-4 pt-3 sm:px-6" aria-busy={loadingTxns}>
-          <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-[color:var(--vf-text-muted)]">
-            Recent Transactions
-          </h3>
-          {loadingTxns ? (
-            <div
-              role="status"
-              aria-live="polite"
-              aria-label="Loading transactions"
-              className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500"
-            >
-              <Spinner size="sm" />
-              <span>Loading…</span>
-            </div>
-          ) : txnsError ? (
-            <div
-              role="alert"
-              aria-live="assertive"
-              className="flex flex-col items-center justify-center gap-3 py-6 text-center"
-            >
-              <AlertCircle aria-hidden="true" className="h-6 w-6 text-rose-400" />
-              <p className="text-xs text-rose-200">{txnsError}</p>
-              <button
-                type="button"
-                onClick={retryTxns}
-                className="rounded-md border border-rose-400/30 px-3 py-1 text-xs font-semibold text-rose-100 transition hover:bg-rose-400/10"
-              >
-                Try again
-              </button>
-            </div>
-          ) : transactions.length === 0 ? (
-            <EmptyState
-              icon={<Receipt aria-hidden="true" />}
-              title="No transactions yet"
-              description="Your VN earnings and spends will show up here as soon as activity starts."
-              className="py-6"
-            />
-          ) : (
-            <ul className="space-y-1.5">
-              {transactions.map((tx) => (
-                <TransactionRow key={tx.id} tx={tx} />
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
     </div>
   );
 }
@@ -289,37 +166,13 @@ function BalanceGrid({ items }: { items: { label: string; value: string; unit: s
   );
 }
 
-function TransactionRow({ tx }: { tx: VnTransaction }) {
-  const isCredit = tx.amount > 0;
-  return (
-    <li className="flex items-center justify-between rounded-lg bg-[color:var(--vf-surface-soft)]/40 px-3 py-2 text-xs">
-      <div className="flex items-center gap-2">
-        <span
-          className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
-            isCredit ? 'bg-emerald-900/50 text-emerald-400' : 'bg-red-900/50 text-red-400'
-          }`}
-        >
-          {isCredit ? '+' : '−'}
-        </span>
-        <span className="text-[color:var(--vf-text-muted)]">{TXN_TYPE_LABELS[tx.type] ?? tx.type}</span>
-      </div>
-      <span className={`font-semibold ${isCredit ? 'text-emerald-400' : 'text-red-400'}`}>
-        {isCredit ? '+' : ''}
-        {fmt(tx.amount)} VN
-      </span>
-    </li>
-  );
-}
-
 /* ────────── Compact wallet badge for header/nav ────────── */
 
 export function WalletBadge({
   vfBalance,
-  vnBalance,
   onClick,
 }: {
   vfBalance: number;
-  vnBalance: number;
   onClick?: () => void;
 }) {
   return (
@@ -330,8 +183,6 @@ export function WalletBadge({
     >
       <Wallet className="h-3.5 w-3.5 text-[color:var(--vf-text-muted)]" />
       <span className="font-medium text-amber-400">{fmt(vfBalance)}</span>
-      <span className="text-slate-500">|</span>
-      <span className="font-medium text-emerald-400">{fmt(vnBalance)}</span>
       <ChevronRight className="h-3 w-3 text-slate-500" />
     </button>
   );

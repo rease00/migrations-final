@@ -1,0 +1,31 @@
+{
+  "agent": "css-layout-responsive-auditor",
+  "scores": { "flexGrid": 65, "responsive": 55, "overflow": 50, "zIndex": 60, "positioning": 70, "spacing": 65, "printRtl": 20, "overall": 61 },
+  "flexGridIssues": [
+    {"type": "missing-flex-wrap", "file": "frontend/app/globals.css", "line": 178, "description": "overflow-x:hidden on body masks horizontal overflow from flex containers without flex-wrap", "severity": "critical"},
+    {"type": "grid-no-responsive", "file": "Various", "description": "Several grids skip from 1→2→4 columns with no 3-column intermediate step", "severity": "medium"},
+    {"type": "missing-min-width-0", "file": "Various CSS", "description": "Only 6 instances of min-width:0 on flex children across all CSS; most truncation contexts lack this guardrail", "severity": "medium"}
+  ],
+  "breakpointGaps": [
+    {"component": "Multiple components", "missingBreakpoints": ["mobile (<640px)", "tablet (640-1024px)"], "file": "Various", "description": "7 different pixel values used across 4 CSS entry points with mixed min-width/max-width approaches. No shared semantic breakpoint scale."}
+  ],
+  "overflowIssues": [
+    {"file": "frontend/app/globals.css", "line": 178, "description": "overflow-x: hidden on body — masks layout bugs, breaks position: sticky in WebKit", "severity": "critical"}
+  ],
+  "zIndexConflicts": [
+    {"zValue": 60, "context": "Z-index values (60, 100, 3) arbitrary — theme defines --z-dock, --z-overlay, --z-modal but none are used", "severity": "medium"}
+  ],
+  "positioningIssues": [],
+  "spacingBugs": [],
+  "criticalIssues": [
+    "overflow-x:hidden on body masks horizontal layout bugs, breaks position:sticky in WebKit",
+    "Inconsistent breakpoint strategy — 7 different pixel values across 4 CSS entry points"
+  ],
+  "warnings": [
+    "No logical properties / RTL support — only 2 instances across entire frontend",
+    "No @container queries — auth cards, workspace panels, library grids prime candidates",
+    "Print styles missing from landing v1 and auth pages",
+    "Theme defines z-index scale but none of the values are used in practice"
+  ],
+  "score": 61
+}

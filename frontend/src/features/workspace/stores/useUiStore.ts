@@ -1,8 +1,9 @@
 import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
 import { WorkspaceTab as Tab } from '@/features/workspace/model/tabs';
 import type { AdminOpsTab } from '@/app/workspace/mainAppHelpers';
 import type { SidebarMode, StudioRailTab } from '@/features/studio/model/layout';
-import type { UiTheme, UiMotionLevel } from '@/app/workspace/studioTypes';
+import type { UiTheme } from '@/app/workspace/studioTypes';
 import type { UiBrandThemeId } from '@/shared/theme/brandThemes';
 import { STORAGE_KEYS } from '@/shared/storage/keys';
 import { readStorageString, writeStorageString } from '@/shared/storage/localStore';
@@ -22,7 +23,6 @@ export interface UiState {
   uiTheme: UiTheme;
   resolvedTheme: 'light' | 'dark';
   uiBrandTheme: UiBrandThemeId;
-  uiMotionLevel: UiMotionLevel;
   uiStaticMode: boolean;
   uiFontScale: number;
 
@@ -40,7 +40,6 @@ export interface UiState {
   setUiTheme: (theme: UiTheme | ((prev: UiTheme) => UiTheme)) => void;
   setResolvedTheme: (theme: 'light' | 'dark' | ((prev: 'light' | 'dark') => 'light' | 'dark')) => void;
   setUiBrandTheme: (theme: UiBrandThemeId | ((prev: UiBrandThemeId) => UiBrandThemeId)) => void;
-  setUiMotionLevel: (level: UiMotionLevel | ((prev: UiMotionLevel) => UiMotionLevel)) => void;
   setUiStaticMode: (staticMode: boolean | ((prev: boolean) => boolean)) => void;
   setUiFontScale: (scale: number | ((prev: number) => number)) => void;
 }
@@ -62,10 +61,11 @@ export interface UiState {
  */
 const DEFAULT_UI_THEME: UiTheme = 'dark';
 const DEFAULT_UI_BRAND_THEME: UiBrandThemeId = 'vflow';
-const DEFAULT_UI_MOTION_LEVEL: UiMotionLevel = 'rich';
 const DEFAULT_UI_FONT_SCALE = 1.0;
 
-export const useUiStore = create<UiState>((set) => ({
+export const useUiStore = create<UiState>()(
+  devtools(
+    (set) => ({
   viewportHeight: typeof window === 'undefined' ? 0 : Math.max(0, Math.round(window.innerHeight || 0)),
   activeTab: Tab.STUDIO, // Set default, initialized by MainApp component
   initialAdminOpsTab: 'usage',
@@ -79,7 +79,6 @@ export const useUiStore = create<UiState>((set) => ({
   uiTheme: DEFAULT_UI_THEME,
   resolvedTheme: 'dark',
   uiBrandTheme: DEFAULT_UI_BRAND_THEME,
-  uiMotionLevel: DEFAULT_UI_MOTION_LEVEL,
   uiStaticMode: false,
   uiFontScale: DEFAULT_UI_FONT_SCALE,
 
@@ -119,11 +118,6 @@ export const useUiStore = create<UiState>((set) => ({
     writeStorageString(STORAGE_KEYS.uiBrandTheme, newTheme);
     return { uiBrandTheme: newTheme };
   }),
-  setUiMotionLevel: (level) => set((state) => {
-    const newLevel = typeof level === 'function' ? level(state.uiMotionLevel) : level;
-    writeStorageString(STORAGE_KEYS.uiMotionLevel, newLevel);
-    return { uiMotionLevel: newLevel };
-  }),
   setUiStaticMode: (staticMode) => set((state) => {
     const newMode = typeof staticMode === 'function' ? staticMode(state.uiStaticMode) : staticMode;
     writeStorageString(STORAGE_KEYS.uiStaticMode, String(newMode));
@@ -134,4 +128,7 @@ export const useUiStore = create<UiState>((set) => ({
     writeStorageString(STORAGE_KEYS.uiFontScale, String(newScale));
     return { uiFontScale: newScale };
   }),
-}));
+}),
+    { name: 'UiStore' },
+  ),
+);

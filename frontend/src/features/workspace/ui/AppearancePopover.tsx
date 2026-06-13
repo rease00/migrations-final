@@ -9,15 +9,14 @@ import {
   Type,
   ZapOff,
   Zap as ZapOn,
-  Waves,
-  Wind,
+
 } from "lucide-react";
 import {
   UI_BRAND_THEME_CONFIGS,
   UI_BRAND_THEME_ORDER,
   type UiBrandThemeId,
 } from "@/shared/theme/brandThemes";
-import type { UiTheme, UiMotionLevel } from "@/app/workspace/studioTypes";
+import type { UiTheme } from "@/app/workspace/studioTypes";
 import { useWorkspaceViewport } from "@/shared/ui/useWorkspaceViewport";
 
 interface AppearancePopoverProps {
@@ -29,10 +28,6 @@ interface AppearancePopoverProps {
   setUiTheme: (theme: UiTheme | ((prev: UiTheme) => UiTheme)) => void;
   uiBrandTheme: UiBrandThemeId;
   setUiBrandTheme: (theme: UiBrandThemeId) => void;
-  uiMotionLevel: UiMotionLevel;
-  setUiMotionLevel: (
-    level: UiMotionLevel | ((prev: UiMotionLevel) => UiMotionLevel),
-  ) => void;
   uiStaticMode: boolean;
   setUiStaticMode: (staticMode: boolean | ((prev: boolean) => boolean)) => void;
   uiFontScale: number;
@@ -48,7 +43,7 @@ const themeIcons = {
 } as const;
 
 const brandColors: Record<UiBrandThemeId, string[]> = {
-  vflow: ["#47d6ca", "#4f7cff", "#f3b86b"],
+  vflow: ["#38e8d0", "#4f7cff", "#ffb76b"],
   neon: ["#22d3ee", "#8b5cf6", "#ec4899"],
   aurora: ["#38e8d0", "#4f7cff", "#ffb76b"],
   sunset: ["#fb7185", "#fb923c", "#a78bfa"],
@@ -61,8 +56,6 @@ function AppearancePanel({
   setUiTheme,
   uiBrandTheme,
   setUiBrandTheme,
-  uiMotionLevel,
-  setUiMotionLevel,
   uiStaticMode,
   setUiStaticMode,
   uiFontScale,
@@ -136,56 +129,6 @@ function AppearancePanel({
                 >
                   {theme.label.split(" ")[0]}
                 </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Motion Level */}
-      <div>
-        <div className="mb-2 text-xs font-bold uppercase tracking-widest text-[color:var(--vf-text-muted)]">
-          Motion Level
-        </div>
-        <div className="flex bg-black/10 dark:bg-white/5 p-0.5 rounded-lg gap-0.5">
-          {[
-            {
-              id: "off" as const,
-              label: "Off",
-              icon: Wind,
-              desc: "No animations",
-            },
-            {
-              id: "balanced" as const,
-              label: "Balanced",
-              icon: Waves,
-              desc: "Short transitions",
-            },
-            {
-              id: "rich" as const,
-              label: "Rich",
-              icon: ZapOn,
-              desc: "Full animations",
-            },
-          ].map(({ id, label, icon: Icon, desc }) => {
-            const active = uiMotionLevel === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  setUiMotionLevel(id);
-                  showToast(`Motion: ${label}`, "success");
-                }}
-                className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer border ${
-                  active
-                    ? "bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/30 shadow-sm"
-                    : "text-[color:var(--vf-text-muted)] border-transparent hover:bg-[color:var(--vf-surface-soft)] hover:text-[color:var(--vf-text)]"
-                }`}
-                title={desc}
-              >
-                <Icon size={12} />
-                {label}
               </button>
             );
           })}
@@ -303,7 +246,7 @@ export const AppearancePopover: React.FC<AppearancePopoverProps> = (props) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReducedMotion ? 0.05 : 0.15 }}
-            className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-[0.5px]"
+            className="fixed inset-0 z-[100] bg-black/30"
             onClick={onClose}
           />
 
@@ -326,7 +269,7 @@ export const AppearancePopover: React.FC<AppearancePopoverProps> = (props) => {
                 : { type: "spring", stiffness: 500, damping: 35 }
             }
             style={{ right: rightOffset }}
-            className="fixed top-[58px] z-[101] w-[260px] max-h-[calc(100dvh-80px)] overflow-y-auto rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/95 backdrop-blur-md shadow-2xl overflow-hidden"
+            className="fixed top-[58px] z-[101] w-[260px] max-h-[calc(100dvh-80px)] overflow-y-auto rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] shadow-2xl overflow-hidden"
           >
             <div className="flex items-center justify-between px-3 pt-2.5 pb-1 border-b border-[color:var(--vf-border)]/10">
               <span className="text-xs font-black uppercase tracking-[0.15em] text-[color:var(--vf-text-muted)] opacity-80">

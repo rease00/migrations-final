@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GripVertical, Loader2, Plus, Sparkles, Trash2, Wand2, Undo, Redo } from 'lucide-react';
+import '../../styles/auth-onboarding.css';
 import { ScriptBlock, ScriptBlockType, StudioEditorMode } from '@/types';
 import {
   createEmptyDialogueBlock,
@@ -359,65 +360,34 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
 
   return (
     <div className={`vf-block-editor relative flex h-full min-h-0 flex-col ${className}`}>
-      {/* ── Unified Toolbar: True Single Row ── */}
-      <div className="vf-block-editor__header vf-block-editor__header--compact flex items-center border-b border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-muted)]/80 backdrop-blur-md px-2 py-1.5 gap-1 sm:px-3 sm:py-2 sm:gap-1.5 md:px-4 md:py-2.5 md:gap-2 lg:px-5 lg:gap-2.5 xl:px-6 xl:py-3 xl:gap-3 overflow-hidden">
-        {/* ── LEFT GROUP: Mode toggle + Undo/Redo + Audio Novel + Add Block ── */}
-        <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
+      {/* ── Unified Toolbar ── */}
+      <div className="flex items-center border-b border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] px-2.5 py-1.5 gap-1.5 overflow-hidden min-h-[38px]">
+        {/* LEFT: Mode toggle + Undo/Redo + Audio Novel */}
+        <div className="flex items-center gap-0.5 shrink-0">
 
-          {/* Mode Toggle (Blocks / Raw) */}
-          <div className="vf-block-editor__mode-toggle inline-flex items-center gap-0.5 rounded-lg md:rounded-xl border border-[color:var(--vf-border)]/50 p-0.5 md:p-0.5 bg-[color:var(--vf-surface-soft)]/40 shadow-inner shrink-0">
-            <button
-              type="button"
-              onClick={() => onModeChange('blocks')}
-              className={`vf-block-editor__mode-btn rounded-md md:rounded-lg px-1.5 py-0.5 md:px-2 md:py-1 text-xs sm:text-xs md:text-xs font-bold transition-all duration-200 ${
-                mode === 'blocks'
-                  ? 'bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] text-white shadow-md'
-                  : 'text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)]'
-              }`}
-            >
-              Blocks
+          {/* Mode Toggle */}
+          <div className="inline-flex items-center gap-0.5 rounded-md border border-[color:var(--vf-border)]/40 p-0.5 bg-[color:var(--vf-surface)]/50 shrink-0">
+            {(['blocks', 'raw'] as const).map((m) => (
+              <button key={m} type="button" onClick={() => onModeChange(m)}
+                className={`rounded px-2 py-0.5 text-[11px] font-bold transition-all ${mode === m ? 'bg-[color:var(--vf-accent-primary)] text-white shadow-sm' : 'text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)]'}`}>
+                {m === 'blocks' ? 'Blocks' : 'Raw'}
+              </button>
+            ))}
+          </div>
+
+          {/* Undo/Redo */}
+          <div className="flex items-center gap-px rounded-md border border-[color:var(--vf-border)]/40 p-0.5 bg-[color:var(--vf-surface)]/50 shrink-0">
+            <button type="button" onClick={handleUndo} disabled={historyState.index <= 0 || disabled}
+              className="p-0.5 rounded hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] disabled:opacity-20 disabled:hover:bg-transparent transition" title="Undo (Ctrl+Z)" aria-label="Undo change">
+              <Undo className="h-2.5 w-2.5" />
             </button>
-            <button
-              type="button"
-              onClick={() => onModeChange('raw')}
-              className={`vf-block-editor__mode-btn rounded-md md:rounded-lg px-1.5 py-0.5 md:px-2 md:py-1 text-xs sm:text-xs md:text-xs font-bold transition-all duration-200 ${
-                mode === 'raw'
-                  ? 'bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] text-white shadow-md'
-                  : 'text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)]'
-              }`}
-            >
-              Raw
+            <button type="button" onClick={handleRedo} disabled={historyState.index >= historyState.stack.length - 1 || disabled}
+              className="p-0.5 rounded hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] disabled:opacity-20 disabled:hover:bg-transparent transition" title="Redo (Ctrl+Y)" aria-label="Redo change">
+              <Redo className="h-2.5 w-2.5" />
             </button>
           </div>
 
-          {/* Undo / Redo — icon-only pill */}
-          <div className="flex items-center gap-0.5 rounded-lg md:rounded-xl border border-[color:var(--vf-border)]/50 p-0.5 md:p-0.5 bg-[color:var(--vf-surface-soft)]/40 shrink-0">
-            <button
-              type="button"
-              onClick={handleUndo}
-              disabled={historyState.index <= 0 || disabled}
-              className="p-1 md:p-1.5 rounded-md md:rounded-lg hover:bg-[color:var(--vf-surface-soft)]/80 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] disabled:opacity-20 disabled:hover:bg-transparent transition-all duration-200 active:scale-90"
-              title="Undo (Ctrl+Z)"
-              aria-label="Undo change"
-            >
-              <Undo className="h-3 w-3 md:h-3.5 md:w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleRedo}
-              disabled={historyState.index >= historyState.stack.length - 1 || disabled}
-              className="p-1 md:p-1.5 rounded-md md:rounded-lg hover:bg-[color:var(--vf-surface-soft)]/80 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] disabled:opacity-20 disabled:hover:bg-transparent transition-all duration-200 active:scale-90"
-              title="Redo (Ctrl+Y)"
-              aria-label="Redo change"
-            >
-              <Redo className="h-3 w-3 md:h-3.5 md:w-3.5" />
-            </button>
-          </div>
-
-          {/* Thin divider */}
-          <div className="w-px h-3 md:h-4 bg-[color:var(--vf-border)]/40 shrink-0" />
-
-          {/* Audio Novel — icon + label on sm+, icon-only on xs */}
+          {/* Audio Novel */}
           {onProofread && (
             <ProofreadCluster
               isBusy={isProofreadBusy}
@@ -427,20 +397,15 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
             />
           )}
 
-          {/* Quick Insert / Add block buttons (only in Blocks mode) */}
+          {/* Add Block */}
           {mode === 'blocks' && (
-            <div className="relative flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={() => setMenuOpen((prev) => !prev)}
-                className="vf-block-editor__quick rounded-lg md:rounded-xl border border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/20 px-1.5 py-0.5 sm:px-2 sm:py-1 md:px-2.5 md:py-1 text-xs sm:text-xs md:text-xs font-bold text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)]/55 transition-all duration-200"
-                title="Add block (+)"
-              >
-                <Plus className="inline h-2.5 w-2.5 md:h-3 md:w-3 md:mr-0.5" />
-                <span className="hidden sm:inline">Add</span>
+            <div className="relative flex items-center">
+              <button type="button" onClick={() => setMenuOpen((prev) => !prev)}
+                className="rounded border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/50 px-2 py-0.5 text-[11px] font-bold text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)] transition" title="Add block (+)">
+                <Plus className="inline h-2.5 w-2.5" /><span className="ml-0.5">Add</span>
               </button>
               {menuOpen && (
-                <div className="vf-block-editor__menu absolute left-0 top-9 z-20 w-40 rounded-xl border border-[color:var(--vf-border)]/50 p-1 shadow-2xl bg-[color:var(--vf-surface-muted)]/95 backdrop-blur-xl">
+                <div className="vf-block-editor__menu absolute left-0 top-9 z-20 w-40 rounded-xl border border-[color:var(--vf-border)]/50 p-1 shadow-2xl bg-[color:var(--vf-surface-muted)]">
                   {([
                     { type: 'dialogue', label: 'Dialogue' },
                     { type: 'sfx', label: 'SFX' },
@@ -465,97 +430,35 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
         {/* ── SPACER ── */}
         <div className="flex-1 min-w-0" />
 
-        {/* ── RIGHT GROUP: Assistant + AI Director (main weapon) + lang + Import + Clear ── */}
-        <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
+        {/* ── RIGHT GROUP: AI Director + Import + Clear ── */}
+        <div className="flex items-center gap-0.5 shrink-0">
 
-          {/* AI Assistant — hidden on xs to save space */}
-          {onAssistantAction && (
-            <button
-              type="button"
-              onClick={onAssistantAction}
-              disabled={disabled}
-              className="hidden sm:flex vf-toolbar-action items-center gap-1 rounded-lg md:rounded-xl px-2 py-1 md:px-2.5 md:py-1.5 text-xs md:text-xs lg:text-xs font-semibold text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)]/50 transition-all duration-200 border border-transparent hover:border-[color:var(--vf-border)]/50"
-              title={assistantActionTitle}
-              aria-label={assistantActionLabel}
-            >
-              <Sparkles aria-hidden="true" className="h-3 w-3 md:h-3.5 md:w-3.5 shrink-0 text-[color:var(--vf-accent-primary)]" />
-              <span>{assistantActionLabel}</span>
-            </button>
-          )}
-
-          {/* AI Director — The Main Weapon. Always visible, full glory */}
+          {/* AI Director */}
           {onDirectorAction && (
-            <div className="vf-studio-director-cluster shrink-0" title={directorActionTitle}>
-              <button
-                type="button"
-                onClick={onDirectorAction}
-                disabled={disabled || directorActionBusy}
-                className="relative overflow-hidden group flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 md:px-4 md:py-2 rounded-full text-xs sm:text-xs md:text-xs font-extrabold text-white bg-gradient-to-r from-[color:var(--vf-accent-primary)] via-[color:var(--vf-accent-secondary)] to-[color:var(--vf-accent-tertiary)] shadow-[0_0_14px_var(--vf-accent-primary-glow)] hover:shadow-[0_0_22px_var(--vf-accent-primary-glow)] border border-[color:var(--vf-accent-primary)]/30 transition-all duration-300 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap"
-                title={directorActionTitle}
-                aria-label={directorActionLabel}
-              >
-                {/* Animated glowing overlay */}
-                <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-[color:var(--vf-accent-tertiary)] via-[color:var(--vf-accent-secondary)] to-[color:var(--vf-accent-primary)] opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-in-out" />
-                <span className="relative flex items-center gap-1 sm:gap-1.5">
-                  {directorActionBusy ? (
-                    <Loader2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 animate-spin shrink-0" />
-                  ) : (
-                    <Wand2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0 text-[color:var(--vf-accent-primary-soft)] group-hover:rotate-12 transition-transform duration-300" />
-                  )}
-                  <span>{directorActionLabel}</span>
-                  {!directorActionBusy && (
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[color:var(--vf-accent-primary)]" />
-                    </span>
-                  )}
-                </span>
+            <div title={directorActionTitle}>
+              <button type="button" onClick={onDirectorAction} disabled={disabled || directorActionBusy}
+                className="relative group inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold text-white bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] shadow-sm hover:shadow-md border border-[color:var(--vf-accent-primary)]/30 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 whitespace-nowrap"
+                title={directorActionTitle} aria-label={directorActionLabel}>
+                {directorActionBusy ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <Wand2 className="h-2.5 w-2.5" />}
+                <span className="hidden sm:inline">{directorActionLabel}</span>
               </button>
             </div>
           )}
 
-          {/* Language tag — hidden on xs */}
-          {detectedLang && (
-            <span className="hidden sm:inline vf-toolbar-tag text-xs md:text-xs font-bold border border-[color:var(--vf-border)]/50 px-1.5 py-0.5 md:px-2 md:py-1 rounded md:rounded-md uppercase text-[color:var(--vf-text-muted)] bg-[color:var(--vf-surface-soft)]/30">
-              {detectedLang}
-            </span>
-          )}
-
-          {/* Thin divider before utility actions */}
-          {(onImport || onClearText) && (
-            <div className="w-px h-3 md:h-4 bg-[color:var(--vf-border)]/40 hidden sm:block shrink-0" />
-          )}
-
-          {/* Import — icon+text on sm+, icon-only on xs */}
+          {/* Import */}
           {onImport && (
-            <button
-              type="button"
-              onClick={onImport}
-              disabled={isImporting || isProofreadBusy}
-              className="vf-toolbar-action flex items-center gap-1 rounded-lg md:rounded-xl border border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/40 px-1.5 py-0.5 sm:px-2 sm:py-1 md:px-2.5 md:py-1.5 text-xs sm:text-xs md:text-xs lg:text-xs font-semibold text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)]/70 transition-all duration-200"
-              title="Import local files"
-            >
-              {isImporting ? (
-                <Loader2 className="h-2.5 w-2.5 md:h-3 md:w-3 animate-spin" />
-              ) : (
-                <span className="text-xs md:text-xs leading-none">&#8679;</span>
-              )}
-              <span className="hidden sm:inline">{isImporting ? 'Importing…' : 'Import'}</span>
+            <button type="button" onClick={onImport} disabled={isImporting}
+              className="rounded border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/50 px-2 py-0.5 text-[11px] font-bold text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)] transition" title="Import files">
+              {isImporting ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <span className="text-xs">&#8679;</span>}
+              <span className="ml-0.5 hidden sm:inline">Import</span>
             </button>
           )}
 
-          {/* Clear — icon-only compact button */}
+          {/* Clear */}
           {onClearText && (
-            <button
-              type="button"
-              onClick={() => {
-                pushHistory(value, true);
-                onClearText();
-              }}
-              className="p-1 md:p-1.5 lg:p-2 rounded-lg md:rounded-xl border border-[color:var(--vf-border)]/50 hover:border-rose-500/20 bg-[color:var(--vf-surface-soft)]/20 text-[color:var(--vf-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-all duration-200 active:scale-95 shrink-0"
-              title="Clear script"
-              aria-label="Clear studio script"
-            >
-              <Trash2 className="h-3 w-3 md:h-3.5 md:w-3.5" />
+            <button type="button" onClick={() => { pushHistory(value, true); onClearText(); }}
+              className="rounded border border-[color:var(--vf-border)]/40 hover:border-rose-500/30 px-2 py-0.5 text-[11px] font-bold text-[color:var(--vf-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition" title="Clear script" aria-label="Clear studio script">
+              <Trash2 className="h-3 w-3" />
             </button>
           )}
         </div>
@@ -569,7 +472,7 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
           disabled={disabled}
           aria-label="Studio script editor (raw mode)"
           placeholder={placeholder}
-          className={`vf-studio-raw-editor custom-scrollbar min-h-0 flex-1 resize-none border-0 bg-transparent px-5 py-4 text-base outline-none ${
+          className={`vf-studio-raw-editor custom-scrollbar min-h-0 flex-1 resize-none border-0 bg-transparent px-3 py-2 text-sm outline-none ${
             hasDevanagari ? 'vf-devanagari' : ''
           }`}
         />

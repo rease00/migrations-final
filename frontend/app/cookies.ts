@@ -1,6 +1,6 @@
 import { createCookie } from "react-router";
 import type { UiBrandThemeId } from "../src/shared/theme/brandThemes";
-import type { UiMotionLevel, UiThemeMode } from "../src/shared/theme/themeDom";
+import type { UiThemeMode } from "../src/shared/theme/themeDom";
 
 /**
  * Server-side cookie helpers for the SSR theme pipeline.
@@ -24,15 +24,8 @@ const ALLOWED_THEME_MODES: ReadonlySet<UiThemeMode> = new Set<UiThemeMode>([
   "system",
 ]);
 
-const ALLOWED_MOTION_LEVELS: ReadonlySet<UiMotionLevel> = new Set<UiMotionLevel>([
-  "off",
-  "balanced",
-  "rich",
-]);
-
 export const THEME_COOKIE_NAME = "vf_ui_theme";
 export const BRAND_COOKIE_NAME = "vf_ui_brand_theme";
-export const MOTION_COOKIE_NAME = "vf_ui_motion_level";
 export const FONT_SCALE_COOKIE_NAME = "vf_ui_font_scale";
 export const STATIC_MODE_COOKIE_NAME = "vf_ui_static_mode";
 
@@ -46,20 +39,15 @@ const cookieBase = {
 
 export const themeCookie = createCookie(THEME_COOKIE_NAME, cookieBase);
 export const brandCookie = createCookie(BRAND_COOKIE_NAME, cookieBase);
-export const motionCookie = createCookie(MOTION_COOKIE_NAME, cookieBase);
 export const fontScaleCookie = createCookie(FONT_SCALE_COOKIE_NAME, cookieBase);
 export const staticModeCookie = createCookie(STATIC_MODE_COOKIE_NAME, cookieBase);
 
 const isThemeMode = (value: unknown): value is UiThemeMode =>
   typeof value === "string" && ALLOWED_THEME_MODES.has(value as UiThemeMode);
 
-const isMotionLevel = (value: unknown): value is UiMotionLevel =>
-  typeof value === "string" && ALLOWED_MOTION_LEVELS.has(value as UiMotionLevel);
-
 export interface ResolvedUiThemeSnapshot {
   themeMode: UiThemeMode;
   brandTheme: UiBrandThemeId;
-  motionLevel: UiMotionLevel;
   fontScale: number;
   staticMode: boolean;
 }
@@ -67,23 +55,21 @@ export interface ResolvedUiThemeSnapshot {
 const DEFAULT_FONT_SCALE = 1.0;
 
 /**
- * Parse all five theme cookies off a single `Cookie` header. Falls back
+ * Parse all theme cookies off a single `Cookie` header. Falls back
  * to a sensible default for every value that is missing or invalid —
  * callers can use the result unconditionally.
  */
 export const parseResolvedUiTheme = async (
   cookieHeader: string | null,
 ): Promise<ResolvedUiThemeSnapshot> => {
-  const [rawTheme, rawBrand, rawMotion, rawFontScale, rawStatic] = await Promise.all([
+  const [rawTheme, rawBrand, rawFontScale, rawStatic] = await Promise.all([
     themeCookie.parse(cookieHeader),
     brandCookie.parse(cookieHeader),
-    motionCookie.parse(cookieHeader),
     fontScaleCookie.parse(cookieHeader),
     staticModeCookie.parse(cookieHeader),
   ]);
 
   const themeMode: UiThemeMode = isThemeMode(rawTheme) ? rawTheme : "dark";
-  const motionLevel: UiMotionLevel = isMotionLevel(rawMotion) ? rawMotion : "rich";
 
   let fontScale = DEFAULT_FONT_SCALE;
   if (typeof rawFontScale === "number" && Number.isFinite(rawFontScale)) {
@@ -106,7 +92,6 @@ export const parseResolvedUiTheme = async (
       typeof rawBrand === "string" && rawBrand.length > 0
         ? (rawBrand as UiBrandThemeId)
         : "vflow",
-    motionLevel,
     fontScale,
     staticMode,
   };

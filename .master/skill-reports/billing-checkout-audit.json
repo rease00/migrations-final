@@ -1,0 +1,23 @@
+{
+  "skill": "billing-checkout-audit",
+  "score": 58,
+  "criticalCount": 7,
+  "highCount": 11,
+  "mediumCount": 9,
+  "topIssues": [
+    "CRITICAL: Dual route implementations (frontend vs apps/studio) — independent billing logic with subtle differences",
+    "CRITICAL: No Stripe SDK — direct REST API calls with manual form encoding, no retry, no idempotency",
+    "CRITICAL: Webhook replay protection differs between implementations — one has 5-min window, other doesn't",
+    "CRITICAL: Checkout lock mechanism may create deadlocks under concurrent requests",
+    "HIGH: Stripe webhook verification uses different crypto libraries (Node crypto vs Web Crypto API)",
+    "HIGH: No idempotency keys on Stripe mutation calls — risk of duplicate charges on network retry",
+    "HIGH: Plan price IDs hardcoded instead of using lookup_key resolution",
+    "HIGH: No billing address collection for tax/fraud purposes",
+    "HIGH: No invoice/receipt generation in the app — relies entirely on Stripe email receipts"
+  ],
+  "domainScores": {
+    "stripeConfig": 55, "checkoutUX": 60, "subscriptionLifecycle": 55,
+    "duplicateChargePrevention": 45, "infraCost": 65, "billingSpikeDetection": 50, "webhookReliability": 60
+  },
+  "outputFile": ".audit/billing/BILLING_CHECKOUT_REPORT.md"
+}

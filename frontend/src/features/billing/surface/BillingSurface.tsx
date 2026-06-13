@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from 'react-router';
-import { ArrowLeft, ArrowLeftRight, BookOpen, Coins, CreditCard, Sparkles } from 'lucide-react';
-import type { BillingPlanKey, TokenPackKey, VnTokenPackKey } from '@/services/accountService';
+import { ArrowLeft, ArrowLeftRight, Coins, CreditCard, Sparkles } from 'lucide-react';
+import type { BillingPlanKey, TokenPackKey } from '@/services/accountService';
 import { useBillingActions } from '../hooks/useBillingActions';
-import { BILLING_PLAN_ROWS, BILLING_TOKEN_PACK_ROWS, BILLING_VC_PACK_ROWS, BILLING_VN_PACK_ROWS, type BillingVcPackCatalogKey } from '../catalog';
+import { BILLING_PLAN_ROWS, BILLING_TOKEN_PACK_ROWS, BILLING_VC_PACK_ROWS, type BillingVcPackCatalogKey } from '../catalog';
 import { useManagedTabs } from '../../../shared/ui/tabs';
 import { LegalLinks } from '../../legal/LegalLinks';
 import { useLocation, useSearchParams } from 'react-router';
@@ -121,7 +121,6 @@ const tabTokenToId = (token: string): BillingSurfaceTab => {
   if (safeToken === 'subscription' || safeToken === 'plan' || safeToken === 'plans') return 'plans';
   if (safeToken === 'token-buy' || safeToken === 'token' || safeToken === 'buy') return 'token';
   if (safeToken === 'vc-packs' || safeToken === 'vc' || safeToken === 'vc-pack') return 'vc';
-  if (safeToken === 'vn-packs' || safeToken === 'vn' || safeToken === 'vn-pack') return 'vn';
   if (safeToken === 'coupon') return 'plans';
   return 'plans';
 };
@@ -134,7 +133,6 @@ const parseTabFromSearch = (search: string): BillingSurfaceTab => {
 const tabIdToToken = (tab: BillingSurfaceTab): string => {
   if (tab === 'plans') return 'subscription';
   if (tab === 'token') return 'token-buy';
-  if (tab === 'vn') return 'vn-packs';
   return 'vc-packs';
 };
 
@@ -176,11 +174,6 @@ const BILLING_TAB_CONTENT: Record<
     title: 'Unlock voice-clone capacity without guessing the checkout path.',
     description: 'Choose the right voice-minute pack, preview USD with a native toggle, and complete checkout in INR.',
   },
-  vn: {
-    eyebrow: 'Novel tokens (VN)',
-    title: 'Buy VN tokens to unlock published novel chapters.',
-    description: 'Each VN token lets you unlock chapters from published novels. Compare packs and pick the best value.',
-  },
 };
 
 const PUBLIC_PLAN_STORY: Record<BillingPlanKey, string> = {
@@ -219,6 +212,7 @@ interface BillingAuthPromptState {
   message: string;
 }
 
+// TODO: use cn() instead of template literal className
 export const BillingSurface: React.FC<BillingSurfaceProps> = ({
   mode,
   returnPath,
@@ -245,7 +239,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
   }, [searchParams]);
 
   const visibleTabs = useMemo(() => {
-    return ['plans', 'token', 'vc', 'vn'] as const;
+    return ['plans', 'token', 'vc'] as const;
   }, []);
 
   const selectedTabItems = useMemo(() => visibleTabs.map((id) => ({ id })), [visibleTabs]);
@@ -261,7 +255,6 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
   const isRouteLoading = navigation.state === 'loading';
   const [selectedPack, setSelectedPack] = useState<TokenPackKey>(defaultTokenPackKey);
   const [selectedVcPack, setSelectedVcPack] = useState<BillingVcPackCatalogKey>(defaultVcPackKey);
-  const [selectedVnPack, setSelectedVnPack] = useState<VnTokenPackKey>('vn_standard');
   const [vcDisplayCurrency, setVcDisplayCurrency] = useState<VcDisplayCurrency>('usd');
   const [loadingKey, setLoadingKey] = useState('');
   const [error, setError] = useState('');
@@ -542,47 +535,6 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
     }
   }, [billingActions, hasActiveAuthSession, promptForCheckoutAuth, resolveResumePath, returnPath]);
 
-  const runVnCheckout = useCallback(async (packKey: VnTokenPackKey): Promise<void> => {
-    if (!hasActiveAuthSession) {
-      const packSummary = BILLING_VN_PACK_ROWS.find((item) => item.key === packKey);
-      promptForCheckoutAuth({
-        kind: 'vn-token-pack',
-        selection: { vnPackKey: packKey },
-        resumePath: resolveResumePath('vn'),
-      }, `${packSummary?.label || 'your selected'} novel token pack`);
-      return;
-    }
-
-    setError('');
-    setBanner(null);
-    setAuthPrompt(null);
-    setLoadingKey(`vn:${packKey}`);
-    try {
-      const launch = await billingActions.startVnTokenPackCheckout(packKey);
-      await billingActions.launchCheckout(launch, {
-        onSuccess: () => {
-          window.location.href = `${returnPath}?billing=success`;
-        },
-        onDismiss: () => {
-          setLoadingKey('');
-        },
-      });
-    } catch (checkoutError: any) {
-      if (isAuthError(checkoutError)) {
-        const packSummary = BILLING_VN_PACK_ROWS.find((item) => item.key === packKey);
-        promptForCheckoutAuth({
-          kind: 'vn-token-pack',
-          selection: { vnPackKey: packKey },
-          resumePath: resolveResumePath('vn'),
-        }, `${packSummary?.label || 'your selected'} novel token pack`);
-        return;
-      }
-      setError(checkoutError?.message || 'Could not start novel token pack checkout.');
-    } finally {
-      setLoadingKey('');
-    }
-  }, [billingActions, hasActiveAuthSession, promptForCheckoutAuth, resolveResumePath, returnPath]);
-
   useEffect(() => {
     if (searchParams.get('resumeCheckout') !== '1') return;
     if (!hasActiveAuthSession || resumeAttemptedRef.current) return;
@@ -622,13 +574,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
       setTab('vc');
       void runVcCheckout(intent.selection.vcPackKey);
     }
-
-    if (intent.kind === 'vn-token-pack' && 'vnPackKey' in intent.selection) {
-      setSelectedVnPack(intent.selection.vnPackKey);
-      setTab('vn');
-      void runVnCheckout(intent.selection.vnPackKey);
-    }
-  }, [hasActiveAuthSession, runPlanCheckout, runTokenCheckout, runVcCheckout, runVnCheckout, setTab]);
+  }, [hasActiveAuthSession, runPlanCheckout, runTokenCheckout, runVcCheckout, setTab]);
 
   useEffect(() => {
     if (!hasActiveAuthSession) return;
@@ -857,18 +803,18 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
             <div className="inline-flex items-center rounded-xl border border-white/10 bg-white/5 p-1.5 backdrop-blur-md shadow-2xl" {...managedTabs.listProps}>
               {visibleTabs.map((tab) => {
                 const isActive = activeTab === tab;
-                const Icon = tab === 'plans' ? CreditCard : tab === 'token' ? Coins : tab === 'vn' ? BookOpen : Sparkles;
+                const Icon = tab === 'plans' ? CreditCard : tab === 'token' ? Coins : Sparkles;
                 return (
                   <button
                     key={tab}
                     type="button"
                     {...managedTabs.getTabProps(tab)}
-                    className={`vf-billing-tab-button relative flex items-center gap-2 px-5 py-2.5 text-sm font-medium transition-all duration-200 ease-out rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 ${
-                      isActive ? 'text-white bg-white/10 shadow-sm ring-1 ring-white/10' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                    className={`vf-billing-tab-button relative flex items-center gap-2 px-5 py-2.5 text-sm font-semibold transition-all duration-200 ease-out rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 active:scale-[0.97] ${
+                      isActive ? 'text-white bg-white/12 shadow-lg shadow-white/8 ring-1 ring-white/20 shadow-[0_2px_12px_rgba(255,255,255,0.06)]' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5 hover:shadow-sm'
                     }`}
                   >
                     <Icon size={16} className={isActive ? "text-cyan-400" : ""} />
-                    {tab === 'plans' ? 'Plans' : tab === 'token' ? 'Credits' : tab === 'vn' ? 'Novel Tokens' : 'Voice Minutes'}
+                    {tab === 'plans' ? 'Plans' : tab === 'token' ? 'Credits' : 'Voice Minutes'}
                   </button>
                 );
               })}
@@ -928,13 +874,13 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
                       <button
                         onClick={() => void handlePlanCheckout(plan.key)}
                         disabled={Boolean(loadingKey) || billingCheckoutLocked}
-                        className={`mt-auto w-full rounded-xl py-3 text-sm font-semibold transition-all shadow-sm ${
+                        className={`mt-auto w-full rounded-xl py-3 text-sm font-bold transition-all active:scale-[0.98] ${
                           isFeatured 
-                            ? 'bg-white text-black hover:bg-slate-200 hover:shadow-white/10' 
-                            : 'bg-white/10 text-white hover:bg-white/20'
+                            ? 'bg-white text-black hover:bg-slate-100 shadow-lg shadow-white/8 hover:shadow-xl hover:shadow-white/12' 
+                            : 'bg-white/15 text-white border border-white/10 hover:bg-white/25 hover:border-white/20 shadow-md hover:shadow-lg'
                         } disabled:opacity-50 disabled:cursor-not-allowed`}
                       >
-                        {loadingKey === `plan:${plan.key}` ? 'Starting...' : 'Checkout'}
+                        {loadingKey === `plan:${plan.key}` ? 'Starting...' : 'Choose Plan'}
                       </button>
                     </div>
                   );
@@ -979,7 +925,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
                     <button
                       onClick={() => void handleTokenCheckout()}
                       disabled={Boolean(loadingKey) || billingCheckoutLocked}
-                      className="h-11 px-8 rounded-xl bg-white text-sm font-semibold text-black shadow-sm hover:bg-slate-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="h-11 px-8 rounded-xl bg-white text-sm font-semibold text-black shadow-sm hover:bg-slate-200 hover:shadow-md transition-all active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {loadingKey === `token:${selectedPack}` ? 'Starting...' : 'Checkout'}
                     </button>
@@ -1033,7 +979,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
                     <button
                       onClick={() => void handleVcCheckout()}
                       disabled={Boolean(loadingKey) || billingCheckoutLocked}
-                      className="h-11 px-8 rounded-xl bg-white text-sm font-semibold text-black shadow-sm hover:bg-slate-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="h-11 px-8 rounded-xl bg-white text-sm font-semibold text-black shadow-sm hover:bg-slate-200 hover:shadow-md transition-all active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {loadingKey === `vc:${selectedVcPack}` ? 'Starting...' : 'Checkout'}
                     </button>
@@ -1041,43 +987,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
               </div>
             )}
 
-            {activeTab === 'vn' && (
-              <div className="mx-auto max-w-4xl">
-                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                   {BILLING_VN_PACK_ROWS.map((pack) => {
-                      const isSelected = selectedVnPack === pack.key;
-                      return (
-                        <button
-                          key={pack.key}
-                          onClick={() => setSelectedVnPack(pack.key)}
-                          className={`group relative flex flex-col items-start rounded-2xl border p-5 text-left transition-all duration-200 ${
-                            isSelected 
-                              ? 'border-cyan-500 bg-cyan-500/5 ring-1 ring-cyan-500/50 shadow-[0_0_20px_-5px_rgba(6,182,212,0.15)]' 
-                              : 'border-white/10 bg-white/[0.01] hover:border-white/20 hover:bg-white/[0.03]'
-                          }`}
-                        >
-                          <div className="mb-2 text-sm font-medium text-slate-400">{pack.label}</div>
-                          <div className="mb-1 text-2xl font-bold text-white">{formatInr(pack.priceInr)}</div>
-                          <div className="text-sm font-medium text-cyan-400">{formatNumber(pack.vn)} VN</div>
-                        </button>
-                      );
-                   })}
-                 </div>
-                 
-                 <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 p-5 sm:flex-row backdrop-blur-sm">
-                    <div className="text-base text-slate-300">
-                      <span className="text-white font-medium">{BILLING_VN_PACK_ROWS.find(p => p.key === selectedVnPack)?.label || ''} Pack</span> selected
-                    </div>
-                    <button
-                      onClick={() => void runVnCheckout(selectedVnPack)}
-                      disabled={Boolean(loadingKey) || billingCheckoutLocked}
-                      className="h-11 px-8 rounded-xl bg-white text-sm font-semibold text-black shadow-sm hover:bg-slate-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {loadingKey === `vn:${selectedVnPack}` ? 'Starting...' : 'Checkout'}
-                    </button>
-                 </div>
-              </div>
-            )}
+
           </div>
         </main>
       </div>

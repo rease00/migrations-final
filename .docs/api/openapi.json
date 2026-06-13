@@ -1,0 +1,1073 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "V-Flow AI API",
+    "description": "REST API for V-Flow AI platform — Text-to-Speech, Voice Cloning, Book Publishing, and Account Management.\n\nStack: Cloudflare Workers + Drizzle ORM + libsql (Turso) + better-auth + Zod + Vertex AI + Stripe",
+    "version": "2.0.0",
+    "contact": {
+      "name": "V-Flow AI Support",
+      "url": "https://vflowai.com/support"
+    },
+    "license": {
+      "name": "Proprietary"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://v-flow-ai.workers.dev",
+      "description": "Production server"
+    },
+    {
+      "url": "http://localhost:5173",
+      "description": "Local development server"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Better-auth JWT token. Obtain via POST /api/auth/sign-in/email or POST /api/auth/sign-up/email"
+      }
+    },
+    "schemas": {
+      "ProfileUpdate": {
+        "type": "object",
+        "properties": {
+          "userId": { "type": "string", "description": "Unique user ID (4-24 chars, lowercase alphanumeric + underscore)" },
+          "displayName": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "billingProfile": {
+            "type": "object",
+            "properties": {
+              "companyName": { "type": "string" },
+              "billingEmail": { "type": "string", "format": "email" },
+              "phone": { "type": "string" },
+              "taxId": { "type": "string" },
+              "addressLine1": { "type": "string" },
+              "addressLine2": { "type": "string" },
+              "city": { "type": "string" },
+              "state": { "type": "string" },
+              "postalCode": { "type": "string" },
+              "country": { "type": "string" }
+            }
+          },
+          "forceUserId": { "type": "boolean", "description": "Force userId update even if already set" }
+        }
+      },
+      "AccountDelete": {
+        "type": "object",
+        "required": ["confirmationPhrase"],
+        "properties": {
+          "confirmationPhrase": { "type": "string", "enum": ["DELETE_MY_ACCOUNT"] },
+          "reason": { "type": "string", "maxLength": 500 }
+        }
+      },
+      "SupportMessage": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "conversationId": { "type": "string" },
+          "message": { "type": "string", "maxLength": 10000 },
+          "attachments": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "required": ["name", "url", "contentType"],
+              "properties": {
+                "name": { "type": "string", "maxLength": 200 },
+                "url": { "type": "string", "format": "uri", "maxLength": 2000 },
+                "contentType": { "type": "string", "maxLength": 100 }
+              }
+            }
+          }
+        }
+      },
+      "CheckoutSession": {
+        "type": "object",
+        "required": ["planKey"],
+        "properties": {
+          "planKey": { "type": "string", "enum": ["free", "launcher", "starter", "creator", "pro", "scale"] },
+          "cycle": { "type": "string", "enum": ["monthly", "annual"], "default": "monthly" },
+          "successUrl": { "type": "string", "format": "uri" },
+          "cancelUrl": { "type": "string", "format": "uri" },
+          "couponCode": { "type": "string", "maxLength": 50 }
+        }
+      },
+      "CouponRedeem": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": { "type": "string", "maxLength": 50 }
+        }
+      },
+      "WalletConvert": {
+        "type": "object",
+        "required": ["amount"],
+        "properties": {
+          "amount": { "type": "number", "minimum": 0, "maximum": 1000000 },
+          "sourceCurrency": { "type": "string", "enum": ["VF", "VC", "VN"], "default": "VF" },
+          "targetCurrency": { "type": "string", "enum": ["VF", "VC", "VN"], "default": "VC" }
+        }
+      },
+      "TtsJobCreate": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string", "maxLength": 500000, "description": "Text to synthesize" },
+          "voiceId": { "type": "string", "maxLength": 100 },
+          "voiceSettings": {
+            "type": "object",
+            "properties": {
+              "speed": { "type": "number", "minimum": 0.5, "maximum": 2.0 },
+              "pitch": { "type": "number", "minimum": -12, "maximum": 12 },
+              "stability": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          },
+          "engine": { "type": "string", "enum": ["VECTOR", "PRIME"] },
+          "outputFormat": { "type": "string", "enum": ["mp3", "wav", "opus"], "default": "mp3" }
+        }
+      },
+      "VoiceCloneJob": {
+        "type": "object",
+        "required": ["name", "refAudioBase64", "consent"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 100 },
+          "refAudioBase64": { "type": "string", "description": "Base64-encoded reference audio (~37MB max)", "maxLength": 50000000 },
+          "refAudioContentType": { "type": "string", "enum": ["audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/mp4"], "default": "audio/mpeg" },
+          "description": { "type": "string", "maxLength": 500 },
+          "consent": { "type": "boolean", "enum": [true], "description": "Explicit consent required" }
+        }
+      },
+      "PublishBook": {
+        "type": "object",
+        "required": ["title"],
+        "properties": {
+          "title": { "type": "string", "maxLength": 200 },
+          "description": { "type": "string", "maxLength": 2000 },
+          "genre": { "type": "string", "maxLength": 50 },
+          "language": { "type": "string", "maxLength": 10, "default": "en" },
+          "coverUrl": { "type": "string", "format": "uri", "maxLength": 2000 },
+          "status": { "type": "string", "enum": ["draft", "published", "archived"], "default": "draft" },
+          "chapterPrice": { "type": "number", "maximum": 99.99, "default": 0 },
+          "fullNovelPrice": { "type": "number", "maximum": 999.99, "default": 0 }
+        }
+      },
+      "PublishImport": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string", "enum": ["text", "pdf", "image", "url"], "default": "text" },
+          "content": { "type": "string", "maxLength": 5000000 },
+          "url": { "type": "string", "format": "uri", "maxLength": 2000 }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" },
+          "ok": { "type": "boolean", "default": false }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/auth/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Get current user profile",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "User profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": { "type": "boolean" },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "uid": { "type": "string" },
+                        "email": { "type": "string" },
+                        "displayName": { "type": "string" },
+                        "photoURL": { "type": "string" },
+                        "isAdmin": { "type": "boolean" },
+                        "role": { "type": "string" },
+                        "status": { "type": "string" },
+                        "plan": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authenticated" }
+        }
+      }
+    },
+    "/api/auth/{path}": {
+      "parameters": [
+        { "name": "path", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "post": {
+        "tags": ["Auth"],
+        "summary": "better-auth handler (sign-in, sign-up, sign-out, session management)",
+        "description": "Catch-all for better-auth endpoints. Use /sign-in/email, /sign-up/email, /sign-out, /session, etc.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Auth operation result" },
+          "401": { "description": "Authentication failed" }
+        }
+      }
+    },
+    "/api/v2/account/bootstrap": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "Bootstrap account — returns user profile, wallet, compliance, and route map",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Bootstrap data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": { "type": "boolean" },
+                    "user": { "type": "object" },
+                    "compliance": { "type": "object" },
+                    "wallet": { "type": "object" },
+                    "routes": { "type": "object" },
+                    "replatform": { "type": "object" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/account/profile": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "Get user profile",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "User profile with suggestedUserId" }
+        }
+      },
+      "post": {
+        "tags": ["Account"],
+        "summary": "Update user profile",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ProfileUpdate" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Updated profile" },
+          "400": { "description": "Validation error" },
+          "403": { "description": "Admin accounts do not use userId" }
+        }
+      }
+    },
+    "/api/v2/account/profile/bootstrap": {
+      "post": {
+        "tags": ["Account"],
+        "summary": "Bootstrap profile with auto-generated userId",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Bootstrapped profile" }
+        }
+      }
+    },
+    "/api/v2/account/entitlements": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "Get user entitlements (plan, limits, wallet balances, usage)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Entitlements data with monthly/daily usage" }
+        }
+      }
+    },
+    "/api/v2/account/generation-history": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "List generation history",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 30, "maximum": 200 } }
+        ],
+        "responses": {
+          "200": { "description": "Generation history items" }
+        }
+      },
+      "post": {
+        "tags": ["Account"],
+        "summary": "Add entry to generation history",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Item added" }
+        }
+      },
+      "delete": {
+        "tags": ["Account"],
+        "summary": "Clear generation history",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "History cleared" }
+        }
+      }
+    },
+    "/api/v2/account/notifications": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "List notification inbox",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 100, "maximum": 300 } }
+        ],
+        "responses": {
+          "200": { "description": "Notification items" }
+        }
+      }
+    },
+    "/api/v2/account/notification-preferences": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "Get notification preferences",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Notification preferences" }
+        }
+      }
+    },
+    "/api/v2/account/characters": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "List user's AI characters",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Character list" }
+        }
+      }
+    },
+    "/api/v2/account/support/conversations/me": {
+      "get": {
+        "tags": ["Account", "Support"],
+        "summary": "List support conversations for authenticated user",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 100, "maximum": 300 } }
+        ],
+        "responses": {
+          "200": { "description": "Support conversations list" }
+        }
+      }
+    },
+    "/api/v2/account/support/messages": {
+      "post": {
+        "tags": ["Account", "Support"],
+        "summary": "Send a support message (creates conversation if new)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SupportMessage" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Message sent with conversation" }
+        }
+      }
+    },
+    "/api/v2/account/support/conversations/{conversationId}/still-unresolved": {
+      "post": {
+        "tags": ["Account", "Support"],
+        "summary": "Mark support conversation as still unresolved",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "conversationId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Conversation escalated" }
+        }
+      }
+    },
+    "/api/v2/account/reader/legal-ack": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "Get reader legal acknowledgment status",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Legal acknowledgment and pricing info" }
+        }
+      }
+    },
+    "/api/v2/account/kyc": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "Get KYC status and agreement info",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "KYC status" }
+        }
+      }
+    },
+    "/api/v2/billing/account-summary": {
+      "get": {
+        "tags": ["Billing"],
+        "summary": "Get billing summary with invoices, subscription, payment method",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Billing summary with Stripe data" }
+        }
+      }
+    },
+    "/api/v2/billing/checkout-session": {
+      "post": {
+        "tags": ["Billing"],
+        "summary": "Create Stripe checkout session for subscription",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CheckoutSession" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Checkout session with redirect URL" }
+        }
+      }
+    },
+    "/api/v2/billing/portal-session": {
+      "post": {
+        "tags": ["Billing"],
+        "summary": "Create Stripe billing portal session",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "returnUrl": { "type": "string", "format": "uri" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Portal session URL" }
+        }
+      }
+    },
+    "/api/v2/billing/subscription/cancel": {
+      "post": {
+        "tags": ["Billing"],
+        "summary": "Cancel subscription at period end",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Cancellation scheduled" }
+        }
+      }
+    },
+    "/api/v2/billing/subscription/resume": {
+      "post": {
+        "tags": ["Billing"],
+        "summary": "Resume cancelled subscription",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Resumed" }
+        }
+      }
+    },
+    "/api/v2/billing/coupons/redeem": {
+      "post": {
+        "tags": ["Billing"],
+        "summary": "Redeem a coupon code",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CouponRedeem" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Coupon redeemed" }
+        }
+      }
+    },
+    "/api/v2/billing/wallet/vc/convert": {
+      "post": {
+        "tags": ["Billing"],
+        "summary": "Convert between wallet currencies (VF/VC/VN)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/WalletConvert" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Conversion complete" }
+        }
+      }
+    },
+    "/api/v2/billing/webhook": {
+      "post": {
+        "tags": ["Billing"],
+        "summary": "Stripe webhook receiver",
+        "description": "Signature-verified webhook. Handles: checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, charge.refunded, charge.dispute.created",
+        "security": [],
+        "responses": {
+          "200": { "description": "Webhook processed" }
+        }
+      }
+    },
+    "/api/v2/tts/v2/sessions": {
+      "post": {
+        "tags": ["TTS"],
+        "summary": "Create a new TTS session",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Session created with sessionKey and expiry" }
+        }
+      }
+    },
+    "/api/v2/tts/v2/sessions/{sessionKey}/cancel": {
+      "post": {
+        "tags": ["TTS"],
+        "summary": "Cancel a TTS session",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "sessionKey", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Session cancelled" }
+        }
+      }
+    },
+    "/api/v2/tts/v2/jobs": {
+      "post": {
+        "tags": ["TTS"],
+        "summary": "Create a TTS synthesis job",
+        "description": "Synthesizes text to speech. Subject to TTS_LIMITER (15 rpm per user). Deducts VF tokens.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/TtsJobCreate" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Job created with audio result" },
+          "402": { "description": "Insufficient VF balance" },
+          "413": { "description": "Text too long (>50K chars)" },
+          "422": { "description": "Content blocked by safety filter" },
+          "502": { "description": "TTS provider error" },
+          "503": { "description": "Cloud TTS not configured" }
+        }
+      }
+    },
+    "/api/v2/tts/v2/jobs/{jobId}": {
+      "get": {
+        "tags": ["TTS"],
+        "summary": "Get TTS job status and result",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "jobId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Job status with audio result if completed" },
+          "404": { "description": "Job not found" }
+        }
+      }
+    },
+    "/api/v2/tts/v2/jobs/{jobId}/cancel": {
+      "post": {
+        "tags": ["TTS"],
+        "summary": "Cancel a queued/running TTS job",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "jobId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Job cancelled" }
+        }
+      }
+    },
+    "/api/v2/tts/v2/jobs/{jobId}/result/audio": {
+      "get": {
+        "tags": ["TTS"],
+        "summary": "Get completed TTS job audio binary",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "jobId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Audio binary", "content": { "audio/*": { "schema": { "type": "string", "format": "binary" } } } },
+          "404": { "description": "Audio not found" }
+        }
+      }
+    },
+    "/api/v2/tts/v2/jobs/{jobId}/chunks/{chunkIndex}/audio": {
+      "get": {
+        "tags": ["TTS"],
+        "summary": "Get specific chunk audio from a TTS job",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "jobId", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "chunkIndex", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Chunk audio binary", "content": { "audio/*": { "schema": { "type": "string", "format": "binary" } } } },
+          "404": { "description": "Chunk not found" }
+        }
+      }
+    },
+    "/api/v2/studio/tts/engines/status": {
+      "get": {
+        "tags": ["Studio"],
+        "summary": "Get TTS engine health status (VECTOR/PRIME)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "engine", "in": "query", "schema": { "type": "string", "enum": ["all", "VECTOR", "PRIME"], "default": "all" } }
+        ],
+        "responses": {
+          "200": { "description": "Engine status with health URLs" }
+        }
+      }
+    },
+    "/api/v2/studio/tts/synthesize": {
+      "post": {
+        "tags": ["Studio"],
+        "summary": "Synthesize TTS audio (bidi streaming, speaker isolation, sync fallback)",
+        "description": "Subject to TTS_LIMITER (15 rpm). Max input 20K chars. Deducts VF tokens.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["text"],
+                "properties": {
+                  "text": { "type": "string", "maxLength": 20000 },
+                  "voice": { "type": "string", "default": "Kore" },
+                  "language": { "type": "string", "default": "en-US" },
+                  "engine": { "type": "string", "enum": ["VECTOR", "PRIME"], "default": "VECTOR" },
+                  "speed": { "type": "number", "minimum": 0.5, "maximum": 2.0, "default": 1.0 },
+                  "pitch": { "type": "number", "default": 0 },
+                  "speakerConfigs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "speaker": { "type": "string" },
+                        "voice": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Audio binary response with transport headers" },
+          "402": { "description": "Insufficient VF balance" },
+          "503": { "description": "Cloud TTS not configured" }
+        }
+      }
+    },
+    "/api/v2/studio/modernize": {
+      "post": {
+        "tags": ["Studio"],
+        "summary": "Modernize/translate reader text via Vertex AI",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["text", "targetLanguage"],
+                "properties": {
+                  "text": { "type": "string" },
+                  "targetLanguage": { "type": "string", "description": "Language code or name (e.g., 'en', 'hi', 'Spanish')" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Modernized/translated text" }
+        }
+      }
+    },
+    "/api/v2/studio/export/drive": {
+      "post": {
+        "tags": ["Studio"],
+        "summary": "Export synthesized audio to Google Drive",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["googleAccessToken", "audioBase64"],
+                "properties": {
+                  "fileName": { "type": "string" },
+                  "mimeType": { "type": "string", "default": "audio/mpeg" },
+                  "googleAccessToken": { "type": "string" },
+                  "audioBase64": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Drive file metadata" }
+        }
+      }
+    },
+    "/api/v2/studio/novel/generate": {
+      "post": {
+        "tags": ["Studio"],
+        "summary": "Generate full audio novel job",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Novel generation job created" }
+        }
+      }
+    },
+    "/api/v2/studio/tts/novel/jobs/{jobId}": {
+      "get": {
+        "tags": ["Studio"],
+        "summary": "Get audio novel job status",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "jobId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Novel job status" },
+          "404": { "description": "Job not found" }
+        }
+      }
+    },
+    "/api/v2/voice-clone": {
+      "get": {
+        "tags": ["Voice Clone"],
+        "summary": "Get voice clone provider status",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Provider status" }
+        }
+      }
+    },
+    "/api/v2/voice-clone/jobs": {
+      "get": {
+        "tags": ["Voice Clone"],
+        "summary": "List all voice clone jobs for the user",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Voice clone jobs list" }
+        }
+      },
+      "post": {
+        "tags": ["Voice Clone"],
+        "summary": "Create voice clone job with reference audio",
+        "description": "Subject to VOICE_CLONE_LIMITER (15 rpm). Uploads reference audio to R2.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/VoiceCloneJob" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Job created" }
+        }
+      }
+    },
+    "/api/v2/voice-clone/jobs/{jobId}": {
+      "get": {
+        "tags": ["Voice Clone"],
+        "summary": "Get voice clone job status",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "jobId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Job status" },
+          "404": { "description": "Job not found" }
+        }
+      },
+      "delete": {
+        "tags": ["Voice Clone"],
+        "summary": "Delete a voice clone job",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "jobId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Job deleted" }
+        }
+      }
+    },
+    "/api/v2/publishing/books": {
+      "get": {
+        "tags": ["Publishing"],
+        "summary": "List published books",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Books list" }
+        }
+      },
+      "post": {
+        "tags": ["Publishing"],
+        "summary": "Create/publish a book",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PublishBook" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Book created" }
+        }
+      }
+    },
+    "/api/v2/publishing/books/{bookId}": {
+      "get": {
+        "tags": ["Publishing"],
+        "summary": "Get book details",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "bookId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Book details" }
+        }
+      },
+      "put": {
+        "tags": ["Publishing"],
+        "summary": "Update book",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "bookId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Book updated" }
+        }
+      },
+      "delete": {
+        "tags": ["Publishing"],
+        "summary": "Delete book",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "bookId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Book deleted" }
+        }
+      }
+    },
+    "/api/v2/publishing/import": {
+      "post": {
+        "tags": ["Publishing"],
+        "summary": "Import content for publishing (text, PDF, image, URL)",
+        "description": "Extracts text from uploads using Vertex AI Gemini for PDF/images or direct text import.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PublishImport" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Import processed" }
+        }
+      }
+    },
+    "/api/v2/admin": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Admin root — domain check",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Admin domain confirmation" },
+          "403": { "description": "Not an admin" }
+        }
+      }
+    },
+    "/api/v2/admin/dashboard/summary": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Dashboard summary (users, revenue, support, failures)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Dashboard summary data" }
+        }
+      }
+    },
+    "/api/v2/admin/users": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List users with search",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 100 } }
+        ],
+        "responses": {
+          "200": { "description": "Users list" }
+        }
+      }
+    },
+    "/api/v2/admin/users/{uid}": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Get single user details",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "uid", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "User details" }
+        }
+      },
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Update user (plan, status, balance)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "uid", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "User updated" }
+        }
+      }
+    },
+    "/api/v2/admin/audit-log": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List admin audit events",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Audit events" }
+        }
+      }
+    },
+    "/api/v2/admin/support": {
+      "get": {
+        "tags": ["Admin", "Support"],
+        "summary": "List support conversations (admin view)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Support conversations" }
+        }
+      }
+    },
+    "/api/v2/ops/health": {
+      "get": {
+        "tags": ["Ops"],
+        "summary": "Runtime health check (bypasses auth)",
+        "security": [],
+        "responses": {
+          "200": { "description": "Health status with runtime info" }
+        }
+      }
+    },
+    "/api/v2/ops/contracts": {
+      "get": {
+        "tags": ["Ops"],
+        "summary": "Replatform contracts inventory — all API domains migration status",
+        "security": [],
+        "responses": {
+          "200": { "description": "Contract inventory" }
+        }
+      }
+    },
+    "/api/v2/ai/generate-text": {
+      "post": {
+        "tags": ["AI"],
+        "summary": "Generate text via Vertex AI Gemini",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["prompt"],
+                "properties": {
+                  "prompt": { "type": "string" },
+                  "context": { "type": "string" },
+                  "temperature": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Generated text" }
+        }
+      }
+    }
+  },
+  "tags": [
+    { "name": "Auth", "description": "Authentication — better-auth JWT" },
+    { "name": "Account", "description": "User account management" },
+    { "name": "Billing", "description": "Stripe billing and wallet" },
+    { "name": "TTS", "description": "Text-to-Speech synthesis jobs" },
+    { "name": "Studio", "description": "Audio Studio — TTS, novel, export" },
+    { "name": "AI", "description": "AI content generation (Vertex AI)" },
+    { "name": "Voice Clone", "description": "Voice cloning job management" },
+    { "name": "Publishing", "description": "Book publishing CRUD" },
+    { "name": "Admin", "description": "Admin panel — RBAC-protected" },
+    { "name": "Ops", "description": "Operations and health" },
+    { "name": "Support", "description": "Support conversations" }
+  ]
+}

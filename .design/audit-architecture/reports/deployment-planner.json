@@ -1,0 +1,185 @@
+{
+  "agent": "deployment-planner",
+  "timestamp": "2026-06-11T12:05:00.000Z",
+  "featureName": "V-Flow AI Full Re-Architecture",
+  "architectureDecision": {
+    "primaryPlatform": "Cloudflare Pages (maximize usage)",
+    "workerCount": 3,
+    "dedicatedDomainWorkers": 3,
+    "backgroundWorkers": 2,
+    "totalDeployUnits": 5,
+    "rationale": "Reduce from 7 workers to 5 by consolidating: merge admin + api into pages functions; keep TTS, billing, and novel as domain Workers due to specialized dependencies and scaling needs"
+  },
+  "workerDefinitions": [
+    {
+      "name": "landing",
+      "type": "Pages SSR Function",
+      "route": "/* (landing routes only via _routes.json)",
+      "bindings": {
+        "turso": {"type": "d1", "binding": "TURSO_DB", "description": "Turso/libsql database connection via HTTP"},
+        "kv": {"type": "kv", "binding": "LANDING_CACHE", "description": "Cache for landing page SSR, blog posts"},
+        "env": ["LANDING_URL", "SEO_DEFAULT_TITLE", "SEO_DEFAULT_DESC", "CONTACT_EMAIL", "BLOG_CACHE_TTL"]
+      },
+      "cpuEstimate": "5-15ms per request (SSR rendering)",
+      "memoryEstimate": "64-128MB RSS"
+    },
+    {
+      "name": "app (Pages SPA + API Functions)",
+      "type": "Pages SPA + Functions",
+      "route": "/app/*, /api/auth/*, /api/app/*",
+      "bindings": {
+        "turso": {"type": "d1", "binding": "TURSO_DB"},
+        "kv": {"type": "kv", "binding": "APP_CACHE", "description": "Session cache, rate limit counters"},
+        "r2": {"type": "r2", "binding": "VF_AUDIO_STORAGE", "bucketName": "vf-audio-storage"},
+        "r2": {"type": "r2", "binding": "VF_NOVEL_STORAGE", "bucketName": "vf-novel-storage"},
+        "env": ["APP_URL", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RESEND_API_KEY"]
+      },
+      "cpuEstimate": "3-10ms per API request",
+      "memoryEstimate": "64-128MB RSS"
+    },
+    {
+      "name": "novel",
+      "type": "Dedicated Worker",
+      "route": "/api/novels/*, /api/chapters/*, /api/categories",
+      "bindings": {
+        "turso": {"type": "d1", "binding": "TURSO_DB"},
+        "kv": {"type": "kv", "binding": "NOVEL_CACHE"},
+        "r2": {"type": "r2", "binding": "VF_NOVEL_STORAGE", "bucketName": "vf-novel-storage"},
+        "env": ["NOVEL_WORKER_URL"]
+      },
+      "cpuEstimate": "5-20ms per request (content processing)",
+      "memoryEstimate": "64-128MB RSS",
+      "scaling": "Auto-scale with CF Workers, no cold start with dedicated tier"
+    },
+    {
+      "name": "tts",
+      "type": "Dedicated Worker",
+      "route": "/api/tts/*, /api/voice-clones/*",
+      "bindings": {
+        "turso": {"type": "d1", "binding": "TURSO_DB"},
+        "kv": {"type": "kv", "binding": "TTS_CACHE", "description": "GCP region routing table, rate limit counters"},
+        "r2": {"type": "r2", "binding": "VF_AUDIO_STORAGE", "bucketName": "vf-audio-storage"},
+        "queue": {"type": "queue", "binding": "TTS_QUEUE", "queueName": "vf-tts-jobs"},
+        "env": ["TTS_WORKER_URL", "GCP_PROJECT_1_KEY", "GCP_PROJECT_2_KEY", "GCP_PROJECT_3_KEY", "GCP_REGION_1", "GCP_REGION_2", "GCP_REGION_3"]
+      },
+      "cpuEstimate": "200-500ms per TTS request (Vertex AI REST call overhead)",
+      "memoryEstimate": "128-256MB RSS",
+      "scaling": "Queue-backed for async processing; multiple consumers can run in parallel"
+    },
+    {
+      "name": "billing",
+      "type": "Dedicated Worker",
+      "route": "/api/billing/*, /api/subscriptions/*, /api/wallet",
+      "bindings": {
+        "turso": {"type": "d1", "binding": "TURSO_DB"},
+        "kv": {"type": "kv", "binding": "BILLING_CACHE"},
+        "r2": {"type": "r2", "binding": "VF_BILLING_STORAGE", "bucketName": "vf-billing-receipts"},
+        "env": ["BILLING_WORKER_URL", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_CREATOR", "STRIPE_PRICE_PRO", "STRIPE_PRICE_ENTERPRISE"]
+      },
+      "cpuEstimate": "5-30ms per request (Stripe API call overhead)",
+      "memoryEstimate": "64-128MB RSS"
+    },
+    {
+      "name": "tts-queue-consumer",
+      "type": "Queue Consumer Worker",
+      "route": "queue: vf-tts-jobs",
+      "bindings": {
+        "turso": {"type": "d1", "binding": "TURSO_DB"},
+        "r2": {"type": "r2", "binding": "VF_AUDIO_STORAGE", "bucketName": "vf-audio-storage"},
+        "kv": {"type": "kv", "binding": "TTS_CACHE"},
+        "env": ["GCP_PROJECT_1_KEY", "GCP_PROJECT_2_KEY", "GCP_PROJECT_3_KEY", "GCP_REGION_1", "GCP_REGION_2", "GCP_REGION_3"]
+      },
+      "cpuEstimate": "1-5s per job (Vertex AI REST TTS call)",
+      "memoryEstimate": "128-256MB RSS",
+      "batchSize": 1,
+      "maxRetries": 3,
+      "retryDelay": "exponential (1s, 5s, 30s)"
+    },
+    {
+      "name": "cron-cleanup",
+      "type": "Cron Trigger Worker",
+      "route": "cron: 0 */6 * * *",
+      "bindings": {
+        "turso": {"type": "d1", "binding": "TURSO_DB"},
+        "r2": {"type": "r2", "binding": "VF_AUDIO_STORAGE", "bucketName": "vf-audio-storage"},
+        "r2": {"type": "r2", "binding": "VF_NOVEL_STORAGE", "bucketName": "vf-novel-storage"},
+        "env": ["EXPIRY_BATCH_SIZE"]
+      },
+      "cpuEstimate": "10-30s per run (scan + delete expired audio)",
+      "memoryEstimate": "64-128MB RSS",
+      "frequency": "Every 6 hours"
+    }
+  ],
+  "environmentSeparation": {
+    "local": {
+      "turso": "local libsql file (turso dev --db-file ./data/dev.db)",
+      "r2": "local object storage or miniflare",
+      "kv": "miniflare KV namespace",
+      "queues": "miniflare queue simulator",
+      "secrets": ".dev.vars file"
+    },
+    "staging": {
+      "turso": "staging Turso database (turso db create vflowai-staging)",
+      "r2": "staging R2 buckets (vf-audio-staging, vf-novel-staging)",
+      "kv": "staging KV namespaces",
+      "queues": "staging queue (vf-tts-jobs-staging)",
+      "wrangler": "wrangler.staging.jsonc",
+      "domains": "staging.vflowai.com"
+    },
+    "production": {
+      "turso": "production Turso database",
+      "r2": "production R2 buckets",
+      "kv": "production KV namespaces",
+      "queues": "production queue (vf-tts-jobs)",
+      "wrangler": "wrangler.jsonc",
+      "domains": "vflowai.com, www.vflowai.com"
+    }
+  },
+  "secretManagement": {
+    "local": ".dev.vars",
+    "staging": "wrangler secret put --env staging",
+    "production": "wrangler secret put --env production",
+    "secrets": [
+      "BETTER_AUTH_SECRET",
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET",
+      "RESEND_API_KEY",
+      "STRIPE_SECRET_KEY",
+      "STRIPE_WEBHOOK_SECRET",
+      "GCP_PROJECT_1_KEY",
+      "GCP_PROJECT_2_KEY",
+      "GCP_PROJECT_3_KEY",
+      "TURSO_DATABASE_URL",
+      "TURSO_AUTH_TOKEN"
+    ]
+  },
+  "localDevSetup": {
+    "requiredTools": ["wrangler", "turso (local)", "node 22"],
+    "commands": {
+      "turso": "turso dev --db-file ./data/dev.db",
+      "run": "npm run dev (wrangler pages dev)",
+      "test": "npm run test:ci",
+      "typecheck": "npm run typecheck"
+    }
+  },
+  "criticalFlags": [
+    "TTS Worker CPU time may exceed 10ms for Vertex AI REST calls — must use Queue consumer for async processing",
+    "Turso HTTP connections may have latency — use connection pooling via drizzle-orm/libsql",
+    "R2 presigned URL generation for audio download — ensure URL expiry is short (15 min) to prevent link sharing",
+    "rate limiting config in wrangler.jsonc must use cf.ratePlan: 'free' compatible limits",
+    "GCP project API keys must be rotated at least quarterly — consider KV-based key management"
+  ],
+  "r2Buckets": [
+    {"name": "vf-audio-storage", "purpose": "TTS audio output files, 7-day lifecycle policy", "ttl": "7 days", "public": false},
+    {"name": "vf-novel-storage", "purpose": "Novel cover images, watermark assets, branding audio", "ttl": "none", "public": false},
+    {"name": "vf-billing-receipts", "purpose": "Payment receipts, invoice PDFs", "ttl": "none (3 year retention)", "public": false}
+  ],
+  "kvNamespaces": [
+    {"name": "LANDING_CACHE", "purpose": "Landing page SSR cache, blog posts"},
+    {"name": "APP_CACHE", "purpose": "Session cache, feature flags, config"},
+    {"name": "NOVEL_CACHE", "purpose": "Novel list cache, category cache"},
+    {"name": "TTS_CACHE", "purpose": "GCP routing table, rate limit counters, voice cache"},
+    {"name": "BILLING_CACHE", "purpose": "Subscription cache, pricing data"}
+  ],
+  "outputFile": ".design/audit-architecture/reports/deployment-planner.json"
+}

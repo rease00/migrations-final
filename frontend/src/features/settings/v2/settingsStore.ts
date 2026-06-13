@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 /* ── Types ────────────────────────────────────────────── */
 
@@ -104,7 +105,9 @@ const INITIAL_STATE: SettingsState = {
 
 /* ── Store ─────────────────────────────────────────────── */
 
-export const useSettingsStore = create<SettingsState & SettingsActions>((set) => ({
+export const useSettingsStore = create<SettingsState & SettingsActions>()(
+  persist(
+    (set) => ({
   ...INITIAL_STATE,
 
   setSection: (section) => set({ section }),
@@ -126,7 +129,10 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set) =>
   markClean: () => set({ dirty: false }),
 
   reset: () => set(INITIAL_STATE),
-}));
+}),
+    { name: "settings-storage", version: 1 }
+  )
+);
 
 /* ── Selectors ────────────────────────────────────────── */
 

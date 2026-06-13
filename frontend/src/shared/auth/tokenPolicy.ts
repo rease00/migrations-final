@@ -3,7 +3,7 @@ export const AUTH_HEADER_KEYS = {
   devUid: 'x-dev-uid',
 } as const;
 
-export type AuthMode = 'firebase_id_token' | 'none';
+export type AuthMode = 'session_token' | 'none';
 
 export interface AuthHeaderInput {
   idToken?: string;
@@ -23,7 +23,7 @@ export const resolveAuthHeaders = (
   const idToken = String(input.idToken || '').trim();
   if (idToken) {
     headers.set(AUTH_HEADER_KEYS.authorization, `Bearer ${idToken}`);
-    return { headers, hasAuth: true, mode: 'firebase_id_token' };
+    return { headers, hasAuth: true, mode: 'session_token' };
   }
 
   return { headers, hasAuth: false, mode: 'none' };

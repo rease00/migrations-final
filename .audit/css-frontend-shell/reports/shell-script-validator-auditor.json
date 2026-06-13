@@ -1,0 +1,83 @@
+{
+  "agent": "shell-script-validator-auditor",
+  "scores": { "errorHandling": 45, "inputValidation": 50, "crossPlatform": 85, "idempotency": 55, "security": 50, "resourceLeaks": 70, "documentation": 50, "overall": 58 },
+  "scripts": [
+    {"file":"scripts/apply-node-env.mjs","language":"mjs","lines":30,"hasErrorHandling":true,"hasValidation":true,"hasCleanup":true},
+    {"file":"scripts/doctor-copilot.mjs","language":"mjs","lines":120,"hasErrorHandling":true,"hasValidation":true,"hasCleanup":true},
+    {"file":"scripts/doctor-node.mjs","language":"mjs","lines":150,"hasErrorHandling":true,"hasValidation":true,"hasCleanup":true},
+    {"file":"scripts/guard-reserved-names.mjs","language":"mjs","lines":60,"hasErrorHandling":true,"hasValidation":true,"hasCleanup":true},
+    {"file":"scripts/run-with-flags.mjs","language":"mjs","lines":65,"hasErrorHandling":true,"hasValidation":true,"hasCleanup":true},
+    {"file":"scripts/scan-staged-secrets.mjs","language":"mjs","lines":100,"hasErrorHandling":true,"hasValidation":true,"hasCleanup":true},
+    {"file":"scripts/secrets-doctor.mjs","language":"mjs","lines":90,"hasErrorHandling":true,"hasValidation":true,"hasCleanup":true},
+    {"file":"scripts/reset-admins.ts","language":"ts","lines":120,"hasErrorHandling":true,"hasValidation":false,"hasCleanup":false},
+    {"file":"scripts/seed-admin-better-auth.ts","language":"ts","lines":150,"hasErrorHandling":true,"hasValidation":true,"hasCleanup":true},
+    {"file":"scripts/seed-admin.ts","language":"ts","lines":80,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":false},
+    {"file":"scripts/check-heap.mjs","language":"mjs","lines":20,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":true},
+    {"file":"scripts/check.mjs","language":"mjs","lines":40,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":true},
+    {"file":"scripts/r2-lifecycle-apply.mjs","language":"mjs","lines":80,"hasErrorHandling":true,"hasValidation":true,"hasCleanup":true},
+    {"file":"scripts/print-node-env.mjs","language":"mjs","lines":25,"hasErrorHandling":true,"hasValidation":false,"hasCleanup":true},
+    {"file":"scripts/remove-sidebar.mjs","language":"mjs","lines":40,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":false},
+    {"file":"scripts/replace-phase2-state.mjs","language":"mjs","lines":60,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":false},
+    {"file":"scripts/fix_admin_panel.js","language":"js","lines":200,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":false},
+    {"file":"scripts/fix_admin_panel2.cjs","language":"cjs","lines":180,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":false},
+    {"file":"scripts/fix_admin_panel3.cjs","language":"cjs","lines":150,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":false},
+    {"file":"check_css.mjs","language":"mjs","lines":40,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":true},
+    {"file":"check_tailwind_css.mjs","language":"mjs","lines":35,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":true},
+    {"file":"recon.py","language":"py","lines":80,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":true},
+    {"file":"verify_ui.py","language":"py","lines":100,"hasErrorHandling":false,"hasValidation":false,"hasCleanup":true}
+  ],
+  "noErrorHandling": [
+    {"file":"scripts/seed-admin.ts","reason":"No try/catch around DB operations"},
+    {"file":"scripts/check-heap.mjs","reason":"No error handling on env read"},
+    {"file":"scripts/check.mjs","reason":"No error handling"},
+    {"file":"scripts/remove-sidebar.mjs","reason":"No error handling around file operations"},
+    {"file":"scripts/replace-phase2-state.mjs","reason":"No error handling around file operations"},
+    {"file":"scripts/fix_admin_panel.js","reason":"No error handling — abandoned mid-comment"},
+    {"file":"scripts/fix_admin_panel2.cjs","reason":"No error handling"},
+    {"file":"scripts/fix_admin_panel3.cjs","reason":"No error handling"},
+    {"file":"check_css.mjs","reason":"No error handling"},
+    {"file":"check_tailwind_css.mjs","reason":"No error handling"},
+    {"file":"recon.py","reason":"No try/except"},
+    {"file":"verify_ui.py","reason":"No try/except"},
+    {"file":"test_login*.py (4 files)","reason":"No try/except — all pytest scripts"},
+    {"file":"test_signup*.py (5 files)","reason":"No try/except — all pytest scripts"}
+  ],
+  "hardcodedSecrets": [
+    {"file":"scripts/reset-admins.ts","line":115,"pattern":"password: 'rease1999'","severity":"critical","description":"Admin password hardcoded in plain text"},
+    {"file":"scripts/seed-admin.ts","pattern":"rease1999","severity":"critical","description":"Admin password hardcoded"},
+    {"file":"scripts/seed-admin-better-auth.ts","pattern":"default password 'rease1999'","severity":"critical","description":"Admin password as default value"}
+  ],
+  "commandInjectionRisks": [],
+  "crossPlatformIssues": [
+    {"file":"scripts/check.mjs","issue":"Uses Unix-only / path separator instead of path.join()","recommendation":"Use path.join() for cross-platform compatibility","severity":"medium"}
+  ],
+  "tempFileNoCleanup": [
+    {"file":"scripts/remove-sidebar.mjs","issue":"Creates backup files but no cleanup logic","severity":"low"},
+    {"file":"scripts/replace-phase2-state.mjs","issue":"Creates backup files but no cleanup logic","severity":"low"}
+  ],
+  "missingValidation": [],
+  "duplicateScripts": [
+    {"scripts":["fix_admin_panel.js","fix_admin_panel2.cjs","fix_admin_panel3.cjs"],"purpose":"Admin panel fixes — keep newest, archive rest"},
+    {"scripts":["test_login.py","test_login_debug.py","test_login_detailed.py","test_login_flow.py"],"purpose":"Login tests — consolidate into 1"},
+    {"scripts":["test_signup.py","test_signup_full.py","test_signup_js.py","test_signup_simple.py","test_signup.py"],"purpose":"Signup tests — consolidate into 1"},
+    {"scripts":["seed-admin.ts","reset-admins.ts","seed-admin-better-auth.ts"],"purpose":"Admin seeding — keep seed-admin-better-auth.ts only"},
+    {"scripts":["check_css.mjs","check_tailwind_css.mjs"],"purpose":"CSS checks — check_css.mjs supersedes check_tailwind_css.mjs"}
+  ],
+  "largeUndocumented": [
+    {"file":"scripts/fix_admin_panel.js","lines":200,"note":"Abandoned mid-comment — // wait, patchAdminMoneyCash takes..."},
+    {"file":"scripts/fix_admin_panel2.cjs","lines":180,"note":"Minimal documentation"},
+    {"file":"scripts/fix_admin_panel3.cjs","lines":150,"note":"Minimal documentation"}
+  ],
+  "criticalIssues": [
+    "HARDCODED ADMIN PASSWORD — reset-admins.ts (line 115), seed-admin.ts, and seed-admin-better-auth.ts all contain password 'rease1999' in plain text",
+    "INCOMPLETE SCRIPT — fix_admin_panel.js abandoned mid-comment with half the work commented out",
+    "9 DUPLICATE PYTHON TEST SCRIPTS — 4 login tests + 5 signup tests doing same Playwright flow with trivial variations"
+  ],
+  "warnings": [
+    "16/34 scripts have no error handling at all",
+    "3 scripts with hardcoded passwords — critical security risk",
+    "Code mutation scripts (fix_admin_panel*, remove-sidebar, replace-phase2-state) are destructive if run twice",
+    "Duplicate script groups identified — consolidation recommended"
+  ],
+  "score": 58
+}

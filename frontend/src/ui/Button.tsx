@@ -1,5 +1,5 @@
 
-import { forwardRef, type ReactNode } from "react";
+import React, { forwardRef, type ReactNode } from "react";
 import { motion, type HTMLMotionProps } from "motion/react";
 import { cn } from "./cn";
 import { spring } from "./motion";
@@ -21,9 +21,9 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary:
     "bg-[var(--vf-color-text)] text-[var(--vf-color-bg)] hover:opacity-90 disabled:opacity-50",
   secondary:
-    "glass-2 text-[var(--vf-color-text)] hover:bg-[color-mix(in_oklab,white_92%,transparent)]",
+    "glass-2 text-[var(--vf-color-text)] hover:bg-[color-mix(in_oklab,white_92%,transparent)] disabled:opacity-50",
   ghost:
-    "bg-transparent text-[var(--vf-color-text)] hover:bg-[color-mix(in_oklab,currentColor_8%,transparent)]",
+    "bg-transparent text-[var(--vf-color-text)] hover:bg-[color-mix(in_oklab,currentColor_8%,transparent)] disabled:opacity-50",
   aurora:
     "aurora-bg text-white shadow-[0_8px_24px_rgba(124,92,255,0.35)] hover:shadow-[0_12px_32px_rgba(124,92,255,0.45)]",
   danger:
@@ -42,7 +42,7 @@ const sizeClasses: Record<ButtonSize, string> = {
  * variant token presets. Honors `prefers-reduced-motion` automatically
  * because motion/react respects the OS setting.
  */
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+export const Button = React.memo(forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(
     {
       variant = "primary",
@@ -97,4 +97,4 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       </motion.button>
     );
   },
-);
+));

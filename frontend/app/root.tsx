@@ -9,6 +9,7 @@ import {
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
 } from "react-router";
+import { RouteErrorBoundary } from "../src/ui/RouteErrorBoundary";
 import { useEffect, useState } from "react";
 import "./globals.css";
 import { DevCanonicalHostRedirect } from "@/components/DevCanonicalHostRedirect";
@@ -66,6 +67,8 @@ export function meta() {
     { title: "V FLOW AI" },
     { name: "description", content: "V FLOW AI helps creators build polished voice experiences and production-ready audio workflows." },
     { name: "application-name", content: "V FLOW AI" },
+    { name: "theme-color", media: "(prefers-color-scheme: light)", content: "#f4f7fb" },
+    { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#0a0e14" },
   ];
 }
 
@@ -82,6 +85,10 @@ export interface RootLoaderData {
   motionLevel: UiMotionLevel;
   fontScale: number;
   staticMode: boolean;
+  /** CSP nonce for inline script tags (SSR only — empty string after hydration). */
+  nonce: string;
+  /** Cloudflare Turnstile site key for bot protection on auth forms. */
+  turnstileSiteKey: string;
 }
 
 export async function loader({ request, context }: LoaderFunctionArgs): Promise<RootLoaderData> {
@@ -96,6 +103,16 @@ export async function loader({ request, context }: LoaderFunctionArgs): Promise<
   const staticMode = contextSnapshot?.staticMode ?? fromCookies.staticMode;
   const resolvedTheme = resolveUiResolvedTheme(themeMode, SYSTEM_RESOLVED_THEME);
 
+  // Extract CSP nonce from the app context (set by entry.server.tsx during SSR).
+  // After hydration this will be empty, which is fine — Turnstile script
+  // is already loaded from the SSR pass.
+  const fullContext = context as { appContext?: { nonce?: string } };
+  const nonce = fullContext?.appContext?.nonce ?? "";
+
+  // Turnstile site key is a public value — safe to expose client-side.
+  // Falls back to Cloudflare's "always passes" test key for local dev.
+  const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY || "1x00000000000000000000AA";
+
   return {
     themeMode,
     resolvedTheme,
@@ -103,6 +120,8 @@ export async function loader({ request, context }: LoaderFunctionArgs): Promise<
     motionLevel,
     fontScale,
     staticMode,
+    nonce,
+    turnstileSiteKey,
   };
 }
 
@@ -193,25 +212,51 @@ function ThemeStoreHydration() {
 
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'vf_ui_theme') {
-        window.location.reload();
+      // Sync theme from localStorage when another tab changes it —
+      // instead of reloading the page, hydrate the store directly.
+      if (e.key === 'vf_ui_theme' && e.newValue && e.newValue !== data?.themeMode) {
+        setUiTheme(e.newValue as 'dark' | 'light' | 'system');
+      }
+      if (e.key === 'vf_ui_brand_theme' && e.newValue) {
+        setUiBrandTheme(e.newValue as 'vflow' | 'aurora');
+      }
+      if (e.key === 'vf_ui_font_scale' && e.newValue) {
+        setUiFontScale(Number(e.newValue) as 0 | 1 | 2);
+      }
+      if (e.key === 'vf_ui_motion' && e.newValue) {
+        setUiMotionLevel(e.newValue as 'off' | 'balanced' | 'rich');
       }
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
+  }, [data, setUiTheme, setUiBrandTheme, setUiFontScale, setUiMotionLevel]);
 
   return null;
+}
+
+export function ErrorBoundary() {
+  return <RouteErrorBoundary />;
 }
 
 export default function Root() {
   const data = useLoaderData<typeof loader>();
   return (
-    <html lang="en" data-scroll-behavior="smooth" data-theme-mode={data.themeMode}>
+    <html lang="en" data-scroll-behavior="smooth" data-theme-mode={data.themeMode} data-vf-resolved-theme={data.resolvedTheme}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Links />
+        {/* Cloudflare Turnstile — bot protection for auth forms.
+            Loaded with the CSP nonce so strict-dynamic trusts its
+            dynamically-loaded sub-resources. */}
+        {data.nonce ? (
+          <script
+            src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+            nonce={data.nonce}
+            async
+            defer
+          />
+        ) : null}
       </head>
       <body className={`${data.resolvedTheme === 'dark' ? 'vf-theme-dark' : 'vf-theme-light'} min-h-[100dvh] bg-vf-bg text-vf-text antialiased`}>
         {/* Accessibility: skip link so keyboard / screen-reader users can bypass

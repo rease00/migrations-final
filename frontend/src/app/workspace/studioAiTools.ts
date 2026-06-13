@@ -1,4 +1,4 @@
-import { type GenerationSettings, AppScreen } from '@/types';
+import { type GenerationSettings } from '@/types';
 import { STORAGE_KEYS } from '@/shared/storage/keys';
 import { writeStorageString } from '@/shared/storage/localStore';
 import { AssistantApplyMode } from './studioTypes';
@@ -8,7 +8,7 @@ export const requireSignedInForAiTool = (
   actionLabel: string,
   hasSessionIdentity: boolean,
   isGuestSession: boolean,
-  setScreen: (screen: AppScreen) => void,
+  _navigate: (path: string) => void,
   setIsChatOpenFn: (open: boolean) => void,
   setIsMobileMenuOpenFn: (open: boolean) => void,
   showToastFn: (msg: string, type: 'info') => void
@@ -22,7 +22,7 @@ export const requireSignedInForAiTool = (
     showToastFn(`Sign in to use ${actionLabel}.`, 'info');
     return false;
   }
-  setScreen(AppScreen.LOGIN);
+  _navigate('/app/login');
   showToastFn(`Sign in to use ${actionLabel}.`, 'info');
   return false;
 };
@@ -58,67 +58,6 @@ export const handleProofread = async (
     showToastFn(err.message, 'error');
   } finally {
     setIsAiWritingFn(false);
-  }
-};
-
-export const handleStudioImportFiles = async (
-  incoming: FileList | File[] | null | undefined,
-  setTextFn: (updater: (prev: string) => string) => void,
-  setStudioEditorModeFn: (mode: 'blocks' | 'raw') => void,
-  setIsStudioImportingFn: (importing: boolean) => void,
-  showToastFn: (msg: string, type: 'success' | 'error' | 'info') => void,
-  toUserFriendlySystemMessageFn: (raw: unknown, fallback: string) => string
-) => {
-  const files = Array.from(incoming || []).filter((file): file is File => Boolean(file));
-  if (files.length <= 0) return;
-  setIsStudioImportingFn(true);
-  try {
-    const { extractNovelTextFromFile } = await import('@services/novelImportService');
-    const settled = await Promise.allSettled(
-      files.map(async (file) => {
-        const extracted = await extractNovelTextFromFile(file, 'auto');
-        return { file, extracted };
-      })
-    );
-    const importedChunks: string[] = [];
-    const failures: string[] = [];
-    let aiFallbackCount = 0;
-    for (const item of settled) {
-      if (item.status === 'fulfilled') {
-        const fileName = String(item.value.file.name || 'Imported File').trim() || 'Imported File';
-        const rawText = String(item.value.extracted.rawText || '').trim();
-        if (!rawText) {
-          failures.push(`${fileName}: empty text`);
-          continue;
-        }
-        if (item.value.extracted.diagnostics?.usedAiFallback) {
-          aiFallbackCount += 1;
-        }
-        importedChunks.push(`===== ${fileName} =====\n${rawText}`);
-      } else {
-        const reason = item.reason as { message?: string } | undefined;
-        const message = toUserFriendlySystemMessageFn(reason?.message || 'Import failed', 'Import failed');
-        failures.push(message);
-      }
-    }
-    if (importedChunks.length <= 0) {
-      throw new Error(failures[0] || 'No readable text was extracted from the selected files.');
-    }
-    const mergedImport = importedChunks.join('\n\n');
-    setTextFn((previous) => {
-      const current = String(previous || '').trim();
-      return current ? `${current}\n\n${mergedImport}` : mergedImport;
-    });
-    setStudioEditorModeFn('raw');
-    showToastFn(`Imported ${importedChunks.length}/${files.length} file(s)${aiFallbackCount > 0 ? `, AI extracted ${aiFallbackCount}` : ''}.`, 'success');
-    if (failures.length > 0) {
-      showToastFn(`Skipped ${failures.length} file(s): ${failures[0]}`, 'info');
-    }
-  } catch (error) {
-    const err = error instanceof Error ? error : new Error(String(error));
-    showToastFn(toUserFriendlySystemMessageFn(err.message || 'Import failed.', 'Import failed.'), 'error');
-  } finally {
-    setIsStudioImportingFn(false);
   }
 };
 

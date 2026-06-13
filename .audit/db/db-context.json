@@ -1,0 +1,73 @@
+{
+  "sessionId": "dbaudit-20260611-full",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "projectRoot": "c:\\Users\\rease\\Desktop\\vflowai",
+  "stack": {
+    "orm": "Drizzle ORM (sqlite-core) 0.45",
+    "ormVersion": "drizzle-orm@^0.45.x / drizzle-kit@^0.30.x",
+    "primaryDb": "Turso (libsql - SQLite fork) — NATIVE, NO D1",
+    "secondaryDb": "CF R2 (3 buckets), CF KV",
+    "migrationTool": "drizzle-kit (turso dialect)",
+    "connectionType": "HTTP edge (@libsql/client/web)",
+    "currentScale": "< 1K users (pre-launch/early stage)",
+    "deployment": "Cloudflare Workers (7 workers) + Pages SSR"
+  },
+  "targetScale": "10M+ users",
+  "freeTierFocus": true,
+  "auditDir": ".audit/db/",
+  "reportsDir": ".audit/db/reports/",
+  "schemaFile": "shared/schema.ts",
+  "drizzleConfig": "frontend/drizzle.config.ts",
+  "migrationsDir": "frontend/drizzle/migrations/",
+  "migrationFiles": [
+    "0000_productive_stellaris.sql",
+    "0001_colossal_yellow_claw.sql",
+    "0002_better_auth.sql",
+    "0003_account_typed_columns_and_fk_cascade.sql",
+    "0004_voice_clone_typed_columns.sql"
+  ],
+  "dbClientFile": "frontend/src/server/db/drizzleClient.ts",
+  "queryServiceFiles": [
+    "frontend/src/server/account/service.ts",
+    "frontend/src/server/billing/service.ts",
+    "frontend/src/server/publishing/service.ts",
+    "frontend/src/server/middleware/apiWrapper.ts",
+    "frontend/src/server/middleware/entitlements.ts",
+    "frontend/src/server/services/watermark-service.ts"
+  ],
+  "schemaSummary": {
+    "totalTables": 38,
+    "typedTables": 20,
+    "jsonTableWithPayloadJson": 19,
+    "betterAuthTables": 4,
+    "keyTypedTables": [
+      "user_profiles (users)", "wallets", "account_profiles", "account_entitlements",
+      "account_notification_inbox", "account_support_messages", "account_characters",
+      "library_reader_progress", "library_reader_sessions", "audio_novel_jobs",
+      "voice_clone_jobs", "voice_clone_artifacts", "domain_jobs",
+      "admin_audit_events", "admin_records", "admin_rbac_assignments", "admin_config",
+      "published_books", "published_books_store", "chapters", "published_chapters",
+      "published_imports", "voices", "books", "generations", "studio_queue",
+      "transactions", "monthly_tokens", "kv_store", "watermark_metadata",
+      "watermark_branding", "tts_generation_history", "studio_generations",
+      "studio_sessions", "studio_character_presets", "billing_operations",
+      "billing_webhook_events", "billing_stripe_customers", "billing_coupons",
+      "billing_coupon_redemptions", "billing_wallet_transactions"
+    ],
+    "tablesWithPayloadJson": [
+      "account_profiles", "account_entitlements", "account_generation_history",
+      "account_notification_preferences", "account_characters",
+      "library_books_cache", "library_reader_progress", "library_reader_sessions",
+      "audio_novel_jobs", "studio_sessions", "studio_character_presets",
+      "voice_clone_jobs", "domain_jobs", "billing_operations",
+      "billing_webhook_events", "billing_stripe_customers", "billing_coupons",
+      "billing_coupon_redemptions", "billing_wallet_transactions",
+      "admin_audit_events", "admin_rbac_assignments", "admin_records",
+      "admin_config", "account_support_messages", "published_imports"
+    ],
+    "betterAuthTables": ["user", "session", "account", "verification"]
+  },
+  "auditDir": ".audit/db/",
+  "reportsDir": ".audit/db/reports/",
+  "instructions": "You are a sub-agent launched by DB Audit. Read this context before starting. Write your JSON report to .audit/db/reports/<agent-name>.json when done. Focus on free-tier scalability, cost efficiency, and 10M+ user readiness."
+}

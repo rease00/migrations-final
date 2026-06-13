@@ -1,6 +1,6 @@
 
 import * as S from "@radix-ui/react-select";
-import { forwardRef } from "react";
+import React, { forwardRef } from "react";
 import { cn } from "./cn";
 
 export interface SelectOption {
@@ -19,7 +19,7 @@ export interface SelectProps {
   className?: string;
 }
 
-export const Select = forwardRef<HTMLButtonElement, SelectProps>(
+export const Select = React.memo(forwardRef<HTMLButtonElement, SelectProps>(
   function Select(
     {
       options,
@@ -39,9 +39,9 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
           className={cn(
             "inline-flex h-10 w-full items-center justify-between rounded-xl px-3.5 text-sm",
             "bg-[var(--glass-bg-1)] text-[var(--vf-color-text)]",
-            "border border-[var(--glass-stroke-1)]",
-            "outline-none focus:ring-2 focus:ring-[var(--aurora-2)] focus:border-transparent",
+            "border border-[var(--glass-stroke-1)] hover:border-[var(--glass-stroke-2,var(--glass-stroke-1))] hover:bg-[var(--glass-bg-2,var(--glass-bg-1))]",
             "transition-colors duration-[var(--dur-fast)]",
+            "outline-none focus:ring-2 focus:ring-[var(--aurora-2)] focus:border-transparent",
             "disabled:cursor-not-allowed disabled:opacity-50",
             "data-[placeholder]:text-[var(--vf-color-text-muted)]",
             error && "border-[var(--vf-color-error,#ef4444)] focus:ring-[var(--vf-color-error,#ef4444)]",
@@ -92,4 +92,4 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
       </S.Root>
     );
   },
-);
+));

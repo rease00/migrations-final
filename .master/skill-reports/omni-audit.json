@@ -1,0 +1,37 @@
+{
+  "skill": "omni-audit",
+  "score": 52,
+  "criticalCount": 12,
+  "highCount": 18,
+  "mediumCount": 15,
+  "lowCount": 8,
+  "topIssues": [
+    "api.auth chunk 763KB (193KB gzip) — largest bundle bottleneck blocking auth flow",
+    "6 security headers missing (CSP, HSTS, XFO, XCTO, RP, PP) — comprehensive XSS/clickjacking protection absent",
+    "Email verification disabled — unverified email sign-in vulnerability",
+    "XSS via dangerouslySetInnerHTML without DOMPurify in ReaderView component",
+    "85 `any` usages across codebase — critical type safety erosion",
+    "No Zod validation on 6/7 API route groups — malformed input not caught",
+    "No ErrorBoundary on ANY route — unhandled errors crash entire page",
+    "Zero routes have loaders — all data fetched client-side in useEffect",
+    "No edge caching — every request hits the Worker increasing CPU usage",
+    "PII encryption (bankAccountNumber) unverified — potential data exposure"
+  ],
+  "outputFile": ".audit/OMNI_REPORT.md",
+  "agents": {
+    "component-inspector": {"score":62,"status":"completed"},
+    "routing-analyst": {"score":55,"status":"completed"},
+    "state-cartographer": {"score":65,"status":"completed"},
+    "bundle-detective": {"score":48,"status":"completed"},
+    "a11y-checker": {"score":52,"status":"completed"},
+    "ts-strict-enforcer": {"score":45,"status":"completed"},
+    "api-scout": {"score":42,"status":"completed"},
+    "db-archaeologist": {"score":58,"status":"completed"},
+    "auth-sentinel": {"score":55,"status":"completed"},
+    "security-hardener": {"score":35,"status":"completed"},
+    "worker-inspector": {"score":60,"status":"completed"},
+    "perf-profiler": {"score":40,"status":"completed"}
+  },
+  "productionReady": false,
+  "timestamp": "2026-06-11T12:00:00.000Z"
+}

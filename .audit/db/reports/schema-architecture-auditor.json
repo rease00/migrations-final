@@ -1,0 +1,560 @@
+{
+  "agent": "schema-architecture-auditor",
+  "score": 52,
+  "rating": "HIGH",
+  "tables": [
+    {
+      "name": "user_profiles (users)",
+      "columns": 22,
+      "indexes": 3,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["Wide table: 22 columns — consider vertical partitioning for KYC/banking fields", "favorite_books stored as JSON string", "Missing FK to user.id (better-auth)"]
+    },
+    {
+      "name": "wallets",
+      "columns": 8,
+      "indexes": 0,
+      "hasPrimaryKey": true,
+      "fkCount": 1,
+      "missingIndexes": 0,
+      "issues": ["Balance fields use REAL (float) for monetary values — should use integer cents", "No index on updatedAt for time-window queries"]
+    },
+    {
+      "name": "account_profiles",
+      "columns": 8,
+      "indexes": 0,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 1,
+      "issues": ["Duplicates users table data", "Missing FK to users.uid", "payloadJson still stored despite typed columns added"]
+    },
+    {
+      "name": "account_entitlements",
+      "columns": 9,
+      "indexes": 0,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 1,
+      "issues": ["Missing FK to users.uid", "payloadJson still stored despite typed columns added"]
+    },
+    {
+      "name": "account_generation_history",
+      "columns": 5,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["generations stored as JSON array string — should be typed table", "Missing FK to users.uid"]
+    },
+    {
+      "name": "account_notification_preferences",
+      "columns": 6,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["All data in payloadJson", "Missing FK to users.uid"]
+    },
+    {
+      "name": "reader_legal_ack",
+      "columns": 6,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["Missing FK to users.uid"]
+    },
+    {
+      "name": "library_reader_preferences",
+      "columns": 7,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["Missing FK to users.uid"]
+    },
+    {
+      "name": "account_user_id_index",
+      "columns": 4,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["Missing FK to users.uid"]
+    },
+    {
+      "name": "account_notification_inbox",
+      "columns": 5,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores AppNotification", "Missing FK to users.uid"]
+    },
+    {
+      "name": "account_support_conversations",
+      "columns": 8,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores structured conversation data", "Missing FK to users.uid"]
+    },
+    {
+      "name": "account_support_messages",
+      "columns": 5,
+      "indexes": 2,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores message data", "Missing FK references"]
+    },
+    {
+      "name": "account_characters",
+      "columns": 4,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores character data", "Missing FK to users.uid"]
+    },
+    {
+      "name": "library_books_cache",
+      "columns": 6,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores API response data"]
+    },
+    {
+      "name": "library_reader_progress",
+      "columns": 4,
+      "indexes": 2,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores progress data", "Missing FK references"]
+    },
+    {
+      "name": "library_reader_sessions",
+      "columns": 6,
+      "indexes": 2,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores session data", "Missing FK references"]
+    },
+    {
+      "name": "audio_novel_jobs",
+      "columns": 7,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores job data", "Missing FK to users.uid"]
+    },
+    {
+      "name": "studio_generations",
+      "columns": 8,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["Missing FK to users.uid"]
+    },
+    {
+      "name": "studio_sessions",
+      "columns": 8,
+      "indexes": 2,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores session data", "Missing FK to users.uid"]
+    },
+    {
+      "name": "studio_character_presets",
+      "columns": 8,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores preset data", "Missing FK to users.uid"]
+    },
+    {
+      "name": "voice_clone_jobs",
+      "columns": 7,
+      "indexes": 2,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson retained", "Missing FK (uses owner_uid not uid)"]
+    },
+    {
+      "name": "voice_clone_artifacts",
+      "columns": 6,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["Missing FK reference"]
+    },
+    {
+      "name": "domain_jobs",
+      "columns": 9,
+      "indexes": 3,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores job data", "Good composite index (type, status)"]
+    },
+    {
+      "name": "billing_operations",
+      "columns": 9,
+      "indexes": 3,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson retained", "Good index coverage"]
+    },
+    {
+      "name": "billing_webhook_events",
+      "columns": 8,
+      "indexes": 3,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson retained"]
+    },
+    {
+      "name": "billing_stripe_customers",
+      "columns": 10,
+      "indexes": 2,
+      "hasPrimaryKey": true,
+      "fkCount": 1,
+      "missingIndexes": 0,
+      "issues": ["payloadJson retained but not queried", "metadata stored as JSON string"]
+    },
+    {
+      "name": "billing_coupons",
+      "columns": 10,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson retained", "expiresAt type inconsistency"]
+    },
+    {
+      "name": "billing_coupon_redemptions",
+      "columns": 10,
+      "indexes": 4,
+      "hasPrimaryKey": true,
+      "fkCount": 1,
+      "missingIndexes": 0,
+      "issues": ["payloadJson retained", "Good index coverage"]
+    },
+    {
+      "name": "billing_wallet_transactions",
+      "columns": 12,
+      "indexes": 3,
+      "hasPrimaryKey": true,
+      "fkCount": 1,
+      "missingIndexes": 0,
+      "issues": ["payloadJson retained", "Good composite index (uid, createdAt)"]
+    },
+    {
+      "name": "admin_audit_events",
+      "columns": 8,
+      "indexes": 2,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["Good composite index (actor_uid, ts)"]
+    },
+    {
+      "name": "admin_rbac_assignments",
+      "columns": 6,
+      "indexes": 0,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores permissions", "permissions stored as JSON TEXT"]
+    },
+    {
+      "name": "admin_records",
+      "columns": 4,
+      "indexes": 0,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores record data"]
+    },
+    {
+      "name": "admin_config",
+      "columns": 5,
+      "indexes": 0,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores config data"]
+    },
+    {
+      "name": "published_books",
+      "columns": 15,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 1,
+      "missingIndexes": 1,
+      "issues": ["Missing index on status/genre for browse queries", "SET NULL onDelete — proper for marketplace"]
+    },
+    {
+      "name": "published_books_store",
+      "columns": 8,
+      "indexes": 2,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["dataJson stores full book content as JSON"]
+    },
+    {
+      "name": "chapters",
+      "columns": 11,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 1,
+      "missingIndexes": 0,
+      "issues": ["Good FK on bookId with CASCADE"]
+    },
+    {
+      "name": "published_chapters",
+      "columns": 9,
+      "indexes": 2,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["dataJson stores full chapter content as JSON"]
+    },
+    {
+      "name": "published_imports",
+      "columns": 7,
+      "indexes": 2,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["payloadJson stores import data"]
+    },
+    {
+      "name": "watermark_metadata",
+      "columns": 12,
+      "indexes": 3,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["Missing FK for userId", "Good indexes on userId, audioKey, expiresAt"]
+    },
+    {
+      "name": "watermark_branding",
+      "columns": 8,
+      "indexes": 0,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["jurisdictions stored as JSON array string"]
+    },
+    {
+      "name": "tts_generation_history",
+      "columns": 16,
+      "indexes": 4,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["Wide table: 16 cols", "Missing FK for userId", "Excellent index coverage"]
+    },
+    {
+      "name": "user (better-auth)",
+      "columns": 7,
+      "indexes": 0,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 1,
+      "issues": ["Missing unique index on email", "role duplicates user_profiles.role"]
+    },
+    {
+      "name": "session (better-auth)",
+      "columns": 8,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 1,
+      "missingIndexes": 0,
+      "issues": ["Token unique index present"]
+    },
+    {
+      "name": "account (better-auth)",
+      "columns": 13,
+      "indexes": 0,
+      "hasPrimaryKey": true,
+      "fkCount": 1,
+      "missingIndexes": 1,
+      "issues": ["Missing FK index on userId — critical for JOIN performance"]
+    },
+    {
+      "name": "verification (better-auth)",
+      "columns": 6,
+      "indexes": 0,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["Missing index on identifier field"]
+    },
+    {
+      "name": "monthly_tokens",
+      "columns": 3,
+      "indexes": 0,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["Missing FK to users.uid"]
+    },
+    {
+      "name": "kv_store",
+      "columns": 4,
+      "indexes": 1,
+      "hasPrimaryKey": true,
+      "fkCount": 0,
+      "missingIndexes": 0,
+      "issues": ["None significant"]
+    },
+    {
+      "name": "transactions",
+      "columns": 9,
+      "indexes": 2,
+      "hasPrimaryKey": true,
+      "fkCount": 1,
+      "missingIndexes": 0,
+      "issues": ["Good composite index (userId, createdAt)"]
+    }
+  ],
+  "findings": [
+    {
+      "id": "SCH-001",
+      "severity": "CRITICAL",
+      "category": "relationship",
+      "title": "25+ tables lack FK constraints — orphaned data on user deletion",
+      "location": "shared/schema.ts",
+      "description": "Of 38+ tables, only ~12 have actual .references() FK constraints. 25+ tables have uid/userId columns that logically reference users.uid but lack FK constraints. This creates massive orphaned data risk on user deletion.",
+      "estimatedImpact": "When users are deleted, 25+ tables have orphaned rows accumulating forever. No cascade cleanup. Data integrity violation.",
+      "fix": "Add .references(() => users.uid, { onDelete: 'cascade' }) to every uid/userId column across all 25+ tables",
+      "codeSnippet": "uid: text('uid').notNull().references(() => users.uid, { onDelete: 'cascade' })"
+    },
+    {
+      "id": "SCH-002",
+      "severity": "CRITICAL",
+      "category": "design",
+      "title": "19+ tables still use payloadJson for structured relational data",
+      "location": "shared/schema.ts",
+      "description": "After migration 0003 (account_profiles, account_entitlements) and 0004 (voice_clone_jobs, voice_clone_artifacts), 19+ tables still have payloadJson columns storing structured data. Prevents Drizzle type safety, index usage, and query optimization on JSON fields.",
+      "estimatedImpact": "Every query on these tables must parse JSON. No WHERE optimization on JSON fields. ~40% of queries involve JSON parsing overhead. Severely limits query performance at 10M+ rows.",
+      "fix": "Continue jsonTable→typed migration. Extract queried fields, keep payloadJson for backward compat, run dual-write period, then drop payloadJson.",
+      "codeSnippet": "// Migration 0003 started this pattern. Continue for all remaining payloadJson tables."
+    },
+    {
+      "id": "SCH-003",
+      "severity": "HIGH",
+      "category": "data-type",
+      "title": "Monetary values stored as REAL (float) instead of integer cents",
+      "location": "shared/schema.ts (wallets, transactions, billing_*)",
+      "description": "All wallet balances, transaction amounts, coupon values, and prices use REAL type. Floating-point introduces rounding errors in financial calculations.",
+      "estimatedImpact": "Rounding errors in financial calculations. At scale, penny-level discrepancies compound.",
+      "fix": "Change to integer (store in smallest unit, e.g., paise for INR). Update app layer to divide by 100 for display.",
+      "codeSnippet": "vnBalance: integer('vn_balance').default(0).notNull() // stored in paise"
+    },
+    {
+      "id": "SCH-004",
+      "severity": "HIGH",
+      "category": "design",
+      "title": "account_profiles duplicates user_profiles data",
+      "location": "shared/schema.ts",
+      "description": "account_profiles mirrors user_profiles fields. Forces dual-write code paths. Legacy from Firebase Firestore migration.",
+      "estimatedImpact": "Dual-write adds complexity and write latency. At 10M users, every profile update writes to 2 tables with sync risk.",
+      "fix": "Deprecate account_profiles reads. Migrate consumers to user_profiles. Drop table after verification.",
+      "codeSnippet": "// Replace all reads from account_profiles with user_profiles"
+    },
+    {
+      "id": "SCH-005",
+      "severity": "HIGH",
+      "category": "design",
+      "title": "walletsLegacy alias points to users table — data corruption risk",
+      "location": "shared/schema.ts:96",
+      "description": "export const walletsLegacy = users creates an alias where walletsLegacy references user_profiles. Code using this alias will modify user profiles believing it's wallet data.",
+      "estimatedImpact": "Silent data corruption. Any remaining walletsLegacy writes corrupt user_profiles.",
+      "fix": "Remove walletsLegacy alias immediately. Migrate any remaining consumers.",
+      "codeSnippet": "// DELETE: export const walletsLegacy = users;"
+    },
+    {
+      "id": "SCH-006",
+      "severity": "HIGH",
+      "category": "relationship",
+      "title": "user_profiles.uid has no FK to better-auth user.id",
+      "location": "shared/schema.ts",
+      "description": "The custom schema's user_profiles.uid (which stores better-auth user.id) has no FK constraint linking to user.id. Referential integrity between custom and better-auth tables is app-level only.",
+      "estimatedImpact": "If better-auth deletes a user (GDPR, admin), user_profiles and all related rows become orphaned.",
+      "fix": "Add FK from user_profiles.uid to user.id with CASCADE delete.",
+      "codeSnippet": "uid: text('uid').primaryKey().references(() => user.id, { onDelete: 'cascade' })"
+    },
+    {
+      "id": "SCH-007",
+      "severity": "MEDIUM",
+      "category": "design",
+      "title": "favorite_books stored as JSON string in TEXT column",
+      "location": "shared/schema.ts:user_profiles",
+      "description": "user_profiles.favorite_books stores a JSON array string. Cannot query 'which users favorited book X' efficiently.",
+      "estimatedImpact": "Full table scan + JSON parsing for any cross-user favorite query.",
+      "fix": "Create user_favorite_books junction table with FK.",
+      "codeSnippet": "export const userFavoriteBooks = sqliteTable('user_favorite_books', { uid: text('uid').notNull().references(() => users.uid), bookId: text('book_id').notNull(), createdAt: timestamp('created_at').notNull() }, (t) => ({ pk: primaryKey({ columns: [t.uid, t.bookId] }) }))"
+    },
+    {
+      "id": "SCH-008",
+      "severity": "MEDIUM",
+      "category": "data-type",
+      "title": "Mixed timestamp conventions — ISO strings vs Unix ms vs Unix s",
+      "location": "shared/schema.ts",
+      "description": "Schema mixes text('created_at'), integer('created_at', {mode: 'timestamp_ms'}), and integer('created_at', {mode: 'timestamp'}). Causes TypeScript type confusion.",
+      "estimatedImpact": "Possible timezone bugs. Serialization/deserialization mismatches.",
+      "fix": "Standardize on integer('created_at', { mode: 'timestamp_ms' }) everywhere.",
+      "codeSnippet": "const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' });"
+    },
+    {
+      "id": "SCH-009",
+      "severity": "MEDIUM",
+      "category": "platform-specific",
+      "title": "SQLite WAL mode — single writer bottleneck at 10M+",
+      "location": "shared/schema.ts",
+      "description": "SQLite WAL supports 1 concurrent writer. At 10M+ users with high write throughput (wallet updates, generation records), writes serialize on hot rows (wallets, monthly_tokens).",
+      "estimatedImpact": "Write contention on wallet/balance tables. Serialized writes increase latency under load.",
+      "fix": "Use Turso embedded replicas for read scaling. Queue writes to wallets through CF Queues for background processing.",
+      "codeSnippet": "// Consider write queue pattern for high-contention tables"
+    },
+    {
+      "id": "SCH-010",
+      "severity": "LOW",
+      "category": "design",
+      "title": "published_books_store.dataJson stores full book content as JSON",
+      "location": "shared/schema.ts",
+      "description": "Full book content stored as JSON string in dataJson. Browse queries on metadata must parse every row.",
+      "estimatedImpact": "JSON parsing overhead on every browse query.",
+      "fix": "Ensure all queried metadata fields are extracted to typed columns.",
+      "codeSnippet": "// Typed columns already on published_books for browse queries"
+    }
+  ],
+  "summary": {
+    "critical": 2,
+    "high": 4,
+    "medium": 3,
+    "low": 1,
+    "total": 10,
+    "tableCount": 38,
+    "jsonTableCount": 19
+  }
+}

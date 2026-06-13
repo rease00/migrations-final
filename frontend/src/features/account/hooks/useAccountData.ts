@@ -32,7 +32,6 @@ import { type UiBrandThemeId } from '@/shared/theme/brandThemes';
 import {
   applyBrandThemeToDocument,
   applyFontScaleToDocument,
-  applyMotionLevelToDocument,
   applyStaticModeToDocument,
   applyThemeModeToDocument,
   type ResolvedUiThemeMode,
@@ -178,7 +177,6 @@ export function useAccountData(initialTab?: AccountTabKey) {
     applyThemeModeToDocument(document, themeChoice as UiThemeMode, resolvedTheme);
     applyBrandThemeToDocument(document, brandThemeChoice);
     if (rootData) {
-      applyMotionLevelToDocument(document, rootData.motionLevel);
       applyStaticModeToDocument(document, rootData.staticMode);
       const cleanupFont = applyFontScaleToDocument(document, rootData.fontScale);
       return () => {
@@ -358,7 +356,7 @@ export function useAccountData(initialTab?: AccountTabKey) {
   const isProjectedUsageVisible = !hasUnlimitedAccess && monthlyUsed > 50;
   
   const paymentMethodLabel = describePaymentMethod(summary);
-  const memberSinceLabel = accountProfile?.createdAt ? formatDate(accountProfile.createdAt) : 'Unavailable';
+  const memberSinceLabel = accountProfile?.createdAt ? formatDate(accountProfile.createdAt) : '—';
   const canManageBilling = Boolean(summary.billing.hasBillingManagement ?? summary.billing.hasPortalAccess ?? isPaidPlan);
   const billingActionVisibility = useMemo(() => getBillingActionVisibility(summary), [summary]);
   

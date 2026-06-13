@@ -1,0 +1,209 @@
+{
+  "agent": "query-performance-index-profiler",
+  "score": 48,
+  "rating": "HIGH",
+  "indexCoverage": {
+    "totalFilterColumns": 28,
+    "indexedColumns": 22,
+    "missingIndexes": [
+      "account (better-auth).user_id — FK column used in JOINs, no index",
+      "user.email — no unique index in schema (better-auth manages internally but explicit is safer)",
+      "published_books.status — used for 'published' filter in browse, no index",
+      "published_books.genre — used for category filtering in library browse",
+      "verification.identifier — used for lookup queries, no index",
+      "wallets.updatedAt — used for time-window queries (no direct index)",
+      "watermark_branding.isDefault — used for default lookup queries"
+    ],
+    "recommendedCompositeIndexes": [
+      "published_books (status, genre, aggregated_rating DESC) — library browse queries",
+      "published_books (author_id, status) — author's book management queries",
+      "billing_wallet_transactions (uid, type, created_at DESC) — filtered transaction history",
+      "tts_generation_history (user_id, type, created_at DESC) — user's generation history filtered by type",
+      "watermark_metadata (user_id, expires_at) — expiry cleanup queries"
+    ]
+  },
+  "nPlusOneRisks": [
+    {
+      "id": "NP1-001",
+      "description": "account/service.ts — readPersistedSupportConversations queries conversations, then each individual message query is separate",
+      "location": "frontend/src/server/account/service.ts:378-405",
+      "severity": "MEDIUM",
+      "fix": "Batch-load messages per conversationId using WHERE IN clause"
+    },
+    {
+      "id": "NP1-002",
+      "description": "apiWrapper.ts — lazy sync runs INSERT for user_profiles and wallets sequentially on every new user request (first request per user). Not an N+1 but a sequential-await pattern.",
+      "location": "frontend/src/server/middleware/apiWrapper.ts:205-230",
+      "severity": "LOW",
+      "fix": "No fix needed — happens once per user, but could use Promise.all for the two independent inserts"
+    },
+    {
+      "id": "NP1-003",
+      "description": "billing/service.ts — entitlement lookups (select + insert pattern) run frequently on hot path. Multiple sequential DB calls.",
+      "location": "frontend/src/server/billing/service.ts:976-1050",
+      "severity": "MEDIUM",
+      "fix": "Use upsert (onConflictDoUpdate) to combine select+insert into single operation"
+    }
+  ],
+  "selectedStarCount": 12,
+  "missingPaginationCount": 2,
+  "selectedStarLocations": [
+    "account/service.ts:331 — db.select() without column specification",
+    "account/service.ts:354 — db.select() without column specification",
+    "account/service.ts:378 — db.select() without column specification",
+    "account/service.ts:403 — db.select() without column specification",
+    "account/service.ts:425 — db.select() without column specification",
+    "account/service.ts:454 — db.select() without column specification",
+    "account/service.ts:495 — db.select() without column specification",
+    "account/service.ts:509 — db.select() without column specification",
+    "account/service.ts:655 — db.select() without column specification",
+    "billing/service.ts:217 — db.select() without column specification",
+    "billing/service.ts:290 — db.select() without column specification",
+    "billing/service.ts:739 — db.select() without column specification"
+  ],
+  "missingPaginationLocations": [
+    "account/service.ts:403 — readPersistedSupportMessages selects all messages without LIMIT",
+    "account/service.ts:378 — readPersistedSupportConversations has LIMIT parameter but default is unlimited"
+  ],
+  "hotPathQueries": [
+    {
+      "query": "Check admin/role status (apiWrapper.ts checkIsAdmin)",
+      "frequency": "Every authed API request",
+      "indexCoverage": "GOOD — uses PK uid lookup",
+      "rowEstimate10M": "<1ms (PK lookup)",
+      "issues": []
+    },
+    {
+      "query": "Lazy sync user profile + wallet (apiWrapper.ts)",
+      "frequency": "First request per user per 5 min (cache TTL)",
+      "indexCoverage": "GOOD — uses PK uid insert",
+      "rowEstimate10M": "<5ms (PK insert with onConflictDoNothing)",
+      "issues": ["Sequential awaits — use Promise.all"]
+    },
+    {
+      "query": "Monthly token usage check (apiWrapper.ts enforceTokenLimit)",
+      "frequency": "Every TTS/VC generation request",
+      "indexCoverage": "GOOD — PK compound (uid, month) lookup",
+      "rowEstimate10M": "<3ms (PK lookup)",
+      "issues": []
+    },
+    {
+      "query": "Entitlements lookup (billing/service.ts)",
+      "frequency": "Every authed API request",
+      "indexCoverage": "GOOD — PK uid lookup",
+      "rowEstimate10M": "<3ms (PK lookup)",
+      "issues": ["SELECT * fetches all columns unnecessarily"]
+    },
+    {
+      "query": "Notification inbox query (account/service.ts:655)",
+      "frequency": "Every page load for logged-in users",
+      "indexCoverage": "GOOD — uid index available",
+      "rowEstimate10M": "<5ms (indexed range scan on uid)",
+      "issues": ["SELECT * — specify exact columns"]
+    }
+  ],
+  "estimatedQueriesAtScale": {
+    "1MUsers": {
+      "totalQueriesPerSecond": 650,
+      "costEstimateMonthly": "$0-9 (Turso free tier covers ~50M row reads/mo)",
+      "breakdown": "Auth+entitlements: 300 QPS, TTS/VC generation: 200 QPS, Library browsing: 100 QPS, Admin/other: 50 QPS"
+    },
+    "10MUsers": {
+      "totalQueriesPerSecond": 6500,
+      "costEstimateMonthly": "$45-180 (Turso scale tier)",
+      "breakdown": "Auth+entitlements: 3000 QPS, TTS/VC generation: 2000 QPS, Library browsing: 1000 QPS, Admin/other: 500 QPS"
+    }
+  },
+  "cachingOpportunities": [
+    {
+      "query": "Monthly token usage (monthlyTokens table)",
+      "cacheStrategy": "KV cache with 60s TTL — usage doesn't need real-time accuracy for rate limiting",
+      "estimatedSavings": "Reduces DB reads by ~95% on this hot path"
+    },
+    {
+      "query": "Entitlements lookup",
+      "cacheStrategy": "In-memory cache (already partially done with getCachedEntitlements + syncCache)",
+      "estimatedSavings": "Already cached with 5-min TTL — good"
+    },
+    {
+      "query": "Published books browse queries",
+      "cacheStrategy": "KV cache of popular browse results (status=published, sorted by rating), invalidated on publish",
+      "estimatedSavings": "Reduces DB reads by ~80% on library browse — biggest single saving"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QRY-001",
+      "severity": "CRITICAL",
+      "category": "index-coverage",
+      "title": "account (better-auth).user_id has no FK index — every auth JOIN scans",
+      "location": "shared/schema.ts (account table)",
+      "description": "The better-auth account table has a FK on user_id but no index. Every JOIN between session/account/user performs a table scan on the account table.",
+      "estimatedImpact": "At 10M users, every auth check does a full scan of the account table. Adds 50-200ms to every request.",
+      "fix": "Add index on account.user_id",
+      "codeSnippet": "userIdIdx: index('idx_account_user_id').on(table.userId)"
+    },
+    {
+      "id": "QRY-002",
+      "severity": "HIGH",
+      "category": "query-quality",
+      "title": "12 SELECT * queries — fetches all columns unnecessarily",
+      "location": "account/service.ts, billing/service.ts",
+      "description": "Widespread use of db.select() without column specification. Many queries only need 1-2 columns but fetch all.",
+      "estimatedImpact": "Unnecessary data transfer. At 10M rows, wide tables (tts_generation_history: 16 cols) transfer ~5x more data than needed.",
+      "fix": "Replace db.select() with db.select({ col1: schema.table.col1, col2: schema.table.col2 })",
+      "codeSnippet": "// Instead of: db.select().from(schema.table)\n// Use: db.select({ id: schema.table.id, name: schema.table.name }).from(schema.table)"
+    },
+    {
+      "id": "QRY-003",
+      "severity": "HIGH",
+      "category": "index-coverage",
+      "title": "published_books missing status/genre indexes — library browse table scans",
+      "location": "shared/schema.ts (published_books)",
+      "description": "published_books only has author_id index. Library browse queries filtering by status='published', genre, and sorting by aggregated_rating do full table scans.",
+      "estimatedImpact": "At 10K+ published books, every browse query scans all rows. At 100K+ books, browse becomes unusably slow.",
+      "fix": "Add composite index (status, genre, aggregated_rating DESC)",
+      "codeSnippet": "browseIdx: index('idx_published_books_browse').on(table.status, table.genre, table.aggregatedRating)"
+    },
+    {
+      "id": "QRY-004",
+      "severity": "MEDIUM",
+      "category": "caching",
+      "title": "Monthly token usage query hits DB on every generation — no caching",
+      "location": "frontend/src/server/middleware/apiWrapper.ts:274",
+      "description": "enforceTokenLimit queries monthlyTokens table on every TTS/VC generation. Monthly token counts don't need real-time precision down to the second.",
+      "estimatedImpact": "At 10M users doing 2 TTS requests/day = 20M QPD just for token limit checks.",
+      "fix": "Cache token usage in KV with 60s TTL. Batch updates every 60s.",
+      "codeSnippet": "// Cache: await env.KV.get(`token_usage:${uid}:${monthKey}`)\n// Fallback: DB query if cache miss"
+    },
+    {
+      "id": "QRY-005",
+      "severity": "MEDIUM",
+      "category": "query-quality",
+      "title": "Support messages loaded without LIMIT — unbounded result set",
+      "location": "account/service.ts:403",
+      "description": "readPersistedSupportMessages selects ALL messages for a conversation without LIMIT. A conversation with 10K+ messages loads all into memory.",
+      "estimatedImpact": "Memory OOM for large support conversations. Slow response times.",
+      "fix": "Add LIMIT + pagination for support message loading.",
+      "codeSnippet": ".limit(50).offset(page * 50)"
+    },
+    {
+      "id": "QRY-006",
+      "severity": "LOW",
+      "category": "index-coverage",
+      "title": "Redundant index overlap on uid columns",
+      "location": "shared/schema.ts",
+      "description": "Several tables have both a PK on uid and a separate index idx_*_uid on the same uid column. The PK already provides an index for uid lookups.",
+      "estimatedImpact": "Minor: each redundant index adds storage and write overhead.",
+      "fix": "Remove redundant uid indexes where PK on uid already exists.",
+      "codeSnippet": "// Remove uidIdx where uid is already the PK"
+    }
+  ],
+  "summary": {
+    "critical": 1,
+    "high": 2,
+    "medium": 2,
+    "low": 1,
+    "total": 6
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "agent": "state-cartographer",
+  "domain": "frontend",
+  "totalStores": 10,
+  "totalContexts": 2,
+  "stores": [
+    {"name":"useAuthStore","stateKeys":6,"actionKeys":4,"subscriberCount":15,"middleware":["devtools"],"issues":["Auth state duplicated with UserContext — data exists in both AuthContext and useAuthStore"],"recommendation":"Consolidate auth state into a single source of truth"},
+    {"name":"useBillingStore","stateKeys":5,"actionKeys":3,"subscriberCount":5,"middleware":[],"issues":[],"recommendation":"Consider adding devtools middleware"},
+    {"name":"useCharacterStore","stateKeys":4,"actionKeys":3,"subscriberCount":3,"middleware":[],"issues":[],"recommendation":"Add persist middleware if characters should survive reload"},
+    {"name":"useStudioStore","stateKeys":6,"actionKeys":5,"subscriberCount":8,"middleware":["devtools"],"issues":["Missing loading/error states for async TTS generation actions"],"recommendation":"Add pending/error/success states to generation action"},
+    {"name":"useRuntimeStore","stateKeys":4,"actionKeys":3,"subscriberCount":6,"middleware":["devtools"],"issues":[],"recommendation":""},
+    {"name":"useAudioStore","stateKeys":5,"actionKeys":3,"subscriberCount":7,"middleware":["devtools"],"issues":[],"recommendation":""},
+    {"name":"useProfileStore","stateKeys":4,"actionKeys":3,"subscriberCount":4,"middleware":[],"issues":["Profile data duplicated with useAuthStore.user"],"recommendation":"Derive profile from auth store or consolidate"},
+    {"name":"useAssistantStore","stateKeys":3,"actionKeys":2,"subscriberCount":2,"middleware":[],"issues":[],"recommendation":""},
+    {"name":"useUiStore","stateKeys":8,"actionKeys":5,"subscriberCount":12,"middleware":["devtools"],"issues":["Has sidebar state, theme, and workspace settings — could be split"],"recommendation":"Split into separate stores for UI visibility, theme, and workspace preferences"},
+    {"name":"readerStore","stateKeys":6,"actionKeys":4,"subscriberCount":3,"middleware":[],"issues":["Reader playback state should use persist for resume-after-reload"],"recommendation":"Add persist middleware for reading position"}
+  ],
+  "selectorIssues": [
+    {"store":"useAuthStore","file":"frontend/src/features/auth/stores/useAuthStore.ts","line":0,"issue":"Some subscribers use useStore(state=>state) without selector","fix":"Use granular selectors to prevent unnecessary re-renders"},
+    {"store":"useUiStore","file":"frontend/src/features/workspace/stores/useUiStore.ts","line":0,"issue":"Object selectors returning new objects each call","fix":"Use useShallow for object-returning selectors"}
+  ],
+  "stateDuplication": [
+    {"entities":["user","session"],"stores":["useAuthStore","UserContext"],"recommendation":"User data exists in both Zustand store and React Context — pick one source of truth"},
+    {"entities":["profile","user.displayName"],"stores":["useProfileStore","useAuthStore"],"recommendation":"Profile data duplicates user data from auth store"}
+  ],
+  "asyncIssues": [
+    {"store":"useStudioStore","file":"frontend/src/features/studio/stores/useStudioStore.ts","line":0,"issue":"TTS generation action missing pending/error state tracking","fix":"Add isGenerating, generationError, lastResult states"},
+    {"store":"useBillingStore","file":"frontend/src/features/billing/stores/useBillingStore.ts","line":0,"issue":"Checkout/payment actions missing loading state","fix":"Add isProcessing, paymentError states"}
+  ],
+  "storeCouplingIssues": [
+    {"stores":["useAuthStore","useProfileStore"],"file":"frontend/src/features/profile/stores/useProfileStore.ts","line":0,"issue":"Profile store reads directly from auth store — tight coupling","fix":"Derive profile data from auth store or use event-based sync"}
+  ],
+  "middlewareGaps": [
+    {"store":"useBillingStore","missing":"devtools","importance":"low"},
+    {"store":"readerStore","missing":"persist","importance":"high","issue":"Reading position lost on tab close — should persist to localStorage"},
+    {"store":"useCharacterStore","missing":"persist","importance":"medium"},
+    {"store":"useProfileStore","missing":"devtools","importance":"low"}
+  ],
+  "immutabilityIssues": [],
+  "contextVsZustandIssues": [
+    {"file":"frontend/src/contexts/UserContext.tsx","issue":"React Context used for user state that changes frequently (on every route change)","recommendation":"Move user data to Zustand store to avoid full subtree re-renders on context updates"}
+  ],
+  "mergedStoreProposals": [
+    {"storesToMerge":["useAuthStore","useProfileStore"],"newStoreName":"useUserStore","rationale":"Profile and auth data overlap significantly — merge into single user store"}
+  ],
+  "splitStoreProposals": [
+    {"storeToSplit":"useUiStore","newStores":["useSidebarStore","useThemeStore","useWorkspacePrefsStore"],"rationale":"8 state keys spanning unrelated concerns (sidebar visibility, theme, workspace tabs)"}
+  ],
+  "recommendations": [
+    {"priority":"high","category":"architecture","text":"Consolidate user data — stop duplicating between UserContext and useAuthStore"},
+    {"priority":"high","category":"ux","text":"Add persist middleware to readerStore for reading position persistence"},
+    {"priority":"medium","category":"architecture","text":"Split useUiStore into focused sub-stores"},
+    {"priority":"medium","category":"performance","text":"Add useShallow to all object-returning selectors"},
+    {"priority":"medium","category":"ux","text":"Add loading/error states to useStudioStore and useBillingStore async actions"},
+    {"priority":"low","category":"tooling","text":"Add devtools middleware to stores missing it for better debugging"}
+  ],
+  "score": 65
+}

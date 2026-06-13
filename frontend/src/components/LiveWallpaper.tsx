@@ -48,9 +48,9 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
   const getColors = useCallback(() => {
     if (brandColors) return brandColors;
     return {
-      accent: getBrandColor('--vf-brand-accent-primary', '#47d6ca'),
+      accent: getBrandColor('--vf-brand-accent-primary', '#38e8d0'),
       accent2: getBrandColor('--vf-brand-accent-secondary', '#4f7cff'),
-      accent3: getBrandColor('--vf-brand-accent-tertiary', '#f3b86b'),
+      accent3: getBrandColor('--vf-brand-accent-tertiary', '#ffb76b'),
     };
   }, [brandColors]);
 
@@ -81,9 +81,9 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
     const getColorsFn = () => {
       if (brandColors) return brandColors;
       return {
-        accent: getBrandColor('--vf-brand-accent-primary', '#47d6ca'),
+        accent: getBrandColor('--vf-brand-accent-primary', '#38e8d0'),
         accent2: getBrandColor('--vf-brand-accent-secondary', '#4f7cff'),
-        accent3: getBrandColor('--vf-brand-accent-tertiary', '#f3b86b'),
+        accent3: getBrandColor('--vf-brand-accent-tertiary', '#ffb76b'),
       };
     };
 
@@ -243,7 +243,7 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
         // Background
         const baseGrad = ctx.createLinearGradient(0, 0, width * 0.7, height);
         if (dark) {
-          baseGrad.addColorStop(0, '#060a12'); baseGrad.addColorStop(0.35, '#0a0f1a'); baseGrad.addColorStop(0.7, '#0c1420'); baseGrad.addColorStop(1, '#080e18');
+          baseGrad.addColorStop(0, '#0a0e14'); baseGrad.addColorStop(0.35, '#0a0e14'); baseGrad.addColorStop(0.7, '#0a0e14'); baseGrad.addColorStop(1, '#0a0e14');
         } else {
           baseGrad.addColorStop(0, '#f0f4fa'); baseGrad.addColorStop(0.35, '#eaf1f8'); baseGrad.addColorStop(0.7, '#e5edf5'); baseGrad.addColorStop(1, '#ecf2f8');
         }
@@ -407,7 +407,7 @@ export const LiveWallpaper: React.FC<LiveWallpaperProps> = ({ mode, active = tru
   }, [mode, active, brandColors, isDarkTheme, getColors]);
 
   return (
-    <div className="vf-live-wallpaper vf-live-canvas-wallpaper" aria-hidden="true">
+    <div className="vf-live-wallpaper vf-live-canvas-wallpaper" aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 0 }}>
       <canvas ref={canvasRef} className="vf-live-canvas-wallpaper__canvas" />
       <div className="vf-live-canvas-wallpaper__veil" />
     </div>

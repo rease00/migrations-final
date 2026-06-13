@@ -1,11 +1,12 @@
 import React, { Suspense } from 'react';
-import type { AppScreen } from '@/types';
+import { useNavigate } from 'react-router';
 import { loadLegacyMainApp } from './workspaceMainAppLoader';
 import { WorkspaceLoadingShell } from './components/WorkspaceLoadingShell';
 
 const LegacyMainApp = React.lazy(loadLegacyMainApp);
 
-export function WorkspaceMainApp({ setScreen }: { setScreen: (screen: AppScreen) => void }) {
+export function WorkspaceMainApp() {
+  const navigate = useNavigate();
   return (
     <Suspense
       fallback={
@@ -21,7 +22,7 @@ export function WorkspaceMainApp({ setScreen }: { setScreen: (screen: AppScreen)
         />
       }
     >
-      <LegacyMainApp setScreen={setScreen} />
+      <LegacyMainApp />
     </Suspense>
   );
 }

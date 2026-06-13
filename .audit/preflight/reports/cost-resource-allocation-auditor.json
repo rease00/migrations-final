@@ -1,0 +1,76 @@
+{
+  "agent": "cost-resource-allocation-auditor",
+  "score": 78,
+  "rating": "MEDIUM",
+  "estimatedMonthlySavings": "$45.00",
+  "findings": [
+    {
+      "id": "COST-001",
+      "severity": "MEDIUM",
+      "category": "architecture-saving",
+      "title": "SELECT * queries increase Turso row read costs at scale",
+      "location": "Multiple server service files",
+      "description": "30+ instances of db.select() without column specification. Turso charges by row reads — unnecessary columns increase costs 2-5x.",
+      "estimatedMonthlyCost": "$0 (current free tier)",
+      "estimatedMonthlySavings": "$20-$150+ at 1M-10M users",
+      "fix": "Specify only needed columns in all db.select() calls.",
+      "codeSnippet": "db.select().from(schema.table)..."
+    },
+    {
+      "id": "COST-002",
+      "severity": "MEDIUM",
+      "category": "architecture-saving",
+      "title": "Sync cache Map with clear-all eviction causes write bursts",
+      "location": "frontend/src/server/middleware/apiWrapper.ts:35-36",
+      "description": "syncCache is a plain Map. At 10K entries, full clear() causes thundering herd of 10K DB writes.",
+      "estimatedMonthlyCost": "$0 (current)",
+      "estimatedMonthlySavings": "$5/month (reduced Turso writes at scale)",
+      "fix": "Replace with LRU cache (lru-cache package) or KV-backed TTL cache.",
+      "codeSnippet": "if (syncCache.size > 10000) syncCache.clear();"
+    },
+    {
+      "id": "COST-003",
+      "severity": "LOW",
+      "category": "architecture-saving",
+      "title": "Dual-write payloadJson columns double storage and writes",
+      "location": "shared/schema.ts (multiple tables)",
+      "description": "Legacy payloadJson columns after jsonTable migration double write operations and storage.",
+      "estimatedMonthlyCost": "$0 (current)",
+      "estimatedMonthlySavings": "$10/month at 1M+ operations",
+      "fix": "Drop payloadJson from migrated tables after verifying all reads use typed columns.",
+      "codeSnippet": "payloadJson: text('payload_json').notNull().default('{}')"
+    },
+    {
+      "id": "COST-004",
+      "severity": "LOW",
+      "category": "architecture-saving",
+      "title": "5 R2 buckets — consolidation and lifecycle policy opportunity",
+      "location": "frontend/wrangler.jsonc",
+      "description": "5 R2 buckets: vf-novel-storage, vf-audio-storage, vf-billing-receipts, vf-watermarks, vf-artifacts. Audio storage needs 7-day auto-cleanup.",
+      "estimatedMonthlyCost": "$0 (within free tier: 10GB storage, 10M reads)",
+      "estimatedMonthlySavings": "$5-10/month if exceeding free limits",
+      "fix": "Add R2 lifecycle policies for auto-deletion of audio >7 days. Consider merging watermark+artifact buckets.",
+      "codeSnippet": "R2 bucket bindings in wrangler.jsonc"
+    },
+    {
+      "id": "COST-005",
+      "severity": "LOW",
+      "category": "runaway-function",
+      "title": "Queue consumer missing max concurrency and message TTL",
+      "location": "frontend/wrangler.jsonc:queues.consumers",
+      "description": "TTS queue has max_retries=2 and DLQ but no max_concurrency or message max_age (TTL). Flooded queue could cause unbounded processing.",
+      "estimatedMonthlyCost": "$0 (current)",
+      "estimatedMonthlySavings": "$10/month (prevents runaway cost from bad messages)",
+      "fix": "Add max_concurrency to queue consumer. Add max_age (message TTL) to discard expired messages.",
+      "codeSnippet": "\"consumers\": [{ \"queue\": \"vf-tts-jobs\", \"max_batch_size\": 1, \"max_retries\": 2 }]"
+    }
+  ],
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 3,
+    "total": 5,
+    "totalEstimatedSavings": "$45.00"
+  }
+}

@@ -365,14 +365,14 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                     className={`inline-flex items-center gap-1.5 rounded-full border font-bold uppercase tracking-wide transition ${isPhone ? "shrink-0 snap-start px-2 py-1 text-xs" : "px-3 py-1.5 text-xs"} ${
                       isActive
                         ? isDarkUi
-                          ? "border-cyan-500/45 bg-cyan-500/14 text-cyan-100"
+                          ? "border-cyan-500/45 bg-cyan-500/14 text-[color:var(--vf-accent-primary)]/80"
                           : "border-cyan-300 bg-cyan-50 text-cyan-700"
                         : isDisabled
                           ? isDarkUi
-                            ? "cursor-not-allowed border-slate-800 bg-slate-950 text-slate-500"
+                            ? "cursor-not-allowed border-slate-800 bg-[color:var(--vf-surface)] text-slate-500"
                             : "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400"
                           : isDarkUi
-                            ? "border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-500/30 hover:text-cyan-200"
+                            ? "border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:border-cyan-500/30 hover:text-[color:var(--vf-accent-primary)]"
                             : "border-gray-200 bg-white text-gray-600 hover:border-cyan-200 hover:text-cyan-700"
                     }`}
                   >
@@ -444,7 +444,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                         : "h-8 min-w-[4.8rem] text-xs"
                     } ${
                       isDarkUi
-                        ? "border-slate-700 bg-slate-900 text-fuchsia-200 hover:border-fuchsia-500/30 hover:bg-fuchsia-500/10"
+                        ? "border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-fuchsia-600 hover:border-fuchsia-500/30 hover:bg-fuchsia-500/10"
                         : "border-gray-200 bg-white text-fuchsia-600 hover:border-fuchsia-200 hover:bg-fuchsia-50"
                     }`}
                     title="Clone this speaker with reference audio"
@@ -491,7 +491,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                           : "h-8 min-w-[4.8rem] text-xs"
                       } ${
                         isDarkUi
-                          ? "border-slate-700 bg-slate-900 text-fuchsia-200 hover:border-fuchsia-500/30 hover:bg-fuchsia-500/10"
+                          ? "border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-fuchsia-600 hover:border-fuchsia-500/30 hover:bg-fuchsia-500/10"
                           : "border-gray-200 bg-white text-fuchsia-600 hover:border-fuchsia-200 hover:bg-fuchsia-50"
                       }`}
                       title="Clone this speaker with reference audio"
@@ -870,7 +870,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                 <SectionCard
                   className={`${isPhone ? "p-3 rounded-2xl" : "p-4 rounded-3xl"} border animate-in fade-in ${
                     isDarkUi
-                      ? "bg-slate-900/75 border-indigo-500/20"
+                      ? "bg-[color:var(--vf-surface-soft)]/80 border-indigo-500/20"
                       : "bg-indigo-50 border-indigo-100"
                   }`}
                 >
@@ -889,7 +889,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                               <h3
                                 className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${
                                   isDarkUi
-                                    ? "text-indigo-200"
+                                    ? "text-[color:var(--vf-accent-primary)]"
                                     : "text-indigo-400"
                                 }`}
                               >
@@ -908,7 +908,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                                 <span
                                   className={`vf-studio-chip shrink-0 border px-2 py-1 text-xs font-bold uppercase tracking-[0.14em] ${
                                     isDarkUi
-                                      ? "border-cyan-500/30 bg-slate-950 text-cyan-200"
+                                      ? "border-cyan-500/30 bg-[color:var(--vf-surface)] text-[color:var(--vf-accent-primary)]"
                                       : "border-cyan-100 bg-white text-cyan-600"
                                   }`}
                                 >
@@ -930,7 +930,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                               <h3
                                 className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${
                                   isDarkUi
-                                    ? "text-indigo-200"
+                                    ? "text-[color:var(--vf-accent-primary)]"
                                     : "text-indigo-400"
                                 }`}
                               >
@@ -949,7 +949,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                                 <span
                                   className={`vf-studio-chip shrink-0 border px-2 py-1 text-xs font-bold uppercase tracking-[0.14em] ${
                                     isDarkUi
-                                      ? "border-cyan-500/30 bg-slate-950 text-cyan-200"
+                                      ? "border-cyan-500/30 bg-[color:var(--vf-surface)] text-[color:var(--vf-accent-primary)]"
                                       : "border-cyan-100 bg-white text-cyan-600"
                                   }`}
                                 >
@@ -976,7 +976,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                           title="Refresh cast from the current text and assign voices"
                           className={`vf-studio-chip inline-flex items-center gap-1 border px-2.5 py-1 text-xs font-bold uppercase tracking-[0.16em] transition ${
                             isDarkUi
-                              ? "border-indigo-500/30 bg-slate-950 text-indigo-200 hover:bg-slate-900"
+                              ? "border-indigo-500/30 bg-[color:var(--vf-surface)] text-[color:var(--vf-accent-primary)] hover:bg-[color:var(--vf-surface-soft)]"
                               : "border-indigo-200 bg-white text-indigo-600 hover:bg-indigo-50"
                           } disabled:opacity-60`}
                         >
@@ -1000,7 +1000,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h3
                         className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${
-                          isDarkUi ? "text-indigo-200" : "text-indigo-400"
+                          isDarkUi ? "text-[color:var(--vf-accent-primary)]" : "text-indigo-400"
                         }`}
                       >
                         <Bot size={14} /> Cast &amp; Crew
@@ -1019,7 +1019,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                           title="Refresh cast from the current text and assign voices"
                           className={`vf-studio-chip inline-flex items-center gap-1 border px-2.5 py-1 text-xs font-bold uppercase tracking-[0.16em] transition ${
                             isDarkUi
-                              ? "border-indigo-500/30 bg-slate-950 text-indigo-200 hover:bg-slate-900"
+                              ? "border-indigo-500/30 bg-[color:var(--vf-surface)] text-[color:var(--vf-accent-primary)] hover:bg-[color:var(--vf-surface-soft)]"
                               : "border-indigo-200 bg-white text-indigo-600 hover:bg-indigo-50"
                           } disabled:opacity-60`}
                         >
@@ -1034,7 +1034,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                           <span
                             className={`vf-studio-chip px-2.5 py-1 text-xs font-bold uppercase tracking-[0.14em] ${
                               isDarkUi
-                                ? "bg-slate-950 text-cyan-200 border border-cyan-500/30"
+                                ? "bg-[color:var(--vf-surface)] text-[color:var(--vf-accent-primary)] border border-cyan-500/30"
                                 : "bg-white text-cyan-600 border border-cyan-100"
                             }`}
                           >
@@ -1044,7 +1044,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                         <span
                           className={`vf-studio-chip px-2.5 py-1 text-xs font-bold uppercase tracking-[0.14em] ${
                             isDarkUi
-                              ? "bg-slate-950 text-indigo-200 border border-indigo-500/30"
+                              ? "bg-[color:var(--vf-surface)] text-[color:var(--vf-accent-primary)] border border-indigo-500/30"
                               : "bg-white text-indigo-500 border border-indigo-100"
                           }`}
                         >
@@ -1097,12 +1097,12 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                               key={speaker}
                               className={`flex flex-nowrap items-center justify-between gap-2 rounded-2xl border p-2 shadow-sm ${
                                 isDarkUi
-                                  ? "border-slate-700 bg-slate-950/60"
+                                  ? "border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/80"
                                   : "border-gray-200 bg-white"
                               }`}
                             >
                               <span
-                                className={`min-w-0 flex-1 truncate text-xs font-semibold ${isDarkUi ? "text-slate-200" : "text-gray-800"}`}
+                                className={`min-w-0 flex-1 truncate text-xs font-semibold ${isDarkUi ? "text-[color:var(--vf-text)]" : "text-gray-800"}`}
                               >
                                 {speaker}
                               </span>
@@ -1118,7 +1118,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                                 title={`Voice for ${speaker}`}
                                 className={`max-w-[9rem] rounded-lg border px-2 py-1 text-xs font-semibold outline-none ${
                                   isDarkUi
-                                    ? "border-slate-700 bg-slate-950 text-slate-100"
+                                    ? "border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] text-[color:var(--vf-text)]"
                                     : "border-gray-200 bg-white text-gray-900"
                                 }`}
                               >
@@ -1142,7 +1142,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                                 }
                                 className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold transition ${
                                   isDarkUi
-                                    ? "border-fuchsia-500/25 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20"
+                                    ? "border-fuchsia-500/25 bg-fuchsia-500/10 text-fuchsia-600 hover:bg-fuchsia-500/20"
                                     : "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700 hover:bg-fuchsia-100"
                                 }`}
                                 title="Clone this voice"
@@ -1154,7 +1154,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                                 <span
                                   className={`shrink-0 rounded-full px-1.5 py-0.5 text-xs font-bold ${
                                     isDarkUi
-                                      ? "bg-cyan-500/15 text-cyan-200"
+                                      ? "bg-cyan-500/15 text-[color:var(--vf-accent-primary)]"
                                       : "bg-cyan-50 text-cyan-700"
                                   }`}
                                   title={`Reference added ${speakerVcReferenceTime}`}
@@ -1185,7 +1185,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                   Cast &amp; Crew
                 </h3>
                 <p
-                  className={`mt-2 text-xs ${isDarkUi ? "text-slate-300" : "text-gray-600"}`}
+                  className={`mt-2 text-xs ${isDarkUi ? "text-[color:var(--vf-text-muted)]" : "text-gray-600"}`}
                 >
                   Enable Multi-Speaker Mode from the editor toolbar to configure
                   cast mappings.
@@ -1195,7 +1195,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                   onClick={enableStudioMultiSpeaker}
                   className={`mt-3 inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition ${
                     isDarkUi
-                      ? "border-indigo-500/40 bg-indigo-500/12 text-indigo-200 hover:bg-indigo-500/18"
+                      ? "border-indigo-500/40 bg-indigo-500/12 text-[color:var(--vf-accent-primary)] hover:bg-indigo-500/18"
                       : "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
                   }`}
                 >
@@ -1256,7 +1256,7 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
               <Clock size={13} /> Queue
             </h3>
             <p
-              className={`mt-2 text-xs ${isDarkUi ? "text-slate-300" : "text-gray-600"}`}
+              className={`mt-2 text-xs ${isDarkUi ? "text-[color:var(--vf-text-muted)]" : "text-gray-600"}`}
             >
               Queue panel appears after you turn Queue mode on in the Studio
               editor footer.

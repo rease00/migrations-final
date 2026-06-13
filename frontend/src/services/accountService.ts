@@ -95,9 +95,8 @@ const makeBillingIdempotencyKey = (operation: string, subject: string, extra?: s
 export type BillingPlanName = 'Free' | 'Launcher' | 'Starter' | 'Creator' | 'Pro' | 'Scale';
 export type BillingPlanKey = 'launcher' | 'starter' | 'creator' | 'pro' | 'scale';
 export type TokenPackKey = 'micro' | 'standard' | 'mega' | 'ultra' | 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6';
-export type VnTokenPackKey = 'vn_micro' | 'vn_standard' | 'vn_mega' | 'vn_ultra';
 export type BillingVcPackKey = 'starter' | 'standard' | 'growth' | 'pro' | 'scale';
-export type TtsEngineKey = 'VECTOR' | 'PRIME';
+export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 
 export interface AccountBillingProfile {
   companyName?: string | null;
@@ -166,7 +165,6 @@ export interface AccountEntitlements {
     vcMonthKey?: string;
     spendableNowByEngine: Record<TtsEngineKey, number>;
     vffMonthKey?: string;
-    vnBalance?: number;
   };
 }
 
@@ -286,7 +284,7 @@ export interface BillingCheckoutLaunch {
   checkoutOptions?: RazorpayCheckoutOptions | null | undefined;
   subscriptionOptions?: RazorpayCheckoutOptions | null | undefined;
   sessionId?: string | undefined;
-  packKey?: TokenPackKey | BillingVcPackKey | VnTokenPackKey | undefined;
+  packKey?: TokenPackKey | BillingVcPackKey | undefined;
   packVf?: number | undefined;
   packVc?: number | undefined;
   standardAmountInr?: number | undefined;
@@ -585,37 +583,6 @@ export const convertVfToVc = async (
   ));
   clearPersistedBillingIdempotencyKey(storageKey);
   return payload?.entitlements as AccountEntitlements;
-};
-
-export const startVnTokenPackCheckout = async (
-  pack: VnTokenPackKey,
-  baseUrl?: string,
-  options?: { successUrl?: string; cancelUrl?: string }
-): Promise<BillingCheckoutLaunch> => {
-  const idempotencyKey = makeBillingIdempotencyKey('checkout', `vn-token-pack:${pack}`);
-  const payload = await requestJson<Record<string, any>>(
-    '/billing/vn-token-pack/checkout-session',
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Idempotency-Key': idempotencyKey,
-      },
-      body: JSON.stringify({
-        pack,
-        successUrl: options?.successUrl,
-        cancelUrl: options?.cancelUrl,
-      }),
-    },
-    { baseUrl: toBaseUrl(baseUrl), requireAuth: true }
-  );
-  return normalizeBillingCheckoutLaunch(
-    {
-      ...payload,
-      pack,
-    },
-    'checkout'
-  );
 };
 
 export const redeemCoupon = async (code: string, baseUrl?: string): Promise<{ creditedVf: number; entitlements: AccountEntitlements }> => {

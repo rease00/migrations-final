@@ -1,0 +1,58 @@
+{
+  "agent": "auth-sentinel",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "authConfig": {
+    "provider": "better-auth 1.6",
+    "adapter": "Drizzle (SQLite)",
+    "sessionExpiry": "7 days",
+    "sessionRefresh": "24 hours",
+    "passwordPolicy": "min 8 chars, requires uppercase, lowercase, numbers",
+    "socialProviders": ["Google"],
+    "emailVerification": false,
+    "cookies": "HTTP-only (assumed via better-auth defaults)",
+    "baseURL": "process.env.BETTER_AUTH_URL || http://localhost:3100/api/auth"
+  },
+  "vulnerabilities": [
+    {
+      "severity": "HIGH",
+      "title": "Email verification not enforced",
+      "detail": "requireEmailVerification is NOT enabled in better-auth config. Users can sign in with unverified emails. Self-acknowledged in better-auth.ts comments.",
+      "file": "frontend/src/server/auth/better-auth.ts",
+      "line": 56
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Custom sign-in logic bypasses better-auth flow",
+      "detail": "api.auth.ts implements a custom sign-in intercept handler that queries the DB directly instead of using better-auth's built-in flow. This could miss security checks (rate limiting, brute force detection) that better-auth normally handles.",
+      "file": "frontend/app/routes/api.auth.ts",
+      "line": 40
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Dev header bypass possible in non-prod environments",
+      "detail": "The VF_DEV_UID_HEADER_ENABLED env var allows dev-header-based auth impersonation. Safeguards exist (no admin role via dev headers, hard-fail in production), but the pattern creates a bypass surface.",
+      "file": "frontend/src/server/auth/requestAuth.ts",
+      "line": 80
+    },
+    {
+      "severity": "LOW",
+      "title": "Multiple CORS origin lists must stay in sync",
+      "detail": "CORS allowlists duplicated in entry.worker.ts, apiWrapper.ts, and _middleware.js. An update to one without the others causes cross-origin failures.",
+      "files": ["frontend/app/entry.worker.ts", "frontend/src/server/middleware/apiWrapper.ts", "frontend/functions/_middleware.js"]
+    },
+    {
+      "severity": "LOW",
+      "title": "baseURL fallback to localhost",
+      "detail": "BETTER_AUTH_URL falls back to http://localhost:3100 if not set. In production, the URL must be explicitly configured.",
+      "file": "frontend/src/server/auth/better-auth.ts",
+      "line": 38
+    }
+  ],
+  "warnings": [
+    "Auth secret check throws on missing — good, but does the dev/build pipeline always set BETTER_AUTH_SECRET?",
+    "No MFA/2FA support detected in better-auth config",
+    "Trusted origins list includes many localhost ports — should be reviewed for production",
+    "Firebase auth is listed in package.json but appears partially removed — verify complete removal"
+  ],
+  "score": 72
+}

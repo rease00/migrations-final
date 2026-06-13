@@ -19,7 +19,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type PlanKey = 'free' | 'launcher' | 'starter' | 'creator' | 'pro' | 'scale';
-export type PlanEngine = 'VECTOR' | 'PRIME';
+export type PlanEngine = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 export type PlanStatus = 'free_active' | 'active' | 'admin' | 'paused';
 
 export interface PlanConfig {
@@ -67,7 +67,7 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
     recurringInr: 0,
     ttsSuccessRpm: 3,
     maxCharsPerGen: 8_000,
-    allowedEngines: ['VECTOR'],
+    allowedEngines: ['VECTOR'] as const,
     tokenPackDiscountPercent: 0,
     vcTokenPackDiscountPercent: 0,
     annualTokenPackDiscountPercent: 0,
@@ -83,7 +83,7 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
     recurringInr: 129,
     ttsSuccessRpm: 5,
     maxCharsPerGen: 9_000,
-    allowedEngines: ['VECTOR', 'PRIME'],
+    allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
     tokenPackDiscountPercent: 0,
     vcTokenPackDiscountPercent: 0,
     annualTokenPackDiscountPercent: 0,
@@ -99,7 +99,7 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
     recurringInr: 428,
     ttsSuccessRpm: 5,
     maxCharsPerGen: 10_000,
-    allowedEngines: ['VECTOR', 'PRIME'],
+    allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
     tokenPackDiscountPercent: 5,
     vcTokenPackDiscountPercent: 0,
     annualTokenPackDiscountPercent: 0,
@@ -115,7 +115,7 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
     recurringInr: 1424,
     ttsSuccessRpm: 5,
     maxCharsPerGen: 10_000,
-    allowedEngines: ['VECTOR', 'PRIME'],
+    allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
     tokenPackDiscountPercent: 5,
     vcTokenPackDiscountPercent: 0,
     annualTokenPackDiscountPercent: 0,
@@ -131,7 +131,7 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
     recurringInr: 2699,
     ttsSuccessRpm: 5,
     maxCharsPerGen: 10_000,
-    allowedEngines: ['VECTOR', 'PRIME'],
+    allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
     tokenPackDiscountPercent: 10,
     vcTokenPackDiscountPercent: 5,
     annualTokenPackDiscountPercent: 15,
@@ -147,7 +147,7 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
     recurringInr: 3825,
     ttsSuccessRpm: 10,
     maxCharsPerGen: 15_000,
-    allowedEngines: ['VECTOR', 'PRIME'],
+    allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
     tokenPackDiscountPercent: 10,
     vcTokenPackDiscountPercent: 5,
     annualTokenPackDiscountPercent: 15,
@@ -203,6 +203,7 @@ export function getAllPlanConfigs(): readonly PlanConfig[] {
 export const ENGINE_VF_RATES: Readonly<Record<PlanEngine, number>> = Object.freeze({
   VECTOR: 1,
   PRIME: 1.5,
+  PRIME_V2: 2,
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -211,7 +212,6 @@ export const ENGINE_VF_RATES: Readonly<Record<PlanEngine, number>> = Object.free
 
 export type TokenPackKey = 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6';
 export type VcTokenPackKey = 'starter' | 'standard' | 'growth' | 'pro' | 'scale';
-export type VnTokenPackKey = 'vn_micro' | 'vn_standard' | 'vn_mega' | 'vn_ultra';
 
 export interface BillingTokenPackCatalogRow {
   key: TokenPackKey;
@@ -228,14 +228,6 @@ export interface BillingVcPackCatalogRow {
   label: string;
   vc: number;
   priceInr: number;
-}
-
-export interface BillingVnPackCatalogRow {
-  key: VnTokenPackKey;
-  label: string;
-  vn: number;
-  priceInr: number;
-  benefitPercent?: number;
 }
 
 export const BILLING_TOKEN_PACK_ROWS: readonly BillingTokenPackCatalogRow[] = Object.freeze([
@@ -257,13 +249,6 @@ export const BILLING_VC_PACK_ROWS: readonly BillingVcPackCatalogRow[] = Object.f
   { key: 'growth',   label: 'Growth',   vc: 500,  priceInr: 1000 },
   { key: 'pro',      label: 'Pro',      vc: 1500, priceInr: 3000 },
   { key: 'scale',    label: 'Scale',    vc: 2600, priceInr: 5000 },
-]);
-
-export const BILLING_VN_PACK_ROWS: readonly BillingVnPackCatalogRow[] = Object.freeze([
-  { key: 'vn_micro',    label: 'Micro',    vn: 500,   priceInr: 50,   benefitPercent: 0 },
-  { key: 'vn_standard', label: 'Standard', vn: 2000,  priceInr: 200,  benefitPercent: 0 },
-  { key: 'vn_mega',     label: 'Mega',     vn: 5000,  priceInr: 500,  benefitPercent: 0 },
-  { key: 'vn_ultra',    label: 'Ultra',    vn: 15000, priceInr: 1500, benefitPercent: 0 },
 ]);
 
 // ─────────────────────────────────────────────────────────────────────────────

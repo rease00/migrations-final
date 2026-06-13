@@ -1,0 +1,133 @@
+{
+  "projectRoot": "c:\\Users\\rease\\Desktop\\vflowai",
+  "timestamp": "2026-06-11T18:00:00.000Z",
+  "auditDir": ".audit/cloudflare/",
+  "sessionId": "master-20260611-reaudit-final",
+  "stack": {
+    "hasWrangler": true,
+    "wranglerConfigPaths": [
+      "frontend/wrangler.jsonc",
+      "apps/landing/wrangler.jsonc",
+      "apps/studio/wrangler.jsonc",
+      "infra/cloudflare/site-lock/wrangler.jsonc"
+    ],
+    "workersCount": 4,
+    "workerNames": ["v-flow-ai (monolith)", "v-flow-ai-landing", "v-flow-ai-studio", "v-flow-ai-site-lock"],
+    "hasPagesFunctions": false,
+    "hasD1": false,
+    "hasR2": true,
+    "hasKV": true,
+    "hasQueues": true,
+    "hasDurableObjects": false,
+    "hasRateLimiting": true,
+    "hasHyperdrive": false,
+    "hasSmartPlacement": true,
+    "hasWorkersAI": false,
+    "hasTailWorkers": false,
+    "primaryDatabase": "turso",
+    "ssrStrategy": "hybrid (landing SSR + SPA for /app/*)",
+    "deploymentMethod": "wrangler deploy",
+    "bundleSize": "~5MB (approximate, monolith includes all API routes + SSR)",
+    "cfPlan": "free"
+  },
+  "services": {
+    "r2Buckets": {
+      "count": 5,
+      "buckets": [
+        "vf-novel-storage (VF_NOVEL_STORAGE)",
+        "vf-audio-storage (AUDIO_BUCKET)",
+        "vf-billing-receipts (BILLING_RECEIPTS)",
+        "vf-watermarks (VF_WATERMARKS)",
+        "vf-artifacts (VF_ARTIFACTS)"
+      ],
+      "nativeWrapperImplemented": true,
+      "s3SdkRemnants": true,
+      "s3SdkLocation": "frontend/src/lib/r2.ts (PutObjectCommand check)"
+    },
+    "kvNamespaces": {
+      "count": 1,
+      "namespaces": ["CACHE (8d2f7a0a6d1c47ea8cb9a7d2e0862057)"],
+      "usedFor": "Cache + Vertex AI token cache (tts-consumer.ts uses env.CACHE)"
+    },
+    "queues": {
+      "count": 1,
+      "queues": ["vf-tts-jobs (JOB_QUEUE binding)"],
+      "dlq": "vf-tts-jobs-dlq",
+      "maxRetries": 2,
+      "maxBatchSize": 1,
+      "jobTypes": ["tts:batch", "novel:import", "billing:webhook", "studio:cleanup", "watermark:apply"],
+      "consumerImplemented": true
+    },
+    "rateLimiters": {
+      "count": 6,
+      "limiters": [
+        "TTS_LIMITER (15 rpm, per-user)",
+        "VOICE_CLONE_LIMITER (15 rpm, per-user)",
+        "API_LIMITER (60 rpm, global)",
+        "ADMIN_LIMITER (30 rpm, global)",
+        "AUTH_LIMITER (10 rpm, global)",
+        "PUBLIC_LIMITER (30 rpm, global)"
+      ],
+      "enforcement": "In entry.worker.ts fetch handler"
+    },
+    "smartPlacement": {
+      "enabled": true,
+      "workers": ["v-flow-ai (monolith)", "v-flow-ai-landing", "v-flow-ai-studio"]
+    },
+    "turnstile": {
+      "configured": true,
+      "siteKey": "1x00000000000000000000AA (test key in wrangler.jsonc)",
+      "actualIntegrationVerified": false,
+      "clientSideCheckNeeded": true
+    },
+    "vertexAi": {
+      "mode": "REST only (vertexAiRest.ts)",
+      "gcpProjects": "3 configured (project 1 active, 2+3 missing keys)",
+      "primaryRegion": "us-central1",
+      "multiRegionConfigured": true,
+      "multiRegionActive": false,
+      "sdkRemoved": true
+    },
+    "security": {
+      "csp": "Configured with nonces in entry.server.tsx",
+      "hsts": "max-age=31536000; includeSubDomains; preload",
+      "xFrameOptions": "DENY",
+      "xContentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "permissionsPolicy": "restrictive",
+      "cors": "Configured in entry.worker.ts",
+      "_headersFile": "Present in frontend/public/_headers"
+    },
+    "siteLock": {
+      "enabled": true,
+      "workerName": "v-flow-ai-site-lock",
+      "protectedHosts": "v-flow-ai.com,www.v-flow-ai.com"
+    },
+    "d1Remnants": {
+      "found": true,
+      "locations": [
+        "frontend/src/features/characters/stores/useCharacterStore.ts (runD1WriteWithRetry)",
+        "frontend/app/routes/api.v2.ops.ts (notes mention D1 tables)",
+        "frontend/app/routes/api.v2.admin.ts (d1Rows variable name)"
+      ],
+      "d1Binding": "Not configured in wrangler.jsonc"
+    },
+    "durableObjects": {
+      "found": false
+    },
+    "monolithWorker": {
+      "name": "v-flow-ai",
+      "responsibilities": [
+        "SSR rendering (landing + app/login)",
+        "API routes (admin, billing, tts, voice-clone, publishing, ai, ops, auth)",
+        "Queue consumer (tts-consumer.ts)",
+        "Rate limiting (6 limiters)",
+        "Static asset serving (via ASSETS binding)",
+        "CORS handling",
+        "Security headers"
+      ],
+      "bundleSize": "~5MB (all routes + server code)",
+      "deploymentFrequency": "Single deploy affects all routes"
+    }
+  }
+}

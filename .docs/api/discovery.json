@@ -1,0 +1,39 @@
+{
+  "timestamp": "2026-06-10T12:30:00.000Z",
+  "workers": [
+    {
+      "name": "v-flow-ai",
+      "type": "Cloudflare Pages Function (React Router v7 SSR)",
+      "routePatterns": [
+        "/api/auth/*",
+        "/api/dev/*",
+        "/api/v2/account/*",
+        "/api/v2/billing/*",
+        "/api/v2/studio/*",
+        "/api/v2/tts/*",
+        "/api/v2/publishing/*",
+        "/api/v2/library/*",
+        "/api/v2/voice-clone/*",
+        "/api/v2/admin/*",
+        "/api/v2/ops/*",
+        "/api/v2/ai/*"
+      ]
+    }
+  ],
+  "totalEndpoints": 52,
+  "baseUrl": "https://v-flow-ai.workers.dev",
+  "legacyBackendUrl": "https://v-flow-ai-api.1wasim9851229685.workers.dev",
+  "schemaFiles": [
+    "shared/schema.ts",
+    "shared/plans.ts",
+    "shared/types.ts",
+    "frontend/src/server/validation/requestSchemas.ts"
+  ],
+  "authProvider": "better-auth (JWT Bearer tokens)",
+  "rateLimiters": {
+    "TTS_LIMITER": "15 rpm per user",
+    "VOICE_CLONE_LIMITER": "15 rpm per user",
+    "API_LIMITER": "60 rpm global",
+    "ADMIN_LIMITER": "30 rpm per admin"
+  }
+}

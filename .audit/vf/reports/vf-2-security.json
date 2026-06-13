@@ -1,0 +1,34 @@
+{
+  "agent": "vf-2-security",
+  "phase": 2,
+  "archetype": "security",
+  "corsConfig": {
+    "status":"good",
+    "origins":["v-flow-ai.com","www.v-flow-ai.com","app.v-flow-ai.com","staging.v-flow-ai.com","localhost:3100","localhost:3101"],
+    "issues":["No wildcard — origin whitelist is properly restrictive"]
+  },
+  "securityHeaders": {
+    "status":"good",
+    "headers":["Content-Security-Policy","X-Content-Type-Options","X-Frame-Options","Strict-Transport-Security","Referrer-Policy","Permissions-Policy"],
+    "issues":["CSP header in entry.worker.ts is fallback only — real CSP is set in entry.server.tsx"]
+  },
+  "authIssues": [
+    "KYC document storage in R2 — verify access control",
+    "Voice clone data in localStorage — biometric PII risk",
+    "Auth endpoints rate limited at 10 req/min — good brute-force protection"
+  ],
+  "secretsManagement": {
+    "status":"good",
+    "method":"Cloudflare secrets + env vars",
+    "issues":["TURNSTILE_SITE_KEY hardcoded in wrangler.jsonc preview env"]
+  },
+  "sqlInjectionRisks": [],
+  "recommendations": [
+    "Move TURNSTILE_SITE_KEY from wrangler.jsonc to wrangler secrets",
+    "Add TypeScript interfaces for all env bindings instead of using `any`",
+    "Ensure KYC document R2 bucket has proper access control",
+    "Consolidate entry.worker.ts logic into shared module",
+    "Add consistent error response envelope across all handlers"
+  ],
+  "score": 85
+}

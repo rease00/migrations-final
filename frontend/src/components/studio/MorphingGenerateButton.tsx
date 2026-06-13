@@ -50,7 +50,7 @@ export const MorphingGenerateButton: React.FC<MorphingGenerateButtonProps> = ({
     return (
       <div className={`relative group ${className}`}>
         <div
-          className={`relative ${buttonHeight} ${buttonPadding} flex items-center justify-center gap-3 rounded-full border border-white/10 bg-slate-950/80 font-black uppercase tracking-[0.2em] text-white overflow-hidden transition-all duration-500 ring-1 ring-cyan-500/50`}
+          className={`relative ${buttonHeight} ${buttonPadding} flex items-center justify-center gap-3 rounded-full border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] font-black uppercase tracking-[0.2em] text-[color:var(--vf-text)] overflow-hidden transition-all duration-500 ring-1 ring-cyan-500/50`}
         >
           {/* Animated Gradient Border (Generating State) */}
           <motion.div
@@ -87,7 +87,7 @@ export const MorphingGenerateButton: React.FC<MorphingGenerateButtonProps> = ({
           {onCancel && (
             <button
               onClick={handleCancelClick}
-              className="absolute right-3 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-full bg-slate-900/80 border border-white/5 text-rose-400 hover:bg-rose-500/20 hover:text-white transition-all z-20"
+              className="absolute right-3 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-full bg-slate-900/80 border border-[color:var(--vf-border)]/30 text-rose-400 hover:bg-rose-500/20 hover:text-white transition-all z-20"
               title="Cancel Generation"
             >
               {cancelCoolingDown ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />}
@@ -118,7 +118,7 @@ export const MorphingGenerateButton: React.FC<MorphingGenerateButtonProps> = ({
         whileTap={!disabled ? { scale: 0.97 } : {}}
         onClick={onClick}
         disabled={disabled}
-        className={`relative ${buttonHeight} ${buttonPadding} flex items-center justify-center gap-3 rounded-full border border-white/10 bg-slate-950/80 font-black uppercase tracking-[0.2em] text-white overflow-hidden transition-all duration-500 ${
+        className={`relative ${buttonHeight} ${buttonPadding} flex items-center justify-center gap-3 rounded-full border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] font-black uppercase tracking-[0.2em] text-[color:var(--vf-text)] overflow-hidden transition-all duration-500 ${
           disabled ? 'cursor-not-allowed opacity-40 grayscale' : 'hover:border-white/20 shadow-[0_0_30px_rgba(0,0,0,0.4)]'
         }`}
       >

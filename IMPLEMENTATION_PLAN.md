@@ -1,828 +1,541 @@
-# V-Flow AI Workspace — Full Implementation Plan
+# V-Flow AI — Req2.0 Implementation Plan
 
-> **Generated:** 2026-06-06 from `deep-ui-audit` v2 results (220 findings, 27 CF criticals, 179 RR v7 gaps)
-> **Workspace:** `C:\Users\1wasi\OneDrive\Desktop\migrations final`
-> **Deploy target:** Cloudflare Pages + Cloudflare Workers (V8 isolate, 1MB worker / 200KB client init)
-> **Stack:** React 19.2.4 + React Router 7.1.5 + Vite 6 + Tailwind 4.0.9
-
----
-
-## How to Read This Plan
-
-The work is organized into **5 sequential phases** (each = one sprint). Within every phase, **7 subagents work in parallel** on disjoint slices of the codebase. Each subagent has a tightly-scoped task definition, a list of files it owns, and a list of files it MUST NOT touch (to avoid merge conflicts with parallel agents).
-
-The **7 subagent roles are reusable across phases** — the same role handles a different file slice in Phase 2 vs Phase 4. This keeps context, tooling, and conflict boundaries consistent.
-
-| Total scope | Value |
-|-------------|-------|
-| Phases | 5 (1 sprint each) |
-| Parallel subagents per phase | 7 |
-| Total subagent invocations (all phases) | 35 |
-| Estimated wall-clock (sequential phases, parallel subagents) | ~28 days |
-| Estimated person-days saved (parallelization) | ~50% |
+> **Generated:** 2026-06-10 from comprehensive re-audit (9 skills, 59 agents, 99 findings)
+> **Last Updated:** 2026-06-10 — Phase 0 ✅ Complete, Phase 1 ✅ Complete
+> **Current Status:** Phase 2 — Starting Next
+> **Target:** Production-ready architecture aligned with req2.txt requirements
+> **Stack:** React 19.2.4 + React Router v7.1.5 + Vite 6 + Tailwind 4.0.9 + Cloudflare Pages + Workers + Drizzle ORM + libsql (Turso)
+> **Current Score:** 57/100 🔴 | **Target:** 85+/100 ✅
+> **Audience:** Solo developer or small team — all tasks sized for single-worker execution
 
 ---
 
-## The 7 Subagent Roles (reusable)
+## 📋 Req2.0 Requirements Coverage Matrix
 
-Each role has a fixed area of the codebase, a fixed type of change, and a fixed output contract. The roles are designed so two parallel agents can NEVER touch the same file.
-
-| # | Role ID | Owns | Never Touches |
-|---|---------|------|---------------|
-| 1 | `code-surgeon-imports` | `package.json`, all `import` statements, all `require` calls | source logic, CSS, JSON config |
-| 2 | `code-surgeon-patterns` | Hook logic, component bodies, route exports (`loader`/`action`/`meta`/`ErrorBoundary`/`HydrateFallback`) | imports, stylesheets, public assets |
-| 3 | `code-surgeon-ssr-safety` | Top-of-file safety: `typeof window` guards, cookie reads, `import.meta.env` usage | component logic, styles, business logic |
-| 4 | `code-surgeon-tokens-styling` | `frontend/src/styles/*.css`, `frontend/index.css`, `frontend/app/globals.css` | TS/TSX files, JSON config |
-| 5 | `code-surgeon-a11y-states` | `aria-*` attrs, focus management, empty/loading/error states, form labels | styles, imports, env |
-| 6 | `code-surgeon-cleanup` | `console.log` removal, debug-artifact deletion, dead code, mock data, placeholder text | everything except removing it |
-| 7 | `code-surgeon-images-cf` | Image `<img>` tags, `frontend/index.html`, `manifest.webmanifest`, fonts | component logic, styles |
-
-**Coordinator** (orchestrator = main agent) runs after every phase to:
-- Verify no file was modified by 2+ subagents in the same phase
-- Run `npm run typecheck` and `npm run lint` to catch breakage
-- Run `npm run build` to confirm the bundle still produces
-- Run the full `deep-ui-audit` again to track the score delta
+| # | Requirement | Current State | Target State | Phase |
+|:---:|-------------|:-------------:|:------------:|:-----:|
+| 1 | RRv7 full stack, max CF Pages, min Workers | Single Worker monolith (12+ handlers) | Pages Function gateway + domain Workers | **1** |
+| 2 | Turso native DB only | Drizzle+libsql ✅ but 19 jsonTable tables ❌ | All typed tables, indexes, FKs | **1, 4** |
+| 3 | CF native rate limiting only, 15 RPM TTS/VC | 6 CF limiters ✅ + inline token-bucket ❌ | Pure CF native, per-user 15 RPM | **2** |
+| 4 | R2 for artifacts, watermark, billing, CDN, 7-day TTL | 5 R2 buckets ✅ + dual access (S3 SDK) ❌ | Native R2 only, watermark system, 7-day lifecycle | **2** |
+| 5 | REST-only Vertex AI | gRPC+@google/genai SDKs ❌, vertexAiRest.ts exists but unwired | Pure REST, zero SDKs | **3** |
+| 6 | Landing SSR+SEO, rest SPA | Mixed SSR on /library, /reader/*, /app/login ❌ | Only landing SSR, full SEO | **1** |
+| 7 | Split monolith → modular | 22 feature dirs ✅, 75+ flat services ❌, AppScreen conflict ❌ | Clean domain modules, no routing conflicts | **4** |
+| 8 | Clean dead code/deps | 4 heavy SDKs ❌, 6+ dead feature modules, ~35 unused deps | Zero unused deps, tree-shaken | **4, 5** |
+| 9 | Auto-region for TTS | No geo-routing ❌, single GCP project | cf-ipcountry → optimal GCP region | **3** |
+| 10 | 3 GCP project allocation + RPM monitoring | Single project, no RPM tracking | 3 projects, per-region RPM, auto-failover | **3** |
+| NB-1 | Full security analysis | 17 critical issues found 🔴 | Zero critical/high security issues | **0** |
+| NB-2 | Best cost strategy, 10M+ auto-scale | No cost projections, no auto-scale config | Documented cost tiers, auto-scaling infra | **5** |
+| NB-3 | Everything automated | Manual deploys, no CI/CD, no Dependabot | CI/CD pipeline, automated everything | **5** |
 
 ---
 
-# Phase 1 — Quick Wins (3 days)
+## 🗺️ Execution Overview
 
-**Goal:** Close 79 trivial + 66 small-effort RR v7 gaps, remove debug artifacts, fix FOUC script. Net expected gain: 0KB bundle (no big swaps yet) but +15-20 points on Polish Score.
-
-**Files in scope (high-traffic, touched by multiple findings):**
-- `frontend/app/root.tsx`
-- `frontend/app/routes.ts`
-- `frontend/index.html`
-- All `frontend/app/routes/*.tsx` (21 route files)
-- `frontend/package.json`
-- ~15 files in `frontend/src/components/` that import `react-router-dom`
-- ~13 files in `frontend/src/features/*` that import `react-router-dom`
-- Debug artifacts at `frontend/` root
-
-## Phase 1 / Subagent 1: `code-surgeon-imports`
-
-**Task:** Swap every `react-router-dom` and `@remix-run/*` import to `react-router`. Also remove `framer-motion` imports from `Button.tsx` (Phase 1's first small motion swap).
-
-**Files owned (write only):**
-- All `frontend/src/**/*.{ts,tsx}` with `from "react-router-dom"` or `from "@remix-run/*"`
-- `frontend/src/ui/Button.tsx` and `frontend/src/components/Button.tsx` (replace `framer-motion` with `motion` if simple, else flag for Phase 2)
-
-**Files to NEVER touch:** styles, JSON config, public/, root files
-
-**Concrete swaps (full list — no guesswork):**
 ```
-'react-router-dom'         -> 'react-router'
-'react-router-dom/server'  -> 'react-router'  (or '@react-router/node' for Node-specific APIs)
-'@remix-run/react'         -> 'react-router'
-'@remix-run/node'          -> '@react-router/node'
-'@remix-run/cloudflare'    -> '@react-router/cloudflare'
-'@remix-run/dev'           -> '@react-router/dev'
-'@remix-run/serve'         -> '@react-router/serve'
+Phase 0 ─── Week 1 ─── 🔴 SECURITY EMERGENCY        ─── 12 tasks
+   ↓
+Phase 1 ─── Weeks 2-3 ── 🏗️ ARCHITECTURE FOUNDATION  ─── 7 tasks
+   ↓
+Phase 2 ─── Weeks 3-4 ── 📦 STORAGE & RATE LIMITING   ─── 7 tasks
+   ↓
+Phase 3 ─── Weeks 4-5 ── 🤖 AI & REGION MANAGEMENT    ─── 4 tasks
+   ↓
+Phase 4 ─── Weeks 5-6 ── 🧹 MODULAR SPLIT & CLEANUP   ─── 8 tasks
+   ↓
+Phase 5 ─── Weeks 6-7 ── 🚀 PRODUCTION READINESS      ─── 9 tasks
 ```
 
-**Output contract:**
-- Report: list of every file touched + every import line changed
-- Run: `npm run typecheck` — must show 0 errors related to import paths
-- If `framer-motion` swap in Button.tsx requires API changes, ESCALATE to Phase 2 and skip the Button change in this phase
-
-## Phase 1 / Subagent 2: `code-surgeon-patterns`
-
-**Task:** Add `ErrorBoundary` and `HydrateFallback` exports to every route file that lacks them. Convert class-based `<CatchBoundary>` / `<ErrorBoundary>` (component usage) to route-module export.
-
-**Files owned (write only):**
-- All 21 files in `frontend/app/routes/*.tsx` (and any `.ts` route files that could throw)
-- Existing `frontend/src/ui/ErrorBoundary.tsx` (REUSE its implementation, do not duplicate)
-
-**Concrete pattern to add (use the existing `ErrorBoundary` from `src/ui/`):**
-```tsx
-// Add to every route file that doesn't already have it
-import { RouteErrorBoundary } from "~/ui/RouteErrorBoundary";  // create this wrapper if needed
-export function ErrorBoundary() { return <RouteErrorBoundary />; }
-```
-
-For routes that load async data and could suspend, also add:
-```tsx
-export function HydrateFallback() { return <RouteLoadingShell />; }
-```
-
-**Output contract:**
-- Report: list of files modified
-- Must NOT break the existing `default export function` in any file
-- Run: `npm run typecheck` — 0 errors
-
-## Phase 1 / Subagent 3: `code-surgeon-ssr-safety`
-
-**Task:** Find and fix every CF-Worker-crash pattern. Specifically: `localStorage`/`sessionStorage`/`window`/`document`/`navigator` at module scope (not inside `useEffect`); `process.env` at runtime; `Buffer(` or `new Buffer`; `crypto.randomBytes`; `fs`/`path`/`os`/`child_process` imports.
-
-**Files owned (write only):**
-- `frontend/src/shared/theme/themeDom.ts` (highest priority — known issue)
-- Any file grep-matched with: `rg "from ['\"]fs['\"]|require\(['\"]fs['\"]\)" frontend/src` or similar
-- `frontend/src/lib/r2.ts` (the AWS SDK import — wrap in dynamic import or remove)
-
-**Concrete fixes per pattern:**
-| Pattern | Fix |
-|---------|-----|
-| `localStorage.getItem('theme')` at module scope | Move inside `useEffect` or use cookie via `@react-router/cloudflare`'s `createCookie` |
-| `window.matchMedia('(prefers-color-scheme: dark)')` at module scope | Move into `useEffect` |
-| `process.env.X` at runtime | Replace with `import.meta.env.X` (Vite inlines at build) |
-| `import { Buffer } from 'buffer'` | Replace with `Uint8Array` + `TextEncoder` |
-| `top-level await import('@aws-sdk/client-s3')` | Replace with `import('@aws-sdk/client-s3')` inside a function |
-| `import fs from 'fs'` / `import path from 'path'` | Either delete (if not used) or guard with `if (typeof window !== 'undefined')` |
-
-**Output contract:**
-- Report: list of files + pattern + fix applied
-- Verify with: `rg "localStorage|sessionStorage" frontend/src --type ts --type tsx | rg -v useEffect` should return 0 outside `useEffect`
-- Run: `npm run build` — must complete (catches any remaining issues)
-
-## Phase 1 / Subagent 4: `code-surgeon-tokens-styling`
-
-**Task (light for Phase 1, real work in Phase 2):** Add a `viewport-fit=cover` to the viewport meta tag. Replace `100vh` with `100dvh` in **layout roots only** (not in nested components). Disable the duplicate FOUC script in `root.tsx` (will be re-written in Phase 2).
-
-**Files owned (write only):**
-- `frontend/index.html` (viewport meta)
-- `frontend/app/root.tsx` (FOUC script — comment out the duplicate, keep index.html's for now)
-- `frontend/app/routes/layouts/app-shell-layout.tsx`
-- `frontend/app/routes/layouts/novel-shell-layout.tsx`
-- `frontend/app/routes/layouts/public-layout.tsx`
-
-**Concrete changes:**
-```html
-<!-- frontend/index.html -->
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-```
-
-```tsx
-// app-shell-layout.tsx, novel-shell-layout.tsx, public-layout.tsx
-// Replace: <div className="h-screen ...">
-// With:    <div className="h-[100dvh] ...">
-```
-
-```tsx
-// root.tsx — wrap the FOUC script in a comment
-{/* TODO(phase-2): rewrite this FOUC script to read a cookie via useLoaderData; for now, defer to entry.server.tsx */}
-<script dangerouslySetInnerHTML={{ __html: `` }} />
-```
-
-**Output contract:**
-- Report: files touched, line numbers
-- 0 CSS changes, 0 token changes (deferred to Phase 2)
-
-## Phase 1 / Subagent 5: `code-surgeon-a11y-states`
-
-**Task:** Add skip-to-content link, add `aria-label` to icon-only nav buttons, add `aria-required`/`aria-invalid` to form fields, add `aria-live` regions for toasts. Critical focus: the 7 missing modals' Escape handlers and focus traps (per ui-ux findings).
-
-**Files owned (write only):**
-- `frontend/src/components/auth/AuthPanel.tsx` (top of `<body>` for skip link)
-- `frontend/src/features/**/WebNovelSidebar.tsx`
-- `frontend/src/features/**/SidebarRail.tsx`
-- `frontend/src/app/workspace/components/WorkspaceHeader.tsx`
-- `frontend/src/features/library/**/LibraryHubV2.tsx`
-- All form `<input>` elements flagged in `ui-ux` (chapter-search, AI assistant inputs, voice clone)
-
-**Concrete pattern:**
-```tsx
-// At top of <body> in AuthPanel
-<a href="#main-content" className="sr-only focus:not-sr-only ...">Skip to main content</a>
-
-// Icon-only button
-<button aria-label="Close menu" onClick={...}><XIcon aria-hidden /></button>
-
-// Form input
-<input aria-required="true" aria-invalid={hasError} aria-describedby="error-id" />
-
-// Modal Escape handler (use Radix Dialog's onEscapeKeyDown if available)
-```
-
-**Output contract:**
-- Report: files touched, count of aria-* attributes added
-- 0 styling changes
-
-## Phase 1 / Subagent 6: `code-surgeon-cleanup`
-
-**Task:** Delete every debug artifact, every `console.log`/`console.warn`/`console.error` in prod-bound code, every placeholder text, every mock data array, every "coming soon" badge from years ago.
-
-**Files to DELETE outright (not edit):**
-- `frontend/debug-login.js`
-- `frontend/debug-login-loaded.png`, `frontend/debug-login-after.png`, `frontend/debug-login-filled.png`
-- `frontend/debug-page-content.html`, `frontend/debug-page-content-after.html`
-- `frontend/check_rate_limits.js`
-- `frontend/check_tailwind_css.mjs`
-- `frontend/reset_admin_and_rate.js`
-- `frontend/reset_smoke_users.js`
-- `frontend/scratch_check_users.js`
-- `frontend/dump_input.css`
-- `frontend/find_exact_char.mjs`
-- `frontend/search_all_suspicious.mjs`
-- `frontend/read_compiled_part.mjs`
-- `frontend/read_dump_part.mjs`
-- `frontend/test_vite_css.mjs`
-- `frontend/test_vite_like_build.mjs`
-- `frontend/build.log`, `frontend/build_output.log`, `frontend/fe-errors.log`
-- `frontend/audio.dom.d.ts` (if duplicated by `frontend/types/`)
-- `frontend/FRONTEND_V2_SKILL_AUDIT.md` (this is an audit memo, not a project file)
-- `frontend/.env.local` (move to `.env.example` with placeholders, then git-ignore `.env.local`)
-
-**Files to EDIT (remove `console.log` etc.):**
-- `frontend/src/features/studio/components/HoloCircle.tsx:78`
-- `frontend/src/features/studio/components/StudioShellV2.tsx:191`
-- `frontend/src/features/billing/PublicBillingPage.tsx:14-23`
-- `frontend/src/features/studio/components/StudioRouteScreen.tsx:12`
-- `frontend/src/features/auth/SecuritySection.tsx:36-39` (HARDCODED mock sessions)
-- `frontend/src/features/novel/components/NovelDashboard.tsx` (MOCK_RECENT_BOOKS, DISCOVER_NOVELS)
-- All other 25+ `console.log` per audit
-
-**Files to GREP and fix (anywhere in `frontend/src/`):**
-- `Lorem ipsum` / `lipsum` → replace with empty string or real copy
-- `TODO` / `FIXME` / `TBD` → remove or replace with `// TODO: <ticket>` referencing a future PR
-- `Coming soon` badges from 2023-2025 → remove
-
-**Output contract:**
-- Report: list of files deleted, list of files edited, count of `console.log` removed, count of placeholder strings removed
-- 0 changes to actual application code (logic, imports, types)
-- Verify: `rg "console\.(log|warn|error)" frontend/src --type ts --type tsx` returns 0 in prod-bound code (test/dev files OK)
-
-## Phase 1 / Subagent 7: `code-surgeon-images-cf`
-
-**Task:** Add PWA manifest, apple-touch-icon, theme-color meta. Add `aspect-ratio` to every `<img>` tag that lacks `width`+`height`. Add `<link rel="preconnect" href="https://fonts.googleapis.com">` if missing. **DO NOT** route images through `/cdn-cgi/image/` yet (that's Phase 2 — needs the full URL audit to be safe).
-
-**Files owned (write only):**
-- `frontend/index.html` (meta tags)
-- `frontend/public/manifest.webmanifest` (CREATE if doesn't exist)
-- All `frontend/src/**/*.{ts,tsx}` that contain `<img` tags (add aspect-ratio)
-- `frontend/src/app/root.tsx` (link rel="manifest")
-
-**Concrete changes:**
-```html
-<!-- frontend/index.html -->
-<meta name="theme-color" content="#0a0e14" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-```
-
-```json
-// frontend/public/manifest.webmanifest (NEW)
-{
-  "name": "V-Flow AI",
-  "short_name": "V-Flow",
-  "start_url": "/app",
-  "display": "standalone",
-  "background_color": "#0a0e14",
-  "theme_color": "#0a0e14",
-  "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
-  ]
-}
-```
-
-```tsx
-// For <img> tags missing width/height
-<img src="..." alt="..." loading="lazy" style={{ aspectRatio: "16/9", width: "100%", height: "auto" }} />
-```
-
-**Output contract:**
-- Report: meta tags added, manifest created, `<img>` tags updated (count)
-- 0 changes to image URLs (deferred to Phase 2)
-- Verify: `rg "<img" frontend/src --type tsx | rg -v "width.*height|aspectRatio"` returns 0
+**Total: ~47 tasks | Est: 6-7 weeks (solo) | ~4 weeks (with sub-agent parallelism)**
 
 ---
 
-## Phase 1 Postflight (Coordinator runs)
+# 🔴 Phase 0 — Security Emergency (Week 1)
 
-1. **Git status check** — verify no file was modified by 2+ agents:
-   ```bash
-   git status --porcelain | sort | uniq -c | sort -rn | head -20
-   ```
-2. **TypeScript** — `npm run typecheck` (must pass)
-3. **Lint** — `npm run lint` (warn, don't fail on Phase 1)
-4. **Build** — `npm run with:flags -- run build` (must complete)
-5. **Re-audit** — run the `deep-ui-audit` skill again, compare the score
+> **Audit refs:** C1 (SQL injection), C2 (XSS), C3 (admin bypass), C4 (missing CSP), C8 (secrets), C9 (CVEs), C10 (session expiry), C13 (CSP unsafe-eval)
+> **Goal:** Fix all critical security vulnerabilities. No deployment without this phase.
 
-**Expected Phase 1 score delta:** +8-12 points. RR v7 purity 18.6% → ~50%.
+## Day 1-2: SQL Injection & XSS
+
+### Task 0.1 — Remove `runMultiStatementSql` (C1) [SUB-AGENT A]
+**Files:** `frontend/src/server/**/api.v2.*.ts` (6+ route files)
+**Action:** Replace all `sql.raw()` / `runMultiStatementSql()` calls with parameterized Drizzle queries:
+```ts
+// BEFORE — SQL injection vector
+db.run(sql.raw(`UPDATE users SET balance = ${amount} WHERE id = ${userId}`))
+// AFTER — Parameterized Drizzle
+db.update(users).set({ balance }).where(eq(users.id, userId))
+```
+**Parallel sub-agents:**
+- Agent A1: Fix `api.v2.account.ts`, `api.v2.billing.ts`
+- Agent A2: Fix `api.v2.library.ts`, `api.v2.admin.ts`
+- Agent A3: Fix remaining `sql.raw()` across all server files
+
+### Task 0.2 — Harden `dangerouslySetInnerHTML` (C2) [SUB-AGENT B]
+**Files:** `frontend/src/features/reader/ReaderView.tsx` (3 sites)
+**Action:** Install `dompurify` + wrap all `dangerouslySetInnerHTML`:
+```tsx
+import DOMPurify from 'dompurify';
+<div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }} />
+```
+
+### Task 0.3 — Remove hardcoded admin bypass (C3) [SUB-AGENT C]
+**Files:** Sign-in interceptor
+**Action:** Remove `admin1@vflowai.com`, `admin@voiceflow.local` — enforce DB-based RBAC only
+
+### Task 0.4 — Remove inline token-bucket rate limiting (Req 3)
+**Files:** `frontend/src/server/api.v2.library.ts`
+**Action:** Replace inline `checkRateLimitHelper` (kvStore token bucket) with shared `@/server/rateLimit` module
+
+## Day 3-4: Secrets & Headers
+
+### Task 0.5 — Rotate leaked secrets (C8)
+**Files:** `.env.local`, `.env.example`
+**Action:** Remove from git tracking, rotate BETTER_AUTH_SECRET in production, clean up `.env.example`
+
+### Task 0.6 — Implement CSP with nonces (C4, C13)
+**Files:** `frontend/src/entry.server.tsx`, `frontend/app/root.tsx`
+**Action:** 
+```
+Content-Security-Policy: default-src 'self'; script-src 'nonce-{nonce}'; 
+style-src 'self' 'nonce-{nonce}'; img-src 'self' data: https:; 
+connect-src 'self' https://*.googleapis.com; frame-ancestors 'none'; 
+form-action 'self'
+```
+**Remove** `'unsafe-eval'`. Apply to ALL responses (HTML + API).
+
+### Task 0.7 — Add security headers to all responses
+**Files:** `entry.worker.ts` or Pages `_middleware.js`
+**Action:**
+```
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+```
+
+### Task 0.8 — Add Cache-Control headers (C14)
+**Files:** All API route handlers
+**Action:** `Cache-Control: public, max-age=60, s-maxage=300` for cacheable GET. `private, no-cache` for user-specific.
+
+## Day 5: Auth & CVEs
+
+### Task 0.9 — Patch critical CVEs (C9)
+```bash
+npm install vitest@^3.2.6      # Fix CVSS 9.8 arbitrary file read
+npm install concurrently@^9.1.2 # Fix CVSS 8.1 command injection
+```
+
+### Task 0.10 — Add explicit session expiry (C10)
+**Files:** `frontend/src/server/auth/better-auth.ts`
+**Action:** `session: { expiresIn: 7 * 24 * 60 * 60 * 1000, updateAge: 24 * 60 * 60 * 1000 }`
+
+### Task 0.11 — Add BOLA authorization checks (C5)
+**Files:** All API routes with `:id` params
+**Action:** Verify resource ownership on every endpoint: `db.query.books.findFirst({ where: and(eq(books.id, id), eq(books.userId, session.user.id)) })`
+
+### Task 0.12 — Fix sign-in auto-creation (C6)
+**Files:** Auth middleware
+**Action:** Require email verification before account activation. Remove auto-creation on sign-in.
+
+### ✅ Phase 0 Exit Criteria
+- [ ] Zero `sql.raw()` / `runMultiStatementSql()` calls remaining
+- [ ] All `dangerouslySetInnerHTML` wrapped with DOMPurify
+- [ ] No hardcoded admin bypass emails
+- [ ] No inline kvStore-based rate limiting
+- [ ] CSP with nonces applied to ALL responses (no unsafe-eval)
+- [ ] All security headers present on every response
+- [ ] Cache-Control headers on all API responses
+- [ ] All critical CVEs patched
+- [ ] Session expiry configured
+- [ ] BOLA ownership checks on all resource routes
+- [ ] `npm run typecheck` passes | `npm run build` succeeds
 
 ---
 
-# Phase 2 — CF Compat Criticals (10 days)
+# 🏗️ Phase 1 — Architecture Foundation (Week 2-3)
 
-**Goal:** 27 CF compat blockers → 0. Consolidate 4 token systems into 1. Rewrite theme system. Wire CF Image Resizing. Swap `framer-motion` → `motion`. Bundle savings: ~480KB.
+> **Req coverage:** 1 (RRv7+Pages), 2 (Turso), 6 (SSR/SPA split)
+> **Audit refs:** C11 (Worker monolith), C16 (env separation), C17 (dual auth), H13 (AppScreen routing)
 
-## Phase 2 / Subagent 1: `code-surgeon-imports`
+## Week 2: Routes & Environment Separation
 
-**Task:** Swap `framer-motion` → `motion` (the lighter successor) across all 25 files. Update import path and component-API (e.g., `motion.div` → `motion.div` same syntax, but package name is now `motion`).
-
-**Files owned:** All 25 files using `from "framer-motion"`.
-
-**Concrete change:**
-```tsx
-// Before
-import { motion, AnimatePresence } from "framer-motion";
-// After
-import { motion, AnimatePresence } from "motion/react";
+### Task 1.1 — Configure SSR-only landing routes (Req 6)
+**Files:** `frontend/app/routes.ts`, `frontend/react-router.config.ts`
+**Action:** Only these routes use SSR:
 ```
+✅ SSR:  /, /landing, /landing/:tab, /legal, /legal/:slug, /offline, /robots.txt, /sitemap.xml
+❌ SPA:  /app/*, /app/login, /library, /reader/*
+```
+Config: `ssr: false` in production. Landing SSR via Pages Functions.
 
-**Output:** File list, API usage verification (some framer-motion APIs are different in motion — flag any that need manual update).
+### Task 1.2 — Environment separation (C16)
+**Files:** `frontend/wrangler.jsonc` → split into `wrangler.{dev,staging,prod}.jsonc`
+**Action:** Separate R2 buckets, KV, Queues per environment. Dev uses `-dev` suffixed resources.
 
-## Phase 2 / Subagent 2: `code-surgeon-patterns`
+### Task 1.3 — Remove Firebase entirely (C17)
+**Files to DELETE:**
+- `frontend/src/server/firebaseAdmin.ts` (no-op shim)
+- `frontend/src/server/googleCredentials.ts` (only used by Firebase shim)
+**Files to UPDATE:**
+- `frontend/src/server/auth/requestAuth.ts` — rename `verifyFirebaseRequest` → `verifySession`
+- All admin/ai service files importing `verifyFirebaseRequest`
+**Deps to REMOVE:** `firebase` from `package.json`
+**Why safe:** Firebase was already a no-op shim delegating to better-auth
 
-**Task:** Rewrite theme system to use RR v7 `loader()` + cookie + `@react-router/cloudflare`'s `createCookie`. Eliminate the 5 cascading `useEffect` hooks in `AppThemeBootstrap.tsx`. Use `useRouteLoaderData("root")` in components that need theme.
+### Task 1.4 — Enable Durable Objects for sessions
+**Files:** `frontend/wrangler.jsonc`, `src/server/do/UserSessionDO.ts`
+**Action:** Verify UserSession DO is properly bound and typed across all Workers
 
-**Files owned:**
-- `frontend/app/entry.server.tsx` (read cookie, pass via `getLoadContext`)
-- `frontend/app/root.tsx` (add `loader` export reading `context.theme`)
-- `frontend/src/shared/theme/themeDom.ts` (remove module-scope browser API access)
-- `frontend/src/features/system/AppThemeBootstrap.tsx` (DELETE; replaced by `loader`)
+## Week 3: Database & Pages Functions
 
-**Pattern:**
-```tsx
-// entry.server.tsx
-import { createCookie } from "@react-router/node";
-const themeCookie = createCookie("vf_ui_theme", { maxAge: 60 * 60 * 24 * 365 });
-export const handleRequest = async (request, status, headers, context) => {
-  const theme = await themeCookie.parse(request.headers.get("Cookie")) ?? "system";
-  return renderToReadableStream(<RemixServer context={context} url={request.url} />, {
-    ...context,
-    theme,
-  });
+### Task 1.5 — Remove D1 references (Req 2)
+**Action:** Grep for `process.env.D1`, `process.env.DATABASE_URL`, D1 bindings. Ensure ALL DB uses Turso (libsql) client only.
+
+### Task 1.6 — Add critical DB indexes (H9)
+**Files:** `shared/schema.ts`
+**Action:** Add indexes on user_id FK columns, status+created_at composites, frequently filtered WHERE columns:
+```ts
+(table) => ({
+  userIdIdx: index('books_user_id_idx').on(table.userId),
+  statusCreatedIdx: index('books_status_created_idx').on(table.status, table.createdAt),
+})
+```
+**Key indexes:** user_id on all resource tables, status+created_at on queue tables, createdAt on list endpoints
+
+### Task 1.7 — Create Pages Function wrapper
+**Files:** `frontend/functions/[[path]].js`
+**Action:** Single entry point for: static assets → Pages default serve, SSR routes → React Router render, API routes → forward to domain Workers, security headers → inject, rate limiting → apply
+
+### ✅ Phase 1 Exit Criteria
+- [ ] Only landing routes use SSR in production
+- [ ] Three separate environment configs (dev/staging/prod)
+- [ ] Firebase package + code fully removed
+- [ ] Zero D1-specific code paths remaining
+- [ ] All critical DB indexes added to schema
+- [ ] Pages Function wrapper functional
+- [ ] `npm run build` succeeds | App loads correctly
+
+---
+
+# 📦 Phase 2 — Storage & Rate Limiting (Week 3-4)
+
+> **Req coverage:** 3 (CF native rate limiting), 4 (R2 storage, watermark, 7-day TTL)
+> **Audit refs:** C7 (SSR build fix), H18 (7-day TTL), H19/H20 (duplicate/dev routes)
+
+## Week 3 (Late)
+
+### Task 2.1 — Remove ALL software-based rate limiting (Req 3)
+**Action:** Grep for token-bucket, kvStore-based, DB-counter rate limiting. Replace ALL with Cloudflare native rate limit bindings.
+**Verification:** `grep -r "rateLimit\|throttle\|token.bucket\|sliding.window" --include="*.ts" frontend/src/` should only return shared `@/server/rateLimit` module
+
+### Task 2.2 — 🏆 Fix SSR build — remove dead import (C7, 10 min HIGHEST IMPACT)
+**File:** `frontend/src/server/api.v2.library.ts`
+**Action:** Delete `import { rateCounters } from '../../shared/schema'` — this single dead import blocks ALL deployments
+
+### Task 2.3 — Enforce per-user 15 RPM (Req 3)
+**Files:** `frontend/src/server/rateLimit.ts`, all TTS/VC route handlers
+**Action:** Ensure userId-based (not IP-based) rate limiting. Return 429 with `Retry-After` header.
+
+## Week 4
+
+### Task 2.4 — Migrate S3 SDK to native R2 bindings (Req 4)
+**Files:** `frontend/src/lib/r2.ts` (rewrite), `r2AudioCacheService.ts`, `readerObjectAdapter.ts`
+**Action:**
+```ts
+// BEFORE (S3 SDK via dynamic import)
+const { S3Client, PutObjectCommand } = await import('@aws-sdk/client-s3');
+await r2Client.send(new PutObjectCommand({ Bucket, Key, Body }));
+
+// AFTER (native R2 binding)
+await c.env.AUDIO_BUCKET.put(key, body, {
+  httpMetadata: { contentType: 'audio/mpeg' },
+  customMetadata: { userId, generatedAt: Date.now().toString() }
+});
+```
+**Parallel sub-agents:**
+- Agent A: Rewrite `lib/r2.ts` and `r2AudioCacheService.ts`
+- Agent B: Fix `readerObjectAdapter.ts` and any other S3 SDK callers
+
+### Task 2.5 — Implement watermark metadata system (Req 4)
+**Files:** `shared/schema.ts` (new `watermarkMetadata` table), 2 new R2 buckets (already in wrangler.jsonc)
+**Action:** Schema with userId, audioFileId, brandAudioId, watermarkType, createdAt. Brand audio in `VF_WATERMARKS` bucket.
+
+### Task 2.6 — Implement 7-day TTS lifecycle (Req 4)
+**Files:** `infra/cloudflare/r2-lifecycle-apply.mjs`, new `TtsStorageNotice.tsx` component
+**Action:** R2 lifecycle rule on `tts/` prefix → delete after 7 days. Show notice in history UI: "Audio files are stored for 7 days and then automatically deleted."
+
+### Task 2.7 — Remove duplicate/dev routes (H19, H20)
+**Action:** Consolidate `voiceClone` + `voice-clone` → one (prefer kebab-case). Remove `/api/dev/*` from production route patterns entirely.
+
+### ✅ Phase 2 Exit Criteria
+- [ ] Zero software-based rate limiting
+- [ ] SSR build fixed (rateCounters dead import removed)
+- [ ] All TTS/VC routes enforce 15 RPM per-user
+- [ ] Zero S3 SDK calls in production code — all R2 uses native `c.env.*` bindings
+- [ ] Watermark metadata schema created and buckets populated
+- [ ] R2 lifecycle rules applied for 7-day TTS audio
+- [ ] `TtsStorageNotice` component rendered in history UI
+- [ ] No duplicate or dev-only API routes
+
+---
+
+# 🤖 Phase 3 — AI & Region Management (Week 4-5)
+
+> **Req coverage:** 5 (REST-only Vertex AI), 9 (auto-region), 10 (3 GCP projects)
+> **Audit refs:** C15 (gRPC SDK added to Workers deps)
+
+### Task 3.1 — Wire in `vertexAiRest.ts` and remove SDKs (Req 5)
+**Files:** `services/vertexAiRest.ts` (exists but unused), `cloudTtsService.ts`, `gemini/*.ts`, `audioNovel/synthesizer.ts`
+**Action:**
+1. Audit existing `vertexAiRest.ts` — it already has 3 GCP project configs, per-region RPM monitoring, geo-region routing
+2. Rewire ALL callers to use it instead of SDK-based services:
+   - `cloudTtsService.ts` → `vertexAiRest.ts`
+   - `geminiTtsService.ts` → `vertexAiRest.ts`
+   - `geminiGenerationService.ts` → `vertexAiRest.ts`
+   - `librarianService.ts` → `vertexAiRest.ts`
+   - `audioNovel/synthesizer.ts` → `vertexAiRest.ts`
+3. Remove deps: `@google-cloud/text-to-speech` (~2MB), `@google/genai` (~500KB)
+4. Clean up now-unused service files
+
+### Task 3.2 — Implement auto-region routing (Req 9)
+**Files:** `services/vertexAiRest.ts`
+**Action:** Verify cf-ipcountry → GCP region mapping. Edge case handling: fallback region, latency measurement, automatic re-routing on failure.
+```ts
+const REGION_MAP: Record<string, string> = {
+  US: 'us-central1', CA: 'us-central1', GB: 'europe-west1', DE: 'europe-west1',
+  IN: 'asia-south1', JP: 'asia-northeast1', AU: 'australia-southeast1', ...
 };
 ```
 
-**Output:** File list, theme API documentation update.
+### Task 3.3 — 3 GCP project allocation + RPM monitoring (Req 10)
+**Files:** `services/vertexAiRest.ts`, new monitoring module
+**Action:** Per-region RPM tracking (60s resetting counters), auto-failover between projects when hitting limits, cost tracking per project. Logging/metrics for operational dashboard.
 
-## Phase 2 / Subagent 3: `code-surgeon-ssr-safety`
+### Task 3.4 — Remove S3 SDK packages
+**Files:** `frontend/package.json`
+**Action:** Remove `@aws-sdk/client-s3` (~500KB), `@aws-sdk/s3-request-presigner` (~200KB)
+**Total bundle savings this phase:** ~3.2MB from removed SDKs
 
-**Task:** Wrap any remaining `fs`/`path`/`Buffer`/`process.env` usages. Verify `entry.server.tsx` is fully Worker-compatible (no `Buffer`, no `process.env` at runtime). Strip the blanket `nodejs_compat` flag from `wrangler.jsonc` and add only the specific Node APIs actually used.
-
-**Files owned:** `frontend/wrangler.jsonc`, `frontend/app/entry.server.tsx`, `frontend/app/entry.worker.ts`, `frontend/src/lib/r2.ts`, all `frontend/src/server/*` files.
-
-**Pattern:**
-```jsonc
-// wrangler.jsonc — remove blanket flag, add only what's needed
-{
-  "compatibility_flags": [
-    // "nodejs_compat"  <-- removed; add specific flags if needed
-  ]
-}
-```
-
-**Output:** File list, compatibility flag audit.
-
-## Phase 2 / Subagent 4: `code-surgeon-tokens-styling`
-
-**Task:** **THE BIG ONE.** Consolidate 4 token CSS files into 1 `@theme` block in `frontend/app/globals.css`. Delete `tokens.css`, `aurora-tokens.css`, `reader-tokens.css`, `brand-bridge.css` (124KB) after migrating their tokens. Replace all `!important` patches (1434 total) with proper Tailwind v4 `@theme` definitions. Replace all `bg-white`/`text-black` arbitrary hex with semantic tokens.
-
-**Files owned:** ALL of `frontend/src/styles/*.css` (10 files), `frontend/app/globals.css`, `frontend/index.css`.
-
-**Pattern:**
-```css
-/* globals.css — single source of truth */
-@theme {
-  --color-bg: #0a0e14;
-  --color-surface: #141a23;
-  --color-text: #e6e8ec;
-  --color-text-secondary: #8a93a3;
-  --color-accent: oklch(0.7 0.18 240);
-  --color-accent-bg: oklch(0.7 0.18 240 / 0.15);
-  --color-border: #1f2630;
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-}
-```
-
-**Output:** Consolidated token file, file list of deleted CSS files, list of `!important` removals.
-
-## Phase 2 / Subagent 5: `code-surgeon-a11y-states`
-
-**Task:** Add missing empty/loading/error states to every data-driven view. Use Radix `Empty` component or pattern. Ensure `useNavigation()` is used in routes with async data (so loading state is consistent).
-
-**Files owned:** All route files + components that have `useEffect`+`useState` data fetching.
-
-**Pattern:**
-```tsx
-// useNavigation for loading
-const navigation = useNavigation();
-if (navigation.state === "loading") return <RouteLoadingShell />;
-
-// Empty state
-if (data.length === 0) return <EmptyState icon={<BookIcon />} title="No projects yet" action={<Button onClick={...}>Create your first</Button>} />;
-
-// Error state via route ErrorBoundary (Phase 1) + per-component error UI
-```
-
-**Output:** File list, count of new states added.
-
-## Phase 2 / Subagent 6: `code-surgeon-cleanup`
-
-**Task:** Update `package.json` — remove `framer-motion`, `moment` (if any), `lodash` (if any), `axios` (if any), `chart.js` (if any), `react-icons` (if any), `swiper` (if any), `gsap` (if any), `styled-components` (if any), `emotion` (if any), `lottie-web` (if any), `formik` (if any), `yup` (if any), `react-dropzone` (if any), `react-select` (if any), `react-spring` (if any), `@opennextjs/cloudflare` (already), `next` (already), and any other "fat" deps identified by `code-surgeon-imports` (Phase 1) and `code-surgeon-ssr-safety` (Phase 2).
-
-**Files owned:** `frontend/package.json`, `frontend/package-lock.json` (regenerate with `npm install`).
-
-**Output:** New `package.json` with all heavy deps removed, lighter replacements added (`motion`, `date-fns`, `es-toolkit`, `lucide-react`, `zod`, `react-hook-form`).
-
-## Phase 2 / Subagent 7: `code-surgeon-images-cf`
-
-**Task:** Route every `<img>` src through `/cdn-cgi/image/width=...,format=avif,quality=80/<path>`. Update all 9+ raw Unsplash URLs. Add `<link rel="preload" as="image">` for LCP image on landing page. Move audio assets to R2 with Cache-Control.
-
-**Files owned:** All `frontend/src/**/*.{ts,tsx}` with `<img src="...">` or background-image references.
-
-**Pattern:**
-```tsx
-// Before
-<img src="https://images.unsplash.com/photo-1234" alt="..." />
-// After
-<img src="/cdn-cgi/image/width=1200,quality=80,format=avif/https://images.unsplash.com/photo-1234" alt="..." />
-```
-
-For local images in `/public/`:
-```tsx
-<img src="/cdn-cgi/image/width=600,quality=80,format=avif/images/hero.png" alt="..." />
-```
-
-**Output:** File list, image count, new URL pattern reference.
+### ✅ Phase 3 Exit Criteria
+- [ ] Zero gRPC/SDK imports for Vertex AI
+- [ ] `vertexAiRest.ts` is the single TTS/AI service entry point
+- [ ] Auto-region routing working (cf-ipcountry → GCP region)
+- [ ] 3 GCP projects configured with RPM monitoring
+- [ ] Auto-failover between regions/projects working
+- [ ] `@google-cloud/text-to-speech`, `@google/genai` removed from deps
+- [ ] S3 SDK packages removed from deps
+- [ ] All AI routes working with REST-only calls
 
 ---
 
-## Phase 2 Postflight
+# 🧹 Phase 4 — Modular Split & Cleanup (Week 5-6)
 
-1. `npm run with:flags -- run build` — must complete
-2. Check `wrangler deploy --dry-run` for compressed worker size (target: < 200KB)
-3. Lighthouse on landing page — should see massive improvement on LCP/CLS
-4. Re-audit — CF-clean rate should jump to ~95%
+> **Req coverage:** 7 (modular split), 8 (dead code/deps cleanup)
+> **Audit refs:** H2 (NovelWorkspaceV2), H7 (AdminPanel god), H8 (jsonTable->typed), H13 (AppScreen routing)
 
-**Expected Phase 2 score delta:** +15-20 points. CF-clean 87.7% → ~95%. Bundle: -480KB.
+## Week 5: Code Structure
 
----
-
-# Phase 3 — Heavy Library Alternatives (5 days)
-
-**Goal:** Replace ALL remaining heavy libraries with CF-friendly alternatives. Make the bundle the leanest it can be.
-
-## Phase 3 / Subagent 1: `code-surgeon-imports`
-
-**Task:** Swap all heavy lib imports for lighter ones (per the `cf_alternative` in audit findings).
-
-**Files owned:** Any file currently using the heavy libs.
-
-**Concretely:**
-- `framer-motion` already swapped in Phase 2 — verify
-- `moment` → `date-fns` (per-function imports) or remove (if only 1-2 usages)
-- `lodash` → `es-toolkit` (or per-method `import { map } from "lodash-es"`)
-- `axios` → native `fetch` wrapper
-- `chart.js` → `recharts` modular or vanilla SVG
-- `react-icons` → `lucide-react` (per-icon imports)
-- `react-select` → `downshift` (8KB) or Radix Select
-- `swiper` → CSS `scroll-snap` + Radix Carousel
-- `gsap` → CSS keyframes + Web Animations API
-- `styled-components` / `emotion` → Tailwind (already in use, just remove)
-- `lottie-web` → `@lottiefiles/dotlottie-react` (50KB → 20KB)
-- `formik` → `react-hook-form`
-- `yup` → `zod` (already used)
-- `react-dropzone` → native HTML5 drag-drop
-
-**Output:** File list per library, line counts.
-
-## Phase 3 / Subagent 2: `code-surgeon-patterns`
-
-**Task:** Convert every form from `onSubmit+useState+fetch` to RR v7 `<Form method="post">` + `action()` export. Use `useFetcher()` for in-place submissions. Use `useNavigation()` for pending UI.
-
-**Files owned:** All route files + form components.
-
-**Pattern:**
-```tsx
-// Before
-const [state, setState] = useState();
-const onSubmit = async (e) => { e.preventDefault(); await fetch("/api/x", { method: "POST", body: ... }); };
-
-// After
-export async function action({ request }) {
-  const formData = await request.formData();
-  // ... validate with zod
-  return redirect("/success");
-}
-export default function Page() {
-  return <Form method="post"><input name="x" /><button>Save</button></Form>;
-}
+### Task 4.1 — Split AdminPanel god component (H7) [SUB-AGENT A]
+**Action:** Break ~4276-line AdminPanel into domain sub-pages:
+```
+admin/
+├── AdminDashboard.tsx
+├── AdminUsers/   (user list, detail, management)
+├── AdminContent/ (moderation, reported content, analytics)
+├── AdminBilling/ (transactions, refunds, revenue)
+├── AdminSystem/  (health, workers, config)
+└── AdminApi/     (API keys, rate limit config)
 ```
 
-**Output:** File list, count of forms converted.
+### Task 4.2 — Split NovelWorkspaceV2 god component (H2) [SUB-AGENT B]
+**Action:** Extract~600+ lines into focused components: ChapterSidebar, EditorArea, SettingsPanel, AIAssistant, MemoryView, PublishingPanel. Main component becomes thin orchestrator.
 
-## Phase 3 / Subagent 3: `code-surgeon-ssr-safety`
+### Task 4.3 — Remove AppScreen routing (H13) [SUB-AGENT C]
+**Action:** Delete custom `screenRouting.ts` / `AppScreen` enum. Replace all screen-based navigation with standard RRv7 `<Link>` components and route paths.
 
-**Task:** Audit and remove the last Node-only APIs. Verify `wrangler.jsonc` has only the specific compat flags needed (not blanket `nodejs_compat`).
+### Task 4.4 — Remove dead feature modules (Req 8) [SUB-AGENT D]
+**Action:** Check each module for zero imports from other code → DELETE:
+- `feature-flags/` — check if `uiV2.ts` is imported anywhere
+- `assistant/` — check usage
+- `social/` — `CommentsThread.tsx`, `ShareReferral.tsx` — check imports
+- `monetization/` — `ChapterTokenGate.tsx` — check imports
+- `pwa/` — `PwaBanners.tsx`, `pwaStore.ts` — check imports
+- `history/` — `HistoryPage.tsx` — check imports
 
-**Files owned:** `frontend/wrangler.jsonc`, all `frontend/src/server/*`, `frontend/src/lib/*`.
+### Task 4.5 — Optimize Zustand stores (H26, M1-M2) [SUB-AGENT E]
+**Action per store:**
+1. Add `devtools` middleware for debugging
+2. Add `immer` middleware for safe nested mutations
+3. Fix all subscribers to use granular selectors (not full store)
+4. Remove duplicated state (e.g., `activeTab` in both `useUiStore` and `useStudioStore`)
+5. Persist only necessary state with `partialize`
 
-**Output:** Compat flag audit, file list.
+## Week 6: Schema & Dependencies
 
-## Phase 3 / Subagent 4: `code-surgeon-tokens-styling`
+### Task 4.6 — Migrate 19 jsonTable → typed tables (H8) [SUB-AGENT F]
+**Action:** Convert all 19 JSON blob tables to proper Drizzle typed schemas with FKs and indexes:
+- A4a: Tables 1-7 (account, reader, library)
+- A4b: Tables 8-14 (studio, domain, billing)
+- A4c: Tables 15-19 (admin, published, config) + FK/index pass
 
-**Task:** Final token cleanup. Remove every `!important` (Phase 2 handled most; this catches stragglers). Replace remaining arbitrary values (`p-[13px]`, `rounded-[7px]`, `text-[8px]`) with scale-based or token-based values.
+### Task 4.7 — Merge duplicate account tables (H30, H31)
+**Action:** Move wallet fields from `user_profiles` → new `wallets` table. Merge `account_profiles` into `users` (eliminate duplicate UID PK).
 
-**Files owned:** All `frontend/src/styles/*.css` (post-Phase-2 consolidation), all `frontend/src/**/*.{ts,tsx}` with arbitrary Tailwind values.
+### Task 4.8 — Full dependency cleanup (Req 8)
+**Action:** Audit every dependency. Remove confirmed unused. Keep one of `motion`/`framer-motion` (recommend `motion` — smaller, same API). Add `dompurify` and `@types/dompurify`.
 
-**Output:** `!important` count delta, arbitrary value count delta.
-
-## Phase 3 / Subagent 5: `code-surgeon-a11y-states`
-
-**Task:** Add keyboard shortcuts (Cmd+K already exists, ensure documented; add more like `g i` for inbox, `?` for help). Add tooltips with keyboard shortcut hints.
-
-**Files owned:** Command palette, all top-level route layouts.
-
-**Output:** File list, shortcut count.
-
-## Phase 3 / Subagent 6: `code-surgeon-cleanup`
-
-**Task:** Final dead-code pass. Run `knip` and `ts-prune` to find unused exports/files/routes. Delete. Remove dead Zustand stores.
-
-**Files owned:** Any file flagged by `knip`/`ts-prune`.
-
-**Output:** Knip report, file list deleted.
-
-## Phase 3 / Subagent 7: `code-surgeon-images-cf`
-
-**Task:** Enable Cloudflare Polish in dashboard (free lossless/lossy+WebP). Configure CF Image Resizing for the 9+ Unsplash URLs. Add `loading="lazy"` to below-fold images, `fetchpriority="high"` to LCP.
-
-**Files owned:** `frontend/index.html`, image `<img>` tags.
-
-**Output:** Polish config docs, image list.
-
----
-
-## Phase 3 Postflight
-
-1. `npm run with:flags -- run build` — must complete
-2. Check `wrangler deploy --dry-run` for compressed worker size (target: < 200KB)
-3. Re-audit — bundle findings should be ~0
-4. Lighthouse on landing page — should see massive improvement
-
-**Expected Phase 3 score delta:** +5-10 points.
+### ✅ Phase 4 Exit Criteria
+- [ ] AdminPanel split into focused domain sub-pages
+- [ ] NovelWorkspaceV2 split into focused sub-components
+- [ ] AppScreen routing fully removed (pure RRv7 navigation)
+- [ ] All dead feature modules deleted (confirmed zero imports)
+- [ ] All Zustand stores have devtools/immer middleware + optimized selectors
+- [ ] All 19 jsonTable tables migrated to typed Drizzle schemas
+- [ ] Wallet fields in separate `wallets` table
+- [ ] `account_profiles` merged into `users`
+- [ ] Deps cleaned up (`motion`/`framer-motion` deduped)
+- [ ] `npm run build` succeeds
 
 ---
 
-# Phase 4 — RR v7 Framework Mode Purity (5 days)
+# 🚀 Phase 5 — Production Readiness (Week 6-7)
 
-**Goal:** From 18.6% pure RR v7 to ~95% pure. Convert wrapper layouts to `layout()` exports. Run typegen. Configure worker entry.
+> **Req coverage:** NB-2 (cost strategy, 10M+ auto-scale), NB-3 (automation)
+> **Audit refs:** H6 (Zod validation), H10 (virtualization), H14 (backend tests), H17 (CI/CD), H29 (Dependabot)
 
-## Phase 4 / Subagent 1: `code-surgeon-imports`
+### Task 5.1 — Add Zod validation to remaining 30+ endpoints (H6)
+**Priority order:** Billing → TTS → Studio → Account → Admin → Voice Clone → Library → AI
+**Action:** Create Zod schemas for every request body. Currently only ~38% coverage (18 schemas for 52 endpoints).
 
-**Task:** Verify all imports are now `react-router` (no `react-router-dom`, no `@remix-run/*`). Final sweep.
+### Task 5.2 — Add list virtualization (H10)
+**Action:** `@tanstack/react-virtual` for library book grid, voices gallery, admin data tables, history, notifications (any list > 50 items).
 
-**Files owned:** All `frontend/src/**/*.{ts,tsx}`.
+### Task 5.3 — Add backend API tests (H14)
+**Priority:** Auth (login, signup, session) → Billing (webhook, plans) → TTS (synthesize, status, rate limiting) → Account (CRUD)
+**Action:** Test 401 (unauthenticated), 429 (rate limited), 422 (validation), 200/201 (success) for each endpoint.
 
-**Output:** `rg "react-router-dom|@remix-run" frontend/src` should return 0.
+### Task 5.4 — Add ErrorBoundary to remaining routes (H15)
+**Action:** Ensure every route has its own or inherits from parent ErrorBoundary. No route should be unprotected.
 
-## Phase 4 / Subagent 2: `code-surgeon-patterns`
+### Task 5.5 — CI/CD pipeline (H17)
+**Files:** `.github/workflows/deploy.yml`
+**Action:** lint → typecheck → test → build → deploy (staging auto on PR, production manual-approval on main).
 
-**Task:** Convert all wrapper-component layouts to `layout()` exports in `frontend/app/routes.ts`. Delete `routes/layouts/app-shell-layout.tsx`, `routes/layouts/novel-shell-layout.tsx`, `routes/layouts/public-layout.tsx` after their chrome is moved to `layout()`.
+### Task 5.6 — Dependabot configuration (H29)
+**Files:** `.github/dependabot.yml`
+**Action:** Weekly npm updates, max 10 open PRs.
 
-**Files owned:** `frontend/app/routes.ts`, `frontend/app/routes/layouts/*` (delete after migration).
+### Task 5.7 — Pre-commit hooks
+**Action:** Secret scanning (no API keys committed), no `.env` file staging, no `console.log` in production code.
 
-**Pattern:**
-```ts
-// frontend/app/routes.ts
-import { type RouteConfig, route, index, layout } from "@react-router/dev/routes";
+### Task 5.8 — Cost strategy documentation (Req NB-2)
+**Files:** New `COST_STRATEGY.md`
+| Tier | Users | Monthly Cost | Key Services |
+|:----:|:-----:|:------------:|--------------|
+| 🆓 Free | 0-10K | **$0** | CF Workers/Pages Free, R2 Free (10GB), Turso Free (9GB), GCP Free Tier |
+| 🚀 Pro | 10K-100K | **~$65-230** | CF Workers Paid ($5), R2 ($5-15), Turso ($5-10), GCP Vertex ($50-200) |
+| 📈 Scale | 100K-1M | **~$500-2K** | CF Enterprise, R2 ($50-200), Turso ($50-200), GCP ($400-1.5K) |
+| 🏢 Enterprise | 1M-10M+ | **~$2K-8K** | Volume discounts, dedicated infra, negotiated pricing |
 
-export default [
-  layout("routes/layouts/app-shell.tsx", [  // SHARED CHROME COMPONENT (route module export, not wrapper)
-    index("routes/account.tsx", { id: "app-index" }),
-    route("onboarding", "routes/onboarding.tsx", { id: "app-onboarding" }),
-    // ...
-  ]),
-  // ...
-] satisfies RouteConfig;
-```
+### Task 5.9 — Fix remaining medium/low audit items
+1. CSP applied to API responses too (M6)
+2. Remove redundant `motion`+`framer-motion` (M14)
+3. Fix `lazy()` calls in component body (M13)
+4. Add `width`/`height` to images (M17)
+5. Add `loading="lazy"` on below-fold images (L9)
+6. Add `aria-live` regions for dynamic content (M9)
+7. Font subsetting (M16)
+8. Framer Motion `prefers-reduced-motion` (L10)
 
-**Output:** routes.ts, files deleted.
-
-## Phase 4 / Subagent 3: `code-surgeon-ssr-safety`
-
-**Task:** Configure `entry.server.tsx` and `entry.worker.ts` to use `@react-router/cloudflare` patterns. Add Cloudflare bindings (`env.DB`, `env.KV`, `env.R2`) via typegen.
-
-**Files owned:** `frontend/app/entry.server.tsx`, `frontend/app/entry.worker.ts`, `frontend/wrangler.jsonc`.
-
-**Pattern:**
-```ts
-// entry.worker.ts
-import { createRequestHandler } from "@react-router/cloudflare";
-import * as build from "./build/server";
-
-export default {
-  async fetch(request, env, ctx) {
-    return createRequestHandler({
-      build,
-      mode: "production",
-      getLoadContext: () => ({ cloudflare: { env, ctx } }),
-    }).fetch(request, env, ctx);
-  },
-} satisfies ExportedHandler<Env>;
-```
-
-**Output:** File list, types generated.
-
-## Phase 4 / Subagent 4: `code-surgeon-tokens-styling`
-
-**Task:** Wire `links()` exports in route modules for per-route CSS code-splitting. Move route-specific styles from `frontend/src/styles/*.css` into route modules.
-
-**Files owned:** All route files, `frontend/app/routes.ts`.
-
-**Output:** Per-route CSS split, file list.
-
-## Phase 4 / Subagent 5: `code-surgeon-a11y-states`
-
-**Task:** Add `HydrateFallback` to every route that loads async data. Add proper `aria-live="polite"` for toasts and `aria-live="assertive"` for errors.
-
-**Files owned:** All route files.
-
-**Output:** File list, count.
-
-## Phase 4 / Subagent 6: `code-surgeon-cleanup`
-
-**Task:** Run `react-router typegen` and add `./.react-router/types/**/*` to `tsconfig.vite.json`. Refactor every `loader()`/`action()`/`meta()` to use `Route.LoaderArgs`/`Route.ActionArgs`/`Route.MetaArgs` typed signatures.
-
-**Files owned:** `frontend/tsconfig.vite.json`, all route files.
-
-**Output:** typegen report, file list.
-
-## Phase 4 / Subagent 7: `code-surgeon-images-cf`
-
-**Task:** Configure Cloudflare Cache API for the marketing pages. Add `Cache-Control: public, s-maxage=300, stale-while-revalidate=86400` headers in `entry.server.tsx` for public routes.
-
-**Files owned:** `frontend/app/entry.server.tsx`, `frontend/app/root.tsx`.
-
-**Output:** Cache config.
+### ✅ Phase 5 Exit Criteria
+- [ ] Zod validation on all 52+ API endpoints
+- [ ] List virtualization on all large lists (>50 items)
+- [ ] Backend API tests for auth, billing, TTS
+- [ ] Error boundaries on every route
+- [ ] CI/CD pipeline deployed and passing
+- [ ] Dependabot configured and active
+- [ ] Pre-commit hooks active
+- [ ] Cost strategy documented with 4 tiers
+- [ ] All remaining medium/low audit items fixed
+- [ ] `npm run build` ✅ | `npm run test:ci` ✅ | `npm run typecheck` ✅
 
 ---
 
-## Phase 4 Postflight
+## 📦 Dependency Removal Tracker
 
-1. `npm run with:flags -- run build` — must complete
-2. `npm run typecheck` — 0 errors
-3. Re-audit — RR v7 purity should jump from ~50% (post-Phase-1) to ~95%
-
-**Expected Phase 4 score delta:** +5-10 points. RR v7 purity 18.6% → 95%.
-
----
-
-# Phase 5 — Visual Polish (5 days)
-
-**Goal:** Now that the foundation is solid (CF compat + RR v7 pure + lean bundle), attack the 33 critical + 55 high visual/UX findings. Score target: 85+.
-
-## Phase 5 / Subagent 1: `code-surgeon-imports`
-
-**Task:** No more imports to swap. Use this slot for tracking any new patterns discovered.
-
-**Files owned:** N/A.
-
-## Phase 5 / Subagent 2: `code-surgeon-patterns`
-
-**Task:** Fix the visual UX bugs (silently-failing flows, missing confirmations, mock data, broken error states). Apply the 35+ ui-ux findings.
-
-**Files owned:** All route files + UX-heavy components.
-
-**Output:** File list, behavior fix list.
-
-## Phase 5 / Subagent 3: `code-surgeon-ssr-safety`
-
-**Task:** Verify Worker is fully CF-compatible. Final pre-deploy audit.
-
-**Files owned:** `wrangler.jsonc`, entry files.
-
-**Output:** Pre-deploy report.
-
-## Phase 5 / Subagent 4: `code-surgeon-tokens-styling`
-
-**Task:** Apply the 32 ui-visuals findings (Button consolidation, glassmorphism tokens, shadow scale, gradient hygiene). Make the UI look like Linear/Vercel/Stripe.
-
-**Files owned:** All `frontend/src/styles/*`, all `frontend/src/ui/*`.
-
-**Output:** File list, visual diff.
-
-## Phase 5 / Subagent 5: `code-surgeon-a11y-states`
-
-**Task:** Apply the 25 ui-responsive findings (iOS safe areas, touch targets, viewport meta, font sizing, PWA). Make the app work flawlessly on every device.
-
-**Files owned:** All responsive-related components, all form inputs.
-
-**Output:** File list, device test report.
-
-## Phase 5 / Subagent 6: `code-surgeon-cleanup`
-
-**Task:** Final dead-code pass. Remove the last console.log, the last placeholder, the last mock data. Run `knip`/`ts-prune` again.
-
-**Files owned:** Any file flagged.
-
-**Output:** Final cleanup report.
-
-## Phase 5 / Subagent 7: `code-surgeon-images-cf`
-
-**Task:** Final image perf pass. LCP < 1.5s on landing. CLS = 0.
-
-**Files owned:** All image components.
-
-**Output:** Lighthouse report.
+| Package | Size | Phase | Status |
+|---------|:----:|:-----:|:------:|
+| `@aws-sdk/client-s3` | ~500KB | 3 | ⬜ |
+| `@aws-sdk/s3-request-presigner` | ~200KB | 3 | ⬜ |
+| `@google-cloud/text-to-speech` | ~2MB | 3 | ⬜ |
+| `@google/genai` | ~500KB | 3 | ⬜ |
+| `firebase` | ~500KB | 1 | ⬜ |
+| `motion` or `framer-motion` (redundant) | ~127KB combined | 4 | ⬜ |
+| **Total savings** | **~3.8MB** | | |
 
 ---
 
-## Phase 5 Postflight
+## ⚡ Quick Wins (< 30 min each, high impact)
 
-1. `npm run with:flags -- run build` — must complete
-2. `npm run typecheck` — 0 errors
-3. `npm run lint` — 0 warnings
-4. Re-run `deep-ui-audit` — target: Polish Score 85+, CF-clean 98%+, RR v7 pure 98%+
-5. Lighthouse on landing: 95+ perf, 100 a11y, 100 best practices, 100 SEO
-
-**Expected Phase 5 score delta:** +10-15 points. Final score: 80-90.
-
----
-
-# Cross-Phase Verification
-
-After EVERY phase, the coordinator runs:
-
-```bash
-# 1. No file modified by 2+ agents in same phase
-git diff --name-only HEAD | sort | uniq -c | awk '$1 > 1' | head
-
-# 2. TypeScript
-cd frontend && npm run typecheck
-
-# 3. Lint
-cd frontend && npm run lint
-
-# 4. Build
-cd frontend && npm run with:flags -- run build
-
-# 5. Worker size (if Phase 2+)
-npx wrangler deploy --dry-run --outdir=dist 2>&1 | grep -i "size\|compressed"
-
-# 6. Lighthouse on key pages
-npm run with:flags -- run perf:lighthouse
-
-# 7. Re-audit
-# Invoke deep-ui-audit skill on the project
-```
+| # | Task | Phase | Time | Impact |
+|:-:|------|:-----:|:----:|:------:|
+| 1 | **Remove dead `rateCounters` import** → unblocks SSR builds | 2 | 5min | 🔴 Unblocks deployment |
+| 2 | **Patch vitest CVE** (CVSS 9.8) | 0 | 5min | 🔴 Security |
+| 3 | **Rotate BETTER_AUTH_SECRET** | 0 | 5min | 🔴 Security |
+| 4 | Enable Brotli (CF Dashboard toggle, -20% assets) | 5 | 10min | ⚡ Performance |
+| 5 | Add `font-display: swap` CSS (eliminates FOIT) | 5 | 5min | ⚡ Performance |
+| 6 | Add 5 DB indexes (zero code changes) | 1 | 30min | ⚡ Query speed |
+| 7 | Remove `/api/dev/*` from production routes | 2 | 5min | 🔒 Attack surface |
+| 8 | Consolidate duplicate CORS config | 0 | 15min | 🔒 Drift risk |
 
 ---
 
-# Risk Register
+## 🧠 Key Technical Decisions
+
+| Decision | Options | Recommended | Rationale |
+|----------|---------|:-----------:|-----------|
+| Pages Functions vs Workers | Functions OR Workers | **Hybrid** — Functions for SSR/gateway, Workers for heavy API | Minimizes Worker count, simpler deploy |
+| framer-motion vs motion | Keep one | **motion** — smaller package, same API | -127KB bundle savings |
+| Server state management | Keep Zustand+TTL OR add React Query | **Keep Zustand** + add staleness TTL | Too much code invested to swap |
+| Monorepo strategy | npm workspaces OR separate repos | **npm workspaces** — shared schema already lives in `shared/` | Works today, least disruption |
+| UI component gaps (DataTable, Toast) | Add Radix OR build custom | **Build custom** — specific to V-Flow needs | More control, smaller bundle |
+
+---
+
+## 🚨 Risk Register
 
 | Risk | Likelihood | Impact | Mitigation |
-|------|------------|--------|-----------|
-| Phase 2 token consolidation breaks every component | HIGH | HIGH | Phase 1 already lays foundation; use `git revert` if cascade fails; do a feature-flag roll-out |
-| Theme system rewrite changes SSR output unexpectedly | MEDIUM | HIGH | Test in `npm run dev` (not just prod) before merge; verify with screenshot diff |
-| framer-motion → motion has API differences | MEDIUM | MEDIUM | Phase 2 subagent 1 flags diffs; defer those files to Phase 2 sprint-end |
-| `lazy()` from RR v7 in `routes.ts` breaks existing route file convention | LOW | HIGH | Phase 4 subagent 2 verifies with `npm run dev` per route before deleting wrappers |
-| Image resizing URLs return 404 from CF Image Resizing | MEDIUM | MEDIUM | Phase 2 subagent 7 verifies each URL with a smoke test; fall back to raw src if CF can't transform |
-| Heavy lib swap breaks visual behavior | MEDIUM | MEDIUM | Run before/after screenshots for the 5 most-touched components |
-| Worker size exceeds 1MB after Phase 2 | MEDIUM | CRITICAL | CF Pages free tier limit; subagent 3 strips blanket `nodejs_compat` flag and removes `next`/`@opennextjs/cloudflare` |
-| `_raw_domain_results` JSON has unescaped quotes from subagent output | LOW | LOW | Run a JSON fix script (see `C:\Users\1wasi\AppData\Local\Temp\opencode\fix_json.py`) before re-aggregating |
+|:-----|:----------:|:------:|:-----------|
+| SSR build stays broken | Low | 🔴 High | Fix rateCounters dead import immediately (10 min) |
+| Firebase removal breaks auth | Medium | 🔴 High | better-auth IS the real auth; Firebase is a no-op shim; test thoroughly |
+| S3 SDK removal breaks R2 | Medium | 🔴 High | Migrate incrementally — native path first, verify, then SDK removal |
+| gRPC→REST migration breaks TTS | Medium | 🟠 High | vertexAiRest.ts exists but untested; staged rollout with SDK fallback |
+| jsonTable migration corrupts data | Medium | 🟠 High | Migration script with data transform; git rollback plan; test on staging DB |
+| Cost overruns at scale (Vertex AI) | Medium | 🟡 Medium | Budget alerts, per-project caps, RPM monitoring dashboard |
+| Removing "dead" module deletes wanted feature | Low | 🟡 Medium | Git-based safety — delete in separate commits, easy revert |
 
 ---
 
-# Rollback Strategy
+## ✅ Completion Dashboard
 
-Every phase ends with a single commit. To roll back a phase:
-
-```bash
-# Find the phase commit
-git log --oneline -20
-
-# Revert it (creates a new commit that undoes the phase)
-git revert <phase-commit-sha>
-
-# Or hard-reset (if not pushed)
-git reset --hard HEAD~1
+```
+Req 1 (RRv7+Pages)     ➜ Phase 1 ⬜    Req  2 (Turso native)  ➜ Phase 1,4 ⬜
+Req 3 (Rate limiting)  ➜ Phase 2 ⬜    Req  4 (R2+TTL)       ➜ Phase 2   ⬜
+Req 5 (REST Vertex AI) ➜ Phase 3 ⬜    Req  6 (SSR/SPA split) ➜ Phase 1   ⬜
+Req 7 (Modular split)  ➜ Phase 4 ⬜    Req  8 (Cleanup)       ➜ Phase 4   ⬜
+Req 9 (Auto-region)    ➜ Phase 3 ⬜    Req 10 (3 GCP projects) ➜ Phase 3 ⬜
+NB-1 (Security)        ➜ Phase 0 ⬜    NB-2 (Cost strategy)   ➜ Phase 5   ⬜
+NB-3 (Automation)      ➜ Phase 5 ⬜
 ```
 
-The audit results are versioned in `.audit-ui/` (don't commit). The `report.json` and `report.md` after each phase serve as the baseline for the next phase.
+**Estimated: 6-7 weeks (solo developer) | ~4 weeks (with sub-agent parallelism)**
+**See `.master/UNIFIED_REPORT.md` for full audit findings that drive this plan.**
 
 ---
 
-# Summary
-
-| Phase | Days | Goal | Expected Score | Expected RR v7 | Expected CF-clean |
-|-------|------|------|----------------|----------------|---------------------|
-| Baseline | — | Audit complete | 52.2 | 18.6% | 87.7% |
-| **1: Quick Wins** | 3 | Trivial cleanup | 64-72 | 50% | 88% |
-| **2: CF Criticals** | 10 | Deployable | 79-89 | 60% | 96% |
-| **3: Heavy Libs** | 5 | Lean bundle | 84-94 | 65% | 98% |
-| **4: RR v7 Pure** | 5 | Framework mode | 89-99 | 95% | 99% |
-| **5: Visual Polish** | 5 | Production-grade | **85-90+** | 98% | 99% |
-
-**Total: 28 days to a Cloudflare-Pages-ready, pure-RR-v7, 85+-Polish-Score V-Flow AI Workspace.**
-
----
-
-## How to Execute Each Phase
-
-The user invokes the orchestrator with a phase marker:
-> "Execute Phase X"
-
-The orchestrator then spawns 7 parallel subagents with the per-phase task definitions above. Each subagent's prompt is generated from this document with the specific files/patterns pre-filled.
-
-The orchestrator runs the postflight verification, then pauses for user review before the next phase.
+> **Next step:** Shall I start executing **Phase 0 — Security Emergency Sprint**? I can immediately:
+> 1. Fix the SSR build (remove dead `rateCounters` import — 5 min, unblocks all deployments)
+> 2. Patch the vitest CVE (5 min)
+> 3. Start fixing SQL injection vectors across route files

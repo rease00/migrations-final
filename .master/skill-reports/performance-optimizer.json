@@ -1,0 +1,45 @@
+{
+  "skill": "performance-optimizer",
+  "score": 65,
+  "timestamp": "2026-06-11T00:00:00.000Z",
+  "criticalCount": 4,
+  "highCount": 15,
+  "mediumCount": 18,
+  "lowCount": 12,
+  "topIssues": [
+    "api.auth chunk is 763KB (194KB gzip) — 29.2% of total JS; split better-auth from Firebase SDK",
+    "MainApp subscribes to 5+ Zustand stores without atomic selectors causing cascading re-renders",
+    "TTS API uses DB kvStore table as job cache instead of Cloudflare KV — base64 audio blobs in SQLite",
+    "entry.client bootstrap chunk is 188KB (59KB gzip) — above 150KB budget",
+    "5 empty chunks from dead/misconfigured routes produce 0-byte files",
+    "Missing Cache-Control headers on GET API endpoints prevent CDN/browser caching",
+    "Sequential await calls serialize TTS pipeline — multi-chunk takes N× longer than parallel",
+    "SELECT * patterns fetch all columns including large payloadJson blobs",
+    "Missing FK indexes on billing tables cause full table scans on JOINs",
+    "No ETag/Last-Modified headers on API responses — no 304 caching"
+  ],
+  "outputFile": ".audit/perf/PERFORMANCE_REPORT.md",
+  "agentReports": [
+    ".audit/perf/reports/bundle-surgeon.json",
+    ".audit/perf/reports/render-profiler.json",
+    ".audit/perf/reports/worker-optimizer.json",
+    ".audit/perf/reports/db-query-optimizer.json",
+    ".audit/perf/reports/network-asset-optimizer.json"
+  ],
+  "baselineFile": ".audit/perf/baseline.json",
+  "budgetStatus": {
+    "jsBundleInitialGzip": { "current": "~274KB", "target": "< 150KB", "status": "FAIL" },
+    "largestChunkRaw": { "current": "763KB (api.auth)", "target": "< 200KB", "status": "FAIL" },
+    "rootCssGzip": { "current": "41KB", "target": "< 30KB", "status": "FAIL" },
+    "dbIndexCoverage": { "current": "72/100", "target": "> 80", "status": "WARN" }
+  },
+  "quickWins": [
+    "Remove 5 empty chunks (dead routes) — 30 min",
+    "Fix font-display: swap for vfsora — 15 min",
+    "Add indexes on better-auth session(userId) and account(userId) — 15 min",
+    "Add FK indexes on billing FK columns — 30 min",
+    "Move auth preconnects from root to login route — 30 min",
+    "Move OG landing preload from root to landing route — 30 min",
+    "Increase experimentalMinChunkSize to 10KB — 10 min"
+  ]
+}

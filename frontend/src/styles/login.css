@@ -15,7 +15,7 @@
 }
 
 .vf-auth-brand-headline {
-  background: linear-gradient(135deg, #cbd5e1, #8ed6eb, #c4a0f5);
+  background: linear-gradient(135deg, var(--vf-color-text, #cbd5e1), #8ed6eb, #c4a0f5);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -24,70 +24,101 @@
 /* Light mode: brighter gradient for brand headline */
 [data-vf-resolved-theme="light"] .vf-auth-brand-headline,
 .vf-theme-light .vf-auth-brand-headline {
-  background: linear-gradient(135deg, #1e293b, #0d9488, #7c3aed);
+  background: linear-gradient(135deg, var(--vf-color-text, #1e293b), #0d9488, #7c3aed);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .vf-auth-feature-label {
-  color: #94a3b8;
+  color: var(--vf-color-text-muted);
 }
 
 /* Light mode */
 [data-vf-resolved-theme="light"] .vf-auth-feature-label,
 .vf-theme-light .vf-auth-feature-label {
-  color: #64748b;
+  color: var(--vf-color-text-muted);
 }
 
 .vf-auth-form-title {
-  color: #cbd5e1;
+  color: var(--vf-color-text);
 }
 
 /* Light mode */
 [data-vf-resolved-theme="light"] .vf-auth-form-title,
 .vf-theme-light .vf-auth-form-title {
-  color: #1e293b;
+  color: var(--vf-color-text);
 }
 
 .vf-auth-label {
-  color: #64748b;
+  color: var(--vf-color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 /* Light mode */
 [data-vf-resolved-theme="light"] .vf-auth-label,
 .vf-theme-light .vf-auth-label {
-  color: #475569;
+  color: var(--vf-color-text-muted);
 }
 
 .vf-auth-field {
-  color: #cbd5e1;
+  color: var(--vf-color-text);
 }
 
 /* Light mode */
 [data-vf-resolved-theme="light"] .vf-auth-field,
 .vf-theme-light .vf-auth-field {
-  color: #1e293b;
+  color: var(--vf-color-text);
 }
 
 .vf-auth-field::placeholder {
-  color: #475569;
+  color: var(--vf-placeholder);
 }
 
 /* Light mode */
 [data-vf-resolved-theme="light"] .vf-auth-field::placeholder,
 .vf-theme-light .vf-auth-field::placeholder {
-  color: #94a3b8;
+  color: var(--vf-placeholder);
 }
 
 .vf-auth-google-btn {
-  color: #94a3b8;
+  color: var(--vf-color-text);
+  transition: color 0.14s, background 0.14s, border-color 0.14s, transform 0.1s, box-shadow 0.2s;
+}
+
+.vf-auth-google-btn:hover:not(:disabled) {
+  color: var(--vf-color-text-inverse);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
+.vf-auth-google-btn:active:not(:disabled) {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+}
+
+.vf-auth-google-btn:focus-visible {
+  outline: 2px solid rgba(70, 231, 199, 0.6);
+  outline-offset: 2px;
+}
+
+.vf-auth-google-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Light mode */
 [data-vf-resolved-theme="light"] .vf-auth-google-btn,
 .vf-theme-light .vf-auth-google-btn {
-  color: #475569;
+  color: var(--vf-color-text-muted);
+}
+
+[data-vf-resolved-theme="light"] .vf-auth-google-btn:hover:not(:disabled),
+.vf-theme-light .vf-auth-google-btn:hover:not(:disabled) {
+  color: var(--vf-color-text);
+  background: rgba(0, 0, 0, 0.05);
 }
 
 /* Brand logo muting specifically on login page */
@@ -113,8 +144,17 @@
 /* Field error message — replaces hardcoded inline styles */
 .vf-auth-field-error {
   margin-top: 4px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.4;
-  color: var(--vf-color-error, #fca5a5);
+  color: #fca5a5;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Light mode error — darker red for contrast */
+[data-vf-resolved-theme="light"] .vf-auth-field-error,
+.vf-theme-light .vf-auth-field-error {
+  color: #dc2626;
 }
 

@@ -1,7 +1,7 @@
 import { readEnvCsv, readEnvValue } from '../runtime/env';
 
 const ADMIN_PROVISIONING_HINT =
-  'This admin account has not been seeded in Firebase yet. If this is a fresh local environment, run the Firebase admin seed step before retrying.';
+  'This admin account has not been seeded yet. Run `npm run seed:admin` from the project root to create the admin account.';
 
 const normalizeEmail = (value: unknown): string => String(value || '').trim().toLowerCase();
 
@@ -26,7 +26,6 @@ const readAdminLoginEmails = (): Set<string> => {
 export const isAdminLoginEmail = (email: string): boolean => {
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail) return false;
-  if (normalizedEmail === 'admin1@vflowai.com') return true;
   return readAdminLoginEmails().has(normalizedEmail);
 };
 

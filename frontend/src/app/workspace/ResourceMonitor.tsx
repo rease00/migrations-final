@@ -120,7 +120,7 @@ export const ResourceMonitor = ({ isWorking, hidden = false }: { isWorking: bool
   if (hidden) return null;
 
   return (
-    <div className="pointer-events-none fixed bottom-3 left-[calc(16rem+0.75rem)] z-40 hidden select-none xl:flex items-center gap-2 rounded-full border border-slate-300/70 bg-slate-950/82 px-2.5 py-1.5 text-xs font-mono text-slate-200 shadow-sm backdrop-blur-md">
+    <div className="pointer-events-none fixed bottom-3 left-[calc(16rem+0.75rem)] z-40 hidden select-none xl:flex items-center gap-2 rounded-full border border-slate-300/70 bg-slate-950 px-2.5 py-1.5 text-xs font-mono text-slate-200 shadow-sm">
         <div className="flex items-center gap-1.5" title="Browser CPU signal (long tasks, event-loop lag, and heap trend)">
             <Activity size={10} className={isWorking ? 'text-amber-400 animate-pulse' : 'text-slate-400'} />
             <span>CPU {stats.cpu}%</span>

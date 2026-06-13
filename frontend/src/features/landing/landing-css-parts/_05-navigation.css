@@ -14,7 +14,7 @@
 }
 .lp-mobile-menu-btn:hover {
   border-color: var(--lp-accent);
-  background: rgba(71,214,202,.05);
+  background: rgba(56,232,208,.05);
 }
 
 /* ── Mobile nav drawer ────────────────────────────── */
@@ -25,6 +25,18 @@
   padding: .75rem var(--lp-gutter) 1rem;
   border-top: 1px solid var(--lp-border-subtle);
   background: rgba(10,14,20,.98);
+  animation: lp-mobile-nav-slide 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes lp-mobile-nav-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .lp-mobile-nav__link {
@@ -53,8 +65,6 @@
 .lp-hero {
   padding-top: 1.5rem;
   padding-bottom: 0;
-  max-height: 500px;
-  overflow: hidden;
 }
 
 .lp-hero__inner {
@@ -82,8 +92,8 @@
   font-weight: 600;
   letter-spacing: .04em;
   color: var(--lp-accent);
-  background: rgba(71,214,202,.07);
-  border: 1px solid rgba(71,214,202,.22);
+  background: rgba(56,232,208,.07);
+  border: 1px solid rgba(56,232,208,.22);
   padding: .35rem .9rem;
   border-radius: 999px;
   animation: lp-border-glow 3s ease-in-out infinite;
@@ -94,11 +104,11 @@
   background: var(--lp-accent);
   border-radius: 50%;
   animation: lp-pulse 1.8s ease-in-out infinite;
-  box-shadow: 0 0 6px rgba(71,214,202,.7);
+  box-shadow: 0 0 6px rgba(56,232,208,.7);
 }
 @keyframes lp-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 6px rgba(71,214,202,.7); }
-  50%       { opacity: .35; transform: scale(.7); box-shadow: 0 0 2px rgba(71,214,202,.3); }
+  0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 6px rgba(56,232,208,.7); }
+  50%       { opacity: .35; transform: scale(.7); box-shadow: 0 0 2px rgba(56,232,208,.3); }
 }
 
 .lp-hero__title {
@@ -153,8 +163,8 @@
   transition: background 200ms, border-color 200ms, color 200ms;
 }
 .lp-proof-chip:hover {
-  background: rgba(71,214,202,.07);
-  border-color: rgba(71,214,202,.2);
+  background: rgba(56,232,208,.07);
+  border-color: rgba(56,232,208,.2);
   color: rgba(226,232,240,.9);
 }
 

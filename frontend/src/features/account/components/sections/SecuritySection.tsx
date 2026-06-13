@@ -7,6 +7,7 @@ import {
   subduedClass
 } from '../AccountShared';
 import { ShieldCheck, MonitorSmartphone, Smartphone, Globe, XCircle, ShieldAlert, Loader2 } from 'lucide-react';
+import { cn } from '@/ui/cn';
 
 interface SecurityHubProps {
   isDarkUi: boolean;
@@ -47,51 +48,51 @@ export const SecurityHub: React.FC<SecurityHubProps> = ({
   return (
     <div className="space-y-3">
       {/* Zero-Trust Identity Header */}
-      <div className={`relative overflow-hidden rounded-xl border p-4 transition-all hover:shadow-2xl ${cardInsetClass(isDarkUi)}`}>
+      <div className={cn('relative overflow-hidden rounded-xl border p-4 transition-all hover:shadow-2xl', cardInsetClass(isDarkUi))}>
         <div className="absolute -left-12 -top-12 h-32 w-32 rounded-full bg-emerald-500/10 blur-[60px] opacity-80" />
         <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/[0.03] to-transparent pointer-events-none" />
         
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-xl ring-2 ring-emerald-500/5`}>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-xl ring-2 ring-emerald-500/5">
               <ShieldCheck size={20} className="drop-shadow-[0_0_8px_rgba(52,211,153,0.4)]" />
             </div>
             <div>
               <h2 className="text-sm font-black tracking-tighter text-vf-text">Identity Integrity</h2>
-              <p className={`mt-0.5 text-xs font-bold ${isDarkUi ? 'text-slate-400/80' : 'text-slate-500/80'} tracking-tight`}>Authenticated securely via {providerSummary} protocol</p>
+              <p className={cn('mt-0.5 text-xs font-bold tracking-tight', isDarkUi ? 'text-slate-400/80' : 'text-slate-500/80')}>Authenticated securely via {providerSummary} protocol</p>
             </div>
           </div>
           <div className="flex flex-col items-end gap-1.5">
              <StatusBadge isDarkUi={isDarkUi} tone="success" label="Active Integrity" />
-             <p className={`text-xs font-black uppercase tracking-[0.2em] opacity-40`}>Genesis {memberSinceLabel}</p>
+              <p className="text-xs font-black uppercase tracking-[0.2em] opacity-40">Genesis {memberSinceLabel}</p>
           </div>
         </div>
       </div>
 
       {/* Login Intelligence */}
       <div className="grid gap-2 lg:grid-cols-2">
-        <div className={`rounded-xl border p-3 transition-all hover:shadow-xl ${cardInsetClass(isDarkUi)}`}>
+        <div className={cn('rounded-xl border p-3 transition-all hover:shadow-xl', cardInsetClass(isDarkUi))}>
           <div className={labelClass(isDarkUi)}>Primary Authority</div>
           <div className="mt-2 flex items-center gap-3">
-             <div className={`p-2 rounded-xl ${isDarkUi ? 'bg-white/5 border border-white/5' : 'bg-slate-100'} shadow-inner`}>
+             <div className={cn('p-2 rounded-xl shadow-inner', isDarkUi ? 'bg-white/5 border border-white/5' : 'bg-slate-100')}>
                 <Globe size={16} className="text-cyan-500/80" />
              </div>
              <div className="min-w-0">
                  <div className="text-sm font-black truncate text-vf-text">{userEmail}</div>
-                <div className={`text-xs mt-1 font-bold uppercase tracking-widest opacity-40`}>Verified account identifier</div>
+                <div className="text-xs mt-1 font-bold uppercase tracking-widest opacity-40">Verified account identifier</div>
              </div>
           </div>
         </div>
 
-        <div className={`rounded-xl border p-3 transition-all hover:shadow-xl ${cardInsetClass(isDarkUi)}`}>
+        <div className={cn('rounded-xl border p-3 transition-all hover:shadow-xl', cardInsetClass(isDarkUi))}>
           <div className={labelClass(isDarkUi)}>Recovery Protocol</div>
           <div className="mt-2 flex items-center gap-3">
-             <div className={`p-2 rounded-xl ${isDarkUi ? 'bg-white/5 border border-white/5' : 'bg-slate-100'} shadow-inner`}>
+             <div className={cn('p-2 rounded-xl shadow-inner', isDarkUi ? 'bg-white/5 border border-white/5' : 'bg-slate-100')}>
                 <Smartphone size={16} className="text-emerald-500/80" />
              </div>
              <div>
                  <div className="text-sm font-black text-vf-text">Zero-Password</div>
-                <div className={`text-xs mt-1 font-bold uppercase tracking-widest opacity-40`}>Managed via {providerSummary} SSO</div>
+                <div className="text-xs mt-1 font-bold uppercase tracking-widest opacity-40">Managed via {providerSummary} SSO</div>
              </div>
           </div>
         </div>
@@ -138,7 +139,7 @@ export const SecurityHub: React.FC<SecurityHubProps> = ({
       </div>
 
       {/* Critical Danger Zone */}
-      <div className={`relative overflow-hidden rounded-xl border border-rose-500/30 p-4 md:p-6 bg-rose-500/[0.02] mt-3`}>
+      <div className="relative overflow-hidden rounded-xl border border-rose-500/30 p-4 md:p-6 bg-rose-500/[0.02] mt-3">
         <div className="absolute -right-12 -bottom-12 h-32 w-32 rounded-full bg-rose-500/5 blur-[60px] pointer-events-none" />
         <div className="relative z-10">
           <div className="flex items-center gap-2.5 text-rose-500 font-black uppercase tracking-[0.3em] text-xs">
@@ -149,7 +150,7 @@ export const SecurityHub: React.FC<SecurityHubProps> = ({
           <div className="mt-3 flex flex-col lg:flex-row lg:items-end justify-between gap-3">
             <div className="max-w-xl">
               <h3 className="text-sm font-black tracking-tighter text-vf-text">Purge Account Infrastructure</h3>
-              <p className={`mt-1 text-xs font-bold leading-relaxed ${isDarkUi ? 'text-slate-400/80' : 'text-slate-500/80'} tracking-tight`}>
+              <p className={cn('mt-1 text-xs font-bold leading-relaxed tracking-tight', isDarkUi ? 'text-slate-400/80' : 'text-slate-500/80')}>
                 Initiating account termination is an irreversible operation. This will immediately decommission your Novel workspaces, custom voice models, and all generation artifacts. 
                 <span className="block mt-2 font-black text-rose-500/90 uppercase tracking-widest text-xs">Access will be permanently revoked.</span>
               </p>
@@ -157,7 +158,7 @@ export const SecurityHub: React.FC<SecurityHubProps> = ({
             
             <div className="shrink-0 w-full lg:w-auto">
 <div className="space-y-2">
-                  <div className={`${labelClass(isDarkUi)} flex justify-between text-xs px-1`}>
+                  <div className={cn(labelClass(isDarkUi), 'flex justify-between text-xs px-1')}>
                     <span>Authorization Sequence</span>
                     <span className="text-rose-500 font-black tracking-[0.2em]">{ACCOUNT_DELETE_CONFIRM_PHRASE}</span>
                  </div>
@@ -167,9 +168,7 @@ export const SecurityHub: React.FC<SecurityHubProps> = ({
                       value={deleteConfirmPhrase}
                       onChange={(e) => setDeleteConfirmPhrase(e.target.value)}
                       placeholder={ACCOUNT_DELETE_CONFIRM_PHRASE}
-                      className={`h-9 w-full sm:min-w-[240px] rounded-lg border px-3 text-xs font-black uppercase tracking-[0.15em] transition-all focus:ring-4 focus:ring-rose-500/10 ${
-                        isDarkUi ? 'border-white/10 bg-slate-950/80 text-rose-100 placeholder:text-rose-900/50' : 'border-rose-200 bg-white text-rose-900 placeholder:text-rose-200'
-                      } shadow-inner outline-none`}
+                      className={cn('h-9 w-full sm:min-w-[240px] rounded-lg border px-3 text-xs font-black uppercase tracking-[0.15em] transition-all focus:ring-4 focus:ring-rose-500/10 shadow-inner outline-none', isDarkUi ? 'border-white/10 bg-slate-950/80 text-rose-100 placeholder:text-rose-900/50' : 'border-rose-200 bg-white text-rose-900 placeholder:text-rose-200')}
                     />
                     <button
                       onClick={handleDeleteAccount}

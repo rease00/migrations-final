@@ -47,7 +47,7 @@ export function RouteLoadingFallback({
       <div
         className={cn(
           "flex h-full w-full items-center justify-center rounded-2xl border border-[color:var(--vf-border)]/40",
-          "bg-[color:var(--vf-surface)]/40 backdrop-blur-sm",
+          "bg-[color:var(--vf-surface)]",
           className,
         )}
         role="status"

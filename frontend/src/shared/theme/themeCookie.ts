@@ -1,5 +1,5 @@
 import type { UiBrandThemeId } from './brandThemes';
-import type { UiMotionLevel, UiThemeMode } from './themeDom';
+import type { UiThemeMode } from './themeDom';
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
@@ -7,12 +7,6 @@ const ALLOWED_THEME_MODES: ReadonlySet<UiThemeMode> = new Set<UiThemeMode>([
   'light',
   'dark',
   'system',
-]);
-
-const ALLOWED_MOTION_LEVELS: ReadonlySet<UiMotionLevel> = new Set<UiMotionLevel>([
-  'off',
-  'balanced',
-  'rich',
 ]);
 
 const ALLOWED_BRAND_IDS: ReadonlySet<UiBrandThemeId> = new Set<UiBrandThemeId>([
@@ -35,7 +29,7 @@ const ALLOWED_BRAND_IDS: ReadonlySet<UiBrandThemeId> = new Set<UiBrandThemeId>([
  * These helpers are client-only — `document.cookie` is not available
  * on the Cloudflare Worker isolate and is not needed there.
  */
-export type ThemeCookieKey = 'theme' | 'brand' | 'motion' | 'fontScale' | 'staticMode';
+export type ThemeCookieKey = 'theme' | 'brand' | 'fontScale' | 'staticMode';
 
 interface CookieWriteOptions {
   /** Bypass the `typeof document === 'undefined'` guard (used by tests). */
@@ -57,9 +51,6 @@ const writeCookie = (name: string, value: string, options: CookieWriteOptions = 
 const isThemeMode = (value: string): value is UiThemeMode =>
   ALLOWED_THEME_MODES.has(value as UiThemeMode);
 
-const isMotionLevel = (value: string): value is UiMotionLevel =>
-  ALLOWED_MOTION_LEVELS.has(value as UiMotionLevel);
-
 const isBrandId = (value: string): value is UiBrandThemeId =>
   ALLOWED_BRAND_IDS.has(value as UiBrandThemeId);
 
@@ -73,11 +64,6 @@ export const writeThemeCookie = (key: ThemeCookieKey, value: string, options?: C
     case 'brand': {
       if (!isBrandId(value)) return false;
       writeCookie('vf_ui_brand_theme', value, options);
-      return true;
-    }
-    case 'motion': {
-      if (!isMotionLevel(value)) return false;
-      writeCookie('vf_ui_motion_level', value, options);
       return true;
     }
     case 'fontScale': {

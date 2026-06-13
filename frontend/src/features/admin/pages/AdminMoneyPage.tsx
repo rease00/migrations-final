@@ -176,7 +176,7 @@ export const AdminMoneyPage: React.FC<AdminMoneyPageProps> = ({
 
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-0.5">
       <AdminMoneyPanel
         adminApiBaseUrl={adminApiBaseUrl}
         onToast={onToast}

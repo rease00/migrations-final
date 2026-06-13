@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { AppScreen } from '@/types';
 import { useUser } from '@/features/auth/context/UserContext';
-import { resolveAppPath, resolveLoginPath } from '../navigation';
+import { resolveLoginPath } from '../navigation';
 import { WorkspaceLoadingShell } from './components/WorkspaceLoadingShell';
 import { WorkspaceMainApp } from './WorkspaceMainApp';
 import { preloadWorkspaceMainApp } from './workspaceMainAppLoader';
@@ -13,8 +12,8 @@ const BOOTSTRAP_STALL_MS = 8_000;
 const resolveWorkspaceAuthGateContent = (pathname?: string | null) => {
   const safePath = String(pathname || '').trim().toLowerCase();
   if (safePath.startsWith('/app/voices')) return { eyebrow: 'Voices workspace', title: 'Sign in to open Voices', description: 'Access your voice tools, clone flows, and cast presets.' };
-  if (safePath.startsWith('/app/writing')) return { eyebrow: 'Writing workspace', title: 'Sign in to open Writing', description: 'Access your drafts and workspace state.' };
-  if (safePath.startsWith('/app/novel')) return { eyebrow: 'Novels platform', title: 'Sign in to open Novels', description: 'Access your books, writing progress, and reading history.' };
+  // Novel app — redirect to upcoming page
+  if (safePath.startsWith('/app/novel')) return { eyebrow: 'Coming Soon', title: 'Coming Soon', description: 'This feature is coming soon. Stay tuned!' };
   if (safePath.startsWith('/app/runs')) return { eyebrow: 'Runs workspace', title: 'Sign in to open Runs', description: 'Access your job history and queue status.' };
   if (safePath.startsWith('/app/admin')) return { eyebrow: 'Admin workspace', title: 'Sign in to open Admin', description: 'Access operational controls and audit tooling.' };
   if (safePath.startsWith('/app/billing')) return { eyebrow: 'Billing workspace', title: 'Sign in to open Billing', description: 'Access your usage, token balance, and checkout history.' };
@@ -39,10 +38,6 @@ export function WorkspaceScreen() {
   const workspaceLoginHref = useMemo(() => resolveLoginPath('login', pathname), [pathname]);
   const workspaceSecondaryHref = '/landing';
 
-  const setScreen = useCallback((screen: AppScreen) => {
-    navigate(resolveAppPath(screen), { replace: true });
-  }, [navigate]);
-
   const shouldHoldWorkspaceBootstrap = !authReady && !shouldWarmWorkspaceShell && !hasBootstrapGraceElapsed;
   const shouldRedirectToOnboarding = authReady && !isAuthenticated && isWorkspaceRootPath;
 
@@ -58,7 +53,7 @@ export function WorkspaceScreen() {
 
   useEffect(() => {
     if (!shouldRedirectToOnboarding) return;
-    navigate(resolveAppPath(AppScreen.ONBOARDING), { replace: true });
+    navigate('/app/onboarding', { replace: true });
   }, [navigate, shouldRedirectToOnboarding]);
 
   useEffect(() => {
@@ -133,5 +128,5 @@ export function WorkspaceScreen() {
     );
   }
 
-  return <WorkspaceMainApp setScreen={setScreen} />;
+  return <WorkspaceMainApp />;
 }

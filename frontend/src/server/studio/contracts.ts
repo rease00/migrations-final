@@ -1,5 +1,4 @@
 export type { DomainJobStatus as ReaderJobStatus } from '../jobs/domainJobStore';
-export type { ReaderNovelJobRequest, ReaderNovelJobResponse } from '../audioNovel/contracts';
 
 export interface ReaderModernizeRequest {
   text: string;

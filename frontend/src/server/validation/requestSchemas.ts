@@ -169,9 +169,10 @@ export type TtsJobCreate = z.infer<typeof TtsJobCreateSchema>;
 /** POST /v2/voice-clone/jobs */
 export const VoiceCloneJobSchema = z.object({
   name: NonEmptyString.max(100),
-  refAudioBase64: SafeString.max(50_000_000), // ~37MB at base64
+  refAudioBase64: SafeString.max(50_000_000), // ~37MB at base64 (decoded size limit enforced in handler: 15MB)
   refAudioContentType: z.enum(['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm', 'audio/mp4']).default('audio/mpeg'),
   description: SafeString.max(500).optional(),
+  requestId: SafeString.max(64).optional(),
   consent: z.literal(true), // explicit consent required
 });
 export type VoiceCloneJob = z.infer<typeof VoiceCloneJobSchema>;

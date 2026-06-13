@@ -1,0 +1,64 @@
+{
+  "agent": "frontend-config-asset-seo-auditor",
+  "scores": { "viteConfig": 85, "postcss": 70, "tsConfig": 80, "eslint": 65, "envVars": 70, "staticAssets": 60, "seoMetadata": 75, "caching": 75, "overall": 73 },
+  "viteIssues": [
+    {"file":"frontend/vite.config.ts","issue":"@services/ alias uses custom resolve plugin instead of standard resolve.alias","severity":"low"},
+    {"file":"apps/studio/vite.config.ts","issue":"No manualChunks config — all vendor code in one chunk","severity":"medium"},
+    {"file":"apps/landing/vite.config.ts","issue":"No manualChunks or experimentalMinChunkSize","severity":"medium"}
+  ],
+  "tsIssues": [
+    {"file":"frontend/tsconfig.json","issue":"Missing noUnusedLocals and noUnusedParameters","severity":"medium"},
+    {"file":"frontend/tsconfig.vite.json","issue":"Excludes app/routes and app/api — typecheck skips all route modules","severity":"medium"}
+  ],
+  "eslintIssues": [
+    {"file":"frontend/eslint.config.js","issue":"Missing eslint-plugin-jsx-a11y — accessibility violations unchecked","severity":"high"},
+    {"file":"frontend/eslint.config.js","issue":"Missing eslint-plugin-tailwindcss for class ordering","severity":"medium"},
+    {"file":"frontend/eslint.config.js","issue":"Missing @typescript-eslint rules beyond parser","severity":"medium"},
+    {"file":"apps/studio/eslint.config.js","issue":"Same missing plugins (jsx-a11y, tailwindcss, ts-eslint)","severity":"high"}
+  ],
+  "envVarIssues": [
+    {"file":"frontend/src/vite-env.d.ts","issue":"Only declares VITE_API_BASE_URL — 12+ other VITE_ vars undeclared","severity":"medium"},
+    {"file":"frontend/src/services/authClient.ts","issue":"Uses process.env.BETTER_AUTH_URL in client-side code — potential env var leak","severity":"high"},
+    {"file":"(root)","issue":"No .env.example file","severity":"medium"}
+  ],
+  "assetIssues": [
+    {"file":"frontend/public/favicon.ico","issue":"Missing — referenced in _headers but no file","recommendation":"Add 32x32 ICO favicon"},
+    {"file":"frontend/public/icons/apple-touch-icon.png","issue":"Missing — linked from root.tsx links()","recommendation":"Add 180x180 apple-touch-icon"},
+    {"file":"frontend/public/fonts/","issue":"Directory missing — preloaded vfsora.woff2 causes 404","recommendation":"Add font files or remove preload link"},
+    {"file":"frontend/public/marketing_v2.png","issue":"Missing — OG image URL 404 for crawlers","recommendation":"Add 1200x630 OG image"},
+    {"file":"frontend/public/audio/","issue":"15 uncompressed WAV files (~5-50MB each)","recommendation":"Move to R2/CDN, encode as Opus/MP3"}
+  ],
+  "seoIssues": [
+    {"file":"frontend/app/routes/landing.tsx","issue":"No JSON-LD structured data on any page — lost rich results","severity":"high"},
+    {"file":"frontend/app/routes/landing.tsx","issue":"og:image references marketing_v2.png which doesn't exist","severity":"high"},
+    {"file":"frontend/app/routes/workspace-*.tsx","issue":"All workspace routes have generic meta — no OG or custom description","severity":"medium"}
+  ],
+  "cachingIssues": [
+    {"file":"frontend/index.html","issue":"Preload of /fonts/vfsora.woff2 causes 404","severity":"high"},
+    {"file":"frontend/app/routes/*.tsx","issue":"No route-level links() exports for preload/prefetch","severity":"medium"}
+  ],
+  "missingFiles": [
+    "frontend/public/favicon.ico",
+    "frontend/public/icons/apple-touch-icon.png",
+    "frontend/public/fonts/vfsora.woff2",
+    "frontend/public/fonts/vffraunces.woff2",
+    "frontend/public/marketing_v2.png",
+    "frontend/.env.example"
+  ],
+  "criticalIssues": [
+    "Missing favicon.ico — browser 404 on every page load",
+    "Missing apple-touch-icon.png — iOS homescreen icon missing",
+    "Missing fonts/ directory — preloaded font causes 404",
+    "Missing marketing_v2.png — Open Graph image 404 for social crawlers",
+    "No JSON-LD structured data — lost search rich results",
+    "No jsx-a11y ESLint plugin — accessibility regressions not caught",
+    "authClient.ts uses process.env.BETTER_AUTH_URL in client context — potential env var leak"
+  ],
+  "warnings": [
+    "15 WAV audio files (~5-50MB each) in public/ — move to R2",
+    "12+ VITE_ env vars missing type declarations in vite-env.d.ts",
+    "Studio and landing apps lack manualChunks — monolithic vendor bundles",
+    "No .env.example file for developer onboarding"
+  ],
+  "score": 73
+}

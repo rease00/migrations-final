@@ -58,10 +58,7 @@ export default function AppShellLayout() {
       <AppShellVisualBootstrap />
       <div className="contents">
         <Suspense fallback={null}>
-          <LiveWallpaper
-            mode={uiStaticMode ? "saver" : "quality"}
-            active={!uiStaticMode}
-          />
+          {!uiStaticMode && <LiveWallpaper mode="quality" />}
         </Suspense>
       </div>
       <div className="relative z-[1]">

@@ -1,0 +1,6 @@
+/* Studio app global styles — full app chrome, token system */
+@import "tailwindcss" source(none);
+@import "../../frontend/src/styles/tokens.css" layer(base);
+@import "../../frontend/index.css";
+@source ".";
+@source "../src";

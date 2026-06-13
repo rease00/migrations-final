@@ -1,0 +1,7 @@
+/* Landing app global styles — minimal, SEO-friendly */
+/* Import shared design tokens and base styles */
+@import "tailwindcss" source(none);
+@import "../../../frontend/src/styles/tokens.css" layer(base);
+@import "../../../frontend/index.css";
+@source ".";
+@source "../src";

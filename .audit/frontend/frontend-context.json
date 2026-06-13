@@ -1,0 +1,42 @@
+{
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "sessionId": "master-20260611-full",
+  "projectRoot": "c:\\Users\\rease\\Desktop\\vflowai",
+  "frontendRoot": "frontend/src/",
+  "appRoot": "frontend/app/",
+  "routesRoot": "frontend/app/routes/",
+  "auditDir": ".audit/frontend/",
+  "focusAreas": "all",
+  "stack": {
+    "framework": "React 19.2.4",
+    "router": "React Router v7.1.5 (SSR enabled, Cloudflare Workers target)",
+    "build": "Vite 6 with manual vendor chunking",
+    "styling": "Tailwind CSS 4.0.9",
+    "state": "Zustand (12 stores found)",
+    "animation": "Framer Motion 12",
+    "uiPrimitives": "Radix UI",
+    "validation": "Zod",
+    "tests": "Vitest (single-thread 30s) + Playwright"
+  },
+  "stores": [
+    "features/workspace/stores/useUiStore.ts",
+    "features/studio/v2/studioStore.ts",
+    "features/characters/stores/useCharacterStore.ts",
+    "features/studio/stores/useStudioStore.ts",
+    "features/billing/stores/useBillingStore.ts",
+    "features/studio/stores/useRuntimeStore.ts",
+    "features/studio/stores/useAudioStore.ts",
+    "features/auth/stores/useAuthStore.ts",
+    "features/settings/v2/settingsStore.ts",
+    "features/assistant/stores/useAssistantStore.ts",
+    "features/reader/v2/readerStore.ts",
+    "features/profile/stores/useProfileStore.ts"
+  ],
+  "totalTsxFiles": 130,
+  "totalTsFiles": 115,
+  "largeFiles": {
+    ">2000 lines": ["features/library/components/ReaderView.tsx"],
+    ">500 lines": 18,
+    ">300 lines": 35
+  }
+}

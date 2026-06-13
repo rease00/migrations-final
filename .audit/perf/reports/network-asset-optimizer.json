@@ -1,0 +1,91 @@
+{
+  "agent": "network-asset-optimizer",
+  "timestamp": "2026-06-11T00:00:00.000Z",
+  "score": 70,
+  "criticalCount": 0,
+  "highCount": 2,
+  "mediumCount": 4,
+  "lowCount": 3,
+  "findings": [
+    {
+      "severity": "high",
+      "title": "No WebP/AVIF image pipeline for product/content images",
+      "description": "Images in public/images/ and public/screenshots/ are static PNG/JPEG. Only OG landing image uses Cloudflare Image Resizing. Other images lack WebP/AVIF variants.",
+      "impact": "PNG/JPEG images are 2-5x larger than WebP/AVIF. Adds ~200KB+ per page load on image-heavy pages.",
+      "fix": "Use Cloudflare Image Resizing (/cdn-cgi/image/) for all content images. Add <picture> with WebP/AVIF sources. Consider Worker-based on-the-fly transformation.",
+      "effort": "2-4 hours"
+    },
+    {
+      "severity": "high",
+      "title": "vfsora font preloaded but no subsetting evident",
+      "description": "vfsora.woff2 is preloaded (~30-50KB) but likely includes glyphs for all languages. No subsetted version for Latin-only usage.",
+      "impact": "Full font file is 2-5x larger than subsetted Latin-only version. Adds unnecessary font download bytes.",
+      "fix": "Subset vfsora to Latin/latin-ext using glyphhanger or similar tool. Verify @font-face has font-display: swap.",
+      "effort": "1-2 hours"
+    },
+    {
+      "severity": "medium",
+      "title": "No ETag/Last-Modified headers on API responses",
+      "description": "API GET endpoints don't return ETag or Last-Modified. Clients cannot do conditional requests (304 Not Modified).",
+      "impact": "Every API call returns full response body even when data unchanged. Wastes bandwidth on polling endpoints (job status, generation progress).",
+      "fix": "Add ETag (content hash) or Last-Modified (updatedAt timestamp) to GET responses. Handle If-None-Match/If-Modified-Since for 304 responses.",
+      "effort": "2-4 hours"
+    },
+    {
+      "severity": "medium",
+      "title": "Auth preconnects in root HTML fire on every page unnecessarily",
+      "description": "index.html preconnects to firestore.googleapis.com, www.googleapis.com, oauth2.googleapis.com. These auth preconnects are only needed on login page.",
+      "impact": "Every app page pays connection overhead for auth origins. Wastes ~100-200ms of connection setup on non-login pages.",
+      "fix": "Move Firebase/Google preconnect links from root index.html to login route component's links() export.",
+      "effort": "30 min"
+    },
+    {
+      "severity": "medium",
+      "title": "Landing OG image preload fires on every page",
+      "description": "og-landing.png is preloaded with fetchpriority=high in root index.html. This image is only needed on landing page.",
+      "impact": "Every page load downloads the OG image (~100-200KB) unnecessarily, consuming bandwidth.",
+      "fix": "Move OG image preload from root to landing.tsx route component.",
+      "effort": "30 min"
+    },
+    {
+      "severity": "medium",
+      "title": "Service Worker caching strategies may be suboptimal",
+      "description": "sw.js registered via ServiceWorkerRegistrar. Without confirmed cache-first strategy for static assets, repeat visits always fetch from network.",
+      "impact": "Repeat visits don't benefit from instant SW cache. Increases load time for return users.",
+      "fix": "Audit sw.js cache strategies. Implement cache-first for build assets, stale-while-revalidate for API GET. Consider Workbox for simpler SW management.",
+      "effort": "3-6 hours"
+    },
+    {
+      "severity": "low",
+      "title": "PWA manifest and apple-touch-icon present — good",
+      "description": "manifest.webmanifest and apple-touch-icon.png are present and linked.",
+      "impact": "Positive — enables PWA installation.",
+      "fix": "None needed.",
+      "effort": "0"
+    },
+    {
+      "severity": "low",
+      "title": "DNS-prefetch to old worker domain may be stale",
+      "description": "dns-prefetch to v-flow-ai-api.1wasim9851229685.workers.dev. If this worker is decommissioned, prefetch is wasted.",
+      "impact": "Minor wasted DNS resolution.",
+      "fix": "Remove stale dns-prefetch or replace with preconnect to current API origins.",
+      "effort": "10 min"
+    },
+    {
+      "severity": "low",
+      "title": "API responses may lack sparse fieldset support",
+      "description": "No ?fields= parameter support for filtering response fields. List endpoints return full objects.",
+      "impact": "Unnecessary data transfer on list views.",
+      "fix": "Implement ?fields= query parameter. Return minimal payloads by default.",
+      "effort": "4-8 hours"
+    }
+  ],
+  "recommendations": [
+    "Use Cloudflare Image Resizing for all content images",
+    "Subset vfsora font to Latin-only characters",
+    "Implement ETag/Last-Modified on API GET endpoints",
+    "Move auth-specific preconnects to login route only",
+    "Move landing OG preload to landing route only",
+    "Audit sw.js and implement proper cache strategies"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "timestamp": "2026-06-12",
+  "projectRoot": "c:\\Users\\rease\\Desktop\\vflowai",
+  "stack": {
+    "frontend": "React 19 + React Router v7 + Vite 6 + Tailwind 4 + Zustand + Radix + Framer Motion",
+    "css": "Tailwind 4 @theme tokens + CSS custom properties + @layer architecture + imported component CSS files",
+    "apps": ["frontend/", "apps/landing/", "apps/studio/"],
+    "scripts": ["scripts/", "root-level .mjs/.cjs/.js/.ts/.py"],
+    "deployment": "Cloudflare Workers with wrangler.jsonc per app/worker",
+    "build": "npm run build (cross-env NODE_OPTIONS=--max-old-space-size=8192)"
+  },
+  "focusAreas": "all",
+  "auditDir": ".audit/css-frontend-shell/"
+}

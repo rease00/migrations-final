@@ -7,19 +7,19 @@ import { AccountBillingSummary } from '@services/accountService';
 import { getEngineDisplayName } from '@services/engineDisplay';
 import { AccountTabKey } from './accountCenterTabs';
 
-export const ENGINE_ORDER: GenerationSettings['engine'][] = ['VECTOR', 'PRIME'];
+export const ENGINE_ORDER: GenerationSettings['engine'][] = ['VECTOR', 'PRIME', 'PRIME_V2'];
 
 export const surfaceClass = (isDarkUi: boolean): string =>
   isDarkUi
     ? 'border-white/10 bg-[linear-gradient(180deg,rgba(10,15,27,0.9),rgba(8,13,24,0.76))] shadow-[0_20px_54px_rgba(2,6,23,0.42)]'
-    : 'border-slate-200/90 bg-white/92 shadow-[0_18px_40px_rgba(15,23,42,0.08)]';
+    : 'border-slate-200/90 bg-white shadow-[0_18px_40px_rgba(15,23,42,0.08)]';
 
 export const mutedClass = (isDarkUi: boolean): string => (isDarkUi ? 'text-slate-300' : 'text-slate-600');
 export const subduedClass = (isDarkUi: boolean): string => (isDarkUi ? 'text-slate-400' : 'text-slate-500');
 export const labelClass = (isDarkUi: boolean): string =>
   isDarkUi ? 'text-xs font-black uppercase tracking-[0.16em] text-slate-500 sm:text-[12px] sm:tracking-[0.2em]' : 'text-xs font-black uppercase tracking-[0.16em] text-slate-400 sm:text-[12px] sm:tracking-[0.2em]';
 export const cardInsetClass = (isDarkUi: boolean): string =>
-  isDarkUi ? 'border-white/10 bg-white/[0.04]' : 'border-slate-200/90 bg-slate-50/90';
+  isDarkUi ? 'border-white/10 bg-white' : 'border-slate-200/90 bg-slate-50';
 
 export const formatNumber = (value: number): string => new Intl.NumberFormat('en-IN').format(Math.max(0, Number(value || 0)));
 export const formatCompactNumber = (value: number): string =>

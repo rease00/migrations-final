@@ -1,0 +1,53 @@
+{
+  "agent": "a11y-checker",
+  "domain": "frontend",
+  "totalViolations": 12,
+  "violations": [
+    {"wcag":"1.1.1","level":"A","type":"missing-alt","component":"Avatar","file":"frontend/src/ui/Avatar.tsx","line":57,"description":"Avatar component uses alt={alt ?? ''} — empty alt fallback","fix":"Provide meaningful default alt text like 'User avatar'"},
+    {"wcag":"1.1.1","level":"A","type":"missing-alt","component":"TextCanvas","file":"frontend/src/features/reader/v2/TextCanvas.tsx","line":107,"description":"Hardcoded alt='Illustration' — not descriptive","fix":"Use dynamic alt text from image metadata or chapter context"},
+    {"wcag":"1.4.3","level":"AA","type":"contrast","component":"LandingLayout","file":"frontend/src/features/landing/components/LandingLayout.tsx","line":38,"description":"Brand logo image has alt='' with aria-hidden — should have descriptive alt for screen readers","fix":"Add meaningful alt text to brand logo"},
+    {"wcag":"2.4.4","level":"A","type":"keyboard","component":"CommandPalette","file":"frontend/src/features/app-chrome/CommandPalette.tsx","line":115,"description":"useEffect for keyboard shortcut — ensure proper keyboard navigation","fix":"Add visible focus indicators and proper aria attributes"},
+    {"wcag":"2.4.6","level":"AA","type":"semantic","component":"Multiple components","file":"frontend/src/features/","line":0,"description":"No skip-to-content link found at app shell level","fix":"Add skip-to-content link as first focusable element"},
+    {"wcag":"4.1.2","level":"A","type":"aria","component":"WorkspaceScreen","file":"frontend/src/app/workspace/WorkspaceScreen.tsx","line":0,"description":"Interactive elements may be missing role and aria attributes","fix":"Audit custom interactive elements for proper ARIA roles"},
+    {"wcag":"2.5.8","level":"AA","type":"touch","component":"MobileNavDrawer","file":"frontend/src/features/workspace/ui/MobileNavDrawer.tsx","line":32,"description":"Check mobile navigation touch targets >= 24x24px","fix":"Audit and enlarge small touch targets in mobile nav"},
+    {"wcag":"2.2.2","level":"A","type":"motion","component":"Multiple animated components","file":"frontend/src/","line":0,"description":"Framer Motion animations may not respect prefers-reduced-motion","fix":"Add prefers-reduced-motion media query to all animated components"},
+    {"wcag":"1.3.1","level":"A","type":"semantic","component":"HoloCircle","file":"frontend/src/app/workspace/components/HoloCircle.tsx","line":61,"description":"Canvas-based visual effect without accessible fallback","fix":"Add aria-hidden or role=presentation to decorative canvas animations"},
+    {"wcag":"3.3.2","level":"A","type":"form-label","component":"Login screen","file":"frontend/src/features/auth/AuthPanel.tsx","line":71,"description":"Check that all form inputs have associated labels","fix":"Ensure all auth form inputs have <label> or aria-label"},
+    {"wcag":"2.4.7","level":"AA","type":"keyboard","component":"Global","file":"frontend/src/globals.css","line":0,"description":"Check if outline:none is used without custom focus-visible styles","fix":"Add visible focus-visible styles for all interactive elements"},
+    {"wcag":"4.1.3","level":"AA","type":"aria","component":"NotificationUI","file":"frontend/src/shared/notifications/NotificationUI.tsx","line":144,"description":"Dynamic notification content should use aria-live region","fix":"Add role='alert' or aria-live='polite' to notification container"}
+  ],
+  "warnings": [
+    {"wcag":"1.3.1","description":"Heading hierarchy could skip levels in complex components","suggestion":"Audit heading levels in ReaderView and AdminPanel"}
+  ],
+  "keyboardAudit": {
+    "tabOrderIssues": ["Check for tabIndex > 0 values that break natural tab order"],
+    "focusTrapIssues": ["Modals (VoiceCloneModal, ImportModal) need focus trapping"],
+    "focusIndicatorIssues": ["Custom focus styles may be removed without visible replacement"]
+  },
+  "contrastIssues": [],
+  "semanticHtmlIssues": [
+    {"file":"frontend/src/features/landing/components/LandingLayout.tsx","line":0,"element":"div","correctElement":"main/header/footer","fix":"Use semantic HTML5 elements instead of generic divs with role attributes"}
+  ],
+  "formLabelIssues": [
+    {"file":"frontend/src/features/auth/AuthPanel.tsx","line":0,"field":"Auth form inputs","fix":"Ensure all inputs have associated <label> elements"}
+  ],
+  "ariaIssues": [
+    {"file":"frontend/src/shared/notifications/NotificationUI.tsx","line":144,"attribute":"aria-live","value":"missing","correctValue":"polite","fix":"Add aria-live='polite' or role='alert' to dynamic notification container"}
+  ],
+  "motionIssues": [
+    {"file":"frontend/src/","component":"All Framer Motion components","issue":"No prefers-reduced-motion handling detected","fix":"Add useReducedMotion() from framer-motion or respect prefers-reduced-motion media query"}
+  ],
+  "touchTargetIssues": [
+    {"file":"frontend/src/features/workspace/ui/MobileNavDrawer.tsx","element":"Navigation links","sizePx":20,"fix":"Increase touch targets to minimum 24x24px per WCAG 2.2"}
+  ],
+  "recommendations": [
+    {"priority":"high","category":"a11y","text":"Add skip-to-content link at app shell level"},
+    {"priority":"high","category":"a11y","text":"Ensure all form inputs have associated labels"},
+    {"priority":"high","category":"a11y","text":"Add prefers-reduced-motion support to all Framer Motion animations"},
+    {"priority":"medium","category":"a11y","text":"Fix aria-live regions for dynamic notification content"},
+    {"priority":"medium","category":"a11y","text":"Add focus trapping in modals (VoiceCloneModal, ImportModal)"},
+    {"priority":"medium","category":"a11y","text":"Improve image alt text — replace empty/hardcoded alternatives"},
+    {"priority":"low","category":"a11y","text":"Increase touch targets to 24x24px minimum for mobile navigation"}
+  ],
+  "score": 52
+}

@@ -1,4 +1,4 @@
-import type { BillingPlanKey, BillingVcPackKey, TokenPackKey, VnTokenPackKey } from '@services/accountService';
+import type { BillingPlanKey, BillingVcPackKey, TokenPackKey } from '@services/accountService';
 
 export interface BillingPlanCatalogRow {
   key: BillingPlanKey;
@@ -21,14 +21,6 @@ export interface BillingVcPackCatalogRow {
   label: string;
   vc: number;
   priceInr: number;
-}
-
-export interface BillingVnPackCatalogRow {
-  key: VnTokenPackKey;
-  label: string;
-  vn: number;
-  priceInr: number;
-  benefitPercent?: number;
 }
 
 export type BillingVcPackCatalogKey = BillingVcPackKey;
@@ -58,14 +50,6 @@ export const BILLING_VC_PACK_ROWS: readonly BillingVcPackCatalogRow[] = [
   { key: 'scale', label: 'Scale', vc: 2600, priceInr: 5000 },
 ] as const;
 
-export const BILLING_VN_PACK_ROWS: readonly BillingVnPackCatalogRow[] = [
-  { key: 'vn_micro', label: 'Micro', vn: 500, priceInr: 50, benefitPercent: 0 },
-  { key: 'vn_standard', label: 'Standard', vn: 2000, priceInr: 200, benefitPercent: 0 },
-  { key: 'vn_mega', label: 'Mega', vn: 5000, priceInr: 500, benefitPercent: 0 },
-  { key: 'vn_ultra', label: 'Ultra', vn: 15000, priceInr: 1500, benefitPercent: 0 },
-] as const;
-
 export const BILLING_PLAN_KEYS = BILLING_PLAN_ROWS.map((row) => row.key) as BillingPlanKey[];
 export const BILLING_TOKEN_PACK_KEYS = BILLING_TOKEN_PACK_ROWS.map((row) => row.key) as TokenPackKey[];
 export const BILLING_VC_PACK_KEYS = BILLING_VC_PACK_ROWS.map((row) => row.key) as BillingVcPackCatalogKey[];
-export const BILLING_VN_PACK_KEYS = BILLING_VN_PACK_ROWS.map((row) => row.key) as VnTokenPackKey[];

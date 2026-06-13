@@ -220,7 +220,7 @@ export function EditorPane({
           {isFocused && (
             <motion.div
               {...fadeIn}
-              className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-[var(--aurora-2)]/20 shadow-[inset_0_0_12px_rgba(71,214,202,0.03)]"
+              className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-[var(--aurora-2)]/20 shadow-[inset_0_0_12px_rgba(56,232,208,0.03)]"
             />
           )}
         </AnimatePresence>

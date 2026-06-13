@@ -305,7 +305,7 @@ export const VoiceCloneModal: React.FC<VoiceCloneModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 py-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4 py-4"
       onClick={handleOverlayClick}
       role="presentation"
     >
@@ -313,7 +313,7 @@ export const VoiceCloneModal: React.FC<VoiceCloneModalProps> = ({
         aria-modal="true"
         aria-describedby="voice-clone-modal-description"
         aria-labelledby="voice-clone-modal-title"
-        className="w-full max-w-xl overflow-hidden rounded-3xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm text-slate-900 shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-3xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] text-slate-900 shadow-2xl"
         ref={dialogRef}
         onClick={(event) => event.stopPropagation()}
         onKeyDown={handleDialogKeyDown}

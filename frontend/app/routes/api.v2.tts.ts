@@ -1,14 +1,17 @@
+import { safeJsonParse } from "../../src/shared/utils/safeJson";
 import { apiHandler, buildCorsHeaders } from "../../src/server/middleware/apiWrapper";
 import { db } from "../../src/server/db/drizzleClient";
-import { monthlyTokens, kvStore } from "../../src/server/db/schema";
-import { sql, eq } from "drizzle-orm";
+import { monthlyTokens } from "../../src/server/db/schema";
+import { sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { synthesize, isConfigured as isCloudTtsConfigured } from "../../src/services/cloudTtsService";
 import { deductVfFromBalance } from "../../src/server/services/vf-service";
 import { encodeBase64 } from "../../src/server/bytes";
+import { getCloudflareEnv } from "../../src/server/cfEnv";
 
 interface CachedJob {
+  uid: string;
   audioContent: Uint8Array;
   contentType: string;
   status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
@@ -17,21 +20,30 @@ interface CachedJob {
   requestId?: string;
 }
 
-const JOBS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const TTS_CACHE_KV_TTL = 604800; // 7 days
 
-async function getCachedJob(key: string): Promise<CachedJob | undefined> {
+async function getCachedJob(key: string, uid?: string): Promise<CachedJob | undefined> {
   try {
-    const entry = await db.select().from(kvStore).where(eq(kvStore.key, `tts-job:${key}`)).get();
-    if (!entry) return undefined;
-
-    const expiresAt = entry.expiresAt ? Number(entry.expiresAt) : null;
-    if (expiresAt && Date.now() > expiresAt) {
-      await db.delete(kvStore).where(eq(kvStore.key, `tts-job:${key}`)).run();
+    const cfEnv = await getCloudflareEnv();
+    const kv = cfEnv?.CACHE as any;
+    if (!kv || typeof kv.get !== 'function') {
+      console.error('[TTS Cache] KV binding not available');
       return undefined;
     }
 
-    const parsed = JSON.parse(entry.value);
+    const raw = await kv.get(`tts-cache:${key}`);
+    if (!raw) return undefined;
+
+    const parsed = safeJsonParse<Record<string, any>>(raw, {});
+
+    // SECURITY: Verify job ownership. If the stored uid doesn't match the
+    // requesting user, treat the job as not found.
+    if (uid && parsed.uid && parsed.uid !== uid) {
+      return undefined;
+    }
+
     return {
+      uid: parsed.uid || '',
       audioContent: Buffer.from(parsed.audioContentBase64, 'base64'),
       contentType: parsed.contentType,
       status: parsed.status,
@@ -40,14 +52,22 @@ async function getCachedJob(key: string): Promise<CachedJob | undefined> {
       requestId: parsed.requestId,
     };
   } catch (err) {
-    console.error('[TTS Cache] Error reading from DB:', err);
+    console.error('[TTS Cache] Error reading from KV:', err);
     return undefined;
   }
 }
 
 async function setCachedJob(key: string, data: CachedJob): Promise<void> {
   try {
+    const cfEnv = await getCloudflareEnv();
+    const kv = cfEnv?.CACHE as any;
+    if (!kv || typeof kv.put !== 'function') {
+      console.error('[TTS Cache] KV binding not available');
+      return;
+    }
+
     const value = JSON.stringify({
+      uid: data.uid,
       audioContentBase64: encodeBase64(data.audioContent),
       contentType: data.contentType,
       status: data.status,
@@ -56,25 +76,9 @@ async function setCachedJob(key: string, data: CachedJob): Promise<void> {
       requestId: data.requestId,
     });
 
-    const expiresAt = new Date(Date.now() + JOBS_CACHE_TTL);
-
-    await db.insert(kvStore).values({
-      key: `tts-job:${key}`,
-      value,
-      expiresAt,
-      updatedAt: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: kvStore.key,
-      set: {
-        value,
-        expiresAt,
-        updatedAt: new Date(),
-      }
-    })
-    .run();
+    await kv.put(`tts-cache:${key}`, value, { expirationTtl: TTS_CACHE_KV_TTL });
   } catch (err) {
-    console.error('[TTS Cache] Error writing to DB:', err);
+    console.error('[TTS Cache] Error writing to KV:', err);
   }
 }
 
@@ -151,7 +155,7 @@ export const loader = apiHandler(async (request, user) => {
   const matchResultAudio = pathname.match(/^\/api\/v2\/tts\/v2\/jobs\/([^\/]+)\/result\/audio$/);
   if (matchResultAudio) {
     const jobId = matchResultAudio[1]!;
-    const job = await getCachedJob(jobId);
+    const job = await getCachedJob(jobId, user?.uid);
     if (!job || job.status !== 'completed') {
       return new Response('Audio not found or job not completed.', { status: 404, headers: { 'Content-Type': 'text/plain' } });
     }
@@ -167,7 +171,7 @@ export const loader = apiHandler(async (request, user) => {
   const matchChunkAudio = pathname.match(/^\/api\/v2\/tts\/v2\/jobs\/([^\/]+)\/chunks\/([^\/]+)\/audio$/);
   if (matchChunkAudio) {
     const jobId = matchChunkAudio[1]!;
-    const job = await getCachedJob(jobId);
+    const job = await getCachedJob(jobId, user?.uid);
     if (!job || job.status !== 'completed') {
       return new Response('Chunk not found or job not completed.', { status: 404, headers: { 'Content-Type': 'text/plain' } });
     }
@@ -183,7 +187,7 @@ export const loader = apiHandler(async (request, user) => {
   const matchJobStatus = pathname.match(/^\/api\/v2\/tts\/v2\/jobs\/([^\/]+)$/);
   if (matchJobStatus) {
     const jobId = matchJobStatus[1]!;
-    const job = await getCachedJob(jobId);
+    const job = await getCachedJob(jobId, user?.uid);
     if (!job) {
       return Response.json({ error: 'Job not found.' }, { status: 404 });
     }
@@ -210,13 +214,6 @@ export const loader = apiHandler(async (request, user) => {
         },
       },
     });
-  }
-
-  // 4. GET /api/v2/tts/novel/jobs/:jobId
-  const matchNovelJobStatus = pathname.match(/^\/api\/v2\/tts\/novel\/jobs\/([^\/]+)$/);
-  if (matchNovelJobStatus) {
-    const jobId = matchNovelJobStatus[1]!;
-    return forwardToBackend(request, `/api/v2/studio/tts/novel/jobs/${jobId}`);
   }
 
   return Response.json({ error: "Not Found" }, { status: 404 });
@@ -276,7 +273,7 @@ export const action = apiHandler(async (request, user) => {
 
     const voice = String(body.voice || 'Kore').trim();
     const language = String(body.language || 'en-US').trim();
-    const engine = (body.engine === 'PRIME' || body.engine === 'VECTOR') ? body.engine : 'VECTOR';
+    const engine = (body.engine === 'PRIME_V2' || body.engine === 'PRIME' || body.engine === 'VECTOR') ? body.engine : 'VECTOR';
     const speed = Number(body.speed || 1.0);
     const pitch = Number(body.pitch || 0);
     const requestId = String(body.request_id || body.requestId || randomUUID()).trim();
@@ -339,6 +336,7 @@ export const action = apiHandler(async (request, user) => {
 
       // Cache the job
       const cachedJob: CachedJob = {
+        uid: user?.uid || '',
         audioContent,
         contentType,
         status: 'completed',
@@ -364,6 +362,7 @@ export const action = apiHandler(async (request, user) => {
     } catch (err: any) {
       console.error('[TTS Router] Synthesis job failed:', err);
       const cachedJob: CachedJob = {
+        uid: user?.uid || '',
         audioContent: Buffer.alloc(0),
         contentType: 'audio/wav',
         status: 'failed',
@@ -387,11 +386,12 @@ export const action = apiHandler(async (request, user) => {
   const matchJobCancel = pathname.match(/^\/api\/v2\/tts\/v2\/jobs\/([^\/]+)\/cancel$/);
   if (matchJobCancel) {
     const jobId = matchJobCancel[1]!;
-    const job = await getCachedJob(jobId);
-    if (job) {
-      job.status = 'cancelled';
-      await setCachedJob(jobId, job);
+    const job = await getCachedJob(jobId, user?.uid);
+    if (!job) {
+      return Response.json({ error: 'Job not found.' }, { status: 404 });
     }
+    job.status = 'cancelled';
+    await setCachedJob(jobId, job);
     return Response.json({
       ok: true,
       jobId,
@@ -407,11 +407,6 @@ export const action = apiHandler(async (request, user) => {
   // 6. POST /api/v2/tts/studio/export/drive (proxy)
   if (pathname === '/api/v2/tts/studio/export/drive') {
     return forwardToBackend(request, '/api/v2/studio/tts/export/drive');
-  }
-
-  // 7. POST /api/v2/tts/novel/jobs (proxy)
-  if (pathname === '/api/v2/tts/novel/jobs') {
-    return forwardToBackend(request, '/api/v2/studio/tts/novel/jobs');
   }
 
   return Response.json({ error: "Not Found" }, { status: 404 });

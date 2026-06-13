@@ -11,7 +11,7 @@ describe('admin provisioning hints', () => {
 
     const hint = resolveAdminProvisioningHint('admin1@v-flow-ai.local', 'auth/user-not-found');
 
-    expect(hint).toContain('Firebase admin seed step');
+    expect(hint).toContain('admin account has not been seeded yet');
   });
 
   it('does not hint for wrong-password failures', () => {
@@ -35,6 +35,6 @@ describe('admin provisioning hints', () => {
 
     const hint = resolveAdminProvisioningHint('admin2@v-flow-ai.local', 'auth/user-not-found');
 
-    expect(hint).toContain('Firebase admin seed step');
+    expect(hint).toContain('admin account has not been seeded yet');
   });
 });

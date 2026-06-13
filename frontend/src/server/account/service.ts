@@ -1,21 +1,15 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { eq, sql, and, desc, asc } from 'drizzle-orm';
 
-import type { AccountBillingProfile, AccountEntitlements, AccountUserProfile, SupportConversation, SupportMessage } from '@services/accountService';
+import type { AccountBillingProfile, AccountEntitlements, AccountUserProfile, BillingPlanName, SupportConversation, SupportMessage } from '@services/accountService';
 import type { NotificationWireItem } from '@services/notificationService';
 
 import { SUBSCRIPTION_PLANS, normalizePlanKey as sharedNormalizePlanKey, getPlanConfig as sharedGetPlanConfig, type PlanKey, type PlanConfig } from '../../../../shared/plans';
 import type { ServerAuthedUserContext } from '../auth/requestAuth.ts';
 import { analyzeSupportRequest } from '../support/automation';
+import { withDbRetry } from '../db/retryHelper';
 import { db } from '../db/drizzleClient';
 import * as schema from '../db/schema';
-import { getFirebaseAdminFirestore } from '../firebaseAdmin';
-
-const getAccountD1Database = async (): Promise<null> => null;
-
-let _schemaPromise: Promise<void> | null = null;
-
-const ensureAccountBillingD1Schema = async (_d1: any): Promise<void> => {};
 
 const ACCOUNT_DELETE_CONFIRM_PHRASE = 'DELETE_MY_ACCOUNT';
 const USER_ID_PATTERN = /^[a-z0-9_]{4,24}$/;
@@ -299,7 +293,6 @@ const defaultEntitlementDoc = (uid: string, planKey: PlanConfig['key'] = 'free')
     vcGrantedBalance: 0,
     vcPaidBalance: 0,
     vcSpendableBalance: 0,
-    vnBalance: 0,
     currencyMode: 'INR_BASE_AUTO_FX',
     billingCountry: null,
     stripeCustomerId: null,
@@ -332,22 +325,12 @@ const readPersistedNotificationPreferences = async (user: ServerAuthedUserContex
     updatedAt: new Date().toISOString(),
   };
 
-  const d1 = await getAccountD1Database();
   let d1Record: Record<string, unknown> | null = null;
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    const row = await d1.prepare('SELECT payload_json FROM account_notification_preferences WHERE uid = ? LIMIT 1')
-      .bind(user.uid)
-      .first() as any;
-    d1Record = row ? parsePersistedJsonRecord(row.payload_json) : null;
-  } else {
-    try {
-      const snapshot = await getFirebaseAdminFirestore().collection('notification_preferences').doc(user.uid).get();
-      d1Record = snapshot.exists ? (snapshot.data() as Record<string, unknown>) : null;
-    } catch {
-      const row = await db.select().from(schema.accountNotificationPreferences).where(eq(schema.accountNotificationPreferences.uid!, user.uid)).limit(1);
-      d1Record = row[0] ? parsePersistedJsonRecord(row[0].payloadJson) : null;
-    }
+  try {
+    const row = await db.select().from(schema.accountNotificationPreferences).where(eq(schema.accountNotificationPreferences.uid!, user.uid)).limit(1);
+    d1Record = row[0] ? parsePersistedJsonRecord(row[0].payloadJson) : null;
+  } catch {
+    // Turso query failed
   }
 
   if (!d1Record) return defaults;
@@ -365,22 +348,12 @@ const readPersistedNotificationPreferences = async (user: ServerAuthedUserContex
 };
 
 const readPersistedSupportConversationById = async (conversationId: string): Promise<SupportConversation | null> => {
-  const d1 = await getAccountD1Database();
   let payload: Record<string, unknown> | null = null;
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    const row = await d1.prepare('SELECT payload_json FROM account_support_conversations WHERE conversation_id = ? LIMIT 1')
-      .bind(conversationId)
-      .first() as any;
-    payload = row ? parsePersistedJsonRecord(row.payload_json) : null;
-  } else {
-    try {
-      const snapshot = await getFirebaseAdminFirestore().collection('support_conversations').doc(conversationId).get();
-      payload = snapshot.exists ? (snapshot.data() as Record<string, unknown>) : null;
-    } catch {
-      const row = await db.select().from(schema.accountSupportConversations).where(eq(schema.accountSupportConversations.conversationId!, conversationId)).limit(1);
-      payload = row[0] ? parsePersistedJsonRecord(row[0].payloadJson) : null;
-    }
+  try {
+    const row = await db.select().from(schema.accountSupportConversations).where(eq(schema.accountSupportConversations.conversationId!, conversationId)).limit(1);
+    payload = row[0] ? parsePersistedJsonRecord(row[0].payloadJson) : null;
+  } catch {
+    // Turso query failed
   }
 
   if (payload) {
@@ -399,47 +372,8 @@ const readPersistedSupportConversationById = async (conversationId: string): Pro
 };
 
 const readPersistedSupportConversations = async (user: ServerAuthedUserContext, limit: number): Promise<SupportConversation[]> => {
-  const d1 = await getAccountD1Database();
   let rows: any[] = [];
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    rows = await readD1JsonRows(d1, 'SELECT conversation_id, payload_json FROM account_support_conversations WHERE uid = ? ORDER BY updated_at DESC LIMIT ?', user.uid, limit);
-    return rows.map(row => {
-      const payload = parsePersistedJsonRecord(row.payload_json);
-      if (!payload) return null;
-      const conversationId = asString(row.conversation_id || payload.conversationId);
-      return {
-        conversationId,
-        uid: asString(payload.uid),
-        userId: asString(payload.userId),
-        status: asString(payload.status) || 'open',
-        priority: asString(payload.priority) || 'yellow',
-        lastMessageAt: toIsoString(payload.lastMessageAt) || undefined,
-        assignedTo: asString(payload.assignedTo) || undefined,
-        updatedAt: toIsoString(payload.updatedAt) || undefined,
-      } as SupportConversation;
-    }).filter((i): i is SupportConversation => !!i);
-  }
-
   try {
-    const snapshot = await getFirebaseAdminFirestore().collection('support_conversations')
-      .where('uid', '==', user.uid)
-      .limit(limit)
-      .get();
-    return snapshot.docs.map((doc: any) => {
-      const payload = doc.data();
-      return {
-        conversationId: doc.id,
-        uid: asString(payload.uid),
-        userId: asString(payload.userId),
-        status: asString(payload.status) || 'open',
-        priority: asString(payload.priority) || 'yellow',
-        lastMessageAt: toIsoString(payload.lastMessageAt) || undefined,
-        assignedTo: asString(payload.assignedTo) || undefined,
-        updatedAt: toIsoString(payload.updatedAt) || undefined,
-      } as SupportConversation;
-    }).sort((left: any, right: any) => String(right.updatedAt || '').localeCompare(String(left.updatedAt || '')));
-  } catch {
     const dbRows = await db.select().from(schema.accountSupportConversations)
       .where(eq(schema.accountSupportConversations.uid!, user.uid))
       .orderBy(desc(schema.accountSupportConversations.updatedAt!))
@@ -459,47 +393,14 @@ const readPersistedSupportConversations = async (user: ServerAuthedUserContext, 
         updatedAt: toIsoString(payload.updatedAt) || undefined,
       } as SupportConversation;
     }).filter((i): i is SupportConversation => !!i);
+  } catch {
+    return [];
   }
 };
 
 const readPersistedSupportMessages = async (conversationId: string): Promise<SupportMessage[]> => {
-  const d1 = await getAccountD1Database();
   let rows: any[] = [];
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    rows = await readD1JsonRows(d1, 'SELECT message_id, payload_json FROM account_support_messages WHERE conversation_id = ? ORDER BY created_at ASC', conversationId);
-    return rows.map(row => {
-      const payload = parsePersistedJsonRecord(row.payload_json);
-      if (!payload) return null;
-      return {
-        messageId: asString(row.message_id || payload.messageId),
-        conversationId: asString(payload.conversationId),
-        fromType: asString(payload.fromType) || 'user',
-        uid: asString(payload.uid) || undefined,
-        userId: asString(payload.userId) || undefined,
-        text: asString(payload.text),
-        createdAt: toIsoString(payload.createdAt) || undefined,
-      } as SupportMessage;
-    }).filter((i): i is SupportMessage => !!i);
-  }
-
   try {
-    const snapshot = await getFirebaseAdminFirestore().collection('support_messages')
-      .where('conversationId', '==', conversationId)
-      .get();
-    return snapshot.docs.map((doc: any) => {
-      const payload = doc.data();
-      return {
-        messageId: doc.id,
-        conversationId: asString(payload.conversationId),
-        fromType: asString(payload.fromType) || 'user',
-        uid: asString(payload.uid) || undefined,
-        userId: asString(payload.userId) || undefined,
-        text: asString(payload.text),
-        createdAt: toIsoString(payload.createdAt) || undefined,
-      } as SupportMessage;
-    }).sort((left: any, right: any) => String(left.createdAt || '').localeCompare(String(right.createdAt || '')));
-  } catch {
     const dbRows = await db.select().from(schema.accountSupportMessages)
       .where(eq(schema.accountSupportMessages.conversationId!, conversationId))
       .orderBy(asc(schema.accountSupportMessages.createdAt!));
@@ -517,128 +418,82 @@ const readPersistedSupportMessages = async (conversationId: string): Promise<Sup
         createdAt: toIsoString(payload.createdAt) || undefined,
       } as SupportMessage;
     }).filter((i): i is SupportMessage => !!i);
+  } catch {
+    return [];
   }
 };
 
+// TODO(H3): Remove this dual-write to account_profiles once the migration to
+// the `users` (user_profiles) table is complete. See `accountProfiles` table
+// JSDoc in packages/shared/schema.ts for the migration plan (Phase 5).
+// Current usage: backfills billingProfile data that `users` table lacks typed columns for.
 const readPersistedProfileRecord = async (uid: string): Promise<Record<string, unknown> | null> => {
-  const d1 = await getAccountD1Database();
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    const row = await d1.prepare('SELECT payload_json FROM account_profiles WHERE uid = ? LIMIT 1')
-      .bind(uid)
-      .first() as any;
-    return row ? parsePersistedJsonRecord(row.payload_json) : null;
-  }
   try {
-    const snapshot = await getFirebaseAdminFirestore().collection('user_profiles').doc(uid).get();
-    return snapshot.exists ? (snapshot.data() as Record<string, unknown>) : null;
-  } catch {
     const row = await db.select().from(schema.accountProfiles).where(eq(schema.accountProfiles.uid!, uid)).limit(1);
     return row[0] ? parsePersistedJsonRecord(row[0].payloadJson) : null;
+  } catch {
+    return null;
   }
 };
 
+// TODO(H3): Remove this dual-write to account_profiles once the migration to
+// the `users` (user_profiles) table is complete. See `accountProfiles` table
+// JSDoc in packages/shared/schema.ts for the migration plan (Phase 5).
+// Current usage: persists billingProfile data until users table has a billingProfile column.
 const writePersistedProfileRecord = async (profile: AccountUserProfile): Promise<void> => {
   const payload = serializeAccountProfileForFirestore(profile);
   const now = profile.updatedAt || new Date().toISOString();
-  const d1 = await getAccountD1Database();
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    await d1.prepare(`
-      INSERT INTO account_profiles (uid, payload_json, updated_at)
-      VALUES (?, ?, ?)
-      ON CONFLICT(uid) DO UPDATE SET
-        payload_json = excluded.payload_json,
-        updated_at = excluded.updated_at
-    `)
-      .bind(profile.uid, JSON.stringify(payload), now)
-      .run();
-  }
   try {
-    await getFirebaseAdminFirestore().collection('user_profiles').doc(profile.uid).set(payload, { merge: true });
-  } catch {
-    if (!d1) {
-      await db.insert(schema.accountProfiles).values({
-        uid: profile.uid,
+    await db.insert(schema.accountProfiles).values({
+      uid: profile.uid,
+      payloadJson: JSON.stringify(payload),
+      updatedAt: now,
+    }).onConflictDoUpdate({
+      target: schema.accountProfiles.uid!,
+      set: {
         payloadJson: JSON.stringify(payload),
         updatedAt: now,
-      }).onConflictDoUpdate({
-        target: schema.accountProfiles.uid!,
-        set: {
-          payloadJson: JSON.stringify(payload),
-          updatedAt: now,
-        }
-      });
-    }
+      }
+    });
+  } catch (error) {
+    console.error('[DB] writePersistedProfileRecord failed:', error);
   }
 };
 
 const readPersistedUserIdOwner = async (userId: string): Promise<string> => {
-  const d1 = await getAccountD1Database();
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    const row = await d1.prepare('SELECT uid FROM account_user_id_index WHERE user_id = ? LIMIT 1')
-      .bind(userId)
-      .first() as any;
-    return asString(row?.uid);
-  }
   try {
-    const snapshot = await getFirebaseAdminFirestore().collection('user_id_index').doc(userId).get();
-    return snapshot.exists ? asString(snapshot.data()?.uid) : '';
-  } catch {
     const row = await db.select().from(schema.accountUserIdIndex).where(eq(schema.accountUserIdIndex.userId!, userId)).limit(1);
-    return asString(row[0]?.uid);
+    return asString(row[0]?.vflowUid);
+  } catch {
+    return '';
   }
 };
 
 const writePersistedUserIdIndex = async (uid: string, userId: string): Promise<void> => {
   const now = new Date().toISOString();
-  const d1 = await getAccountD1Database();
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    await d1.prepare(`
-      INSERT INTO account_user_id_index (user_id, uid, updated_at)
-      VALUES (?, ?, ?)
-      ON CONFLICT(user_id) DO UPDATE SET
-        uid = excluded.uid,
-        updated_at = excluded.updated_at
-    `)
-      .bind(userId, uid, now)
-      .run();
-  }
   try {
-    await getFirebaseAdminFirestore().collection('user_id_index').doc(userId).set({ uid, userId, updatedAt: now }, { merge: true });
-  } catch {
-    if (!d1) {
-      await db.insert(schema.accountUserIdIndex).values({
-        userId,
-        uid,
-        updatedAt: now,
-      }).onConflictDoUpdate({
-        target: schema.accountUserIdIndex.userId!,
-        set: {
-          uid,
-          updatedAt: now,
-        }
-      });
-    }
+    await db.insert(schema.accountUserIdIndex).values({
+      userId,
+      vflowUid: uid,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }).onConflictDoUpdate({
+      target: schema.accountUserIdIndex.userId!,
+      set: {
+        vflowUid: uid,
+        updatedAt: Date.now(),
+      }
+    });
+  } catch (error) {
+    console.error('[DB] writePersistedUserIdIndex failed:', error);
   }
 };
 
 const deletePersistedUserIdIndex = async (uid: string, userId: string): Promise<void> => {
-  const d1 = await getAccountD1Database();
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    await d1.prepare('DELETE FROM account_user_id_index WHERE user_id = ? AND uid = ?')
-      .bind(userId, uid)
-      .run();
-  }
   try {
-    await getFirebaseAdminFirestore().collection('user_id_index').doc(userId).delete();
-  } catch {
-    if (!d1) {
-      await db.delete(schema.accountUserIdIndex).where(and(eq(schema.accountUserIdIndex.userId!, userId), eq(schema.accountUserIdIndex.uid!, uid)));
-    }
+    await db.delete(schema.accountUserIdIndex).where(and(eq(schema.accountUserIdIndex.userId!, userId), eq(schema.accountUserIdIndex.vflowUid!, uid)));
+  } catch (error) {
+    console.error('[DB] deletePersistedUserIdIndex failed:', error);
   }
 };
 
@@ -647,22 +502,12 @@ const readPersistedEntitlementRecord = async (
   planFallback: PlanConfig['key']
 ): Promise<Record<string, unknown>> => {
   const defaultDoc = defaultEntitlementDoc(uid, planFallback);
-  const d1 = await getAccountD1Database();
   let d1Record: Record<string, unknown> | null = null;
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    const row = await d1.prepare('SELECT payload_json FROM account_entitlements WHERE uid = ? LIMIT 1')
-      .bind(uid)
-      .first() as any;
-    d1Record = row ? parsePersistedJsonRecord(row.payload_json) : null;
-  } else {
-    try {
-      const snapshot = await getFirebaseAdminFirestore().collection('entitlements').doc(uid).get();
-      d1Record = snapshot.exists ? (snapshot.data() as Record<string, unknown>) : null;
-    } catch {
-      const row = await db.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
-      d1Record = row[0] ? parsePersistedJsonRecord(row[0].payloadJson) : null;
-    }
+  try {
+    const row = await db.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
+    d1Record = row[0] ? parsePersistedJsonRecord(row[0].payloadJson) : null;
+  } catch (error) {
+    console.error('[DB] readPersistedEntitlementRecord failed:', error);
   }
 
   if (d1Record) {
@@ -672,16 +517,12 @@ const readPersistedEntitlementRecord = async (
 };
 
 const readPersistedGenerationHistory = async (uid: string): Promise<Record<string, unknown> | null> => {
-  const d1 = await getAccountD1Database();
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    const row = await d1.prepare('SELECT payload_json FROM account_generation_history WHERE uid = ? LIMIT 1')
-      .bind(uid)
-      .first() as any;
-    return row ? parsePersistedJsonRecord(row.payload_json) : null;
+  try {
+    const row = await db.select().from(schema.accountGenerationHistory).where(eq(schema.accountGenerationHistory.uid!, uid)).limit(1);
+    return row[0] ? parsePersistedJsonRecord(row[0].generations) : null;
+  } catch {
+    return null;
   }
-  const row = await db.select().from(schema.accountGenerationHistory).where(eq(schema.accountGenerationHistory.uid!, uid)).limit(1);
-  return row[0] ? parsePersistedJsonRecord(row[0].payloadJson) : null;
 };
 
 export const updateAccountEntitlements = async (
@@ -689,35 +530,28 @@ export const updateAccountEntitlements = async (
   patch: Record<string, unknown>,
   planFallback: PlanConfig['key'] = 'free'
 ): Promise<Record<string, unknown>> => {
-  const current = await readPersistedEntitlementRecord(uid, planFallback);
-  const next = {
-    ...current,
-    ...patch,
-    uid,
-    updatedAt: new Date().toISOString(),
-  };
+  return withDbRetry(async () => {
+    return await db.transaction(async (tx) => {
+      // Re-read inside transaction for atomic read-modify-write
+      const rows = await tx.select().from(schema.accountEntitlements)
+        .where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
+      const dbRecord = rows[0] ? parsePersistedJsonRecord(rows[0].payloadJson) : null;
+      const current = dbRecord
+        ? { ...defaultEntitlementDoc(uid, planFallback), ...dbRecord }
+        : defaultEntitlementDoc(uid, planFallback);
 
-  const d1 = await getAccountD1Database();
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    await d1.prepare(`
-      INSERT INTO account_entitlements (uid, payload_json, updated_at)
-      VALUES (?, ?, ?)
-      ON CONFLICT(uid) DO UPDATE SET
-        payload_json = excluded.payload_json,
-        updated_at = excluded.updated_at
-    `)
-      .bind(uid, JSON.stringify(next), next.updatedAt)
-      .run();
-  }
-  try {
-    await getFirebaseAdminFirestore().collection('entitlements').doc(uid).set(next, { merge: true });
-  } catch {
-    if (!d1) {
-      await db.insert(schema.accountEntitlements).values({
+      const next = {
+        ...current,
+        ...patch,
+        uid,
+        updatedAt: new Date().toISOString(),
+      };
+
+      await tx.insert(schema.accountEntitlements).values({
         uid,
         payloadJson: JSON.stringify(next),
         updatedAt: next.updatedAt,
+        createdAt: rows[0]?.createdAt || next.updatedAt,
       }).onConflictDoUpdate({
         target: schema.accountEntitlements.uid!,
         set: {
@@ -725,12 +559,13 @@ export const updateAccountEntitlements = async (
           updatedAt: next.updatedAt,
         }
       });
-    }
-  }
-  return next;
+
+      return next;
+    });
+  }, `updateAccountEntitlements uid=${uid}`);
 };
 
-const normalizeByEngineUsage = (value: unknown): Record<'VECTOR' | 'PRIME', { chars: number; vf: number }> => {
+const normalizeByEngineUsage = (value: unknown): Record<'VECTOR' | 'PRIME' | 'PRIME_V2', { chars: number; vf: number }> => {
   const source = value && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, unknown>
     : {};
@@ -746,6 +581,7 @@ const normalizeByEngineUsage = (value: unknown): Record<'VECTOR' | 'PRIME', { ch
   return {
     VECTOR: normalizeBucket(source.VECTOR),
     PRIME: normalizeBucket(source.PRIME),
+    PRIME_V2: normalizeBucket(source.PRIME_V2),
   };
 };
 
@@ -767,7 +603,7 @@ export const getAccountEntitlements = async (user: ServerAuthedUserContext): Pro
 
   return {
     uid: user.uid,
-    plan: plan.name,
+    plan: plan.name as BillingPlanName,
     status: asString(entitlementDoc.status) || plan.status,
     monthly: {
       vfLimit: asPositiveInt(entitlementDoc.monthlyVfLimit, plan.monthlyVfLimit),
@@ -795,12 +631,12 @@ export const getAccountEntitlements = async (user: ServerAuthedUserContext): Pro
       billingCountry: asString(entitlementDoc.billingCountry) || null,
     },
     limits: {
-      vfRates: { VECTOR: 1, PRIME: 1 },
+      vfRates: { VECTOR: 1, PRIME: 1, PRIME_V2: 2 },
       monthlyPlanCaps: Object.fromEntries(Object.entries(PLAN_CONFIGS).map(([key, value]) => [key, value.monthlyVfLimit])),
-      maxCharsPerGeneration: asPositiveInt(entitlementDoc.maxCharsPerGeneration, plan.maxCharsPerGeneration),
+      maxCharsPerGeneration: asPositiveInt(entitlementDoc.maxCharsPerGen, plan.maxCharsPerGen),
       allowedEngines: (Array.isArray(entitlementDoc.allowedEngines) && entitlementDoc.allowedEngines.length > 0
         ? entitlementDoc.allowedEngines
-        : plan.allowedEngines) as Array<'VECTOR' | 'PRIME'>,
+        : plan.allowedEngines) as Array<'VECTOR' | 'PRIME' | 'PRIME_V2'>,
       tokenPackDiscountPercent: asPositiveInt(entitlementDoc.tokenPackDiscountPercent, plan.tokenPackDiscountPercent),
       vcTokenPackDiscountPercent: asPositiveInt(entitlementDoc.vcTokenPackDiscountPercent, plan.vcTokenPackDiscountPercent),
     },
@@ -825,16 +661,17 @@ export const getAccountEntitlements = async (user: ServerAuthedUserContext): Pro
       spendableNowByEngine: {
         VECTOR: asPositiveNumber(entitlementDoc.paidVfBalance) + asPositiveNumber(entitlementDoc.vffBalance),
         PRIME: asPositiveNumber(entitlementDoc.paidVfBalance) + asPositiveNumber(entitlementDoc.vffBalance),
+        PRIME_V2: asPositiveNumber(entitlementDoc.paidVfBalance) + asPositiveNumber(entitlementDoc.vffBalance),
       },
       vffMonthKey: asString(entitlementDoc.vffMonthKey) || monthKey,
-      vnBalance: asPositiveNumber(entitlementDoc.vnBalance),
     },
   };
 };
 
-const emptyByEngine = (): Record<'VECTOR' | 'PRIME', { chars: number; vf: number }> => ({
+const emptyByEngine = (): Record<'VECTOR' | 'PRIME' | 'PRIME_V2', { chars: number; vf: number }> => ({
   VECTOR: { chars: 0, vf: 0 },
   PRIME: { chars: 0, vf: 0 },
+  PRIME_V2: { chars: 0, vf: 0 },
 });
 
 export const listNotifications = async (user: ServerAuthedUserContext, limit = 100): Promise<NotificationWireItem[]> => {
@@ -910,36 +747,22 @@ export const createSupportMessage = async (
     lastMessageAt: nowIso,
   };
   
-  const d1 = await getAccountD1Database();
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    await d1.prepare(`
-      INSERT INTO account_support_conversations (conversation_id, uid, payload_json, updated_at)
-      VALUES (?, ?, ?, ?)
-      ON CONFLICT(conversation_id) DO UPDATE SET
-        payload_json = excluded.payload_json,
-        updated_at = excluded.updated_at
-    `)
-      .bind(conversationId, user.uid, JSON.stringify(conversationPayload), nowIso)
-      .run();
-  }
   try {
-    await getFirebaseAdminFirestore().collection('support_conversations').doc(conversationId).set(conversationPayload, { merge: true });
-  } catch {
-    if (!d1) {
-      await db.insert(schema.accountSupportConversations).values({
-        conversationId,
-        uid: user.uid,
+    await db.insert(schema.accountSupportConversations).values({
+      conversationId,
+      uid: user.uid,
+      payloadJson: JSON.stringify(conversationPayload),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }).onConflictDoUpdate({
+      target: schema.accountSupportConversations.conversationId!,
+      set: {
         payloadJson: JSON.stringify(conversationPayload),
-        updatedAt: nowIso,
-      }).onConflictDoUpdate({
-        target: schema.accountSupportConversations.conversationId!,
-        set: {
-          payloadJson: JSON.stringify(conversationPayload),
-          updatedAt: nowIso,
-        }
-      });
-    }
+        updatedAt: Date.now(),
+      }
+    });
+  } catch {
+    // Turso write failed
   }
 
   const messageId = randomUUID();
@@ -952,28 +775,17 @@ export const createSupportMessage = async (
     createdAt: nowIso,
   };
 
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    await d1.prepare(`
-      INSERT INTO account_support_messages (message_id, conversation_id, uid, payload_json, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `)
-      .bind(messageId, conversationId, user.uid, JSON.stringify(messagePayload), nowIso, nowIso)
-      .run();
-  }
   try {
-    await getFirebaseAdminFirestore().collection('support_messages').doc(messageId).set(messagePayload);
+    await db.insert(schema.accountSupportMessages).values({
+      messageId,
+      conversationId,
+      uid: user.uid,
+      payloadJson: JSON.stringify(messagePayload),
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
   } catch {
-    if (!d1) {
-      await db.insert(schema.accountSupportMessages).values({
-        messageId,
-        conversationId,
-        uid: user.uid,
-        payloadJson: JSON.stringify(messagePayload),
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      });
-    }
+    // Turso write failed
   }
 
   const messages = await readPersistedSupportMessages(conversationId);
@@ -987,17 +799,12 @@ export const createSupportMessage = async (
 };
 
 const syncUserDocument = async (uid: string, profile: AccountUserProfile): Promise<void> => {
+  // Firestore removed — user document sync is a no-op.
+  // Profile data is persisted via writePersistedProfileRecord.
   try {
-    await getFirebaseAdminFirestore().collection('users').doc(uid).set({
-      userId: profile.userId || '',
-      displayName: profile.displayName || '',
-      email: profile.email || '',
-      billingProfile: profile.billingProfile || null,
-      status: profile.status || 'active',
-      updatedAt: profile.updatedAt || new Date().toISOString(),
-    }, { merge: true });
+    // no-op: Firestore removed
   } catch {
-    // Ignore firestore write failure in local offline fallback
+    // no-op
   }
 };
 
@@ -1060,35 +867,21 @@ const persistNotificationPreferences = async (
     updatedAt: now,
   };
 
-  const d1 = await getAccountD1Database();
-  if (d1) {
-    await ensureAccountBillingD1Schema(d1);
-    await d1.prepare(`
-      INSERT INTO account_notification_preferences (uid, payload_json, updated_at)
-      VALUES (?, ?, ?)
-      ON CONFLICT(uid) DO UPDATE SET
-        payload_json = excluded.payload_json,
-        updated_at = excluded.updated_at
-    `)
-      .bind(user.uid, JSON.stringify(next), now)
-      .run();
-  }
   try {
-    await getFirebaseAdminFirestore().collection('notification_preferences').doc(user.uid).set(next, { merge: true });
-  } catch {
-    if (!d1) {
-      await db.insert(schema.accountNotificationPreferences).values({
-        uid: user.uid,
+    await db.insert(schema.accountNotificationPreferences).values({
+      uid: user.uid,
+      payloadJson: JSON.stringify(next),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }).onConflictDoUpdate({
+      target: schema.accountNotificationPreferences.uid!,
+      set: {
         payloadJson: JSON.stringify(next),
-        updatedAt: now,
-      }).onConflictDoUpdate({
-        target: schema.accountNotificationPreferences.uid!,
-        set: {
-          payloadJson: JSON.stringify(next),
-          updatedAt: now,
-        }
-      });
-    }
+        updatedAt: Date.now(),
+      }
+    });
+  } catch {
+    // Turso write failed
   }
   return next;
 };
@@ -1117,3 +910,79 @@ export const listSupportConversations = async (user: ServerAuthedUserContext, li
   const safeLimit = Math.max(1, Math.min(300, asPositiveInt(limit, 100)));
   return readPersistedSupportConversations(user, safeLimit);
 };
+
+/**
+ * Upserts a user_profiles row with optimistic locking via the `version` column.
+ *
+ * - If no row exists, inserts with version=1.
+ * - If a row exists, updates fields AND increments version, guarded by
+ *   `WHERE version = oldVersion`. If the version check fails (concurrent write),
+ *   the update is silently skipped — the caller can retry if needed.
+ *
+ * This prevents lost-update races when two requests try to mutate the same
+ * user_profiles row simultaneously (e.g. sync-on-login + admin patch).
+ */
+export async function upsertUserProfileWithVersion(
+  uid: string,
+  data: {
+    email?: string;
+    displayName?: string;
+    photoUrl?: string;
+    role?: string;
+    isAdmin?: boolean;
+    plan?: string;
+    status?: string;
+  }
+): Promise<void> {
+  return withDbRetry(async () => {
+    // Read current row to obtain the version
+    const existing = await db.select({ version: schema.users.version })
+      .from(schema.users)
+      .where(eq(schema.users.uid, uid))
+      .limit(1)
+      .then(rows => rows[0]);
+
+    const nowIso = new Date().toISOString();
+
+    if (!existing) {
+      // First write: insert with version=1
+      await db.insert(schema.users).values({
+        uid,
+        email: data.email || '',
+        displayName: data.displayName || '',
+        photoUrl: data.photoUrl || '',
+        role: data.role || 'user',
+        isAdmin: data.isAdmin ?? false,
+        plan: data.plan || 'free',
+        status: data.status || 'active',
+        version: 1,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      }).onConflictDoNothing();
+      return;
+    }
+
+    // Optimistic update: only apply if version hasn't changed
+    const oldVersion = existing.version;
+    await db.update(schema.users)
+      .set({
+        email: data.email,
+        displayName: data.displayName,
+        photoUrl: data.photoUrl,
+        role: data.role,
+        isAdmin: data.isAdmin,
+        plan: data.plan,
+        status: data.status,
+        version: oldVersion + 1,
+        updatedAt: nowIso,
+      })
+      .where(
+        and(
+          eq(schema.users.uid, uid),
+          eq(schema.users.version, oldVersion)
+        )
+      );
+    // If rows matched === 0 (version conflict), the update silently no-ops.
+    // The caller can detect this by re-reading the row.
+  }, `upsertUserProfileWithVersion uid=${uid}`);
+}

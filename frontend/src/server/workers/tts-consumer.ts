@@ -2,8 +2,7 @@ import { MultiProjectTtsRouter, type VertexProjectConfig } from '../services/tts
 import { cleanupExpiredObjects } from '../services/r2-lifecycle'
 import { applyMetadataWatermark, type WatermarkPayload } from '../services/watermark'
 import { decodeBase64 } from '../bytes'
-import { domainJobs, billingWebhookEvents, kvStore } from '../db/schema'
-import { sql } from 'drizzle-orm'
+import { domainJobs, billingWebhookEvents } from '../db/schema'
 import { getDrizzleDb, type DrizzleDb } from '../db/drizzleClient'
 import {
   assertVertexNotBlocked,
@@ -11,6 +10,14 @@ import {
   extractVertexAudio,
   VertexPolicyBlockError,
 } from '../services/vertex.server'
+
+/** Map engine string to tts-router tier enum. */
+function engineToTier(engine?: string): 'ECONOMY' | 'STANDARD' | 'PREMIUM' | 'PREMIUM_V2' {
+  const e = String(engine || '').trim().toUpperCase();
+  if (e === 'PRIME_V2') return 'PREMIUM_V2';
+  if (e === 'PRIME') return 'PREMIUM';
+  return 'STANDARD';
+}
 
 /** Fetch with a configurable timeout (default 30s) to prevent hung connections */
 async function fetchWithTimeout(url: string, opts: RequestInit & { timeoutMs?: number } = {}): Promise<Response> {
@@ -38,27 +45,25 @@ async function logFailedJob(db: DrizzleDb, job: JobPayload, error: string): Prom
   const now = new Date()
   await db.insert(domainJobs).values({
     id,
-    userId: job.uid,
+    uid: job.uid,
     type: job.type,
     status: 'failed',
-    input: JSON.stringify(job),
+    payloadJson: JSON.stringify(job),
     errorMessage: error,
-    createdAt: new Date(job.createdAt),
-    completedAt: now,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
   }).onConflictDoUpdate({
     target: domainJobs.id as any,
-    set: { status: 'failed', errorMessage: error, completedAt: now },
+    set: { status: 'failed', errorMessage: error, updatedAt: Date.now() },
   }).run().catch(() => {})
 }
 
 // =========================================================================
-// USER-FACING JOB CACHE (the table the UI polls for status)
+// USER-FACING JOB CACHE — written to Cloudflare KV so the UI polling
+// endpoint can return job status + audio metadata. KV is purpose-built
+// for this use case with sub-ms reads and automatic TTL expiry.
 // =========================================================================
-// Mirrors the getCachedJob/setCachedJob pair in api.v2.tts.ts but lives in
-// the consumer so background jobs can write COMPLETED / FAILED states.
-// Policy blocks (GCP native safety) and soft warnings land here too.
-// =========================================================================
-const USER_JOB_CACHE_TTL_MS = 5 * 60 * 1000 // 5 minutes
+const TTS_CACHE_KV_TTL = 604800 // 7 days
 
 interface UserJobCacheState {
   status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
@@ -79,19 +84,14 @@ async function writeUserJobCache(
   state: UserJobCacheState,
 ): Promise<void> {
   try {
-    const db = getDrizzleDb()
+    const kv = env.CACHE as KVNamespace | undefined
+    if (!kv) {
+      console.error('[tts-consumer] KV binding not available')
+      return
+    }
     const value = JSON.stringify({ ...state, uid })
-    const expiresAt = new Date(Date.now() + USER_JOB_CACHE_TTL_MS)
-    const cacheKey = `tts-job:${uid}:${jobId}`
-    await db.insert(kvStore).values({
-      key: cacheKey,
-      value,
-      expiresAt,
-      updatedAt: new Date(),
-    }).onConflictDoUpdate({
-      target: kvStore.key,
-      set: { value, expiresAt, updatedAt: new Date() },
-    }).run()
+    const cacheKey = `tts-cache:${uid}:${jobId}`
+    await kv.put(cacheKey, value, { expirationTtl: TTS_CACHE_KV_TTL })
   } catch (err) {
     // Never let a cache write failure propagate. The audio is already in
     // R2; the worst case is the UI keeps polling for ~5min until the row
@@ -105,7 +105,8 @@ async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, en
   const voice = String(job.payload.voice || 'Kore')
   const preferredRegion = String(job.payload.preferredRegion || '').trim() || undefined
   if (!text) throw new Error('tts:batch requires text in payload')
-  const route = await router.getOptimalRoute('STANDARD', preferredRegion)
+  const engine = String(job.payload.engine || '').trim() || undefined;
+  const route = await router.getOptimalRoute(engineToTier(engine), preferredRegion)
   const token = await router.getAccessToken(route.saJson, `vertex:token:${route.projectIdx}`)
   const genId = String(job.payload.genId || `gen_${Date.now()}`)
   const jobId = String(job.payload.jobId || job.payload.genId || genId)
@@ -225,8 +226,9 @@ async function handleBillingWebhook(job: JobPayload, env: any): Promise<void> {
   const now = new Date().toISOString()
   await db.insert(billingWebhookEvents).values({
     id: `webhook_retry_${job.uid}_${Date.now()}`,
+    type: eventType,
     payloadJson: JSON.stringify({ type: eventType, data: eventData }),
-    createdAt: now,
+    createdAt: Date.now(),
   }).onConflictDoUpdate({
     target: billingWebhookEvents.id as any,
     set: { payloadJson: JSON.stringify({ type: eventType, data: eventData }) },

@@ -1,20 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-const { mockFirebaseAuth } = vi.hoisted(() => ({
-  mockFirebaseAuth: {
-    currentUser: null as
-      | null
-      | {
-          uid: string;
-          providerData?: Array<{ providerId?: string | null }>;
-        },
-  },
-}));
-
-vi.mock('../services/firebaseClient', () => ({
-  firebaseAuth: mockFirebaseAuth,
-  googleProvider: {},
-}));
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const createStorageMock = () => {
   const store = new Map<string, string>();
@@ -49,14 +33,9 @@ describe('driveAuthService', () => {
       configurable: true,
       value: { localStorage: storage },
     });
-    mockFirebaseAuth.currentUser = null;
     const { clearDriveTokenCache } = await import('../services/driveAuthService');
     clearDriveTokenCache();
     vi.clearAllMocks();
-  });
-
-  afterEach(() => {
-    mockFirebaseAuth.currentUser = null;
   });
 
   afterAll(() => {
@@ -77,10 +56,6 @@ describe('driveAuthService', () => {
       warmDriveTokenFromGoogleSignIn,
     } = await import('../services/driveAuthService');
 
-    mockFirebaseAuth.currentUser = {
-      uid: 'user_123',
-      providerData: [{ providerId: 'google.com' }],
-    };
     storage.store.set(legacyDriveTokenKey, 'legacy-token');
 
     warmDriveTokenFromGoogleSignIn({ accessToken: 'drive-token' } as any);

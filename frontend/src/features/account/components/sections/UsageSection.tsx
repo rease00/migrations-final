@@ -13,6 +13,7 @@ import {
 import { EngineLogo } from "@/components/EngineLogo";
 import { getEngineDisplayName } from "@services/engineDisplay";
 import { Sparkles } from "lucide-react";
+import { cn } from '@/ui/cn';
 import type { TtsEngineKey } from "@/types";
 
 interface UsageSectionProps {
@@ -62,7 +63,7 @@ export const UsageSection: React.FC<UsageSectionProps> = ({
       {/* Prime Metric: Wallet & Balance */}
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
         <div
-          className={`col-span-1 md:col-span-2 lg:col-span-3 relative overflow-hidden rounded-xl border p-3 transition-all hover:shadow-2xl ${cardInsetClass(isDarkUi)}`}
+          className={cn('col-span-1 md:col-span-2 lg:col-span-3 relative overflow-hidden rounded-xl border p-3 transition-all hover:shadow-2xl', cardInsetClass(isDarkUi))}
         >
           <div className="absolute -right-12 -top-12 h-24 w-24 rounded-full bg-cyan-500/10 blur-[45px] opacity-80" />
           <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/[0.03] to-transparent pointer-events-none" />
@@ -71,13 +72,11 @@ export const UsageSection: React.FC<UsageSectionProps> = ({
             <div>
               <div className={labelClass(isDarkUi)}>Spendable Now</div>
               <div
-                className={`text-xl font-black tracking-tighter mt-1 ${isDarkUi ? "text-white" : "text-slate-900"}`}
+                className={cn('text-xl font-black tracking-tighter mt-1', isDarkUi ? "text-white" : "text-slate-900")}
               >
                 {formatVfValue(availableBalance)}
               </div>
-              <p
-                className={`text-xs font-bold mt-1 opacity-50 max-w-sm leading-relaxed tracking-tight`}
-              >
+              <p className="text-xs font-bold mt-1 opacity-50 max-w-sm leading-relaxed tracking-tight">
                 Includes {formatNumber(stats.wallet?.monthlyFreeRemaining || 0)}{" "}
                 free recurring credits allocated for this cycle.
               </p>
@@ -97,19 +96,17 @@ export const UsageSection: React.FC<UsageSectionProps> = ({
 
         {isProjectedUsageVisible && (
           <div
-            className={`col-span-1 md:col-span-2 relative overflow-hidden rounded-xl border p-3 transition-all hover:shadow-2xl ${cardInsetClass(isDarkUi)} border-cyan-500/20`}
+            className={cn('col-span-1 md:col-span-2 relative overflow-hidden rounded-xl border p-3 transition-all hover:shadow-2xl border-cyan-500/20', cardInsetClass(isDarkUi))}
           >
             <div className="absolute -left-10 -bottom-10 h-28 w-24 rounded-full bg-cyan-500/10 blur-[35px]" />
             <div className="relative z-10">
               <div className={labelClass(isDarkUi)}>Projected Usage</div>
               <div
-                className={`text-base font-black mt-1 tracking-tight ${isDarkUi ? "text-cyan-400" : "text-cyan-600"}`}
+                className={cn('text-base font-black mt-1 tracking-tight', isDarkUi ? "text-cyan-400" : "text-cyan-600")}
               >
                 {formatNumber(projectedUsage)} VF
               </div>
-              <div
-                className={`mt-1.5 px-2 py-0.5 rounded-full bg-cyan-500/10 text-xs font-black uppercase tracking-widest text-cyan-500 inline-flex items-center gap-1.5 border border-cyan-500/10`}
-              >
+              <div className="mt-1.5 px-2 py-0.5 rounded-full bg-cyan-500/10 text-xs font-black uppercase tracking-widest text-cyan-500 inline-flex items-center gap-1.5 border border-cyan-500/10">
                 <Sparkles size={11} /> Forecast
               </div>
             </div>
@@ -118,27 +115,25 @@ export const UsageSection: React.FC<UsageSectionProps> = ({
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        <div className={`rounded-lg border p-3 ${cardInsetClass(isDarkUi)}`}>
+        <div className={cn('rounded-lg border p-3', cardInsetClass(isDarkUi))}>
           <div className={labelClass(isDarkUi)}>Monthly Quota</div>
           <div className="flex items-baseline gap-2 mt-1">
             <span
-              className={`text-base font-black ${isDarkUi ? "text-white" : "text-slate-900"}`}
+              className={cn('text-base font-black', isDarkUi ? "text-white" : "text-slate-900")}
             >
               {formatNumber(monthlyUsed)}
             </span>
-            <span className={`text-xs font-bold opacity-40 mb-1`}>
+            <span className="text-xs font-bold opacity-40 mb-1">
               / {formatNumber(monthlyLimit)} VF
             </span>
           </div>
           <div className="mt-2 h-1 w-full rounded-full bg-slate-500/10 overflow-hidden">
             <div
-              className={`h-full transition-all duration-1000 ease-out ${usageTone === "warning" ? "bg-amber-500" : "bg-cyan-500"}`}
+              className={cn('h-full transition-all duration-1000 ease-out', usageTone === "warning" ? "bg-amber-500" : "bg-cyan-500")}
               style={{ width: `${usagePercentage}%` }}
             />
           </div>
-          <p
-            className={`mt-1 text-xs font-bold uppercase tracking-wider opacity-40`}
-          >
+          <p className="mt-1 text-xs font-bold uppercase tracking-wider opacity-40">
             {hasUnlimitedAccess
               ? "Unlimited tier"
               : `${Math.round(usagePercentage)}% used`}
@@ -170,7 +165,7 @@ export const UsageSection: React.FC<UsageSectionProps> = ({
       <div className="space-y-2 pt-1">
         <div>
           <h3
-            className={`text-xs font-black uppercase tracking-widest ${isDarkUi ? "text-white/40" : "text-slate-900/40"}`}
+            className={cn('text-xs font-black uppercase tracking-widest', isDarkUi ? "text-white/40" : "text-slate-900/40")}
           >
             Economics
           </h3>

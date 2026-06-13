@@ -75,8 +75,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     ? 'space-y-2.5 rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-3.5'
     : 'space-y-2.5 rounded-xl border border-slate-200/80 bg-white/70 p-3.5';
   const settingsLabelClass = isDarkUi
-    ? 'mb-1.5 block text-xs font-bold uppercase tracking-[0.16em] text-slate-400'
-    : 'mb-1.5 block text-xs font-bold uppercase tracking-[0.16em] text-slate-500';
+    ? 'mb-1.5 block text-xs font-bold uppercase tracking-[0.16em] text-slate-300'
+    : 'mb-1.5 block text-xs font-bold uppercase tracking-[0.16em] text-slate-600';
 
   // Accessibility: Close the settings drawer on Escape.
   useEffect(() => {
@@ -92,7 +92,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   // Specific accent mappings to display preview dots for brand palettes
   const brandColors: Record<UiBrandThemeId, string[]> = {
-    vflow: ['#47d6ca', '#4f7cff', '#f3b86b'],
+    vflow: ['#38e8d0', '#4f7cff', '#ffb76b'],
     neon: ['#22d3ee', '#8b5cf6', '#ec4899'],
     aurora: ['#38e8d0', '#4f7cff', '#ffb76b'],
     sunset: ['#fb7185', '#fb923c', '#a78bfa'],
@@ -208,7 +208,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                           key={brandId}
                           type="button"
                           onClick={() => setUiBrandTheme(brandId)}
-                          className="vf-brand-chip vf-glow-card vf-glow-border flex flex-col items-center justify-center gap-1.5 rounded-lg p-2 text-center text-xs font-semibold"
+                          className={`vf-brand-chip vf-glow-card vf-glow-border flex flex-col items-center justify-center gap-1.5 rounded-lg p-2 text-center text-xs font-semibold transition-all duration-200 active:scale-95 ${active ? 'ring-2 ring-[color:var(--vf-brand-accent-primary)] ring-offset-1 ring-offset-[color:var(--vf-surface)]' : ''}`}
                           aria-pressed={active}
                           data-active={active}
                           data-brand-theme={brandId}
@@ -321,6 +321,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       {/* LED Status and Engine Icon */}
                       <div className="flex flex-col items-center gap-1.5 mt-0.5 shrink-0">
                         <span className={`engine-led-status ${ledClass}`} />
+                        {engineKey === 'PRIME_V2' && <Sparkles size={15} className={isActive ? 'text-fuchsia-400' : 'text-slate-400'} />}
                         {engineKey === 'PRIME' && <Sparkles size={15} className={isActive ? 'text-indigo-400' : 'text-slate-400'} />}
                         {engineKey === 'VECTOR' && <Zap size={15} className={isActive ? 'text-amber-400' : 'text-slate-400'} />}
                       </div>
@@ -373,7 +374,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         )}
                       </div>
 
-                      <span className={`text-xs font-extrabold tracking-wider uppercase rounded border px-2 py-0.5 mt-0.5 shrink-0 ${getRuntimeStateClasses(status.state)}`}>
+                      <span className={`text-xs font-extrabold tracking-wider uppercase rounded border px-2 py-0.5 mt-0.5 shrink-0 transition-colors duration-200 ${getRuntimeStateClasses(status.state)}`}>
                         {pending ? 'BOOTING' : getRuntimeStateLabel(status.state)}
                       </span>
                     </button>
@@ -385,7 +386,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         </div>
 
         <div className={`p-4 border-t flex justify-end gap-2 ${isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/90' : 'border-slate-200 bg-slate-50/95'}`}>
-          <Button className="px-5 shadow-lg shadow-indigo-500/10 font-bold" size="sm" onClick={() => {
+          <Button className="px-6 py-2 shadow-lg shadow-indigo-500/20 font-bold text-sm transition-all hover:shadow-xl hover:shadow-indigo-500/30 active:scale-[0.97]" size="sm" onClick={() => {
             showToast('Appearance settings saved.', 'success');
             setShowSettings(false);
           }}>

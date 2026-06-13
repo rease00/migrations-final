@@ -1,5 +1,5 @@
 
-import { forwardRef, type InputHTMLAttributes } from "react";
+import React, { forwardRef, type InputHTMLAttributes } from "react";
 import { cn } from "./cn";
 
 type InputSize = "sm" | "md" | "lg";
@@ -7,6 +7,8 @@ type InputSize = "sm" | "md" | "lg";
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   inputSize?: InputSize;
   error?: boolean;
+  /** Explicit id for <label htmlFor> association */
+  id?: string;
 }
 
 const sizeClasses: Record<InputSize, string> = {
@@ -15,7 +17,7 @@ const sizeClasses: Record<InputSize, string> = {
   lg: "h-12 px-4 text-base",
 };
 
-export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+export const Input = React.memo(forwardRef<HTMLInputElement, InputProps>(function Input(
   { inputSize = "md", error = false, className, ...rest },
   ref,
 ) {
@@ -36,4 +38,4 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       {...rest}
     />
   );
-});
+}));

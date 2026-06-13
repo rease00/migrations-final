@@ -4,11 +4,7 @@
 @import "../src/styles/tokens.css" layer(base);
 @import "../index.css";
 
-/* Component styles (consolidated) */
-@import "../src/styles/app.css" layer(components);
-@import "../src/styles/features.css" layer(components);
-@import "../src/styles/auth-onboarding.css" layer(components);
-@import "../src/styles/login.css" layer(components);
+/* Component styles — none loaded globally (route-split per component) */
 
 @source ".";
 @source "../src";
@@ -50,11 +46,11 @@
   --color-vf-accent-secondary: var(--vf-accent-secondary);
   --color-vf-accent-tertiary: var(--vf-accent-tertiary);
 
-  /* Semantic */
-  --color-vf-success: #10b981;
-  --color-vf-warning: #f59e0b;
-  --color-vf-error: #ef4444;
-  --color-vf-info: #3b82f6;
+  /* Semantic (resolved from tokens.css) */
+  --color-vf-success: var(--vf-color-success);
+  --color-vf-warning: var(--vf-color-warning);
+  --color-vf-error: var(--vf-color-error);
+  --color-vf-info: var(--vf-color-info);
   --color-vf-highlight: var(--vf-color-highlight);
 
   /* Radii (extend Tailwind's default scale) */
@@ -62,15 +58,17 @@
   --radius-card: 0.875rem;
   --radius-panel: 1rem;
 
-  /* Shadows (elevation scale) */
-  --shadow-glass-1:
-    0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04);
-  --shadow-glass-2:
-    0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.08);
-  --shadow-glass-3:
-    0 2px 6px rgba(15, 23, 42, 0.08), 0 16px 40px rgba(15, 23, 42, 0.12);
+  /* Shadows (elevation scale — referencing tokens.css as single source) */
+  --shadow-glass-1: var(--elev-1-shadow);
+  --shadow-glass-2: var(--elev-2-shadow);
+  --shadow-glass-3: var(--elev-3-shadow);
 
-  /* Keep cyan / blue brand colour ramps dynamic against active brand theme */
+  /* Keep cyan / blue brand colour ramps dynamic against active brand theme.
+     NOTE: These are intentionally mapped to brand accent colours (primary,
+     secondary, tertiary) rather than a literal cyan colour ramp. cyan-400/500
+     = brand accent, cyan-600/700 = brand accent-2, cyan-800/900 = brand
+     accent-3. This lets Tailwind utility classes like `bg-cyan-500` inherit
+     the active brand colour automatically. */
   --color-cyan-50: var(--vf-accent-primary-soft);
   --color-cyan-100: color-mix(
     in oklab,
@@ -94,25 +92,19 @@
   --color-cyan-800: var(--vf-accent-tertiary);
   --color-cyan-900: var(--vf-accent-tertiary);
 
-  /* Semantic color tokens */
-  --color-vf-success: var(--vf-color-success);
-  --color-vf-warning: var(--vf-color-warning);
-  --color-vf-error: var(--vf-color-error);
-  --color-vf-info: var(--vf-color-info);
-
-  /* Typography scale mapped to CSS vars from tokens.css */
-  --text-display-1: var(--text-display-1);
-  --text-display-2: var(--text-display-2);
-  --text-h1: var(--text-h1);
-  --text-h2: var(--text-h2);
-  --text-h3: var(--text-h3);
-  --text-body: var(--text-body);
-  --text-small: var(--text-small);
-  --text-xs: var(--text-xs);
+  /* Typography scale — values from tokens.css :root */
+  --text-display-1: clamp(2.5rem, 5vw, 4.5rem);
+  --text-display-2: clamp(2rem, 3.6vw, 3.25rem);
+  --text-h1: clamp(1.75rem, 2.6vw, 2.5rem);
+  --text-h2: clamp(1.375rem, 1.8vw, 1.75rem);
+  --text-h3: 1.25rem;
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-xs: 0.75rem;
 
   /* Tracking / letter-spacing */
-  --tracking-tight: var(--tracking-tight);
-  --tracking-wide: var(--tracking-wide);
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.04em;
 
   /* Spacing scale (4px base grid) */
   --spacing-0\.5: 0.125rem;
@@ -137,18 +129,18 @@
   --spacing-32: 8rem;
 
   /* Z-index ladder */
-  --z-dock: var(--z-dock);
-  --z-overlay: var(--z-overlay);
-  --z-sheet: var(--z-sheet);
-  --z-toast: var(--z-toast);
-  --z-modal: var(--z-modal);
-  --z-palette: var(--z-palette);
-  --z-tooltip: var(--z-tooltip);
+  --z-dock: 30;
+  --z-overlay: 40;
+  --z-sheet: 50;
+  --z-toast: 60;
+  --z-modal: 70;
+  --z-palette: 80;
+  --z-tooltip: 90;
 
   /* Motion durations */
-  --duration-fast: var(--dur-fast);
-  --duration-base: var(--dur-base);
-  --duration-slow: var(--dur-slow);
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+  --duration-slow: 360ms;
 }
 
 @layer base {
@@ -161,39 +153,35 @@
     background: var(--vf-bg);
     color: var(--vf-text);
     font-family: var(--font-sans);
+    line-height: 1.5;
     letter-spacing: 0.01em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    color-scheme: light dark;
 
-    /* Hide scrollbar — scrolling still works */
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    /* Thin accessible scrollbar — matches design while preserving usability */
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: var(--vf-border, #cbd5e1) transparent;
+    -ms-overflow-style: auto; /* IE/Edge */
   }
 
   html::-webkit-scrollbar,
   body::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
+    width: 6px;
+    height: 6px;
   }
-
-  /* ── Global invisible scrollbars — all elements, scrolling preserved ── */
-  *,
-  *::before,
-  *::after {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  *::-webkit-scrollbar,
-  *::-webkit-scrollbar-track,
-  *::-webkit-scrollbar-thumb {
-    display: none;
-    width: 0;
-    height: 0;
+  html::-webkit-scrollbar-track,
+  body::-webkit-scrollbar-track {
     background: transparent;
+  }
+  html::-webkit-scrollbar-thumb,
+  body::-webkit-scrollbar-thumb {
+    background: var(--vf-border, #cbd5e1);
+    border-radius: 3px;
   }
 
   body {
-    overflow-x: hidden;
     overflow-y: auto;
   }
 
@@ -201,7 +189,6 @@
   :focus-visible {
     outline: 2px solid var(--vf-accent-primary);
     outline-offset: 2px;
-    border-radius: 4px;
   }
 
   :focus:not(:focus-visible) {
@@ -215,21 +202,19 @@
     border-radius: 0;
   }
 
-  /* Root layout containers */
+  /* Dark mode focus ring — brighter teal for visibility against dark surfaces */
+  body.theme-dark :focus-visible,
+  body.vf-theme-dark :focus-visible,
+  :root[data-vf-resolved-theme='dark'] :focus-visible {
+    outline-color: #6ee7d4;
+  }
+
+  /* Root layout containers — clip prevents horizontal scroll without breaking sticky */
   #__next,
   #root {
     width: 100%;
     min-height: 100%;
     margin: 0;
-  }
-
-  /* Accessibility: visible focus ring for keyboard users */
-  :focus-visible {
-    outline: 2px solid var(--vf-accent-primary);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-  :focus:not(:focus-visible) {
-    outline: none;
+    overflow-x: clip;
   }
 }

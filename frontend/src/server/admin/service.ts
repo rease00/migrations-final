@@ -14,11 +14,15 @@ import {
   writeCouponD1Record,
   listCouponD1Records,
 } from '../account/service';
-import { verifyFirebaseRequest } from '../auth/requestAuth.ts';
-import { getFirebaseAdminAuth, getFirebaseAdminFirestore } from '../firebaseAdmin';
+import { verifySession } from '../auth/requestAuth.ts';
+import { auth } from '../auth/better-auth';
 import { getReplatformRuntimeSummary } from '../replatform/runtime';
+import { withDbRetry } from '../db/retryHelper';
+import { db } from '../db/drizzleClient';
+import * as schema from '../db/schema';
 import { readEnvBoolean, readEnvValue } from '../../shared/runtime/env';
 import { SUBSCRIPTION_PLANS } from '../../../../shared/plans';
+import { safeJsonParse } from '../../shared/utils/safeJson';
 import { isAdminOpsProxyMode } from './mode';
 import {
   type AnyRecord,
@@ -35,8 +39,6 @@ import {
   json, text, httpError,
   readJsonBody, getQueryInt, getQueryBool, isMethod,
 } from './helpers';
-
-// ── D1 removed — all data persistence via Turso/Drizzle ──
 
 const DEFAULT_ADMIN_AUTOMATION_MODEL = 'gemini-2.5-flash-lite';
 
@@ -209,61 +211,31 @@ const getCollection = (name: string): Map<string, AnyRecord> => {
   return created;
 };
 
-const getFirestoreHandle = () => {
-  try {
-    return getFirebaseAdminFirestore();
-  } catch {
-    return null;
-  }
-};
-
+// Firebase Firestore removed — using in-memory Map for admin ops (not persisted)
 const listRecords = async (collectionName: string): Promise<Array<{ id: string; data: AnyRecord }>> => {
-  const firestore = getFirestoreHandle();
-  if (!firestore) {
-    return Array.from(getCollection(collectionName).entries()).map(([id, data]) => ({ id, data: cloneRecord(data) }));
-  }
-  const snapshot = await firestore.collection(collectionName).get();
-  return snapshot.docs.map((doc) => ({ id: doc.id, data: cloneRecord(doc.data() as AnyRecord) }));
+  return Array.from(getCollection(collectionName).entries()).map(([id, data]) => ({ id, data: cloneRecord(data) }));
 };
 
 const readRecord = async (collectionName: string, id: string): Promise<AnyRecord | null> => {
   const safeId = asString(id);
   if (!safeId) return null;
-  const firestore = getFirestoreHandle();
-  if (!firestore) {
-    return cloneRecord(getCollection(collectionName).get(safeId) || null);
-  }
-  const snapshot = await firestore.collection(collectionName).doc(safeId).get();
-  return snapshot.exists ? cloneRecord(snapshot.data() as AnyRecord) : null;
+  return cloneRecord(getCollection(collectionName).get(safeId) || null);
 };
 
 const writeRecord = async (collectionName: string, id: string, data: AnyRecord, merge = true): Promise<AnyRecord> => {
   const safeId = asString(id) || randomUUID();
   const nextValue = cloneRecord(data);
-  const firestore = getFirestoreHandle();
-  if (!firestore) {
-    const collection = getCollection(collectionName);
-    const previous = merge ? (collection.get(safeId) || {}) : {};
-    const next = merge ? { ...previous, ...nextValue } : nextValue;
-    collection.set(safeId, next);
-    return cloneRecord(next);
-  }
-  await firestore.collection(collectionName).doc(safeId).set(nextValue, { merge });
-  return (await readRecord(collectionName, safeId)) || {};
+  const collection = getCollection(collectionName);
+  const previous = merge ? (collection.get(safeId) || {}) : {};
+  const next = merge ? { ...previous, ...nextValue } : nextValue;
+  collection.set(safeId, next);
+  return cloneRecord(next);
 };
 
 const deleteRecord = async (collectionName: string, id: string): Promise<boolean> => {
   const safeId = asString(id);
   if (!safeId) return false;
-  const firestore = getFirestoreHandle();
-  if (!firestore) {
-    return getCollection(collectionName).delete(safeId);
-  }
-  const ref = firestore.collection(collectionName).doc(safeId);
-  const snapshot = await ref.get();
-  if (!snapshot.exists) return false;
-  await ref.delete();
-  return true;
+  return getCollection(collectionName).delete(safeId);
 };
 
 const readJsonBody = async (request: Request): Promise<AnyRecord> => {
@@ -333,7 +305,7 @@ const buildFallbackEntitlements = (uid: string, userData: AnyRecord | null, enti
       periodKey: monthKey,
       windowStartUtc: '',
       windowEndUtc: '',
-      byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 } },
+      byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, PRIME_V2: { chars: 0, vf: 0 } },
     },
     daily: {
       generationUsed: 0,
@@ -341,7 +313,7 @@ const buildFallbackEntitlements = (uid: string, userData: AnyRecord | null, enti
       periodKey: dayKey,
       windowStartUtc: '',
       windowEndUtc: '',
-      byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 } },
+      byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, PRIME_V2: { chars: 0, vf: 0 } },
     },
     billing: {
       stripeCustomerId: asString(entitlementsDoc?.stripeCustomerId) || null,
@@ -350,10 +322,10 @@ const buildFallbackEntitlements = (uid: string, userData: AnyRecord | null, enti
       billingCountry: asString(entitlementsDoc?.billingCountry) || null,
     },
     limits: {
-      vfRates: { VECTOR: 1, PRIME: 1 },
+      vfRates: { VECTOR: 1, PRIME: 1, PRIME_V2: 2 },
       monthlyPlanCaps: Object.fromEntries(Object.entries(PLAN_META).map(([key, row]) => [key.toLowerCase(), row.monthlyVfLimit])),
       maxCharsPerGeneration: asPositiveInt(entitlementsDoc?.maxCharsPerGeneration, meta.maxCharsPerGeneration),
-      allowedEngines: ['VECTOR', 'PRIME'],
+      allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'],
       tokenPackDiscountPercent: asPositiveInt(entitlementsDoc?.tokenPackDiscountPercent),
       vcTokenPackDiscountPercent: asPositiveInt(entitlementsDoc?.vcTokenPackDiscountPercent),
     },
@@ -369,21 +341,16 @@ const buildFallbackEntitlements = (uid: string, userData: AnyRecord | null, enti
       vcSpendableBalance: asPositiveNumber(entitlementsDoc?.vcSpendableBalance, vcFreeBalance + vcGrantedBalance + vcPaidBalance),
       vffMonthKey: monthKey,
       vcMonthKey: monthKey,
-      spendableNowByEngine: { VECTOR: paidVfBalance + vffBalance, PRIME: paidVfBalance + vffBalance },
-      vnBalance: asPositiveNumber(entitlementsDoc?.vnBalance),
+      spendableNowByEngine: { VECTOR: paidVfBalance + vffBalance, PRIME: paidVfBalance + vffBalance, PRIME_V2: paidVfBalance + vffBalance },
     },
   };
 };
 
 const getUserEntitlements = async (uid: string, userData: AnyRecord | null): Promise<AnyRecord> => {
-  const firestore = getFirestoreHandle();
-  const ref = firestore
-    ? firestore.collection(COLLECTIONS.users).doc(uid)
-    : null;
   return getAccountEntitlements({
     uid,
     decodedToken: { uid } as never,
-    userRef: ref as never,
+    userRef: null as never,
     userData,
     userExists: Boolean(userData),
   } as never) as unknown as AnyRecord;
@@ -440,26 +407,14 @@ const persistUserActorMirror = async (uid: string, actor: AnyRecord | null): Pro
 };
 
 const resolveAdminContext = async (request: NextRequest): Promise<AdminContext> => {
-  const decodedToken = await verifyFirebaseRequest(request);
+  const decodedToken = await verifySession(request);
   const uid = asString(decodedToken.uid);
   const userData = await readRecord(COLLECTIONS.users, uid);
   const devHeaderAdmin = isDevUidHeaderEnabled() && (
     asBoolean(request.headers.get('x-dev-admin'))
     || asLower(request.headers.get('x-dev-role')) === 'admin'
   );
-  const db = await getAdminD1Database();
-  let assignment: AnyRecord | null = null;
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      assignment = await readAdminD1Record(db, ADMIN_D1_TABLES.rbacAssignments, 'uid', uid) as AnyRecord | null;
-    } catch {
-      // D1 read fallback to Firestore
-    }
-  }
-  if (!assignment) {
-    assignment = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
-  }
+  let assignment: AnyRecord | null = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
   const hasIntrinsicAdmin =
     devHeaderAdmin
     || asBoolean((decodedToken as AnyRecord).admin)
@@ -583,43 +538,14 @@ const recordAuditEvent = async (
   };
   const eventHash = createHash('sha256').update(JSON.stringify({ prevHash, payload })).digest('hex');
   const fullEntry = { ...payload, eventHash };
-  // Dual-write: D1 primary, Firestore secondary
-  const db = await getAdminD1Database();
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      await writeAdminD1AuditEvent(db, fullEntry);
-    } catch {
-      // D1 write is best-effort
-    }
-  }
   return writeRecord(COLLECTIONS.adminAuditEvents, eventId, fullEntry, false);
 };
 
 const verifyAuditChain = async (request: NextRequest): Promise<Response> => {
   await requirePermission(request, 'audit.read');
-  const db = await getAdminD1Database();
-  let rows: Array<{ id: string; data: AnyRecord }>;
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      const d1Rows = await readAdminD1Rows(db, `SELECT event_id, payload_json FROM ${ADMIN_D1_TABLES.auditEvents} ORDER BY sequence ASC`);
-      rows = d1Rows
-        .map((row) => {
-          const data = parseAdminPersistedJsonRecord(asString(row.payload_json)) || {};
-          return { id: asString(row.event_id) || asString(data.eventId), data };
-        })
-        .filter((item) => item.id && Object.keys(item.data).length > 0);
-    } catch {
-      rows = await queryRecords(COLLECTIONS.adminAuditEvents, {
-        sort: (left, right) => asPositiveInt(left.data.sequence) - asPositiveInt(right.data.sequence),
-      });
-    }
-  } else {
-    rows = await queryRecords(COLLECTIONS.adminAuditEvents, {
-      sort: (left, right) => asPositiveInt(left.data.sequence) - asPositiveInt(right.data.sequence),
-    });
-  }
+  let rows: Array<{ id: string; data: AnyRecord }> = await queryRecords(COLLECTIONS.adminAuditEvents, {
+    sort: (left, right) => asPositiveInt(left.data.sequence) - asPositiveInt(right.data.sequence),
+  });
   let prevHash = '';
   let mismatchAtSequence: number | null = null;
   let mismatchEventId: string | null = null;
@@ -690,19 +616,7 @@ const listSupportMessagesByConversation = async (conversationId: string): Promis
 const buildAdminUserSummary = async (uid: string, userData: AnyRecord | null): Promise<AnyRecord> => {
   const profile = await getAdminAccountProfile(uid, userData);
   const entitlements = await getUserEntitlements(uid, userData);
-  const db = await getAdminD1Database();
-  let hasRbacAssignment = false;
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      const d1Assignment = await readAdminD1Record(db, ADMIN_D1_TABLES.rbacAssignments, 'uid', uid) as AnyRecord | null;
-      hasRbacAssignment = Boolean(d1Assignment);
-    } catch {
-      hasRbacAssignment = Boolean(await readRecord(COLLECTIONS.adminRbacAssignments, uid));
-    }
-  } else {
-    hasRbacAssignment = Boolean(await readRecord(COLLECTIONS.adminRbacAssignments, uid));
-  }
+  let hasRbacAssignment = Boolean(await readRecord(COLLECTIONS.adminRbacAssignments, uid));
   return {
     uid,
     userId: asString(profile.userId || userData?.userId) || undefined,
@@ -758,19 +672,41 @@ const patchAdminUserHandler = async (request: NextRequest, uid: string): Promise
   const beforeEntitlements = await getUserEntitlements(uid, beforeUser);
   const plan = input.plan === undefined ? normalizePlanName(beforeEntitlements?.plan || beforeUser?.plan) : normalizePlanName(input.plan);
   const meta = PLAN_META[plan];
-  await updateAccountEntitlements(uid, {
-    plan: meta.plan,
-    status: meta.status,
-    monthlyVfLimit: meta.monthlyVfLimit,
-    maxCharsPerGeneration: meta.maxCharsPerGeneration,
-    earlyAccess: meta.earlyAccess,
-    paidVfBalance: asPositiveNumber(beforeEntitlements.wallet?.paidVfBalance) + asNumber(input.paidVfDelta),
-    vffBalance: asPositiveNumber(beforeEntitlements.wallet?.vffBalance) + asNumber(input.vffDelta),
-  }, asLower(plan) as never);
+  // Atomic read-modify-write inside transaction to prevent balance race conditions
+  await withDbRetry(async () => {
+    await db.transaction(async (tx) => {
+      const rows = await tx.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
+      const currentPayload = rows[0] ? safeJsonParse(rows[0].payloadJson, {}) : {};
+      const now = nowIso();
+      const nextPayload = {
+        ...currentPayload,
+        plan: meta.plan,
+        status: meta.status,
+        monthlyVfLimit: meta.monthlyVfLimit,
+        maxCharsPerGeneration: meta.maxCharsPerGeneration,
+        earlyAccess: meta.earlyAccess,
+        paidVfBalance: asPositiveNumber(currentPayload.paidVfBalance) + asNumber(input.paidVfDelta),
+        vffBalance: asPositiveNumber(currentPayload.vffBalance) + asNumber(input.vffDelta),
+        updatedAt: now,
+      };
+      await tx.insert(schema.accountEntitlements).values({
+        uid,
+        payloadJson: JSON.stringify(nextPayload),
+        updatedAt: now,
+        createdAt: rows[0]?.createdAt || now,
+      }).onConflictDoUpdate({
+        target: schema.accountEntitlements.uid!,
+        set: {
+          payloadJson: JSON.stringify(nextPayload),
+          updatedAt: now,
+        }
+      });
+    });
+  }, `patchAdminUserHandler uid=${uid}`);
   if (input.disabled !== undefined) {
     await writeRecord(COLLECTIONS.users, uid, { disabled: Boolean(input.disabled), updatedAt: nowIso() }, true);
     try {
-      await getFirebaseAdminAuth().updateUser(uid, { disabled: Boolean(input.disabled) });
+      await auth.api.updateUser({ userId: uid, data: { banned: Boolean(input.disabled) } as any });
     } catch {
       // Best effort only.
     }
@@ -837,7 +773,7 @@ const resetAdminUserPasswordHandler = async (request: NextRequest, uid: string):
   const newPassword = asString(input.newPassword);
   if (!newPassword) httpError(400, 'newPassword is required.');
   try {
-    await getFirebaseAdminAuth().updateUser(uid, { password: newPassword });
+    await auth.api.updateUser({ userId: uid, data: { password: newPassword } as any });
   } catch {
     // Best effort only.
   }
@@ -854,7 +790,7 @@ const revokeAdminUserSessionsHandler = async (request: NextRequest, uid: string)
   const context = await requirePermission(request, 'users.write');
   await requireUnlockForMutation(request, context);
   try {
-    await getFirebaseAdminAuth().revokeRefreshTokens(uid);
+    await auth.api.revokeSession(uid);
   } catch {
     // Best effort only.
   }
@@ -870,33 +806,12 @@ const revokeAdminUserSessionsHandler = async (request: NextRequest, uid: string)
 const deleteAdminUserHandler = async (request: NextRequest, uid: string): Promise<Response> => {
   const context = await requirePermission(request, 'users.write');
   await requireUnlockForMutation(request, context);
-  const firestore = getFirestoreHandle();
-  if (firestore) {
-    await deleteUserAccount({
-      uid,
-      decodedToken: { uid } as never,
-      userRef: firestore.collection(COLLECTIONS.users).doc(uid) as never,
-      userData: await readRecord(COLLECTIONS.users, uid),
-      userExists: true,
-    } as never, ACCOUNT_DELETE_CONFIRM_PHRASE);
-  } else {
-    await Promise.all([
-      deleteRecord(COLLECTIONS.users, uid),
-      deleteRecord(COLLECTIONS.userProfiles, uid),
-      deleteRecord(COLLECTIONS.entitlements, uid),
-      deleteRecord(COLLECTIONS.adminRbacAssignments, uid),
-    ]);
-  }
-  // Clean D1 RBAC assignment
-  const db = await getAdminD1Database();
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      await deleteAdminD1Record(db, ADMIN_D1_TABLES.rbacAssignments, 'uid', uid);
-    } catch {
-      // D1 delete is best-effort
-    }
-  }
+  await Promise.all([
+    deleteRecord(COLLECTIONS.users, uid),
+    deleteRecord(COLLECTIONS.userProfiles, uid),
+    deleteRecord(COLLECTIONS.entitlements, uid),
+    deleteRecord(COLLECTIONS.adminRbacAssignments, uid),
+  ]);
   await recordAuditEvent(context, {
     action: 'admin.users.delete',
     resourceType: 'user',
@@ -937,10 +852,32 @@ const grantAdminUserVcHandler = async (request: NextRequest, uid: string): Promi
   const amount = asPositiveNumber(input.amount);
   if (amount <= 0) httpError(400, 'amount must be greater than zero.');
   const beforeEntitlements = await getUserEntitlements(uid, await readRecord(COLLECTIONS.users, uid));
-  await updateAccountEntitlements(uid, {
-    vcGrantedBalance: asPositiveNumber(beforeEntitlements.wallet?.vcGrantedBalance) + amount,
-    vcSpendableBalance: asPositiveNumber(beforeEntitlements.wallet?.vcSpendableBalance) + amount,
-  });
+  // Atomic read-modify-write inside transaction to prevent balance race conditions
+  await withDbRetry(async () => {
+    await db.transaction(async (tx) => {
+      const rows = await tx.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
+      const currentPayload = rows[0] ? safeJsonParse(rows[0].payloadJson, {}) : {};
+      const now = nowIso();
+      const nextPayload = {
+        ...currentPayload,
+        vcGrantedBalance: asPositiveNumber(currentPayload.vcGrantedBalance) + amount,
+        vcSpendableBalance: asPositiveNumber(currentPayload.vcSpendableBalance) + amount,
+        updatedAt: now,
+      };
+      await tx.insert(schema.accountEntitlements).values({
+        uid,
+        payloadJson: JSON.stringify(nextPayload),
+        updatedAt: now,
+        createdAt: rows[0]?.createdAt || now,
+      }).onConflictDoUpdate({
+        target: schema.accountEntitlements.uid!,
+        set: {
+          payloadJson: JSON.stringify(nextPayload),
+          updatedAt: now,
+        }
+      });
+    });
+  }, `grantAdminUserVcHandler uid=${uid}`);
   const afterEntitlements = await getUserEntitlements(uid, await readRecord(COLLECTIONS.users, uid));
   await writeRecord(COLLECTIONS.adminVcGrantRecords, randomUUID(), {
     uid,
@@ -1303,7 +1240,7 @@ const resetDailyUsageAllHandler = async (request: NextRequest): Promise<Response
       await writeRecord(COLLECTIONS.usageDaily, row.id, {
         vfUsed: 0,
         generationUsed: 0,
-        byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 } },
+        byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, PRIME_V2: { chars: 0, vf: 0 } },
         updatedAt: nowIso(),
       }, true);
     }
@@ -1369,20 +1306,6 @@ const getRoleCatalogHandler = async (request: NextRequest): Promise<Response> =>
 };
 
 const countActiveSuperAdmins = async (): Promise<number> => {
-  const db = await getAdminD1Database();
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      const rows = await readAdminD1Rows(db, `SELECT payload_json FROM ${ADMIN_D1_TABLES.rbacAssignments}`);
-      const assignments = rows
-        .map((row) => parseAdminPersistedJsonRecord(asString(row.payload_json)))
-        .filter(Boolean)
-        .filter((data) => asString(data!.role) === 'super_admin' && asLower(asString(data!.status)) !== 'disabled');
-      return assignments.length;
-    } catch {
-      // Fall through to Firestore
-    }
-  }
   const assignments = await queryRecords(COLLECTIONS.adminRbacAssignments, {
     filter: (row) => asString(row.data.role) === 'super_admin' && asLower(row.data.status) !== 'disabled',
   });
@@ -1393,28 +1316,9 @@ const listRbacUsersHandler = async (request: NextRequest): Promise<Response> => 
   await requirePermission(request, 'rbac.read');
   const q = asLower(request.nextUrl.searchParams.get('q'));
   const limit = getQueryInt(request, 'limit', 200);
-  let items: Array<{ id: string; data: AnyRecord }>;
-  const db = await getAdminD1Database();
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      const rows = await readAdminD1Rows(db, `SELECT uid, payload_json, updated_at FROM ${ADMIN_D1_TABLES.rbacAssignments} ORDER BY updated_at DESC`);
-      items = rows
-        .map((row) => {
-          const data = parseAdminPersistedJsonRecord(asString(row.payload_json)) || {};
-          return { id: asString(row.uid), data };
-        })
-        .filter((item) => item.id);
-    } catch {
-      items = await queryRecords(COLLECTIONS.adminRbacAssignments, {
-        sort: (left, right) => asString(right.data.updatedAt).localeCompare(asString(left.data.updatedAt)),
-      });
-    }
-  } else {
-    items = await queryRecords(COLLECTIONS.adminRbacAssignments, {
-      sort: (left, right) => asString(right.data.updatedAt).localeCompare(asString(left.data.updatedAt)),
-    });
-  }
+  let items: Array<{ id: string; data: AnyRecord }> = await queryRecords(COLLECTIONS.adminRbacAssignments, {
+    sort: (left, right) => asString(right.data.updatedAt).localeCompare(asString(left.data.updatedAt)),
+  });
   const filtered = items
     .map((row) => ({
       uid: row.id,
@@ -1441,18 +1345,7 @@ const upsertRbacAssignment = async (request: NextRequest, uid: string): Promise<
   const context = await requirePermission(request, 'rbac.write');
   await requireUnlockForMutation(request, context);
   const input = await readJsonBody(request);
-  const db = await getAdminD1Database();
-  let existing: AnyRecord | null = null;
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      existing = await readAdminD1Record(db, ADMIN_D1_TABLES.rbacAssignments, 'uid', uid) as AnyRecord | null;
-    } catch {
-      existing = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
-    }
-  } else {
-    existing = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
-  }
+  let existing: AnyRecord | null = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
   const targetRole = asString(input.role) || 'viewer';
   const targetStatus = asString(input.status) || 'active';
   if (uid === context.uid && targetRole !== asString(context.actor.role)) httpError(409, 'rbac_self_demote_forbidden');
@@ -1471,13 +1364,6 @@ const upsertRbacAssignment = async (request: NextRequest, uid: string): Promise<
     updatedAt: nowIso(),
     updatedBy: context.uid,
   }, true);
-  if (db) {
-    try {
-      await writeAdminD1Record(db, ADMIN_D1_TABLES.rbacAssignments, 'uid', uid, assignment, asString(assignment.updatedAt));
-    } catch {
-      // D1 write is best-effort
-    }
-  }
   const actor = {
     uid,
     userId: asString(userData?.userId) || undefined,
@@ -1496,31 +1382,13 @@ const upsertRbacAssignment = async (request: NextRequest, uid: string): Promise<
 const disableRbacUser = async (request: NextRequest, uid: string): Promise<Response> => {
   const context = await requirePermission(request, 'rbac.write');
   await requireUnlockForMutation(request, context);
-  const db = await getAdminD1Database();
-  let existing: AnyRecord | null = null;
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      existing = await readAdminD1Record(db, ADMIN_D1_TABLES.rbacAssignments, 'uid', uid) as AnyRecord | null;
-    } catch {
-      existing = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
-    }
-  } else {
-    existing = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
-  }
+  let existing: AnyRecord | null = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
   if (uid === context.uid) httpError(409, 'rbac_self_disable_forbidden');
   if (asString(existing?.role) === 'super_admin' && asLower(existing?.status) !== 'disabled' && (await countActiveSuperAdmins()) <= 1) {
     httpError(409, 'rbac_last_super_admin_forbidden');
   }
   const now = nowIso();
   const assignment = await writeRecord(COLLECTIONS.adminRbacAssignments, uid, { status: 'disabled', updatedAt: now, updatedBy: context.uid }, true);
-  if (db) {
-    try {
-      await writeAdminD1Record(db, ADMIN_D1_TABLES.rbacAssignments, 'uid', uid, { ...existing, status: 'disabled', updatedAt: now, updatedBy: context.uid }, now);
-    } catch {
-      // D1 write is best-effort
-    }
-  }
   const actor = {
     uid,
     userId: asString(existing?.userId) || undefined,
@@ -1539,27 +1407,9 @@ const disableRbacUser = async (request: NextRequest, uid: string): Promise<Respo
 const enableRbacUser = async (request: NextRequest, uid: string): Promise<Response> => {
   const context = await requirePermission(request, 'rbac.write');
   await requireUnlockForMutation(request, context);
-  const db = await getAdminD1Database();
-  let existing: AnyRecord | null = null;
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      existing = await readAdminD1Record(db, ADMIN_D1_TABLES.rbacAssignments, 'uid', uid) as AnyRecord | null;
-    } catch {
-      existing = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
-    }
-  } else {
-    existing = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
-  }
+  let existing: AnyRecord | null = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
   const now = nowIso();
   const assignment = await writeRecord(COLLECTIONS.adminRbacAssignments, uid, { status: 'active', updatedAt: now, updatedBy: context.uid }, true);
-  if (db) {
-    try {
-      await writeAdminD1Record(db, ADMIN_D1_TABLES.rbacAssignments, 'uid', uid, { ...(existing || {}), status: 'active', updatedAt: now, updatedBy: context.uid }, now);
-    } catch {
-      // D1 write is best-effort
-    }
-  }
   const actor = {
     uid,
     userId: asString(existing?.userId) || undefined,
@@ -1586,82 +1436,24 @@ const listAuditEventsHandler = async (request: NextRequest): Promise<Response> =
     action: asString(request.nextUrl.searchParams.get('action')),
     resourceType: asString(request.nextUrl.searchParams.get('resourceType')),
   };
-  let items: Array<{ id: string; data: AnyRecord }>;
-  const db = await getAdminD1Database();
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      // Build SQL WHERE clauses from indexed columns
-      const conditions: string[] = [];
-      const params: unknown[] = [];
-      if (queryTokens.actorUid) { conditions.push('actor_uid = ?'); params.push(queryTokens.actorUid); }
-      if (queryTokens.subjectUid) { conditions.push('subject_uid = ?'); params.push(queryTokens.subjectUid); }
-      if (queryTokens.action) { conditions.push('action = ?'); params.push(queryTokens.action); }
-      if (queryTokens.resourceType) { conditions.push('resource_type = ?'); params.push(queryTokens.resourceType); }
-      const whereClause = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '';
-      const rows = await readAdminD1Rows(db,
-        `SELECT event_id, payload_json FROM ${ADMIN_D1_TABLES.auditEvents}${whereClause} ORDER BY sequence DESC LIMIT ?`,
-        ...params, limit * 2, // Read extra for post-filtering
-      );
-      let filtered = rows
-        .map((row) => {
-          const data = parseAdminPersistedJsonRecord(asString(row.payload_json)) || {};
-          return { id: asString(row.event_id) || asString(data.eventId), data };
-        })
-        .filter((item) => item.id);
-      // Apply in-memory filters for fields not indexed in D1
-      if (queryTokens.actorUserId) {
-        filtered = filtered.filter((item) => asString(item.data.actorUserId) === queryTokens.actorUserId);
-      }
-      if (queryTokens.subjectUserId) {
-        filtered = filtered.filter((item) => asString(item.data.subjectUserId) === queryTokens.subjectUserId);
-      }
-      items = filtered.slice(0, limit);
-    } catch {
-      items = await queryRecords(COLLECTIONS.adminAuditEvents, {
-        filter: (row) => (
-          (!queryTokens.actorUid || asString(row.data.actorUid) === queryTokens.actorUid)
-          && (!queryTokens.actorUserId || asString(row.data.actorUserId) === queryTokens.actorUserId)
-          && (!queryTokens.subjectUid || asString(row.data.subjectUid) === queryTokens.subjectUid)
-          && (!queryTokens.subjectUserId || asString(row.data.subjectUserId) === queryTokens.subjectUserId)
-          && (!queryTokens.action || asString(row.data.action) === queryTokens.action)
-          && (!queryTokens.resourceType || asString(row.data.resourceType) === queryTokens.resourceType)
-        ),
-        sort: (left, right) => asPositiveInt(right.data.sequence) - asPositiveInt(left.data.sequence),
-        limit,
-      });
-    }
-  } else {
-    items = await queryRecords(COLLECTIONS.adminAuditEvents, {
-      filter: (row) => (
-        (!queryTokens.actorUid || asString(row.data.actorUid) === queryTokens.actorUid)
-        && (!queryTokens.actorUserId || asString(row.data.actorUserId) === queryTokens.actorUserId)
-        && (!queryTokens.subjectUid || asString(row.data.subjectUid) === queryTokens.subjectUid)
-        && (!queryTokens.subjectUserId || asString(row.data.subjectUserId) === queryTokens.subjectUserId)
-        && (!queryTokens.action || asString(row.data.action) === queryTokens.action)
-        && (!queryTokens.resourceType || asString(row.data.resourceType) === queryTokens.resourceType)
-      ),
-      sort: (left, right) => asPositiveInt(right.data.sequence) - asPositiveInt(left.data.sequence),
-      limit,
-    });
-  }
+  let items: Array<{ id: string; data: AnyRecord }> = await queryRecords(COLLECTIONS.adminAuditEvents, {
+    filter: (row) => (
+      (!queryTokens.actorUid || asString(row.data.actorUid) === queryTokens.actorUid)
+      && (!queryTokens.actorUserId || asString(row.data.actorUserId) === queryTokens.actorUserId)
+      && (!queryTokens.subjectUid || asString(row.data.subjectUid) === queryTokens.subjectUid)
+      && (!queryTokens.subjectUserId || asString(row.data.subjectUserId) === queryTokens.subjectUserId)
+      && (!queryTokens.action || asString(row.data.action) === queryTokens.action)
+      && (!queryTokens.resourceType || asString(row.data.resourceType) === queryTokens.resourceType)
+    ),
+    sort: (left, right) => asPositiveInt(right.data.sequence) - asPositiveInt(left.data.sequence),
+    limit,
+  });
   return json({ ok: true, items: items.map((row) => row.data), count: items.length, nextCursor: null });
 };
 
 const getAuditEventByIdHandler = async (request: NextRequest, eventId: string): Promise<Response> => {
   await requirePermission(request, 'audit.read');
-  const db = await getAdminD1Database();
-  let event: AnyRecord | null = null;
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      event = await readAdminD1Record(db, ADMIN_D1_TABLES.auditEvents, 'event_id', eventId) as AnyRecord | null;
-    } catch {
-      event = await readRecord(COLLECTIONS.adminAuditEvents, eventId);
-    }
-  } else {
-    event = await readRecord(COLLECTIONS.adminAuditEvents, eventId);
-  }
+  const event: AnyRecord | null = await readRecord(COLLECTIONS.adminAuditEvents, eventId);
   if (!event) httpError(404, 'Audit event not found.');
   return json({ event });
 };
@@ -3466,25 +3258,6 @@ const buildAdminMoneySummary = async (
 };
 
 const readAdminAuditRows = async (limit: number): Promise<Array<{ id: string; data: AnyRecord }>> => {
-  const db = await getAdminD1Database();
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      const rows = await readAdminD1Rows(db, `SELECT event_id, payload_json FROM ${ADMIN_D1_TABLES.auditEvents} ORDER BY sequence DESC LIMIT ?`, limit);
-      return rows
-        .map((row) => {
-          const data = parseAdminPersistedJsonRecord(asString(row.payload_json)) || {};
-          return { id: asString(row.event_id) || asString(data.eventId), data };
-        })
-        .filter((item) => item.id && Object.keys(item.data).length > 0)
-        .slice(0, limit);
-    } catch {
-      return queryRecords(COLLECTIONS.adminAuditEvents, {
-        sort: (left, right) => asPositiveInt(right.data.sequence) - asPositiveInt(left.data.sequence),
-        limit,
-      });
-    }
-  }
   return queryRecords(COLLECTIONS.adminAuditEvents, {
     sort: (left, right) => asPositiveInt(right.data.sequence) - asPositiveInt(left.data.sequence),
     limit,
@@ -3492,26 +3265,6 @@ const readAdminAuditRows = async (limit: number): Promise<Array<{ id: string; da
 };
 
 const readAdminAuditRowsForUid = async (uid: string, limit: number): Promise<Array<{ id: string; data: AnyRecord }>> => {
-  const db = await getAdminD1Database();
-  if (db) {
-    try {
-      await ensureAdminD1Schema(db);
-      const rows = await readAdminD1Rows(db, `SELECT event_id, payload_json, sequence FROM ${ADMIN_D1_TABLES.auditEvents} WHERE actor_uid = ? OR subject_uid = ? ORDER BY sequence DESC LIMIT ?`, uid, uid, limit);
-      return rows
-        .map((row) => {
-          const data = parseAdminPersistedJsonRecord(asString(row.payload_json)) || {};
-          return { id: asString(row.event_id) || asString(data.eventId), data };
-        })
-        .filter((item) => item.id && Object.keys(item.data).length > 0)
-        .slice(0, limit);
-    } catch {
-      return queryRecords(COLLECTIONS.adminAuditEvents, {
-        filter: (row) => asString(row.data.subjectUid) === uid || asString(row.data.actorUid) === uid,
-        sort: (left, right) => asPositiveInt(right.data.sequence) - asPositiveInt(left.data.sequence),
-        limit,
-      });
-    }
-  }
   return queryRecords(COLLECTIONS.adminAuditEvents, {
     filter: (row) => asString(row.data.subjectUid) === uid || asString(row.data.actorUid) === uid,
     sort: (left, right) => asPositiveInt(right.data.sequence) - asPositiveInt(left.data.sequence),

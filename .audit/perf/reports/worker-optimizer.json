@@ -1,0 +1,92 @@
+{
+  "agent": "worker-optimizer",
+  "timestamp": "2026-06-11T00:00:00.000Z",
+  "score": 65,
+  "criticalCount": 1,
+  "highCount": 3,
+  "mediumCount": 3,
+  "lowCount": 2,
+  "findings": [
+    {
+      "severity": "critical",
+      "title": "TTS API uses DB kvStore table as job cache instead of Cloudflare KV",
+      "description": "api.v2.tts.ts uses the SQLite kvStore table for caching TTS job results, storing base64-encoded binary audio. This bypasses Cloudflare KV which is purpose-built for this use case with sub-millisecond reads and automatic TTL.",
+      "impact": "Large base64 audio blobs waste DB storage and I/O. Each cache miss does a full DB query (~5-10ms) instead of KV read (<5ms). KV TTL is manual/emulated via expiresAt column.",
+      "fix": "Migrate TTS job caching from kvStore DB table to Cloudflare KV (CACHE binding). KV supports automatic TTL expiry and has much lower latency. The kvStore table should only be used for truly transactional small data.",
+      "effort": "2-3 hours",
+      "file": "frontend/app/routes/api.v2.tts.ts"
+    },
+    {
+      "severity": "high",
+      "title": "Sequential await calls serialize TTS processing pipeline",
+      "description": "TTS handler makes sequential calls: DB lookup → synthesize → DB write → response. For multi-chunk TTS generation (e.g., book chapter), chunks are synthesized one-at-a-time.",
+      "impact": "Multi-chunk TTS latency multiplies by chunk count (e.g., 10 chunks × 3s = 30s total). Parallel synthesis could reduce to ~3-5s.",
+      "fix": "Use Promise.allSettled for parallel TTS chunk synthesis where chunks are independent. Use Promise.all for parallel DB operations (write + cache simultaneously).",
+      "effort": "1-2 hours"
+    },
+    {
+      "severity": "high",
+      "title": "Missing Cache-Control headers on cacheable API responses",
+      "description": "GET endpoints for library, billing, account, voice lists likely don't set Cache-Control headers. ssrCache.ts exists but isn't consistently applied to all route handlers.",
+      "impact": "Browser/CDN won't cache API responses. Every navigation re-fetches the same data from origin. Increases latency and Worker invocation count.",
+      "fix": "Add Cache-Control headers to GET endpoints: `public, s-maxage=60, stale-while-revalidate=300`. Apply ssrCache.ts helper consistently across all route handlers.",
+      "effort": "1-2 hours"
+    },
+    {
+      "severity": "high",
+      "title": "Large response bodies read fully into memory before streaming",
+      "description": "API handlers for audio content (TTS, studio) construct full response bodies in memory. Vertex AI responses with base64 audio are fully buffered.",
+      "impact": "Increases Worker memory pressure. Under concurrent load, can exceed 128MB limit. Also increases TTFB since entire response must be ready before first byte.",
+      "fix": "Use streaming responses. Pipe Vertex AI stream through. For R2 audio files, use .get() which returns ReadableStream natively.",
+      "effort": "2-4 hours"
+    },
+    {
+      "severity": "medium",
+      "title": "Multiple sequential DB queries per TTS request",
+      "description": "TTS endpoint performs 3-4 DB operations per request: check cache, deduct user balance, insert generation record, possibly update monthly tokens. Each adds ~5-10ms.",
+      "impact": "15-40ms of DB time before synthesis starts. Compounds under concurrent requests.",
+      "fix": "Use Drizzle batch API for independent operations. Use transactions for dependent operations. Defer non-critical writes to after response is sent.",
+      "effort": "1-2 hours"
+    },
+    {
+      "severity": "medium",
+      "title": "Rate limiter keys may not be consistently passed in handler code",
+      "description": "6 CF native rate limiters configured (TTS, VC, API, ADMIN, AUTH, PUBLIC) but handler code may not consistently pass the correct key (userId vs IP).",
+      "impact": "Rate limiting may be ineffective if key is missing or incorrect.",
+      "fix": "Audit all API route handlers to ensure correct rate limiter keying. Auth routes → IP, TTS/VC → userId.",
+      "effort": "1 hour"
+    },
+    {
+      "severity": "medium",
+      "title": "Vertex AI REST calls may not reuse connections efficiently",
+      "description": "REST API calls to Vertex AI for TTS synthesis may open new connections per request if connection pooling isn't configured.",
+      "impact": "TLS handshake adds ~100-200ms per new connection. For multi-chunk synthesis, this multiplies.",
+      "fix": "Workers' global fetch handles connection coalescing, but verify concurrent requests reuse connections. Consider HTTP/2 multiplexing.",
+      "effort": "1 hour"
+    },
+    {
+      "severity": "low",
+      "title": "Service Worker may lack cache-first strategy for static assets",
+      "description": "sw.js is registered but cache strategies (cache-first for assets, stale-while-revalidate for APIs) are not confirmed.",
+      "impact": "Repeat visits always fetch chunks from network instead of local cache.",
+      "fix": "Audit sw.js and add cache-first for build assets, stale-while-revalidate for API GET.",
+      "effort": "1-2 hours"
+    },
+    {
+      "severity": "low",
+      "title": "Large Vertex AI JSON parsing may block event loop",
+      "description": "JSON.parse of ~100KB+ Vertex AI responses with base64 audio conversion can block event loop.",
+      "impact": "May exceed 5ms CPU budget under concurrency.",
+      "fix": "Consider streaming JSON parsing for large responses. Offload base64 decode to microtask.",
+      "effort": "2-4 hours"
+    }
+  ],
+  "recommendations": [
+    "Move TTS job cache from DB kvStore table to Cloudflare KV",
+    "Use Promise.all for parallel TTS chunk synthesis",
+    "Apply consistent Cache-Control headers to GET endpoints",
+    "Stream audio responses instead of full buffering",
+    "Batch independent DB operations with Drizzle transactions",
+    "Audit rate limiter keying across all route handlers"
+  ]
+}

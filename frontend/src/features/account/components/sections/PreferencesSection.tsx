@@ -1,8 +1,10 @@
 import React from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useUiStore } from '@/features/workspace/stores/useUiStore';
 import { UI_BRAND_THEME_CONFIGS, UI_BRAND_THEME_ORDER, type UiBrandThemeId } from '@/shared/theme/brandThemes';
 import { Sparkles, Type } from 'lucide-react';
 import { cardInsetClass } from '../AccountShared';
+import { cn } from '@/ui/cn';
 import type { ThemeChoice } from '../../model/types';
 
 interface PreferencesSectionProps {
@@ -20,7 +22,15 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
   brandThemeChoice,
   setBrandThemeChoice,
 }) => {
-  const { uiFontScale, setUiFontScale, resolvedTheme, setUiTheme, setUiBrandTheme } = useUiStore();
+  const { uiFontScale, setUiFontScale, resolvedTheme, setUiTheme, setUiBrandTheme } = useUiStore(
+    useShallow((s) => ({
+      uiFontScale: s.uiFontScale,
+      setUiFontScale: s.setUiFontScale,
+      resolvedTheme: s.resolvedTheme,
+      setUiTheme: s.setUiTheme,
+      setUiBrandTheme: s.setUiBrandTheme,
+    }))
+  );
 
   const handleThemeChange = (choice: 'light' | 'dark' | 'system') => {
     // Sync useAccountData state
@@ -53,7 +63,7 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
   const getSwatchGradient = (id: UiBrandThemeId) => {
     switch (id) {
       case 'vflow':
-        return 'bg-gradient-to-tr from-[#4f7cff] to-[#47d6ca]';
+        return 'bg-gradient-to-tr from-[var(--vf-accent-secondary)] to-[var(--vf-accent-primary)]';
       case 'neon':
         return 'bg-gradient-to-tr from-[#8b5cf6] to-[#22d3ee]';
       case 'aurora':
@@ -70,7 +80,7 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
   return (
     <div className="space-y-4">
       {/* Managed Preference Header */}
-      <div className={`relative overflow-hidden rounded-xl border p-4 transition-all hover:shadow-2xl ${cardInsetClass(isDarkUi)}`}>
+      <div className={cn('relative overflow-hidden rounded-xl border p-4 transition-all hover:shadow-2xl', cardInsetClass(isDarkUi))}>
         <div className="absolute -left-12 -top-12 h-32 w-32 rounded-full bg-violet-500/10 blur-[60px] opacity-80" />
         <div className="absolute inset-0 bg-gradient-to-br from-violet-500/[0.03] to-transparent pointer-events-none" />
         
@@ -80,8 +90,8 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
               <Sparkles size={20} className="drop-shadow-[0_0_8px_rgba(139,92,246,0.4)]" />
             </div>
             <div>
-              <h2 className={`text-sm font-black tracking-tighter ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>Appearance Settings</h2>
-              <p className={`mt-0.5 text-xs font-bold ${isDarkUi ? 'text-slate-400/80' : 'text-slate-500/80'} tracking-tight`}>
+              <h2 className={cn('text-sm font-black tracking-tighter', isDarkUi ? 'text-white' : 'text-slate-900')}>Appearance Settings</h2>
+              <p className={cn('mt-0.5 text-xs font-bold tracking-tight', isDarkUi ? 'text-slate-400/80' : 'text-slate-500/80')}>
                 Configure and persist your custom workspace colors, theme overrides, and UI scales.
               </p>
             </div>
@@ -90,13 +100,13 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
       </div>
 
       <div>
-        <h3 className={`text-xs font-black uppercase tracking-[0.3em] px-1 ${isDarkUi ? 'text-white/30' : 'text-slate-900/30'}`}>Appearance</h3>
+        <h3 className={cn('text-xs font-black uppercase tracking-[0.3em] px-1', isDarkUi ? 'text-white/30' : 'text-slate-900/30')}>Appearance</h3>
       </div>
 
       <div className={`rounded-xl border p-4 space-y-4 ${cardInsetClass(isDarkUi)} shadow-xl`}>
         {/* Interface Theme */}
         <div>
-          <div className={`mb-2 text-xs font-bold uppercase tracking-[0.16em] ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div className={cn('mb-2 text-xs font-bold uppercase tracking-[0.16em]', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>
             Interface Theme
           </div>
           <div className="grid grid-cols-3 gap-1 bg-black/10 dark:bg-white/5 p-1 rounded-xl">
@@ -124,7 +134,7 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
 
         {/* Brand Palette */}
         <div>
-          <div className={`mb-2 text-xs font-bold uppercase tracking-[0.16em] ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div className={cn('mb-2 text-xs font-bold uppercase tracking-[0.16em]', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>
             Brand Palette
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -155,7 +165,7 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
               );
             })}
           </div>
-          <div className={`mt-2 text-xs ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>
+          <div className={cn('mt-2 text-xs', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>
             Active: {activeThemeLabel} · {brandLabel}
           </div>
         </div>

@@ -1,0 +1,7 @@
+{
+  "agent": "diagram-composer",
+  "timestamp": "2026-06-11T12:10:00.000Z",
+  "featureName": "V-Flow AI Full Re-Architecture",
+  "diagramFiles": [".design/audit-architecture/artifacts/diagrams.md"],
+  "outputFile": ".design/audit-architecture/reports/diagram-composer.json"
+}

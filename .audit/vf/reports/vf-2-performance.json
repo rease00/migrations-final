@@ -1,0 +1,33 @@
+{
+  "agent": "vf-2-performance",
+  "phase": 2,
+  "archetype": "performance",
+  "architecture": {
+    "workers":3,
+    "requestFlow":"Browser → Cloudflare CDN → Worker (SSR/SPA) → External APIs (Vertex AI, Stripe, Turso DB)",
+    "asyncProcessing":"Queue-based TTS generation via vf-tts-jobs queue",
+    "cachingStrategy":"Workers KV (CACHE), aggressive static asset caching (max-age=31536000)"
+  },
+  "strengths": [
+    "SPA routes skip SSR — reduces Worker CPU time for authenticated pages",
+    "Queue-based TTS generation prevents request timeout for long-running operations",
+    "KV caching for frequently accessed data",
+    "Vertex AI multi-project routing for redundancy and load distribution",
+    "Missing rate limit check returns early before expensive operations"
+  ],
+  "issues": [
+    "SSR routes without loaders waste Worker CPU cycles",
+    "Potential N+1 queries in list endpoints (not verified — needs query analysis)",
+    "No response compression for large JSON payloads",
+    "No cache headers on API responses",
+    "DB connection overhead on every request (Turso libsql connection per request)"
+  ],
+  "recommendations": [
+    "Add response caching headers to GET API endpoints",
+    "Optimize Turso DB connections — use connection pooling",
+    "Add compression for large TTS audio and JSON responses",
+    "Profile Worker CPU time — identify heaviest endpoints",
+    "Consider stale-while-revalidate for KV-cached data"
+  ],
+  "score": 72
+}

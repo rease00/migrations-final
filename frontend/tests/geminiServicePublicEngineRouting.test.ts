@@ -5,17 +5,6 @@ const authFetchMock = vi.hoisted(() => vi.fn());
 const createTtsJobMock = vi.hoisted(() => vi.fn());
 const decodeAudioDataMock = vi.hoisted(() => vi.fn());
 const fetchMock = vi.hoisted(() => vi.fn());
-const googleGenAIConstructorMock = vi.hoisted(() => vi.fn(() => ({
-  models: {
-    generateContent: vi.fn(),
-  },
-})));
-
-vi.mock('@google/genai', () => ({
-  GoogleGenAI: googleGenAIConstructorMock,
-  Modality: { AUDIO: 'AUDIO' },
-}));
-
 vi.mock('../services/authHttpClient', () => ({
   authFetch: (...args: unknown[]) => authFetchMock(...args),
 }));
@@ -195,7 +184,6 @@ describe('generateSpeech public engine routing', () => {
     }));
     expect(String(payload.voice || payload.voice_id || payload.voiceName || '').toLowerCase()).toBe('fenrir');
     expect(decodeAudioDataMock).toHaveBeenCalledTimes(1);
-    expect(googleGenAIConstructorMock).not.toHaveBeenCalled();
   });
 
   it('uses the native studio stream route directly when the resolved runtime URL points at native studio streaming', async () => {
@@ -344,6 +332,5 @@ describe('generateSpeech public engine routing', () => {
       { requireAuth: true }
     );
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain('https://example.com/reference.wav');
-    expect(googleGenAIConstructorMock).not.toHaveBeenCalled();
   });
 });

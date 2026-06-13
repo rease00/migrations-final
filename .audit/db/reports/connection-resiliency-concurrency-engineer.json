@@ -1,0 +1,188 @@
+{
+  "agent": "connection-resiliency-concurrency-engineer",
+  "score": 45,
+  "rating": "HIGH",
+  "connectionConfig": {
+    "type": "HTTP edge (@libsql/client/web)",
+    "pooling": "None — singleton client via Proxy pattern",
+    "retryConfig": "None — no automatic retry on transient errors",
+    "timeoutConfig": "None — no query timeout configured",
+    "connectionLifecycle": "Module-level singleton, lazy initialized, never closed",
+    "tlsEnabled": true,
+    "authMechanism": "Bearer token via authToken"
+  },
+  "poolAnalysis": {
+    "safeForWorkers": true,
+    "explanation": "Cloudflare Workers create a new isolate per request. The singleton Drizzle client is recreated per isolate (since modules are evaluated per request in Workers' frozen modules), so connection sharing between requests is not an issue. Each request gets its own client instance.",
+    "concern": "The Proxy-based 'db' export (drizzleClient.ts:150) uses a lazy getter that calls getDrizzleDb() on every property access. Since Workers may reuse the module evaluation cache across requests in the same isolate (if using module-level caching), the singleton _drizzle could be shared. This is generally safe with Turso's HTTP mode since each query is independent."
+  },
+  "retryAnalysis": {
+    "hasRetryLogic": false,
+    "patternsFound": [
+      {
+        "pattern": "try/catch with silent failure",
+        "location": "account/service.ts (multiple locations)",
+        "details": "Every DB operation in account/service.ts wraps in try/catch with empty catch block or minimal logging. On transient failure (network issue, Turso timeout), the error is swallowed and the function returns null/default — no retry attempt."
+      },
+      {
+        "pattern": "No exponential backoff",
+        "location": "All service files",
+        "details": "No retry with backoff on any DB operation. If a query fails due to rate limiting (HTTP 429) or transient error, it fails immediately."
+      },
+      {
+        "pattern": "Error logging varies",
+        "location": "apiWrapper.ts:232",
+        "details": "apiWrapper.ts logs errors but account/service.ts uses empty catch blocks with comments like '// Turso query failed' but no actual error logging."
+      }
+    ]
+  },
+  "writeConflictAnalysis": {
+    "optimisticLocking": {
+      "implemented": false,
+      "details": "Schema has version column on user_profiles for optimistic locking, but NO service code actually checks or increments version on updates. The version field exists in schema but is dead code — no SELECT ... WHERE version=N or UPDATE ... SET version=version+1 anywhere in the codebase."
+    },
+    "selectThenUpdatePatterns": [
+      {
+        "location": "account/service.ts:readPersistedEntitlementRecord → updateAccountEntitlements",
+        "risk": "Race condition window between SELECT and UPSERT. Two concurrent requests could both read the same entitlement, apply different patches, and the second UPSERT overwrites the first without merging.",
+        "severity": "HIGH",
+        "fix": "Use atomic upsert (onConflictDoUpdate) with version check, or batch patches at the application layer"
+      },
+      {
+        "location": "billing/service.ts:976-1050",
+        "risk": "entitlements select → insert/update pattern on billing operations. No transaction wrapping the select + insert sequence.",
+        "severity": "HIGH",
+        "fix": "Wrap in transaction or use Drizzle's upsert pattern"
+      },
+      {
+        "location": "apiWrapper.ts:205-230 (lazy sync)",
+        "risk": "Sequential inserts for user_profiles and wallets with onConflictDoNothing. The onConflictDoNothing handles duplicate key conflicts but does not prevent partial failure (user_profiles insert succeeds, wallets insert fails).",
+        "severity": "MEDIUM",
+        "fix": "Use Promise.allSettled or wrap in transaction"
+      }
+    ],
+    "walletBalanceUpdates": {
+      "hasAtomicUpdates": false,
+      "riskLevel": "CRITICAL",
+      "description": "Wallet balance updates are performed as SELECT (read current balance) → calculate new balance → UPDATE (write). Between SELECT and UPDATE, another request could have modified the balance, causing a lost update.",
+      "fix": "Use atomic SQL: UPDATE wallets SET vn_balance = vn_balance + ? WHERE uid = ?. Or use optimistic locking with version column."
+    },
+    "transactionUsage": {
+      "transactionsFound": 0,
+      "riskLevel": "HIGH",
+      "description": "Zero explicit database transactions found. All multi-step operations (select then update, select then insert) rely on individual atomic statements without wrapping in a transaction. In SQLite, this means no isolation between operations."
+    }
+  },
+  "sqliteConcurrencyAtScale": {
+    "walMode": {
+      "supported": true,
+      "details": "Turso uses WAL mode which permits concurrent readers + 1 writer. This is adequate up to ~100K concurrent users for typical read-heavy workloads."
+    },
+    "writeBottleneckTables": [
+      {
+        "table": "wallets",
+        "reason": "Every TTS/VC generation updates wallet balances. High write contention.",
+        "projectedIssue": "SQLITE_BUSY at ~500 concurrent writes/second to same wallet row"
+      },
+      {
+        "table": "monthly_tokens",
+        "reason": "Token usage incremented on every generation. PK is (uid, month) — each user has one row per month.",
+        "projectedIssue": "Write contention per-user row at high frequency"
+      },
+      {
+        "table": "tts_generation_history",
+        "reason": "Every generation inserts a row. Append-heavy workload — less contention.",
+        "projectedIssue": "Minimal (append pattern). INSERT into table with auto-increment is efficient."
+      },
+      {
+        "table": "billing_wallet_transactions",
+        "reason": "Every financial operation inserts a record. Append-heavy.",
+        "projectedIssue": "Minimal (append pattern)."
+      }
+    ],
+    "deadlockRisk": "LOW",
+    "explanation": "SQLite uses database-level locking (not row-level). In WAL mode, readers don't block writers and writers don't block readers. The 1-writer limit means writes are serialized at the database level — no deadlock possible, but write throughput is capped."
+  },
+  "connectionLifecycle": {
+    "openConnections": "Module-level singleton — stays open for lifecycle of module",
+    "closeOnShutdown": false,
+    "closeOnError": false,
+    "workerSafety": "SAFE in Workers — each isolate gets fresh module evaluation, so singleton is per-request",
+    "nodeSafety": "NOT IDEAL in Node.js — singleton persists across requests. For long-running Node processes, the connection should be managed with a pool."
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "CRITICAL",
+      "category": "write-conflict",
+      "title": "No optimistic locking implemented despite version column existing",
+      "location": "shared/schema.ts + service files",
+      "description": "user_profiles.version column was added in migration 0003 for optimistic locking, but NO service code reads the version before updates or increments it. The column is dead schema. Every wallet/balance update has a race condition window.",
+      "estimatedImpact": "Lost update bugs on wallet balances. Two concurrent TTS requests could both read balance=100, each deduct 10, both write 90 — losing 10. At scale, this causes silent balance discrepancies.",
+      "fix": "Implement version check on all user_profiles and wallets updates: UPDATE ... SET version = version + 1 WHERE uid = ? AND version = ?",
+      "codeSnippet": "const result = await db.update(userProfiles)\n  .set({ vnBalance: newBalance, version: currentVersion + 1 })\n  .where(and(eq(userProfiles.uid, uid), eq(userProfiles.version, currentVersion)))\nif (result.rowsAffected === 0) throw new Error('Concurrent update detected');"
+    },
+    {
+      "id": "CR-002",
+      "severity": "CRITICAL",
+      "category": "write-conflict",
+      "title": "Zero explicit database transactions used — SELECT-then-UPDATE race window everywhere",
+      "location": "All service files",
+      "description": "No database transactions found anywhere in the codebase. All multi-step operations (read-balance → calculate → write-balance) execute as individual statements without isolation. In SQLite, each statement is auto-committed.",
+      "estimatedImpact": "Every balance update, entitlement change, and token deduction has a race condition. Data inconsistency guaranteed under concurrent load.",
+      "fix": "Wrap related reads and writes in transactions. For SQLite: use db.transaction(tx => { ... }) pattern.",
+      "codeSnippet": "await db.transaction(async (tx) => {\n  const balance = await tx.select().from(wallets).where(eq(wallets.uid, uid)).get();\n  await tx.update(wallets).set({ vnBalance: balance.vnBalance - cost }).where(eq(wallets.uid, uid));\n});"
+    },
+    {
+      "id": "CR-003",
+      "severity": "HIGH",
+      "category": "retry-logic",
+      "title": "No retry logic on any DB operation — transient errors cause silent data loss",
+      "location": "account/service.ts, billing/service.ts",
+      "description": "Every DB operation in service files uses try/catch with empty catch blocks. On a transient Turso error (network blip, rate limit 429, server 503), the error is swallowed and the operation silently fails.",
+      "estimatedImpact": "Silent data loss. Wallet updates that fail due to transient errors are lost without retry or alert. Users may see stale data and never know.",
+      "fix": "Add retry with exponential backoff to all write operations. Log errors on final failure. Consider CF Queues for critical writes (wallet, billing).",
+      "codeSnippet": "async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {\n  for (let i = 0; i < maxRetries; i++) {\n    try { return await fn(); }\n    catch (e) { if (i === maxRetries - 1) throw e; await sleep(100 * Math.pow(2, i)); }\n  }\n  throw new Error('Unreachable');\n}"
+    },
+    {
+      "id": "CR-004",
+      "severity": "HIGH",
+      "category": "error-handling",
+      "title": "Empty catch blocks swallow DB errors — observability blind spot",
+      "location": "account/service.ts",
+      "description": "account/service.ts has empty catch blocks with only a comment '// Turso query failed' but no console.error, no error reporting, no metrics. Production errors are invisible.",
+      "estimatedImpact": "Complete observability blind spot on DB failures. Cannot detect or alert on production database issues.",
+      "fix": "Add console.error with meaningful context. Use error reporting service for critical operations.",
+      "codeSnippet": "catch (e) {\n  console.error(`[Turso] readPersistedProfileRecord failed for uid=${uid}:`, e);\n}"
+    },
+    {
+      "id": "CR-005",
+      "severity": "MEDIUM",
+      "category": "connection-config",
+      "title": "No query timeout — slow queries block indefinitely in Workers",
+      "location": "frontend/src/server/db/drizzleClient.ts",
+      "description": "Drizzle client is created without any timeout configuration. In Cloudflare Workers (max execution 30s for requests, 15min for cron), a slow or hanging Turso query could exhaust the entire request budget.",
+      "estimatedImpact": "A single slow query can cause a request timeout (HTTP 524). At scale, a Turso slowdown cascades to all Workers.",
+      "fix": "Add timeout to @libsql/client/web configuration or wrap queries with AbortController timeout.",
+      "codeSnippet": "const controller = new AbortController();\nconst timeout = setTimeout(() => controller.abort(), 5000);\ntry {\n  const result = await db.select().from(table).all({ signal: controller.signal });\n} finally { clearTimeout(timeout); }"
+    },
+    {
+      "id": "CR-006",
+      "severity": "MEDIUM",
+      "category": "sqlite-concurrency",
+      "title": "Wallet balance updates on hot row — write contention at 10M+",
+      "location": "wallets table + API middleware",
+      "description": "The wallets table has 5 balance columns updated on every TTS/VC generation. At 10M users with 2 generations/day = 20M writes/day peak. SQLite's single-writer model serializes these writes.",
+      "estimatedImpact": "Write latency spikes. SQLITE_BUSY errors under peak load. Users see 'try again' errors on balance updates.",
+      "fix": "Use atomic increment: UPDATE wallets SET vn_balance = vn_balance + delta WHERE uid = ?. Offload high-frequency writes to CF Queues.",
+      "codeSnippet": "// Atomic: UPDATE wallets SET vn_balance = vn_balance - 10 WHERE uid = 'user1' AND vn_balance >= 10\n// Queue: await env.QUEUES.send({ type: 'deduct_vn', uid: 'user1', amount: 10 })"
+    }
+  ],
+  "summary": {
+    "critical": 2,
+    "high": 2,
+    "medium": 2,
+    "low": 0,
+    "total": 6
+  }
+}

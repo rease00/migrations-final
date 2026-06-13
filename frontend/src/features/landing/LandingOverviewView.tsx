@@ -40,10 +40,10 @@ export function LandingOverviewView({
               multi-speaker scenes, AI direction, and studio-level review.
             </p>
             <div className="lp-hero__actions" data-vf-reveal style={delay(300)}>
-              <a href={APP_ROUTE_PATHS.studio} className="lp-btn-primary">
+              <a href={APP_ROUTE_PATHS.studio} className="lp-btn-primary" role="button">
                 Open Studio <ArrowRight size={16} />
               </a>
-              <a href="/landing/single-voice" className="lp-btn-secondary">
+              <a href="/landing/single-voice" className="lp-btn-secondary" role="button">
                 Start the tour
               </a>
             </div>
@@ -71,16 +71,16 @@ export function LandingOverviewView({
                   ))}
                 </div>
                 <div className="lp-stage__body">
-                  <p style={{ color: 'var(--lp-accent, #38e8d0)', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', margin: '0 0 0.45rem' }}>
+                  <p style={{ color: 'var(--lp-accent, #38e8d0)', fontSize: 'clamp(0.65rem, 1.5vw, 0.72rem)', fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', margin: '0 0 0.45rem' }}>
                     {featuredScene.useCase} / {featuredScene.market}
                   </p>
                   <h3 style={{ color: 'white', fontSize: '1.05rem', fontWeight: 800, margin: '0 0 0.45rem' }}>
                     {featuredScene.title}
                   </h3>
-                  <p style={{ color: 'rgba(203,213,225,0.72)', fontSize: '0.88rem', lineHeight: 1.65, margin: '0 0 1rem' }}>
+                  <p style={{ color: 'rgba(210,220,232,0.82)', fontSize: '0.88rem', lineHeight: 1.65, margin: '0 0 1rem' }}>
                     {featuredScene.summary}
                   </p>
-                  <p style={{ color: 'rgba(203,213,225,0.52)', fontStyle: 'italic', fontSize: '0.8rem', margin: 0 }}>
+                  <p style={{ color: 'rgba(210,220,232,0.78)', fontStyle: 'italic', fontSize: '0.82rem', margin: 0 }}>
                     {featuredScene.cue}
                   </p>
                 </div>
@@ -105,19 +105,19 @@ export function LandingOverviewView({
             </p>
           </div>
           <div className="lp-features__grid">
-            <a href="/landing/single-voice" className="lp-feature-card" data-vf-reveal>
+            <a href="/landing/single-voice" className="lp-feature-card" data-vf-reveal role="button">
               <div className="lp-feature-icon"><Mic2 size={20} /></div>
               <h3 className="lp-feature-title">Single Voice</h3>
               <p className="lp-feature-body">Run short reads quickly when you need tone, pacing, and language checks before the full studio.</p>
               <span className="lp-feature-tag">Fast audition</span>
             </a>
-            <a href="/landing/prime-scenes" className="lp-feature-card" data-vf-reveal style={delay(70)}>
+            <a href="/landing/prime-scenes" className="lp-feature-card" data-vf-reveal style={delay(70)} role="button">
               <div className="lp-feature-icon"><WandSparkles size={20} /></div>
               <h3 className="lp-feature-title">Prime Scenes</h3>
               <p className="lp-feature-body">Hear cast handoffs, contrast, and scene rhythm without digging through a crowded interface.</p>
               <span className="lp-feature-tag">Multi-speaker proof</span>
             </a>
-            <a href="/landing/direction" className="lp-feature-card" data-vf-reveal style={delay(140)}>
+            <a href="/landing/direction" className="lp-feature-card" data-vf-reveal style={delay(140)} role="button">
               <div className="lp-feature-icon"><AudioLines size={20} /></div>
               <h3 className="lp-feature-title">AI Direction</h3>
               <p className="lp-feature-body">Tighten emphasis and handoffs with a prompt contract that stays readable before rerender.</p>

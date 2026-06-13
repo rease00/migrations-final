@@ -232,7 +232,7 @@ export function VoicePickerDrawer({
                         className="flex-1 h-6 min-w-0 rounded-md border border-white/10 bg-black/40 text-xs font-semibold text-[var(--vf-color-text)] px-1.5 outline-none focus:ring-1 focus:ring-[var(--vf-accent-primary)]/40 cursor-pointer"
                       >
                         {(mappedVoiceOptionsList || []).map((v) => (
-                          <option key={v.id} value={v.id} className="bg-[#0a0e14] text-[var(--vf-color-text)] font-semibold">
+                          <option key={v.id} value={v.id}>
                             {v.name} ({v.gender} · {v.accent})
                           </option>
                         ))}

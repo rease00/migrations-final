@@ -1,0 +1,23 @@
+{
+  "sessionId": "vf-audit-20260613",
+  "timestamp": "2026-06-13T12:00:00Z",
+  "projectRoot": "c:\\Users\\rease\\Desktop\\vflowai",
+  "stack": {
+    "frontend": "React 19.2.4 + React Router v7.1.5 (SSR) + Vite 6 + Tailwind 4.0.9",
+    "backend": "7 Cloudflare Workers (admin/api/app/auth/billing/landing/novel/studio)",
+    "database": "Drizzle ORM + libsql (Turso)",
+    "auth": "better-auth with Drizzle adapter",
+    "storage": "Cloudflare R2 + KV",
+    "ai": "Vertex AI REST + TTS engines",
+    "billing": "Stripe",
+    "validation": "Zod",
+    "tests": "Vitest",
+    "deployment": "Cloudflare Pages + Workers (wrangler)"
+  },
+  "focusAreas": "all",
+  "activePhases": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],
+  "auditDir": ".audit/vf/",
+  "reportsDir": ".audit/vf/reports/",
+  "artifactsDir": ".audit/vf/artifacts/",
+  "instructions": "You are a sub-agent launched by V-Flow Audit Phase <N>. Read this context before starting. Write your JSON report to .audit/vf/reports/<phase>-<agent-name>.json when done."
+}

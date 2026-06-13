@@ -1,0 +1,61 @@
+{
+  "agent": "vf-4-database-scaling",
+  "phase": 4,
+  "archetype": "comprehensive",
+  "orm": "Drizzle ORM + libsql (Turso)",
+  "tables": {
+    "users (user_profiles)": "Primary user table — 15 columns, indexed on email/status/role",
+    "wallets": "Balance tracking — references users.uid with cascade delete",
+    "accountProfiles": "DEPRECATED — jsonTable refactored to sqliteTable, migration planned",
+    "better-auth tables": "Managed by better-auth (user, session, account, verification)"
+  },
+  "indexCoverage": {
+    "idx_users_email": "UNIQUE — on email column",
+    "idx_users_status": "on status",
+    "idx_users_role": "on role",
+    "missing": ["No index on plan column (frequently filtered)", "No composite indexes for common query patterns"]
+  },
+  "readWriteAnalysis": {
+    "estimatedCurrentReadsPerDay": 5000,
+    "estimatedCurrentWritesPerDay": 500,
+    "readOptimizations": [
+      "Add indexes on frequently filtered columns (plan, createdAt)",
+      "Add composite indexes for multi-column WHERE clauses",
+      "Use KV caching for hot user profile reads"
+    ],
+    "writeOptimizations": [
+      "Use batch writes in transactions where possible",
+      "Use upsert patterns (ON CONFLICT) instead of read-then-write",
+      "Write amplification from accountProfiles updates — migrate to users table"
+    ]
+  },
+  "scalingProjections": {
+    "tiers": [
+      {"users":1000,"storage":"10MB","readsPerDay":"100K","writesPerDay":"10K","monthlyDbCost":"$0-9","limits":"Free tier sufficient"},
+      {"users":10000,"storage":"100MB","readsPerDay":"1M","writesPerDay":"100K","monthlyDbCost":"$9-29","limits":"Need Scale-0 ($9/mo)"},
+      {"users":100000,"storage":"1GB","readsPerDay":"10M","writesPerDay":"1M","monthlyDbCost":"$29-50","limits":"Need Scale-10 ($29/mo)"},
+      {"users":1000000,"storage":"10GB","readsPerDay":"100M","writesPerDay":"10M","monthlyDbCost":"$50-250","limits":"Need Scale-100 ($250/mo)"},
+      {"users":10000000,"storage":"100GB","readsPerDay":"1B","writesPerDay":"100M","monthlyDbCost":"$250-1500","limits":"Enterprise pricing"}
+    ],
+    "bottlenecks": [
+      "accountProfiles table with JSON payload — slow queries at scale",
+      "Missing composite indexes on frequently joined columns",
+      "Single-table growth on users table — consider partitioning by plan/status"
+    ]
+  },
+  "recommendations": [
+    "Complete accountProfiles → users migration (Phase 5 migration path exists in comments)",
+    "Add composite indexes on (plan, status), (createdAt, status) for admin queries",
+    "Add index on wallets.uid (already PK — verify FK index exists)",
+    "Implement KV caching for user profile reads (hot path)",
+    "Use cursor-based pagination instead of OFFSET for list queries",
+    "Monitor Turso free tier limits — upgrade to Scale-0 at ~50K rows",
+    "Consider read replicas at 100K+ users for read-heavy workloads",
+    "Plan for data archival at 1M+ users — move cold history to R2 as Parquet"
+  ],
+  "tursoVsD1": {
+    "recommendation": "D1 for cost efficiency, Turso for lower latency at edge",
+    "rationale": "D1 has more generous free tier (5GB vs 1GB) and lower cost at scale. Turso offers sub-5ms edge latency with built-in replicas. For V-Flow's read-heavy workload, D1's bundled pricing is better. If low latency is critical (>500ms matters for real-time TTS), Turso's edge replicas are worth the premium."
+  },
+  "score": 65
+}

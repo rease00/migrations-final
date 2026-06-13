@@ -53,7 +53,6 @@ import { type VoiceOption } from '@/types';
 import { type EngineRuntimeUiState, type EngineRuntimeUiStatus } from '@/shared/runtime/runtimeStatusMapping';
 
 export type UiTheme = 'light' | 'dark' | 'system';
-export type UiMotionLevel = 'off' | 'balanced' | 'rich';
 export type EngineRuntimeState = EngineRuntimeUiState;
 export type EngineRuntimeStatus = EngineRuntimeUiStatus;
 export type SelectedEngineTelemetryKind = 'pending' | 'network' | 'local' | 'error';
@@ -152,15 +151,16 @@ export const TTS_GATEWAY_JOB_PROGRESS_EVENT = 'voiceflow:tts-gateway-job-progres
 export const TTS_GATEWAY_AUDIO_CHUNK_EVENT = 'voiceflow:tts-gateway-audio-chunk';
 export const TTS_RUNTIME_DIAGNOSTICS_EVENT = 'voiceflow:tts-runtime-diagnostics';
 
-export const ENGINE_ORDER: ActiveTtsEngineKey[] = ['VECTOR', 'PRIME'];
+export const ENGINE_ORDER: ActiveTtsEngineKey[] = ['VECTOR', 'PRIME', 'PRIME_V2'];
 
 export const FALLBACK_RUNTIME_URLS: Record<ActiveTtsEngineKey, string> = {
   PRIME: 'http://127.0.0.1:7810',
+  PRIME_V2: 'http://127.0.0.1:7810',
   VECTOR: 'http://127.0.0.1:7810',
 };
 
 export const SIMULATED_GENERATION_TICK_MS = 200;
-export const EMPTY_RUNTIME_CATALOG: Record<ActiveTtsEngineKey, VoiceOption[]> = { PRIME: [], VECTOR: [] };
+export const EMPTY_RUNTIME_CATALOG: Record<ActiveTtsEngineKey, VoiceOption[]> = { PRIME: [], PRIME_V2: [], VECTOR: [] };
 
 import { VOICES } from '@/constants';
 export const DEFAULT_GEM_VOICE_ID = VOICES[0]?.id ?? 'gem_default_voice';
@@ -168,6 +168,7 @@ export const BUILT_IN_VOICE_IDS = new Set([...VOICES.map((voice) => voice.id)]);
 
 export const FREE_TIER_ALLOWED_VOICE_IDS: Record<ActiveTtsEngineKey, string[]> = {
   PRIME: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
+  PRIME_V2: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
   VECTOR: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
 };
 
@@ -201,7 +202,6 @@ export const DEFAULT_SETTINGS: GenerationSettings = {
   backendApiKey: '',
   voiceModel: '',
   geminiTtsServiceUrl: FALLBACK_RUNTIME_URLS.PRIME,
-  uiMotionLevel: 'rich',
   musicTrackId: 'm_none',
   musicVolume: 0.3,
   speechVolume: 1.0,

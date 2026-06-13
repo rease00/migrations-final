@@ -1,0 +1,64 @@
+{
+  "agent": "ts-strict-enforcer",
+  "domain": "frontend",
+  "tsconfigIssues": [
+    {"setting":"strict","expected":true,"actual":true,"impact":"","fix":""},
+    {"setting":"noUncheckedIndexedAccess","expected":true,"actual":false,"impact":"Accessing array/object by index returns T | undefined — without this flag, indexed access silently returns T with potential undefined","fix":"Enable noUncheckedIndexedAccess in tsconfig.vite.json"},
+    {"setting":"noUnusedLocals","expected":true,"actual":false,"impact":"Unused local variables not flagged — dead code can accumulate","fix":"Enable noUnusedLocals for cleaner code"},
+    {"setting":"noUnusedParameters","expected":true,"actual":false,"impact":"Unused function parameters not flagged","fix":"Enable noUnusedParameters with ignoreRestArgs"},
+    {"setting":"exactOptionalPropertyTypes","expected":true,"actual":false,"impact":"Optional properties can have undefined assigned without error","fix":"Enable exactOptionalPropertyTypes"},
+    {"setting":"moduleResolution","expected":"bundler","actual":"bundler","impact":"","fix":""},
+    {"setting":"target","expected":"ES2022","actual":"ES2022","impact":"","fix":""}
+  ],
+  "typecheckErrors": 1,
+  "typecheckErrorList": [
+    {"file":"frontend/src/server/middleware/apiWrapper.ts","line":206,"error":"Object literal may only specify known properties, and 'uid' does not exist in type","fix":"The drizzle insert schema doesn't have 'uid' — use the correct column name from the schema"}
+  ],
+  "anyCount": 85,
+  "anyLocations": [
+    {"file":"frontend/src/server/auth/better-auth.ts","line":6,"context":"let _auth: any = null — entire auth instance typed as any","saferAlternative":"Use the actual type from better-auth's ReturnType<typeof betterAuth>"},
+    {"file":"frontend/src/server/auth/requestAuth.ts","line":1,"context":"export type DecodedIdToken = any;","saferAlternative":"Define proper interface with expected token fields"},
+    {"file":"frontend/src/server/auth/requestAuth.ts","line":20,"context":"userRef: any; userData: any | null;","saferAlternative":"Create typed interfaces for user references"},
+    {"file":"frontend/src/services/admin/voiceCloneAdmin.ts","line":7,"context":"return (await readJsonOrThrow(response)) as any;","saferAlternative":"Use a Zod-schema parse or define return type interface"},
+    {"file":"frontend/src/services/gemini/geminiTtsService.ts","line":235,"context":"const asArray = Array.isArray((parsed as any).strategies)","saferAlternative":"Create proper Zod schema for the runtime response payload"},
+    {"file":"frontend/src/server/db/schema.ts","line":0,"context":"Multiple `as any` type casts in schema files","saferAlternative":"Use proper Drizzle types and Zod inference"},
+    {"file":"frontend/src/server/admin/service.ts","line":25,"context":"type AnyRecord and multiple any-typed function signatures","saferAlternative":"Define specific interfaces per admin table"},
+    {"file":"frontend/app/entry.worker.ts","line":0,"context":"env: any, ctx: any — entire Worker env and ctx typed as any","saferAlternative":"Use generated CloudflareEnv type from wrangler types"},
+    {"file":"frontend/src/services/admin/*.ts","line":0,"context":"All 15+ admin service files use `return (await readJsonOrThrow(response)) as any`","saferAlternative":"Create a typed admin API client with proper response types"},
+    {"file":"frontend/src/server/auth/better-auth.ts","line":82,"context":"export const auth = new Proxy({} as any, ...)","saferAlternative":"Type the proxy return type properly"}
+  ],
+  "tsIgnoreCount": 2,
+  "tsIgnoreLocations": [
+    {"file":"frontend/app/entry.worker.ts","line":3,"hasComment":true,"fix":"Accepted for virtual module import (react-router build) — OK to keep"},
+    {"file":"frontend/src/components/ui/OptimizedAvatar.tsx","line":0,"hasComment":false,"fix":"Fix underlying type issue instead of ignoring"}
+  ],
+  "nonNullAssertions": 5,
+  "unsafeAssertions": [
+    {"file":"frontend/src/server/library/service.ts","line":259,"expression":"object.body as any","risk":"Potential runtime crash if body is not a ReadableStream","fix":"Check body type before casting"},
+    {"file":"frontend/src/services/gemini/geminiDirectorService.ts","line":234,"expression":"extractJSON(resultText) as any","risk":"Loses all type safety from Gemini API response","fix":"Parse through Zod schema"},
+    {"file":"frontend/src/services/gemini/geminiDetectionService.ts","line":120,"expression":"extractJSON(raw) as any","risk":"Loses type safety","fix":"Parse through Zod schema"}
+  ],
+  "missingReturnTypes": [
+    {"file":"frontend/src/server/auth/better-auth.ts","function":"getBetterAuth","inferredType":"any","explicitType":"Should be ReturnType<typeof betterAuth> or proper interface"},
+    {"file":"frontend/src/server/auth/requestAuth.ts","function":"verifyIdToken","inferredType":"any","explicitType":"Promise<DecodedIdToken>"}
+  ],
+  "zodGaps": [
+    {"file":"frontend/src/services/admin/*.ts","line":0,"dataSource":"Admin API responses","risk":"All 15+ admin service files return `as any` without Zod validation","fix":"Add Zod schema validation for each admin endpoint response"},
+    {"file":"frontend/src/services/gemini/geminiTtsService.ts","line":235,"dataSource":"Vertex AI / TTS Gateway response","risk":"Parsed response cast to any without Zod validation","fix":"Define Zod schema for TTS response shape"},
+    {"file":"frontend/src/services/gemini/geminiDirectorService.ts","line":234,"dataSource":"Gemini Director API response","risk":"JSON extracted and cast to any","fix":"Add Zod schema for director response format"}
+  ],
+  "patternIssues": [
+    {"file":"frontend/src/features/admin/components/panels/AdminGeminiSlotPanel.tsx","line":45,"issue":"Using index as key: key={`pool-warning-${index}`}","fix":"Use stable identifier"},
+    {"file":"frontend/src/services/admin/","line":0,"issue":"All admin methods return `as any` — entire admin API client is untyped","fix":"Create typed return types for each admin function"}
+  ],
+  "recommendations": [
+    {"priority":"critical","category":"typescript","text":"Fix 1 typecheck error in apiWrapper.ts — uid property mismatch"},
+    {"priority":"high","category":"typescript","text":"Enable noUncheckedIndexedAccess, noUnusedLocals, noUnusedParameters in tsconfig"},
+    {"priority":"high","category":"typescript","text":"Replace all `as any` patterns in admin API services with proper Zod-validated types"},
+    {"priority":"high","category":"typescript","text":"Type the better-auth proxy properly instead of `{} as any`"},
+    {"priority":"medium","category":"typescript","text":"Add Zod schemas for all Gemini/TTS API response payloads"},
+    {"priority":"medium","category":"typescript","text":"Fix non-null assertions across the codebase"},
+    {"priority":"low","category":"typescript","text":"Audit remaining any usages (85 count) for safer alternatives"}
+  ],
+  "score": 45
+}

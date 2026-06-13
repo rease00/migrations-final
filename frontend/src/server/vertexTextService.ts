@@ -1,11 +1,11 @@
-import { GoogleAuth } from 'google-auth-library';
-import {
-  getGoogleCloudAuthOptions,
-  resolveGoogleCloudLocation,
-  resolveGoogleCloudProjectId,
-  resolveVertexServiceAccountPool,
-  type GoogleServiceAccount,
-} from './googleCredentials';
+/**
+ * Vertex AI Text Service (REST-only)
+ *
+ * Rewired to use vertexAiRest.ts — no google-auth-library SDK dependency.
+ * Uses the same Vertex AI REST API as the rest of the application.
+ */
+
+import { vertexAi } from '../services/vertexAiRest';
 
 const DEFAULT_TRANSLATION_MODEL = String(
   process.env.VF_READER_TRANSLATION_MODEL
@@ -14,9 +14,6 @@ const DEFAULT_TRANSLATION_MODEL = String(
 ).trim() || 'gemini-2.5-flash-lite';
 
 const MAX_TRANSLATION_CHARS = 20_000;
-const CLOUD_PLATFORM_SCOPE = 'https://www.googleapis.com/auth/cloud-platform';
-
-const authClientCache = new Map<string, Promise<Awaited<ReturnType<GoogleAuth['getClient']>>>>();
 
 const sanitizeText = (value: string): string => (
   String(value || '')
@@ -32,57 +29,15 @@ const getVertexClientKey = (credentials: GoogleServiceAccount): string => (
   `${getVertexProjectId(credentials)}:${resolveGoogleCloudLocation()}:${credentials.clientEmail}`
 );
 
-const getAuthClient = async (credentials: GoogleServiceAccount) => {
-  const cacheKey = getVertexClientKey(credentials);
-  const cached = authClientCache.get(cacheKey);
-  if (cached) {
-    return cached;
-  }
-
-  const auth = new GoogleAuth({
-    ...getGoogleCloudAuthOptions(credentials),
-    scopes: [CLOUD_PLATFORM_SCOPE],
-  });
-  const clientPromise = auth.getClient();
-  authClientCache.set(cacheKey, clientPromise);
-  return clientPromise;
-};
-
-const buildVertexGenerateContentUrl = (credentials: GoogleServiceAccount): string => {
-  const project = getVertexProjectId(credentials);
-  const location = resolveGoogleCloudLocation();
-  return [
-    `https://${location}-aiplatform.googleapis.com/v1`,
-    `projects/${project}`,
-    `locations/${location}`,
-    'publishers/google',
-    `models/${DEFAULT_TRANSLATION_MODEL}:generateContent`,
-  ].join('/');
-};
-
-const extractCandidateText = (data: unknown): string => {
-  const response = data as {
-    candidates?: Array<{
-      content?: {
-        parts?: Array<{ text?: string }>;
-      };
-    }>;
-  };
-
-  return String(
-    response.candidates?.[0]?.content?.parts
-      ?.map((part) => String(part?.text || ''))
-      .join('') || '',
-  ).trim();
-};
+const sanitizeText = (value: string): string => (
+  String(value || '')
+    .replace(/\r/g, '\n')
+    .trim()
+);
 
 export const isVertexTextConfigured = async (): Promise<boolean> => {
-  try {
-    const pool = await resolveVertexServiceAccountPool();
-    return pool.length > 0;
-  } catch {
-    return false;
-  }
+  // vertexAiRest uses environment-configured API keys — always configured if env is set
+  return Boolean(process.env.GCP_PROJECT_1_API_KEY);
 };
 
 export interface VertexTranslationInput {
@@ -129,46 +84,16 @@ export const translateTextWithVertex = async (
 
   const prompt = buildReaderModernizePrompt({ text, targetLanguage });
 
-  let lastError: Error | null = null;
-  const credentialsPool = await resolveVertexServiceAccountPool();
-  for (const credentials of credentialsPool) {
-    try {
-      const client = await getAuthClient(credentials);
-      const response = await client.request<{
-        candidates?: Array<{
-          content?: {
-            parts?: Array<{ text?: string }>;
-          };
-        }>;
-      }>({
-        url: buildVertexGenerateContentUrl(credentials),
-        method: 'POST',
-        data: {
-          contents: [
-            {
-              role: 'user',
-              parts: [{ text: prompt }],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.2,
-          },
-        },
-      });
+  const result = await vertexAi.generateContent({
+    prompt: prompt,
+    systemPrompt: 'You are a literary translator. Translate the given text faithfully while preserving narrative style and structure.',
+    temperature: 0.2,
+  });
 
-      const translated = extractCandidateText(response.data);
-      if (!translated) {
-        throw new Error('Vertex AI returned empty translated text.');
-      }
-      return translated;
-    } catch (error) {
-      lastError = error instanceof Error ? error : new Error(String(error));
-    }
+  if (!result) {
+    throw new Error('Vertex AI returned empty translated text.');
   }
-
-  throw new Error(
-    `All Vertex AI credentials failed. Last error: ${lastError?.message || 'unknown'}`,
-  );
+  return result;
 };
 
 export const generateTextWithVertex = async (
@@ -185,55 +110,17 @@ export const generateTextWithVertex = async (
     throw new Error('userPrompt is required.');
   }
 
-  let lastError: Error | null = null;
-  const credentialsPool = await resolveVertexServiceAccountPool();
-  for (const credentials of credentialsPool) {
-    try {
-      const client = await getAuthClient(credentials);
-      const response = await client.request<{
-        candidates?: Array<{
-          content?: {
-            parts?: Array<{ text?: string }>;
-          };
-        }>;
-      }>({
-        url: buildVertexGenerateContentUrl(credentials),
-        method: 'POST',
-        data: {
-          ...(systemPrompt
-            ? {
-                systemInstruction: {
-                  role: 'system',
-                  parts: [{ text: systemPrompt }],
-                },
-              }
-            : {}),
-          contents: [
-            {
-              role: 'user',
-              parts: [{ text: userPrompt }],
-            },
-          ],
-          generationConfig: {
-            temperature,
-            ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
-          },
-        },
-      });
+  const result = await vertexAi.generateContent({
+    prompt: userPrompt,
+    systemPrompt,
+    temperature,
+    ...(jsonMode ? { jsonMode: true } : {}),
+  });
 
-      const generated = extractCandidateText(response.data);
-      if (!generated) {
-        throw new Error('Vertex AI returned empty generated text.');
-      }
-      return generated;
-    } catch (error) {
-      lastError = error instanceof Error ? error : new Error(String(error));
-    }
+  if (!result) {
+    throw new Error('Vertex AI returned empty generated text.');
   }
-
-  throw new Error(
-    `All Vertex AI credentials failed. Last error: ${lastError?.message || 'unknown'}`,
-  );
+  return result;
 };
 
 export { DEFAULT_TRANSLATION_MODEL, MAX_TRANSLATION_CHARS };

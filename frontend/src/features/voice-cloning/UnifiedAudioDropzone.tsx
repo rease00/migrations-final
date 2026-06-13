@@ -130,7 +130,7 @@ export const UnifiedAudioDropzone: React.FC<UnifiedAudioDropzoneProps> = ({
         >
           {/* Interactive Drag-to-Replace Overlay */}
           {isDragActive && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/85 backdrop-blur-xs text-indigo-400 pointer-events-none transition-all duration-200">
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950 text-indigo-400 pointer-events-none transition-all duration-200">
               <UploadCloud className="animate-bounce mb-1 h-5 w-5 sm:h-6 sm:w-6" />
               <span className="text-xs sm:text-xs font-bold tracking-wide uppercase">{dragLabel}</span>
             </div>

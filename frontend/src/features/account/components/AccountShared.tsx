@@ -18,25 +18,26 @@ import { EngineLogo } from '@/components/EngineLogo';
 import { GenerationSettings, VfUsageWindow } from '@/types';
 import { AccountBillingSummary } from '@services/accountService';
 import { getEngineDisplayName } from '@services/engineDisplay';
+import { cn } from '@/ui/cn';
 
-export const ENGINE_ORDER: GenerationSettings['engine'][] = ['VECTOR', 'PRIME'];
+export const ENGINE_ORDER: GenerationSettings['engine'][] = ['VECTOR', 'PRIME', 'PRIME_V2'];
 
 export const surfaceClass = (isDarkUi: boolean): string =>
   isDarkUi
-    ? 'border-white/5 bg-[color:var(--vf-color-bg-deep)]/60 backdrop-blur-3xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] ring-1 ring-white/10'
+    ? 'border-white/5 bg-[color:var(--vf-color-bg-deep)] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] ring-1 ring-white/10'
     // DE-003: hex → token (was #0a0e14)
-    : 'border-slate-200/60 bg-white/90 backdrop-blur-2xl shadow-[0_32px_60px_-16px_rgba(15,23,42,0.1)] ring-1 ring-slate-200/50';
+    : 'border-slate-200/60 bg-white shadow-[0_32px_60px_-16px_rgba(15,23,42,0.1)] ring-1 ring-slate-200/50';
 
-export const mutedClass = (isDarkUi: boolean): string => (isDarkUi ? 'text-slate-400' : 'text-slate-500');
+export const mutedClass = (isDarkUi: boolean): string => cn(isDarkUi ? 'text-slate-400' : 'text-slate-500');
 export const subduedClass = (isDarkUi: boolean): string => (isDarkUi ? 'text-slate-500' : 'text-slate-400');
 
 export const cardInsetClass = (isDarkUi: boolean): string =>
-  isDarkUi 
-    ? 'border-white/5 bg-slate-950/40 backdrop-blur-3xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.03)] ring-1 ring-white/5' 
-    : 'border-slate-200/40 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.8),transparent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] ring-1 ring-slate-200/20';
+  cn(isDarkUi 
+    ? 'border-white/5 bg-slate-950 shadow-[inset_0_1px_1px_rgba(255,255,255,0.03)] ring-1 ring-white/5' 
+    : 'border-slate-200/40 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.8),transparent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] ring-1 ring-slate-200/20');
 
 export const labelClass = (isDarkUi: boolean): string =>
-  `text-xs font-black uppercase tracking-[0.25em] ${isDarkUi ? 'text-cyan-500/60' : 'text-cyan-600/50'}`;
+  cn('text-xs font-black uppercase tracking-[0.25em]', isDarkUi ? 'text-cyan-500/60' : 'text-cyan-600/50');
 
 export const formatNumber = (value: number): string => new Intl.NumberFormat('en-IN').format(Math.max(0, Number(value || 0)));
 export const formatCompactNumber = (value: number): string =>
@@ -112,72 +113,72 @@ export const statusToneFromConversation = (status?: string): 'success' | 'warnin
   return 'neutral';
 };
 
-export const InfoRow: React.FC<{ isDarkUi: boolean; label: string; value: string }> = ({ isDarkUi, label, value }) => (
-  <div className={`group rounded-xl border p-3 transition-all hover:scale-[1.01] ${cardInsetClass(isDarkUi)}`}>
+export const InfoRow: React.FC<{ isDarkUi: boolean; label: string; value: string }> = React.memo(({ isDarkUi, label, value }) => (
+  <div className={cn('group rounded-xl border p-3 transition-all hover:scale-[1.01]', cardInsetClass(isDarkUi))}>
     <div className={labelClass(isDarkUi)}>{label}</div>
-    <div className={`mt-1 break-words text-sm font-bold leading-tight ${isDarkUi ? 'text-white' : 'text-slate-900'}`}>{value}</div>
+    <div className={cn('mt-1 break-words text-sm font-bold leading-tight', isDarkUi ? 'text-white' : 'text-slate-900')}>{value}</div>
   </div>
-);
+));
 
-export const StatusBadge: React.FC<{ isDarkUi: boolean; tone: 'success' | 'warning' | 'neutral'; label: string }> = ({ isDarkUi, tone, label }) => {
+export const StatusBadge: React.FC<{ isDarkUi: boolean; tone: 'success' | 'warning' | 'neutral'; label: string }> = React.memo(({ isDarkUi, tone, label }) => {
   const tones = {
     success: isDarkUi ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700',
     warning: isDarkUi ? 'border-amber-500/20 bg-amber-500/10 text-amber-400' : 'border-amber-200 bg-amber-50 text-amber-700',
     neutral: isDarkUi ? 'border-white/10 bg-white/5 text-slate-400' : 'border-slate-200 bg-slate-100 text-slate-600'
   };
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-black uppercase tracking-wider ${tones[tone]}`}>
-      <span className={`h-1 w-1 rounded-full ${tone === 'success' ? 'bg-emerald-500 animate-pulse' : tone === 'warning' ? 'bg-amber-500' : 'bg-slate-400'}`} />
+    <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-black uppercase tracking-wider', tones[tone])}>
+      <span className={cn('h-1 w-1 rounded-full', tone === 'success' ? 'bg-emerald-500 animate-pulse' : tone === 'warning' ? 'bg-amber-500' : 'bg-slate-400')} />
       {label}
     </span>
   );
-};
+});
 
-export const AccountSummaryStrip: React.FC<{ isDarkUi: boolean; items: Array<{ id: string; label: string; value: string; detail: string }> }> = ({ isDarkUi, items }) => (
+export const AccountSummaryStrip: React.FC<{ isDarkUi: boolean; items: Array<{ id: string; label: string; value: string; detail: string }> }> = React.memo(({ isDarkUi, items }) => (
   <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
     {items.map((item) => (
-      <div key={item.id} className={`rounded-lg border px-3 py-2 ${cardInsetClass(isDarkUi)}`}>
+      <div key={item.id} className={cn('rounded-lg border px-3 py-2', cardInsetClass(isDarkUi))}>
         <div className={labelClass(isDarkUi)}>{item.label}</div>
-        <div className={`mt-0.5 text-[12px] font-bold leading-tight ${isDarkUi ? 'text-white' : 'text-slate-950'}`}>{item.value}</div>
-        <div className={`mt-0.5 line-clamp-1 text-xs leading-tight opacity-50`}>{item.detail}</div>
+        <div className={cn('mt-0.5 text-[12px] font-bold leading-tight', isDarkUi ? 'text-white' : 'text-slate-950')}>{item.value}</div>
+        <div className="mt-0.5 line-clamp-1 text-xs leading-tight opacity-50">{item.detail}</div>
       </div>
     ))}
   </div>
-);
+));
 
-export const ThemeButton: React.FC<{ active: boolean; isDarkUi: boolean; icon: React.ReactNode; title: string; onClick: () => void }> = ({ active, isDarkUi, icon, title, onClick }) => (
-  <button type="button" onClick={onClick} className={`flex min-h-9 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-[12px] font-semibold transition sm:gap-2 sm:px-3 sm:text-[12px] ${active ? (isDarkUi ? 'border-cyan-300/45 bg-cyan-400/15 text-white' : 'border-cyan-300 bg-cyan-50 text-cyan-900') : `${cardInsetClass(isDarkUi)} ${mutedClass(isDarkUi)}`}`}>{icon}{title}</button>
-);
+export const ThemeButton: React.FC<{ active: boolean; isDarkUi: boolean; icon: React.ReactNode; title: string; onClick: () => void }> = React.memo(({ active, isDarkUi, icon, title, onClick }) => (
+  <button type="button" onClick={onClick} className={cn('flex min-h-9 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-[12px] font-semibold transition sm:gap-2 sm:px-3 sm:text-[12px]', active ? (isDarkUi ? 'border-cyan-300/45 bg-cyan-400/15 text-white' : 'border-cyan-300 bg-cyan-50 text-cyan-900') : `${cardInsetClass(isDarkUi)} ${mutedClass(isDarkUi)}`)}>{icon}{title}</button>
+));
 
-export const PreferenceToggle: React.FC<{ isDarkUi: boolean; title: string; detail: string; checked: boolean; onToggle: () => void }> = ({ isDarkUi, title, detail, checked, onToggle }) => (
-  <button type="button" onClick={onToggle} className={`flex w-full items-center justify-between rounded-xl border px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2 sm:px-3 sm:py-2 ${cardInsetClass(isDarkUi)} ${isDarkUi ? 'hover:bg-white/[0.06]' : 'hover:bg-white'}`}>
+export const PreferenceToggle: React.FC<{ isDarkUi: boolean; title: string; detail: string; checked: boolean; onToggle: () => void }> = React.memo(({ isDarkUi, title, detail, checked, onToggle }) => (
+  <button type="button" onClick={onToggle} className={cn('flex w-full items-center justify-between rounded-xl border px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2 sm:px-3 sm:py-2', cardInsetClass(isDarkUi), isDarkUi ? 'hover:bg-white/[0.06]' : 'hover:bg-white')}>
     <div className="pr-4">
-      <div className={`text-[12px] font-semibold sm:text-[13px] ${isDarkUi ? 'text-slate-100' : 'text-slate-900'}`}>{title}</div>
-      <div className={`mt-0.5 text-xs leading-4 sm:text-[12px] ${subduedClass(isDarkUi)}`}>{detail}</div>
+      <div className={cn('text-[12px] font-semibold sm:text-[13px]', isDarkUi ? 'text-slate-100' : 'text-slate-900')}>{title}</div>
+      <div className={cn('mt-0.5 text-xs leading-4 sm:text-[12px]', subduedClass(isDarkUi))}>{detail}</div>
     </div>
-    <div className={`relative h-5 w-8 rounded-full transition sm:h-6 sm:w-10 ${checked ? (isDarkUi ? 'bg-cyan-400' : 'bg-cyan-500') : (isDarkUi ? 'bg-slate-700' : 'bg-slate-300')}`}>
-      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition sm:h-5 sm:w-5 ${checked ? 'left-3.5 sm:left-4' : 'left-0.5'}`} />
+    <div className={cn('relative h-5 w-8 rounded-full transition sm:h-6 sm:w-10', checked ? (isDarkUi ? 'bg-cyan-400' : 'bg-cyan-500') : (isDarkUi ? 'bg-slate-700' : 'bg-slate-300'))}>
+      <span className={cn('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition sm:h-5 sm:w-5', checked ? 'left-3.5 sm:left-4' : 'left-0.5')} />
     </div>
   </button>
-);
+));
 
-export const MetricCard: React.FC<{ isDarkUi: boolean; icon: React.ReactNode; eyebrow: string; title: string; detail: string }> = ({ isDarkUi, icon, eyebrow, title, detail }) => (
-  <div className={`rounded-xl border p-2 sm:p-3 ${cardInsetClass(isDarkUi)}`}>
-    <div className={`mb-1.5 inline-flex h-6 w-6 items-center justify-center rounded-lg border sm:h-8 sm:w-8 ${cardInsetClass(isDarkUi)} ${isDarkUi ? 'text-cyan-200' : 'text-cyan-800'}`}>{icon}</div>
+export const MetricCard: React.FC<{ isDarkUi: boolean; icon: React.ReactNode; eyebrow: string; title: string; detail: string }> = React.memo(({ isDarkUi, icon, eyebrow, title, detail }) => (
+  <div className={cn('rounded-xl border p-2 sm:p-3', cardInsetClass(isDarkUi))}>
+    <div className={cn('mb-1.5 inline-flex h-6 w-6 items-center justify-center rounded-lg border sm:h-8 sm:w-8', cardInsetClass(isDarkUi), isDarkUi ? 'text-cyan-200' : 'text-cyan-800')}>{icon}</div>
     <p className={labelClass(isDarkUi)}>{eyebrow}</p>
-    <div className={`mt-0.5 text-[13px] font-semibold leading-4 sm:mt-1 sm:text-[14px] ${isDarkUi ? 'text-white' : 'text-slate-950'}`}>{title}</div>
-    <div className={`mt-0.5 text-xs leading-4 sm:mt-1 sm:text-[12px] ${subduedClass(isDarkUi)}`}>{detail}</div>
+    <div className={cn('mt-0.5 text-[13px] font-semibold leading-4 sm:mt-1 sm:text-[14px]', isDarkUi ? 'text-white' : 'text-slate-950')}>{title}</div>
+    <div className={cn('mt-0.5 text-xs leading-4 sm:mt-1 sm:text-[12px]', subduedClass(isDarkUi))}>{detail}</div>
   </div>
-);
+));
 
-export const WindowCard: React.FC<{ title: string; data: VfUsageWindow; isDarkUi: boolean }> = ({ title, data, isDarkUi }) => (
-  <div className={`rounded-xl border p-2 sm:p-3 ${cardInsetClass(isDarkUi)}`}>
+export const WindowCard: React.FC<{ title: string; data: VfUsageWindow; isDarkUi: boolean }> = React.memo(({ title, data, isDarkUi }) => (
+  <div className={cn('rounded-xl border p-2 sm:p-3', cardInsetClass(isDarkUi))}>
     <div className="mb-2 flex items-center justify-between gap-2 sm:mb-2">
       <div>
         <p className={labelClass(isDarkUi)}>{title}</p>
-        <h3 className={`mt-0.5 text-[13px] font-semibold sm:mt-1 sm:text-base ${isDarkUi ? 'text-white' : 'text-slate-950'}`}>{formatNumber(data.totalVf)} VF</h3>
+        <h3 className={cn('mt-0.5 text-[13px] font-semibold sm:mt-1 sm:text-base', isDarkUi ? 'text-white' : 'text-slate-950')}>{formatNumber(data.totalVf)} VF</h3>
       </div>
-      <div className={`rounded-full border px-2 py-0.5 text-xs font-semibold sm:px-2.5 sm:py-1 sm:text-xs ${cardInsetClass(isDarkUi)} ${mutedClass(isDarkUi)}`}>{formatCompactNumber(data.totalChars)} chars</div>
+      <div className={cn('rounded-full border px-2 py-0.5 text-xs font-semibold sm:px-2.5 sm:py-1 sm:text-xs', cardInsetClass(isDarkUi), mutedClass(isDarkUi))}>{formatCompactNumber(data.totalChars)} chars</div>
     </div>
     <div className="space-y-1.5">
       {ENGINE_ORDER.map((engine) => (
@@ -191,7 +192,7 @@ export const WindowCard: React.FC<{ title: string; data: VfUsageWindow; isDarkUi
       ))}
     </div>
   </div>
-);
+));
 
 export const SUMMARY_ICONS = {
   account: <ShieldCheck size={18} />,

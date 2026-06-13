@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import type { CharacterProfile } from "@/types";
 import type {
   VoiceCloneTarget,
@@ -185,7 +186,9 @@ const DEFAULT_CHAR_FORM: CharacterProfile = {
   avatarColor: "#6366f1",
 };
 
-export const useCharacterUIStore = create<CharacterUIState>((set) => ({
+export const useCharacterUIStore = create<CharacterUIState>()(
+  persist(
+    (set) => ({
   charTab: "CAST",
   voiceSearch: "",
   voiceFilterGender: "All",
@@ -256,7 +259,10 @@ export const useCharacterUIStore = create<CharacterUIState>((set) => ({
           ? assigning(state.isAutoAssigningCast)
           : assigning,
     })),
-}));
+}),
+    { name: "character-ui-storage", version: 1 }
+  )
+);
 
 // ──────────────────────────────────────────────
 // Data Slice — cloud-synced character library CRUD

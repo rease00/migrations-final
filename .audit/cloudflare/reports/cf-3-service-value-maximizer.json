@@ -1,0 +1,135 @@
+{
+  "agentId": "CF-3",
+  "agentName": "service-value-maximizer",
+  "timestamp": "2026-06-11T18:00:00.000Z",
+  "valueScoreByService": {
+    "workers_ssr": { "value": 10, "status": "used", "notes": "Core compute — enables edge rendering. Essential." },
+    "r2_storage": { "value": 9, "status": "used", "notes": "5 buckets active. No egress fees. Critical for audio/novel storage." },
+    "rateLimiting": { "value": 9, "status": "used", "notes": "6 limiters, free, edge-enforced. Critical for API security." },
+    "queues": { "value": 8, "status": "used", "notes": "TTS job processing. Reliable async delivery with DLQ." },
+    "smartPlacement": { "value": 9, "status": "used", "notes": "Zero-config latency improvement. Free. Already enabled on all workers." },
+    "imageResizing_polish": { "value": 7, "status": "used", "notes": "Automatic image optimization. Low effort, good return." },
+    "cacheApi_cacheTags": { "value": 9, "status": "notUsed", "notes": "HIGHEST ROI quick win. Dramatic TTFB improvement for SSR pages. Free. Estimated 1-2 hour implementation." },
+    "turnstile": { "value": 8, "status": "partial", "notes": "Free CAPTCHA. Key configured but full integration needs verification. Security gap if not complete." },
+    "workersAnalyticsEngine": { "value": 8, "status": "notUsed", "notes": "Free usage tracking. Critical for billing metering before paid tiers. 1-day setup." },
+    "hyperdrive": { "value": 7, "status": "notUsed", "notes": "Connection pooling for Turso. Could reduce cold-start latency for DB queries. Medium effort." },
+    "tailWorkers": { "value": 6, "status": "notUsed", "notes": "Debugging/production observability. Valuable but not urgent." },
+    "durableObjects": { "value": 4, "status": "notUsed", "notes": "High complexity. Low value for current architecture. Re-evaluate if real-time sync needed." },
+    "workersAI": { "value": 3, "status": "notUsed", "notes": "Limited model selection. Vertex AI REST is already working well for TTS/Gemini." },
+    "zaraz": { "value": 3, "status": "notUsed", "notes": "Low impact for this project." },
+    "waitingRoom": { "value": 1, "status": "notUsed", "notes": "Enterprise feature. Not needed at any projected scale." },
+    "argoSmartRouting": { "value": 4, "status": "notUsed", "notes": "Performance improvement but costs extra. Evaluate at scale." }
+  },
+  "quickWins": [
+    {
+      "rank": 1,
+      "service": "Cache API + Cache Tags",
+      "effort": "1-2 hours",
+      "impact": "High",
+      "description": "Cache SSR landing page responses at edge. Dramatically reduce Worker invocation count and TTFB for public pages.",
+      "cost": "$0 (free)"
+    },
+    {
+      "rank": 2,
+      "service": "Workers Analytics Engine",
+      "effort": "1 day",
+      "impact": "High",
+      "description": "Track per-feature Worker CPU time, R2 ops, KV reads. Set up billing metering before hitting paid tiers.",
+      "cost": "$0 (free)"
+    },
+    {
+      "rank": 3,
+      "service": "Turnstile verification",
+      "effort": "2-4 hours",
+      "impact": "High",
+      "description": "Verify Turnstile widget is rendered on login/signup. Replace test key with production key. Critical security gap closure.",
+      "cost": "$0 (free)"
+    },
+    {
+      "rank": 4,
+      "service": "Remove S3 SDK compatibility wrapper",
+      "effort": "1-2 hours",
+      "impact": "Medium",
+      "description": "Verify all callers use native R2 buck API, delete r2.ts compatibility wrapper, remove dead code paths.",
+      "cost": "$0 (free)"
+    },
+    {
+      "rank": 5,
+      "service": "Remove D1 code remnants",
+      "effort": "30 min",
+      "impact": "Medium",
+      "description": "Remove runD1WriteWithRetry, rename d1Rows, update comments. Prevents future runtime errors.",
+      "cost": "$0 (free)"
+    },
+    {
+      "rank": 6,
+      "service": "Hyperdrive evaluation",
+      "effort": "2-3 hours",
+      "impact": "Medium",
+      "description": "Set up Hyperdrive for Turso connection pooling. Measure cold-start improvement. Roll back if no benefit.",
+      "cost": "$0 (1 database free)"
+    },
+    {
+      "rank": 7,
+      "service": "_headers vs entry.worker.ts consolidation",
+      "effort": "30 min",
+      "impact": "Low",
+      "description": "Remove redundant security headers from _headers file to avoid confusion. Single source of truth.",
+      "cost": "$0 (free)"
+    }
+  ],
+  "gameChangers": [
+    {
+      "service": "Multi-Worker Split",
+      "description": "Split the monolith Worker into domain-specific Workers (auth, billing, api, queue consumer, admin). Independent deploy, independent scaling, smaller bundle size per Worker, better fault isolation.",
+      "effort": "1-2 weeks",
+      "impact": "Critical for scale",
+      "when": "Before 50K users"
+    },
+    {
+      "service": "Cache API for SSR",
+      "description": "Replace ETag-based SSR caching with Cache API + Cache Tags. Dramatically reduces Worker invocation for public pages. Sub-millisecond cache lookup.",
+      "effort": "1-2 hours",
+      "impact": "Major TTFB improvement",
+      "when": "Immediately (quick win)"
+    },
+    {
+      "service": "Workers Analytics Engine",
+      "description": "Real-time usage tracking at edge. Bill by feature. Detect cost anomalies before they hit the bill. Free.",
+      "effort": "1 day",
+      "impact": "Cost control infrastructure",
+      "when": "Before paid tier upgrade"
+    }
+  ],
+  "freeTierMaximization": "Current architecture is well-optimized for free tier. Workers Bundled (100K req/day), R2 Free (10GB), KV Free (1GB), Queues Free (1M ops), Turso Free (9GB/1B reads). The key to maximizing $0/mo runway: implement Cache API to reduce Worker invocations, use Workers Analytics Engine (free) to track usage, consolidate rate limiters to stay at 6. Estimated free tier supports up to 3K DAU with typical usage patterns. Beyond that, Workers Paid ($5/mo) is the first paid upgrade.",
+  "paidUpgradeTimeline": {
+    "tier1_workersPaid": {
+      "threshold": "~3K DAU or 100K req/day",
+      "monthlyCost": "$5/mo",
+      "trigger": "Workers Bundled request limit"
+    },
+    "tier2_tursoScale": {
+      "threshold": "~10K DAU or 25M row writes/month",
+      "monthlyCost": "$5-10/mo",
+      "trigger": "Turso free tier write limit"
+    },
+    "tier3_r2Paid": {
+      "threshold": "~5K audio files or 10GB storage",
+      "monthlyCost": "~$0.15/GB beyond free tier",
+      "trigger": "R2 free storage limit"
+    },
+    "tier4_enterprise": {
+      "threshold": ">100M requests/month",
+      "monthlyCost": "Custom pricing",
+      "trigger": "Workers Paid plan limits"
+    }
+  },
+  "overallValueScore": 78,
+  "recommendations": {
+    "doNow": ["Cache API + Cache Tags", "Turnstile verification", "Remove S3 SDK wrapper", "Remove D1 code remnants"],
+    "doThisWeek": ["Workers Analytics Engine", "Hyperdrive evaluation"],
+    "doThisMonth": ["Multi-Worker split planning", "Rate limiter consolidation"],
+    "defer": ["Workers AI", "Durable Objects", "Zaraz", "Argo Smart Routing"]
+  },
+  "score": 78
+}

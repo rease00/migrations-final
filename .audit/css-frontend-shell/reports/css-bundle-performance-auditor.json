@@ -1,0 +1,60 @@
+{
+  "agent": "css-bundle-performance-auditor",
+  "scores": { "bundleSize": 45, "purgeConfig": 70, "animationPerf": 55, "criticalCss": 30, "paintComposite": 50, "specificity": 60, "fontLoading": 40, "overall": 50 },
+  "bundleEstimate": { "totalCssLines": 5850, "files": [
+    {"name":"frontend/app/globals.css","lines":210},
+    {"name":"frontend/index.css","lines":30},
+    {"name":"frontend/src/styles/tokens.css","lines":750},
+    {"name":"frontend/src/styles/app.css","lines":2},
+    {"name":"frontend/src/styles/features.css","lines":2},
+    {"name":"frontend/src/styles/auth-onboarding.css","lines":900},
+    {"name":"frontend/src/styles/login.css","lines":100},
+    {"name":"frontend/src/styles/voices.css","lines":655},
+    {"name":"frontend/src/features/landing/MarketingLanding.css","lines":1950},
+    {"name":"frontend/src/features/landing/MarketingLandingV2.css","lines":20},
+    {"name":"frontend/src/features/landing/landing-css-parts/ (16 files)","lines":1200}
+  ], "estimatedSizeKb": 175 },
+  "unusedStyles": [
+    {"file":"frontend/src/styles/auth-onboarding.css","selector":"@keyframes ap-spinner-ring","issue":"Defined but never used"},
+    {"file":"frontend/src/styles/auth-onboarding.css","selector":"@keyframes ap-border-shimmer","issue":"Defined but never used"},
+    {"file":"frontend/src/styles/auth-onboarding.css","selector":".ap-skeleton","issue":"Defined but never used"},
+    {"file":"frontend/src/styles/auth-onboarding.css","selector":".ap-stall-card","issue":"Defined but never used"},
+    {"file":"frontend/src/styles/app.css","selector":"entire file","issue":"Empty placeholder file"},
+    {"file":"frontend/src/styles/features.css","selector":"entire file","issue":"Empty placeholder file"},
+    {"file":"apps/landing/src/styles/ (5 files)","selector":"tokens.css, auth-onboarding.css, login.css, app.css, features.css","issue":"ENTIRE DIRECTORY IS DEAD CODE"},
+    {"file":"apps/studio/src/styles/ (5 files)","selector":"tokens.css, auth-onboarding.css, login.css, app.css, features.css","issue":"ENTIRE DIRECTORY IS DEAD CODE"}
+  ],
+  "animationIssues": [
+    {"element":".ap-btn-primary","file":"frontend/src/styles/auth-onboarding.css","issue":"transition: all 200ms — animates ALL properties","recommendation":"Replace with specific property transitions","severity":"high"},
+    {"element":".ap-google-btn","file":"frontend/src/styles/auth-onboarding.css","issue":"transition: all 200ms","recommendation":"Replace with specific property transitions","severity":"high"},
+    {"element":".ap-glow-pulse @keyframes","file":"frontend/src/styles/auth-onboarding.css","issue":"Animates box-shadow (paint trigger) instead of using pseudo-element with opacity","recommendation":"Use ::after with opacity animation","severity":"medium"},
+    {"element":".vf-auth-split-card","file":"frontend/src/styles/login.css","issue":"backdrop-filter: blur(40px) — extremely expensive paint cost","recommendation":"Reduce blur radius or apply to smaller pseudo-element","severity":"high"},
+    {"element":"9 transition:all instances","file":"apps/landing/src/styles/auth-onboarding.css","issue":"27 total transition:all across 3 auth-onboarding.css copies (DEAD CODE)","severity":"high"}
+  ],
+  "paintIssues": [
+    {"element":".ap-card","file":"frontend/src/styles/auth-onboarding.css","issue":"backdrop-filter:blur(32px) + pseudo-elements","recommendation":"Use contain:paint style layout","severity":"medium"},
+    {"element":".vf-auth-split-card","file":"frontend/src/styles/login.css","issue":"backdrop-filter:blur(40px) saturate(1.6)","recommendation":"Consider 20px max","severity":"high"},
+    {"element":".ap-banner","file":"frontend/src/styles/auth-onboarding.css","issue":"backdrop-filter:blur(8px)","severity":"low"}
+  ],
+  "specificityWars": [
+    {"selector":"99+ !important usages","file":"Various","issue":"Primarily in prefers-reduced-motion and @media print blocks","recommendation":"Acceptable pattern for animation overrides","severity":"low"},
+    {"selector":"[data-vf-resolved-theme=\"light\"] .vf-auth-*","file":"frontend/src/styles/login.css","issue":"High-specificity attribute selectors — 12 instances","recommendation":"Use CSS custom properties instead","severity":"medium"}
+  ],
+  "fontIssues": [
+    {"file":"frontend/index.css","font":"VFSora","issue":"Uses src:local() only — no web font URL fallback","recommendation":"Add WOFF2 URLs","severity":"medium"},
+    {"file":"frontend/index.css","font":"VFFraunces","issue":"src:local() only + font-display:optional","recommendation":"Add WOFF2 URLs and change font-display to swap","severity":"high"},
+    {"file":"All apps","issue":"No preload/preconnect for font sources","severity":"low"}
+  ],
+  "criticalIssues": [
+    {"id":"CSS-1","title":"5 CSS files dead in apps/landing/src/styles/ and apps/studio/src/styles/","detail":"~2,750 lines of CSS that are never imported by either app's globals.css","severity":"high"},
+    {"id":"CSS-2","title":"Triplicated MarketingLanding.css (~2,000 lines each) across 3 paths","detail":"~3,200 lines × 3 = ~9,600 lines of pure duplicate CSS","severity":"critical"},
+    {"id":"CSS-3","title":"27 transition:all instances across 3 auth-onboarding.css copies","detail":"Each copy has 9 transition:all on buttons, tabs, fields, google-btn","severity":"high"}
+  ],
+  "warnings": [
+    "backdrop-filter used 50+ times — each adds GPU compositor cost",
+    "ap-spinner-ring and ap-border-shimmer @keyframes never referenced in components",
+    "VFFraunces font-display:optional causes permanent fallback swap if font loads >~100ms",
+    "Duplicate :focus-visible rule in frontend/app/globals.css (lines 174-179 and 181-186)"
+  ],
+  "score": 50
+}

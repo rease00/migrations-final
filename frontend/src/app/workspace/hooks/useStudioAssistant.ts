@@ -1,5 +1,6 @@
 import { useCallback, startTransition } from 'react';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
+import { useShallow } from 'zustand/react/shallow';
 import { useUser } from '@/contexts/UserContext';
 import { useNotifications } from '@/shared/notifications/NotificationProvider';
 import { describeStudioDirectorModeState } from '../studioUtils';
@@ -23,7 +24,18 @@ export const useStudioAssistant = (
     setStudioDirectorPreview,
     setStudioEditorMode,
     setDetectedSpeakers,
-  } = useStudioStore();
+  } = useStudioStore(
+    useShallow((s) => ({
+      text: s.text,
+      setText: s.setText,
+      settings: s.settings,
+      setIsAiWriting: s.setIsAiWriting,
+      studioDirectorModeState: s.studioDirectorModeState,
+      setStudioDirectorPreview: s.setStudioDirectorPreview,
+      setStudioEditorMode: s.setStudioEditorMode,
+      setDetectedSpeakers: s.setDetectedSpeakers,
+    }))
+  );
 
   const { characterLibrary } = useUser();
   const { showToast } = useNotifications();

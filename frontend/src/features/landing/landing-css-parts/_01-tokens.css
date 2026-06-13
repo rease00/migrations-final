@@ -5,24 +5,24 @@
 
 /* ── Design tokens ─────────────────────────────────── */
 :root {
-  --lp-bg: #0a0e14;
+  --lp-bg: var(--vf-bg);
   --lp-bg-raised: #10151d;
   --lp-bg-surface: #151b25;
-  --lp-bg-card: #171e28;
-  --lp-bg-card-hover: #1c2535;
+  --lp-bg-card: var(--vf-surface-soft);
+  --lp-bg-card-hover: var(--vf-surface-muted);
 
-  --lp-text: #e3e8ef;
-  --lp-text-sub: #8a94a6;
+  --lp-text: var(--vf-text);
+  --lp-text-sub: var(--vf-text-muted);
   --lp-text-muted: #5e6a7e;
 
-  --lp-accent: #47d6ca;
-  --lp-accent2: #4f7cff;
-  --lp-accent3: #f3b86b;
+  --lp-accent: var(--vf-accent-primary);  /* standardised from #47d6ca → #38e8d0 */
+  --lp-accent2: var(--vf-accent-secondary);
+  --lp-accent3: var(--vf-accent-tertiary);
 
-  --lp-border: #1f2937;
-  --lp-border-subtle: rgba(255,255,255,.06);
+  --lp-border: var(--vf-border);
+  --lp-border-subtle: var(--vf-border-soft);
 
-  --lp-radius: 14px;
+  --lp-radius: var(--radius-card);
   --lp-radius-sm: 8px;
   --lp-radius-xs: 6px;
 

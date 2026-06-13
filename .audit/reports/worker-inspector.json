@@ -1,0 +1,80 @@
+{
+  "agent": "worker-inspector",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "workers": [
+    {
+      "name": "v-flow-ai",
+      "file": "frontend/wrangler.jsonc",
+      "type": "Pages Worker (React Router v7 SSR + API)",
+      "issues": [
+        "Duplicated CORS origin lists in 3 places (entry.worker.ts, apiWrapper.ts, _middleware.js)",
+        "Rate limiting config duplicated in both wrangler.jsonc AND in-memory constants in rateLimit.ts",
+        "env type binding uses `any` type for env parameter in entry.worker.ts fetch handler",
+        "Duplicated runtime binding injection logic in both entry.worker.ts and _middleware.js"
+      ]
+    },
+    {
+      "name": "site-lock",
+      "file": "infra/cloudflare/site-lock/wrangler.jsonc",
+      "type": "Site Lock Worker",
+      "issues": ["Separate worker — need to verify route overlap with main worker"]
+    }
+  ],
+  "bindingIssues": [
+    {
+      "severity": "HIGH",
+      "title": "Env parameter typed as `any` in entry.worker.ts",
+      "detail": "The `fetch(request, env: any, ctx: any)` handler uses `any` for the env parameter, bypassing type checking on all bindings (R2, KV, Queues, RateLimit).",
+      "file": "frontend/app/entry.worker.ts"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "R2 bucket bindings in wrangler.jsonc but runtime access uses globalThis",
+      "detail": "R2 bindings declared in wrangler.jsonc (VF_NOVEL_STORAGE, AUDIO_BUCKET, etc.) but accessed via globalThis.__vfRuntimeBindings rather than through the standard env parameter passed to the handler.",
+      "file": "frontend/wrangler.jsonc"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Rate limiting bindings defined in both wrangler.jsonc and rateLimit.ts constants",
+      "detail": "Rate limiter names and limits are duplicated between wrangler.jsonc (source of truth) and the getLimiterLimit() function in rateLimit.ts. Drift risk.",
+      "files": ["frontend/wrangler.jsonc", "frontend/src/server/rateLimit.ts"]
+    },
+    {
+      "severity": "LOW",
+      "title": "Durable Object binding USER_SESSION declared but usage not verified",
+      "detail": "wrangler.jsonc declares a USER_SESSION Durable Object binding, but its implementation class UserSessionDO was not found in the codebase scan.",
+      "file": "frontend/wrangler.jsonc"
+    }
+  ],
+  "compatIssues": [
+    {
+      "severity": "LOW",
+      "title": "nodejs_compat flag set — correctly configured",
+      "detail": "nodejs_compat compatibility flag is set in wrangler.jsonc, needed for node:buffer, node:crypto, node:path usage.",
+      "file": "frontend/wrangler.jsonc"
+    },
+    {
+      "severity": "LOW",
+      "title": "node:fs used in vite.config.ts — OK for build tool",
+      "detail": "node:fs imports in vite.config.ts and vitest.config.ts are build-time only, not deployed to Workers. Acceptable.",
+      "files": ["frontend/vite.config.ts", "frontend/vitest.config.ts"]
+    }
+  ],
+  "routeIssues": [
+    {
+      "severity": "LOW",
+      "title": "Pages Function + Worker route overlap potential",
+      "detail": "The main wrangler.jsonc routes all traffic to the React Router handler. The functions/[[path]].js Pages Function also catches all paths. Need to verify only one handles each request.",
+      "files": ["frontend/wrangler.jsonc", "frontend/functions/[[path]].js"]
+    }
+  ],
+  "secretsIssues": [
+    {
+      "severity": "MEDIUM",
+      "title": "Secrets referenced via process.env, not env parameter",
+      "detail": "The better-auth config reads BETTER_AUTH_SECRET from process.env instead of the env parameter passed to the Worker handler. This works because entry.worker.ts copies env to process.env, but it's an anti-pattern for Workers.",
+      "file": "frontend/src/server/auth/better-auth.ts"
+    }
+  ],
+  "score": 70
+}

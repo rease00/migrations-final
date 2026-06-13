@@ -1,0 +1,24 @@
+{
+  "skill": "css-frontend-shell-audit",
+  "score": 55,
+  "criticalCount": 5,
+  "highCount": 12,
+  "mediumCount": 15,
+  "topIssues": [
+    "CRITICAL: Parallel --lp-* token system bypasses main --vf-* system — 3 different teal brand accents",
+    "CRITICAL: Hardcoded colors in 15+ components (login.css entirely hex, LiveWallpaper, AudioPlayer, voices.css)",
+    "CRITICAL: Shell scripts have hardcoded DB auth tokens + admin credentials — secrets leaked",
+    "CRITICAL: @font-face uses local() only with no url()/woff2 — fonts won't load if not installed locally",
+    "CRITICAL: Route conflicts between 4 workers (landing ↔ frontend ↔ studio)", 
+    "HIGH: 47 scripts audited, 6 with critical issues (missing error handling, cross-platform bugs)",
+    "HIGH: No DB migration step in CI/CD pipeline",
+    "HIGH: Skip-to-content missing from workspace app shell (WCAG 2.4.1)",
+    "HIGH: No jsx-a11y ESLint plugin configured",
+    "HIGH: Missing JSON-LD structured data on landing pages"
+  ],
+  "domainScores": {
+    "designTokens": 52, "layoutResponsive": 61, "cssBundle": 58,
+    "reactComponents": 62, "configSEO": 73, "shellScripts": 56, "deployment": 56
+  },
+  "outputFile": ".audit/css-frontend-shell/CSS_FRONTEND_SHELL_REPORT.md"
+}

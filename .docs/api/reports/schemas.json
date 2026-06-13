@@ -1,0 +1,201 @@
+{
+  "generatedAt": "2026-06-10T12:30:00.000Z",
+  "schemas": [
+    {
+      "name": "ProfileUpdateSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/account/profile"],
+      "type": "z.object",
+      "fields": [
+        { "name": "userId", "type": "string (optional)", "validation": "SafeString.trim().optional()" },
+        { "name": "displayName", "type": "string (optional)", "validation": "SafeString.trim().optional()" },
+        { "name": "email", "type": "string (optional)", "validation": "z.string().email().optional()" },
+        { "name": "billingProfile", "type": "object (optional)", "validation": "partial object with optional fields: companyName, billingEmail, phone, taxId, addressLine1, addressLine2, city, state, postalCode, country" },
+        { "name": "forceUserId", "type": "boolean (optional)", "validation": "z.boolean().optional()" }
+      ]
+    },
+    {
+      "name": "ProfileBootstrapSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/account/profile/bootstrap"],
+      "type": "z.object({}).strict().optional()",
+      "fields": [],
+      "notes": "Empty body accepted, strict mode (no extra fields)"
+    },
+    {
+      "name": "AccountDeleteSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/account/delete"],
+      "type": "z.object",
+      "fields": [
+        { "name": "confirmationPhrase", "type": "string", "validation": "z.literal('DELETE_MY_ACCOUNT')" },
+        { "name": "reason", "type": "string (optional)", "validation": "SafeString.max(500).optional()" }
+      ]
+    },
+    {
+      "name": "KycSubmitSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/account/kyc"],
+      "type": "z.discriminatedUnion",
+      "variants": [
+        { "action": "create-session" },
+        { "action": "sign-agreement", "version": "NonEmptyString.max(100)" }
+      ]
+    },
+    {
+      "name": "NotificationPreferencesSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/account/notification-preferences"],
+      "type": "z.object",
+      "fields": [
+        { "name": "emailNotifications", "type": "boolean (optional)" },
+        { "name": "pushNotifications", "type": "boolean (optional)" },
+        { "name": "inAppNotifications", "type": "boolean (optional)" },
+        { "name": "marketingEmails", "type": "boolean (optional)" },
+        { "name": "productUpdates", "type": "boolean (optional)" },
+        { "name": "billingAlerts", "type": "boolean (optional)" },
+        { "name": "weeklyDigest", "type": "boolean (optional)" }
+      ]
+    },
+    {
+      "name": "SupportMessageSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/account/support/messages"],
+      "type": "z.object",
+      "fields": [
+        { "name": "conversationId", "type": "string (optional)", "validation": "SafeString.optional()" },
+        { "name": "message", "type": "string", "validation": "NonEmptyString.max(10000)" },
+        { "name": "attachments", "type": "array (optional)", "validation": "max 5 items: { name(max 200), url(max 2000), contentType(max 100) }" }
+      ]
+    },
+    {
+      "name": "CheckoutSessionSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/billing/checkout-session"],
+      "type": "z.object",
+      "fields": [
+        { "name": "planKey", "type": "enum", "validation": "PlanKeyEnum (free, launcher, starter, creator, pro, scale)" },
+        { "name": "cycle", "type": "enum", "validation": "z.enum(['monthly', 'annual']).default('monthly')" },
+        { "name": "successUrl", "type": "string (optional)", "validation": "z.string().url().optional()" },
+        { "name": "cancelUrl", "type": "string (optional)", "validation": "z.string().url().optional()" },
+        { "name": "couponCode", "type": "string (optional)", "validation": "SafeString.max(50).optional()" }
+      ]
+    },
+    {
+      "name": "CouponRedeemSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/billing/coupons/redeem"],
+      "type": "z.object",
+      "fields": [
+        { "name": "code", "type": "string", "validation": "NonEmptyString.max(50)" }
+      ]
+    },
+    {
+      "name": "WalletConvertSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/billing/wallet/vc/convert"],
+      "type": "z.object",
+      "fields": [
+        { "name": "amount", "type": "number", "validation": "PositiveInt.max(1000000)" },
+        { "name": "sourceCurrency", "type": "enum", "validation": "z.enum(['VF', 'VC', 'VN']).default('VF')" },
+        { "name": "targetCurrency", "type": "enum", "validation": "z.enum(['VF', 'VC', 'VN']).default('VC')" }
+      ]
+    },
+    {
+      "name": "TtsJobCreateSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/tts/v2/jobs"],
+      "type": "z.object",
+      "fields": [
+        { "name": "text", "type": "string", "validation": "NonEmptyString.max(500000)" },
+        { "name": "voiceId", "type": "string (optional)", "validation": "SafeString.max(100).optional()" },
+        { "name": "voiceSettings", "type": "object (optional)", "validation": "optional object: speed(0.5-2.0), pitch(-12-12), stability(0-1)" },
+        { "name": "engine", "type": "enum (optional)", "validation": "z.enum(['VECTOR', 'PRIME']).optional()" },
+        { "name": "outputFormat", "type": "enum", "validation": "z.enum(['mp3', 'wav', 'opus']).default('mp3')" }
+      ]
+    },
+    {
+      "name": "VoiceCloneJobSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/voice-clone/jobs"],
+      "type": "z.object",
+      "fields": [
+        { "name": "name", "type": "string", "validation": "NonEmptyString.max(100)" },
+        { "name": "refAudioBase64", "type": "string", "validation": "SafeString.max(50000000) (~37MB base64)" },
+        { "name": "refAudioContentType", "type": "enum", "validation": "z.enum(['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm', 'audio/mp4']).default('audio/mpeg')" },
+        { "name": "description", "type": "string (optional)", "validation": "SafeString.max(500).optional()" },
+        { "name": "consent", "type": "literal true", "validation": "z.literal(true) — explicit consent required" }
+      ]
+    },
+    {
+      "name": "PublishBookSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/publishing/books"],
+      "type": "z.object",
+      "fields": [
+        { "name": "title", "type": "string", "validation": "NonEmptyString.max(200)" },
+        { "name": "description", "type": "string (optional)", "validation": "SafeString.max(2000).optional()" },
+        { "name": "genre", "type": "string (optional)", "validation": "SafeString.max(50).optional()" },
+        { "name": "language", "type": "string", "validation": "SafeString.max(10).default('en')" },
+        { "name": "coverUrl", "type": "string (optional)", "validation": "z.string().url().max(2000).optional()" },
+        { "name": "status", "type": "enum", "validation": "z.enum(['draft', 'published', 'archived']).default('draft')" },
+        { "name": "chapterPrice", "type": "number", "validation": "PositiveFloat.max(99.99).default(0)" },
+        { "name": "fullNovelPrice", "type": "number", "validation": "PositiveFloat.max(999.99).default(0)" }
+      ]
+    },
+    {
+      "name": "PublishImportSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "usedBy": ["POST /api/v2/publishing/import"],
+      "type": "z.object",
+      "fields": [
+        { "name": "source", "type": "enum", "validation": "z.enum(['text', 'pdf', 'image', 'url']).default('text')" },
+        { "name": "content", "type": "string (optional)", "validation": "SafeString.max(5000000).optional()" },
+        { "name": "url", "type": "string (optional)", "validation": "z.string().url().max(2000).optional()" }
+      ]
+    },
+    {
+      "name": "PositiveInt",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "type": "z.coerce.number().int().nonnegative()",
+      "notes": "Reusable primitive - coerces string-or-number to positive integer"
+    },
+    {
+      "name": "PositiveFloat",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "type": "z.coerce.number().nonnegative()",
+      "notes": "Reusable primitive - coerces string-or-number to positive float"
+    },
+    {
+      "name": "NonEmptyString",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "type": "z.string().trim().min(1)",
+      "notes": "Reusable primitive - non-empty trimmed string"
+    },
+    {
+      "name": "SafeString",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "type": "z.string().trim()",
+      "notes": "Reusable primitive - trimmed string, may be empty"
+    },
+    {
+      "name": "PlanKeyEnum",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "type": "z.enum(['free', 'launcher', 'starter', 'creator', 'pro', 'scale'])",
+      "notes": "Reusable enum for plan keys"
+    },
+    {
+      "name": "UidSchema",
+      "file": "frontend/src/server/validation/requestSchemas.ts",
+      "type": "z.string().min(4).max(24).regex(/^[a-z0-9_]{4,24}$/)",
+      "notes": "User ID validator: 4-24 lowercase alphanumeric + underscore"
+    }
+  ],
+  "totalSchemas": 18,
+  "schemaFiles": [
+    { "path": "frontend/src/server/validation/requestSchemas.ts", "count": 14 },
+    { "path": "shared/schema.ts", "count": 0, "notes": "Drizzle schema definitions (not Zod validation schemas)" },
+    { "path": "shared/plans.ts", "count": 0, "notes": "Plan configuration constants (not validation schemas)" },
+    { "path": "shared/types.ts", "count": 0, "notes": "Shared TypeScript type definitions (not validation schemas)" }
+  ]
+}

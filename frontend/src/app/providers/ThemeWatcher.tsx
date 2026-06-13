@@ -3,7 +3,6 @@ import { useUiStore } from '@/features/workspace/stores/useUiStore';
 import {
   applyThemeModeToDocument,
   applyBrandThemeToDocument,
-  applyMotionLevelToDocument,
   applyStaticModeToDocument,
   applyFontScaleToDocument,
   type UiThemeMode,
@@ -11,7 +10,6 @@ import {
 } from '@/shared/theme/themeDom';
 import { writeThemeCookie } from '@/shared/theme/themeCookie';
 import type { UiBrandThemeId } from '@/shared/theme/brandThemes';
-import type { UiMotionLevel } from '@/shared/theme/themeDom';
 
 /**
  * Resolve the effective "light" / "dark" from a theme mode and
@@ -37,7 +35,7 @@ const resolveEffectiveTheme = (
  *  3. Update `resolvedTheme` in the store so other selectors stay consistent
  *  4. Write the corresponding cookie so the SSR pipeline picks it up
  *     on the next page load
- *  5. Sync brand theme, motion level, static mode, and font scale
+ *  5. Sync brand theme, static mode, and font scale
  *
  * Place this once inside the React tree (e.g. inside `FullAppProviders`).
  */
@@ -45,7 +43,6 @@ export function ThemeWatcher() {
   const uiTheme = useUiStore((s) => s.uiTheme);
   const resolvedTheme = useUiStore((s) => s.resolvedTheme);
   const uiBrandTheme = useUiStore((s) => s.uiBrandTheme);
-  const uiMotionLevel = useUiStore((s) => s.uiMotionLevel);
   const uiStaticMode = useUiStore((s) => s.uiStaticMode);
   const uiFontScale = useUiStore((s) => s.uiFontScale);
   const setResolvedTheme = useUiStore((s) => s.setResolvedTheme);
@@ -98,13 +95,6 @@ export function ThemeWatcher() {
     applyBrandThemeToDocument(document, uiBrandTheme as UiBrandThemeId);
     writeThemeCookie('brand', uiBrandTheme);
   }, [uiBrandTheme]);
-
-  // Sync motion level → DOM + cookie
-  useEffect(() => {
-    if (!hydrated.current || typeof document === 'undefined') return;
-    applyMotionLevelToDocument(document, uiMotionLevel as UiMotionLevel);
-    writeThemeCookie('motion', uiMotionLevel);
-  }, [uiMotionLevel]);
 
   // Sync static mode → DOM + cookie
   useEffect(() => {

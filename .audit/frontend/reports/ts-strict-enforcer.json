@@ -1,0 +1,50 @@
+{
+  "agent": "ts-strict-enforcer",
+  "typecheckErrors": 0,
+  "anyCount": 87,
+  "tsIgnoreCount": 0,
+  "nonNullAssertions": 14,
+  "unsafeAssertions": [
+    {"file":"server/admin/service.ts","lines":"various","detail":"Heavy use of AnyRecord type alias throughout 3823-line file — defeats TypeScript type safety entirely. This file alone may have 40+ AnyRecord references."},
+    {"file":"components/Visualizer.tsx","lines":[116,122,123,124],"detail":"(canvas as any).__resizeHandler pattern — custom property on DOM element avoids proper RefObject typing"},
+    {"file":"components/LiveWallpaper.tsx","lines":[93,94,98,100,162],"detail":"(canvas as any).__worker and __transferred — custom properties on canvas element"},
+    {"file":"features/admin/pages/AdminSafetyPage.tsx","lines":[130,137,144,151,177,239,318,322,352,353],"detail":"10+ as any casts for API response types — should use Zod-inferred types for each endpoint"},
+    {"file":"features/admin/pages/AdminOpsPage.tsx","lines":[219,222,223,355,366,402,459,460,542],"detail":"8+ as any casts — pattern of casting entire API responses to any instead of proper typed interfaces"},
+    {"file":"features/admin/pages/AdminMoneyPage.tsx","lines":[71,84,114,187,196,197,198,199],"detail":"8+ as any casts — moneySummary typed as any throughout"},
+    {"file":"app/workspace/MainApp.tsx","lines":[429,522,539,572,630],"detail":"Several (item: any), (error: any), (result: any) patterns — should use typed interfaces"},
+    {"file":"app/workspace/mainAppHelpers.ts","line":505,"detail":"case 'NOVEL' as any: — switch case type escape"},
+    {"file":"app/workspace/studioUtils.ts","lines":[397,404],"detail":"(value.clonedVoices || []) as any[] and return normalized as any — type escapes"},
+    {"file":"app/workspace/studioVoicePreview.ts","line":25,"detail":"voice as any as ClonedVoice — double type assertion bypass"},
+    {"file":"app/library/NovelAppPage.tsx","line":11,"detail":"(import.meta as any).env — unnecessary any cast"},
+    {"file":"app/workspace/hooks/useGenerationEngine.ts","line":215,"detail":"(val as any)(timeLeftRef.current) — function call typed as any"},
+    {"file":"shared/runtime/webGpuUtils.ts","line":28,"detail":"(navigator as any).gpu.requestAdapter() — should use proper GPU types if available"}
+  ],
+  "missingReturnTypes": [
+    {"file":"components/AdminPanel.tsx","detail":"PageSkeleton component missing explicit return type"},
+    {"file":"features/admin/pages/AdminSafetyPage.tsx","detail":"Several admin page component functions missing return type annotations"},
+    {"file":"features/admin/pages/AdminOpsPage.tsx","detail":"Internal helper functions missing typed return values"}
+  ],
+  "nonTypedProps": [
+    {"file":"app/workspace/MainApp.tsx","detail":"MainApp component has implicit props type inferred from usage rather than explicit interface"},
+    {"file":"features/admin/pages/AdminSafetyPage.tsx","detail":"Admin safety page uses inline prop destructuring without typed interface for some nested handlers"}
+  ],
+  "tsconfig": {
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noUncheckedIndexedAccess": true,
+    "useUnknownInCatchVariables": true,
+    "exactOptionalPropertyTypes": false
+  },
+  "recommendations": [
+    "Add Zod schemas for every API response type and use z.infer<> for type generation — especially for admin/ops/billing endpoints",
+    "Refactor server/admin/service.ts to use typed interfaces instead of AnyRecord — break into smaller domain files",
+    "Replace `as any` casts with proper Zod-inferred types across admin pages (AdminSafetyPage, AdminOpsPage, AdminMoneyPage)",
+    "Create proper RefObject types for canvas elements in Visualizer and LiveWallpaper instead of custom __property patterns",
+    "Add explicit return types to all exported React components and utility functions",
+    "Enable exactOptionalPropertyTypes for stricter object type checking",
+    "Add typed event handlers (React.ChangeEvent, React.MouseEvent) instead of `any` in admin page event handlers",
+    "Run ts-prune or find-ts-errors to surface any latent type issues that typecheck passes over"
+  ],
+  "score": 70
+}

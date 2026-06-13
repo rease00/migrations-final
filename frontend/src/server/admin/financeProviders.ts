@@ -26,7 +26,7 @@ import { GoogleAuth } from 'google-auth-library';
 
 import {
   getGoogleCloudAuthOptions,
-  resolveFirebaseAdminServiceAccount,
+  resolveGcpServiceAccount,
 } from '../googleCredentials';
 import { readEnvBoolean, readEnvValue } from '../../shared/runtime/env';
 
@@ -233,7 +233,7 @@ const buildSnapshotFromRows = (
 };
 
 const getGoogleAuthClient = async () => {
-  const credentials = await resolveFirebaseAdminServiceAccount();
+  const credentials = await resolveGcpServiceAccount();
   const auth = new GoogleAuth({
     ...getGoogleCloudAuthOptions(credentials),
     scopes: [CLOUD_PLATFORM_SCOPE],
@@ -261,7 +261,7 @@ const normalizeBigQueryProjectId = async (): Promise<string> => {
     ),
   );
   if (explicit) return explicit;
-  const credentials = await resolveFirebaseAdminServiceAccount();
+  const credentials = await resolveGcpServiceAccount();
   return credentials.projectId;
 };
 
@@ -504,7 +504,7 @@ const readModalReportPayload = async (): Promise<Record<string, unknown> | null>
     }
     const resolved = nodeModules.path.resolve(reportFile);
     const raw = nodeModules.fs.readFileSync(resolved, 'utf8');
-    return JSON.parse(raw) as Record<string, unknown>;
+    return safeJsonParse(raw, {}) as Record<string, unknown>;
   }
 
   const reportUrl = asString(process.env.VF_ADMIN_MODAL_BILLING_REPORT_URL);

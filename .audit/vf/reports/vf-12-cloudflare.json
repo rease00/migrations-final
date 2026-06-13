@@ -1,0 +1,77 @@
+{
+  "agent": "vf-12-cloudflare",
+  "phase": 12,
+  "archetype": "comprehensive",
+  "services": {
+    "pages":"Not used — Workers with assets bindings instead",
+    "workers": {
+      "count":3,
+      "names":["v-flow-ai", "v-flow-ai-landing", "v-flow-ai-studio"],
+      "runtimes":"Cloudflare Workers with React Router SSR",
+      "compatibilityDate":"2026-04-18",
+      "flags":["nodejs_compat", "global_fetch_strictly_public"]
+    },
+    "r2": {
+      "buckets":["AUDIO_BUCKET", "BILLING_RECEIPTS", "VF_WATERMARKS", "VF_ARTIFACTS", "VF_NOVEL_STORAGE"],
+      "lifecycle":"cleanupExpiredObjects service exists for draft audio"
+    },
+    "kv": {
+      "namespace":"CACHE — for rate limiting, entitlements, cached queries"
+    },
+    "queues": {
+      "producer":"vf-tts-jobs",
+      "consumer":"vf-tts-jobs (max_batch_size:1, max_retries:2)",
+      "dlq":"vf-tts-jobs-dlq"
+    },
+    "rateLimiting": {
+      "bindings":["TTS_LIMITER", "VOICE_CLONE_LIMITER", "API_LIMITER", "ADMIN_LIMITER", "AUTH_LIMITER", "PUBLIC_LIMITER"]
+    }
+  },
+  "findings": {
+    "strengths": [
+      "Good use of Workers + assets bindings for SSR + static",
+      "Multi-bucket R2 strategy for different data types",
+      "Queue-based async processing with DLQ",
+      "KV cache for hot data",
+      "Rate limiting with Cloudflare native bindings",
+      "Multi-project Vertex AI regional routing",
+      "Security headers (CSP, HSTS, XFO) configured at Worker level",
+      "CORS with proper origin whitelist"
+    ],
+    "issues": [
+      "3 separate Workers increases complexity — could consolidate to 1-2",
+      "Rate limit bindings not declared in apps/studio/wrangler.jsonc",
+      "No WAF rules configured (SQL injection, XSS at edge)",
+      "No Argo Smart Routing enabled (extra cost but lower latency)",
+      "No Bot Management configured",
+      "No API Shield / Schema Validation at edge",
+      "Cache hit ratio not monitored — unknown CDN effectiveness",
+      "No Tiered Cache enabled for R2 origin",
+      "Workers env vars duplicated across 3 wrangler configs",
+      "compatibility_date from April 2026 — needs updates for latest features"
+    ]
+  },
+  "costOptimization": {
+    "currentPlan":"Free tier — Workers Free + R2 Free",
+    "recommendedPlan":"Pro ($20/mo) when exceeding 100K req/day",
+    "savingsOpportunities":[
+      "Consolidate 3 Workers → 2 to reduce invocation counts",
+      "Use Cache API more aggressively to reduce Worker invocations",
+      "Enable Brotli compression for ~20% bandwidth savings",
+      "Set R2 lifecycle policies to auto-delete old drafts"
+    ]
+  },
+  "recommendations": [
+    "Consolidate to 2 Workers (frontend/landing combined, studio separate)",
+    "Add rate limiter bindings to apps/studio/wrangler.jsonc",
+    "Enable WAF rules for SQL injection and XSS protection",
+    "Enable Brotli compression in Cloudflare dashboard",
+    "Monitor Cache hit ratio and optimize cache control headers",
+    "Set up R2 lifecycle policies for all buckets",
+    "Set up Workers analytics dashboard",
+    "Consider Tiered Cache for R2 origin acceleration",
+    "Upgrade to Pro plan ($20/mo) when usage exceeds free tier limits",
+    "Add email notification alerts for Workers errors"
+  ],
+  "score": 72
+}

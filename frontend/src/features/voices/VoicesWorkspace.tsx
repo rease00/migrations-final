@@ -1,5 +1,7 @@
 import React, { Suspense, lazy, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useNavigation } from 'react-router';
+
+import "../../styles/voices.css";
 import {
   Edit2,
   LibraryBig,
@@ -12,6 +14,7 @@ import {
   Search,
   Trash2,
   AlertCircle,
+  X,
 } from 'lucide-react';
 
 import { Button } from '@/ui/Button';
@@ -657,7 +660,7 @@ export function VoicesWorkspace({
                 <h3 id="voices-character-modal-title" className="vf-voices-section-title">{editingCharacterId ? 'Edit character' : 'New character'}</h3>
               </div>
               <button type="button" className="vf-voices-icon-btn" onClick={closeCharacterModal} aria-label="Close character editor">
-                <span aria-hidden>x</span>
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
 

@@ -24,8 +24,8 @@ export function AppToaster() {
       toastOptions={{
         classNames: {
           toast: [
-            "rounded-xl border border-white/10",
-            "bg-[var(--vf-color-bg)]/90 backdrop-blur-xl",
+            "rounded-xl border border-[color:var(--vf-border)]/40",
+            "bg-[var(--vf-color-bg)]",
             "shadow-[0_8px_32px_rgba(0,0,0,0.35)]",
             "text-[var(--vf-color-text-primary)]",
             "font-sans text-sm",
@@ -36,7 +36,7 @@ export function AppToaster() {
           cancelButton:
             "bg-white/10 text-[var(--vf-color-text-muted)] rounded-lg px-3 py-1 text-xs",
           closeButton:
-            "border border-white/10 bg-white/5 text-[var(--vf-color-text-muted)] hover:text-[var(--vf-color-text-primary)]",
+            "border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] text-[var(--vf-color-text-muted)] hover:text-[var(--vf-color-text-primary)]",
         },
       }}
     />

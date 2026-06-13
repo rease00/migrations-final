@@ -15,7 +15,7 @@ export const ProofreadCluster: React.FC<ProofreadClusterProps> = ({
   showOnlyNovel = false,
 }) => {
   return (
-    <div className="vf-proofread-cluster flex items-center p-0.5 sm:p-1 gap-0.5 bg-[color:var(--vf-surface-muted)]/80 backdrop-blur-xl border border-[color:var(--vf-border)]/40 rounded-full shadow-lg">
+    <div className="vf-proofread-cluster flex items-center p-0.5 sm:p-1 gap-0.5 bg-[color:var(--vf-surface-muted)] border border-[color:var(--vf-border)]/40 rounded-full shadow-lg">
       {!showOnlyNovel && (
         <>
           <button

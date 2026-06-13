@@ -1,0 +1,86 @@
+{
+  "agent": "frontend-a11y-seo-auditor",
+  "score": 74,
+  "rating": "MEDIUM",
+  "findings": [
+    {
+      "id": "A11Y-001",
+      "severity": "HIGH",
+      "category": "wcag-robust",
+      "title": "No <html lang=\"...\"> attribute — missing language declaration",
+      "location": "frontend/app/root.tsx",
+      "description": "The root HTML document does not set a `lang` attribute on the `<html>` element, only `data-vf-resolved-theme`.",
+      "impact": "Screen readers use incorrect pronunciation without lang attr. WCAG SC 3.1.1 failure.",
+      "standard": "WCAG SC 3.1.1 (Language of Page)",
+      "fix": "Add `lang=\"en\"` to the `<html>` element in root.tsx.",
+      "codeSnippet": "<html data-vf-resolved-theme={resolvedTheme} ...>"
+    },
+    {
+      "id": "A11Y-002",
+      "severity": "MEDIUM",
+      "category": "wcag-perceivable",
+      "title": "ReaderView dangerouslySetInnerHTML processes user-authored HTML content",
+      "location": "frontend/src/features/library/components/ReaderView.tsx:2549",
+      "description": "ReaderView renders novel content via dangerouslySetInnerHTML. Uses DOMPurify (good), but allowed tags include `<a>` with `href`, allowing links in novel content without rel attributes.",
+      "impact": "Novel content could contain links to external sites. Users with screen readers encounter unexpected links in text. Links lack nofollow/noopener.",
+      "standard": "WCAG SC 2.4.4 (Link Purpose in Context), WCAG SC 1.1.1 (Non-text Content)",
+      "fix": "Add `rel=\"nofollow noopener noreferrer\"` to all `<a>` tags. Add `target=\"_blank\"` for external links with warning.",
+      "codeSnippet": "ALLOWED_TAGS: [..., \"a\", \"img\"], ALLOWED_ATTR: [\"href\", \"target\", ...]"
+    },
+    {
+      "id": "A11Y-003",
+      "severity": "MEDIUM",
+      "category": "seo-metadata",
+      "title": "Sitemap only covers 7 URLs — incomplete coverage",
+      "location": "frontend/app/routes/sitemap[.]xml.ts",
+      "description": "Sitemap includes only 7 URLs. Missing: landing tabs (features, pricing, single-voice, prime-scenes, direction), legal sub-pages (privacy, terms), and other indexable pages.",
+      "impact": "Search engines may not discover all public pages, reducing organic search visibility for important sub-pages.",
+      "standard": "Google SEO Sitemap Guidelines",
+      "fix": "Expand sitemap to include all public-facing pages and sub-pages. Add lastmod dates.",
+      "codeSnippet": "urls = [..., { loc: `${baseUrl}/landing/features`, priority: \"0.8\" }]"
+    },
+    {
+      "id": "A11Y-004",
+      "severity": "MEDIUM",
+      "category": "seo-structured-data",
+      "title": "JSON-LD missing SiteNavigationElement and date fields",
+      "location": "frontend/src/features/landing/components/SeoMetaTags.tsx",
+      "description": "JSON-LD has Organization, WebPage, BreadcrumbList, FAQPage but lacks SiteNavigationElement for navigation. WebPage type missing dateModified/datePublished.",
+      "impact": "Search engines may not fully understand site navigation structure. Missing freshness signals for content pages.",
+      "standard": "Google Structured Data Guidelines",
+      "fix": "Add SiteNavigationElement for main nav. Add dateModified/datePublished to WebPage structured data.",
+      "codeSnippet": "const webpageSchema = { '@type': 'WebPage', name: seo.title, ... }"
+    },
+    {
+      "id": "A11Y-005",
+      "severity": "MEDIUM",
+      "category": "wcag-operable",
+      "title": "No visible focus indicators verified on interactive elements",
+      "location": "Global concern — Tailwind CSS components",
+      "description": "Tailwind's default configuration often removes browser outlines. No explicit visible focus indicator strategy verified across all interactive components.",
+      "impact": "Keyboard-only users cannot determine focused element. WCAG SC 2.4.7 failure.",
+      "standard": "WCAG SC 2.4.7 (Focus Visible), SC 2.1.1 (Keyboard)",
+      "fix": "Ensure `focus-visible:ring-2 focus-visible:ring-primary` on all interactive elements. Add global focus stylesheet.",
+      "codeSnippet": "N/A — global CSS concern"
+    },
+    {
+      "id": "A11Y-006",
+      "severity": "LOW",
+      "category": "seo-technical",
+      "title": "Twitter Card missing twitter:image",
+      "location": "frontend/src/features/landing/components/SeoMetaTags.tsx:136-142",
+      "description": "Twitter Card has card, site, title, description but is missing `twitter:image`.",
+      "impact": "Shared links on Twitter/X won't display a card image, reducing engagement rates.",
+      "standard": "Twitter Card Guidelines",
+      "fix": "Add `{ name: 'twitter:image', content: seo.ogImage ?? DEFAULT_OG_IMAGE }` to meta tags.",
+      "codeSnippet": "{ name: 'twitter:title', content: seo.title }, { name: 'twitter:description', content: seo.description }"
+    }
+  ],
+  "summary": {
+    "critical": 0,
+    "high": 1,
+    "medium": 4,
+    "low": 1,
+    "total": 6
+  }
+}

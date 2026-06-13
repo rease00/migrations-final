@@ -158,7 +158,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
           isDarkUi ? 'bg-[color:var(--vf-surface)] backdrop-blur-sm' : 'bg-slate-50/80'
         }`}>
           {chatHistory.map((msg, i) => (
-            <div key={i} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
+            <div key={`chat-${i}-${msg.role}`} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
               <div className={`max-w-[92%] p-2.5 rounded-2xl text-xs leading-relaxed shadow-sm ${
                 msg.role === 'user'
                   ? 'bg-indigo-600 text-white rounded-br-none'
@@ -185,7 +185,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
           <div ref={chatEndRef} />
         </div>
         <form onSubmit={handleChatSubmit} className={`p-3 border-t flex gap-2 ${
-          isDarkUi ? 'bg-[color:var(--vf-surface)] backdrop-blur-sm border-[color:var(--vf-border)]/40' : 'bg-white border-gray-100'
+          isDarkUi ? 'bg-[color:var(--vf-surface)] backdrop-blur-sm border-[color:var(--vf-border)]/40' : 'bg-white/95 border-gray-200'
         }`}>
           <input
             className={`flex-1 rounded-lg px-3 py-2 text-xs outline-none border ${
@@ -200,13 +200,13 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
           <button
             disabled={isChatLoading}
             type="submit"
-            className="p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+            className="p-2 min-h-[36px] min-w-[36px] bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-all duration-200 flex items-center justify-center active:scale-95"
           >
             {isChatLoading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14}/>}
           </button>
         </form>
       </div>
-    </div>
+      </div>
     </>
   );
 };

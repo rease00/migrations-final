@@ -18,8 +18,8 @@ export function BrandingPanel() {
         </h2>
 
         <div className="vf-auth-feature-list">
-          {features.map((f, i) => (
-            <div key={i} className="vf-auth-feature-item">
+          {features.map((f) => (
+            <div key={f.text} className="vf-auth-feature-item">
               <span className="vf-auth-feature-icon">{f.icon}</span>
               <span className="vf-auth-feature-label">{f.text}</span>
             </div>

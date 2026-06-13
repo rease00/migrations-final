@@ -1,0 +1,33 @@
+{
+  "agent": "vf-2-architecture",
+  "phase": 2,
+  "archetype": "architecture",
+  "workerArchitecture": {
+    "workers":["v-flow-ai","v-flow-ai-landing","v-flow-ai-studio"],
+    "pattern":"3 Workers with independent deployments — each is a full React Router SSR app",
+    "issues":[
+      "All 3 workers are full SSR apps with duplicated build process",
+      "No clear service boundary — v-flow-ai and v-flow-ai-studio overlap in capabilities",
+      "Route overlap possible between workers on same domain"
+    ]
+  },
+  "serverModules": {
+    "strengths":["Well-organized into domain modules (account, auth, billing, tts, etc.)","Middleware pattern for entitlements","Rate limiting config centralized in rateLimitConfig.ts"],
+    "issues":["Some modules use `any` types for env","Error handling not consistently structured across modules"]
+  },
+  "sharedCode": {
+    "issues":["frontend/src/server/ and apps/studio/src/server/ likely have duplications","Shared types live in shared/ but server imports patterns vary"]
+  },
+  "environmentConfig": {
+    "issues":["3 env configs (frontend, landing, studio) with overlapping vars","No single source of truth for env vars","Some vars duplicated across wrangler configs"]
+  },
+  "recommendations": [
+    "Consolidate 3 workers into 1-2 workers to reduce deployment complexity and cost",
+    "Extract shared server utilities into packages/ for reuse",
+    "Centralize env var definitions and typing",
+    "Add consistent error envelope to all API responses",
+    "Add health check endpoint to all workers",
+    "Standardize module exports pattern across all server modules"
+  ],
+  "score": 70
+}

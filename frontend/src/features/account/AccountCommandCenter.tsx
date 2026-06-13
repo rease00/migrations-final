@@ -6,10 +6,8 @@ import { AccountSection } from './components/sections/AccountSection';
 import { BillingSection } from './components/sections/BillingSection';
 import { UsageSection } from './components/sections/UsageSection';
 import { SecurityHub } from './components/sections/SecuritySection';
-import { PreferencesSection } from './components/sections/PreferencesSection';
 import { SupportSection } from './components/sections/SupportSection';
 import { ActivitySection } from './components/sections/ActivitySection';
-import { AppScreen } from '@/types';
 import { APP_ROUTE_PATHS } from '../../app/navigation';
 import { 
   BILLING_PROFILE_FIELDS 
@@ -23,10 +21,9 @@ import { ACCOUNT_DELETE_CONFIRM_PHRASE } from '@services/accountService';
 
 
 export const RedesignedAccountView: React.FC<{
-  setScreen: (s: AppScreen) => void;
   embeddedMode?: boolean;
   initialTab?: AccountTabKey;
-}> = ({ setScreen, embeddedMode = false, initialTab }) => {
+}> = ({ embeddedMode = false, initialTab }) => {
   const data = useAccountData(initialTab);
   const { activeTab, isDarkUi, user, summary, planName, brandThemeChoice } = data;
 
@@ -113,16 +110,6 @@ export const RedesignedAccountView: React.FC<{
           />
         );
 
-      case 'preferences':
-        return (
-          <PreferencesSection
-            isDarkUi={isDarkUi}
-            themeChoice={data.themeChoice}
-            setThemeChoice={data.setThemeChoice}
-            brandThemeChoice={data.brandThemeChoice}
-            setBrandThemeChoice={data.setBrandThemeChoice}
-          />
-        );
       case 'support':
         return (
           <SupportSection 

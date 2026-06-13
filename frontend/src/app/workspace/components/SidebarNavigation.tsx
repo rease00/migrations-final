@@ -2,10 +2,10 @@ import React from 'react';
 import { useNavigate } from 'react-router';
 import { LogIn, UserPlus, LogOut, Settings } from 'lucide-react';
 import { useUiStore } from '@/features/workspace/stores/useUiStore';
+import { useShallow } from 'zustand/react/shallow';
 import { WorkspaceTab as Tab, WORKSPACE_NAV_SECTION_LABELS } from '@/features/workspace/model/tabs';
 import { BrandLogo } from '@/components/BrandLogo';
 import { OptimizedAvatar } from '@/components/ui/OptimizedAvatar';
-import { AppScreen } from '@/types';
 
 interface SidebarNavigationProps {
   isDesktop: boolean;
@@ -15,7 +15,6 @@ interface SidebarNavigationProps {
   workspaceTabs: any[];
   openAuthScreen: (screen: 'login' | 'signup') => void;
   handleSignOut: () => void;
-  setScreen: (screen: AppScreen) => void;
 }
 
 export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
@@ -26,7 +25,6 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
   workspaceTabs,
   openAuthScreen,
   handleSignOut,
-  setScreen,
 }) => {
   const navigate = useNavigate();
   const {
@@ -35,7 +33,15 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
     setIsMobileMenuOpen,
     isCreditsSurfaceOpen,
     activeTab,
-  } = useUiStore();
+  } = useUiStore(
+    useShallow((s) => ({
+      sidebarMode: s.sidebarMode,
+      isMobileMenuOpen: s.isMobileMenuOpen,
+      setIsMobileMenuOpen: s.setIsMobileMenuOpen,
+      isCreditsSurfaceOpen: s.isCreditsSurfaceOpen,
+      activeTab: s.activeTab,
+    }))
+  );
 
   const isDesktopCompact = isDesktop && sidebarMode === 'compact';
   const primaryWorkspaceTabs = workspaceTabs.filter((item) => item.id !== Tab.ADMIN);
@@ -169,7 +175,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
 
       <div className="vf-sidebar-scroll custom-scrollbar flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div className="flex min-h-full flex-col">
-          <div className={`vf-sidebar-footer sticky bottom-0 z-10 mt-auto shrink-0 border-t p-3 backdrop-blur-sm ${isDarkUi ? 'border-[color:var(--vf-border)] bg-[color:var(--vf-brand-surface-strong-dark)]' : 'border-gray-200 bg-white/90'}`}>
+          <div className={`vf-sidebar-footer sticky bottom-0 z-10 mt-auto shrink-0 border-t p-3 ${isDarkUi ? 'border-[color:var(--vf-border)] bg-[color:var(--vf-brand-surface-strong-dark)]' : 'border-gray-200 bg-white/90'}`}>
             {isDesktopCompact ? (
               <div className="space-y-2">
                 {isGuestSession ? (
@@ -208,7 +214,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                       ? 'border-[color:var(--vf-border)] bg-[color:var(--vf-color-surface)]/70 hover:bg-[color:var(--vf-color-surface)]'
                       : 'border-gray-200 bg-white hover:bg-gray-50'
                   }`}
-                  onClick={() => (isGuestSession ? openAuthScreen('login') : setScreen(AppScreen.PROFILE))}
+                  onClick={() => (isGuestSession ? openAuthScreen('login') : navigate('/app/profile'))}
                   aria-label="Open profile"
                   title={user.name}
                 >
@@ -276,7 +282,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                       ? 'border-[color:var(--vf-border)] bg-[color:var(--vf-color-surface)]/70 hover:bg-[color:var(--vf-color-surface)]'
                       : 'border-gray-200 bg-white hover:bg-gray-50'
                   }`}
-                  onClick={() => (isGuestSession ? openAuthScreen('login') : setScreen(AppScreen.PROFILE))}
+                  onClick={() => (isGuestSession ? openAuthScreen('login') : navigate('/app/profile'))}
                   aria-label="Open profile"
                 >
                   <div className={`flex h-9 w-9 items-center justify-center rounded-full font-bold shadow-sm ${

@@ -1,6 +1,7 @@
 import { createPrivateKey, createSign } from 'node:crypto'
 
 import { encodeBase64, encodeUtf8 } from '../bytes'
+import { safeJsonParse } from '../../shared/utils/safeJson'
 
 let vertexTokenCache: Record<string, { token: string; expiresAt: number }> = {}
 
@@ -128,7 +129,7 @@ export const getVertexAccessTokenKv = async (kv: KVNamespace, saJson: string, ca
 }
 
 const getVertexAccessTokenRaw = async (saJson: string): Promise<string> => {
-  const sa = JSON.parse(saJson)
+  const sa = safeJsonParse<Record<string, any>>(saJson, {})
   const jwtHeader = { alg: 'RS256', typ: 'JWT' }
   const now = Math.floor(Date.now() / 1000)
   const jwtClaimSet = {

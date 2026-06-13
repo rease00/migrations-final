@@ -29,8 +29,9 @@ export function Tooltip({
         <T.Content
           side={side}
           sideOffset={6}
+          collisionPadding={8}
           className={cn(
-            "z-[var(--z-tooltip)] rounded-lg px-2.5 py-1.5",
+            "z-[var(--z-tooltip)] rounded-lg px-2.5 py-1.5 max-w-xs",
             "bg-[var(--vf-color-text)] text-[var(--vf-color-bg)]",
             "text-xs font-medium shadow-lg",
             "animate-in fade-in-0 zoom-in-95",

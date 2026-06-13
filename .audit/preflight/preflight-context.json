@@ -1,0 +1,49 @@
+{
+  "sessionId": "preflight-20260611-1200",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "masterSessionId": "master-20260611-full",
+  "projectRoot": "c:\\Users\\rease\\Desktop\\vflowai",
+  "frontendRoot": "c:\\Users\\rease\\Desktop\\vflowai\\frontend",
+  "stack": {
+    "frontend": "React 19.2.4 + React Router v7.1.5 (SSR) + Vite 6 + Tailwind 4.0.9",
+    "state": "Zustand (per-slice stores)",
+    "ui": "Radix UI + Framer Motion 12",
+    "backend": "Cloudflare Workers (Pages function: v-flow-ai, wrangler.jsonc has rate limiting, R2 buckets, KV, Queues)",
+    "orm": "Drizzle ORM 0.45.2 + libsql (Turso)",
+    "database": "Turso (libsql) - schema in shared/schema.ts",
+    "auth": "better-auth 1.6.11 with Drizzle adapter + Firebase 11.4 (dual auth)",
+    "validation": "Zod everywhere",
+    "storage": "5 Cloudflare R2 buckets (vf-novel-storage, vf-audio-storage, vf-billing-receipts, vf-watermarks, vf-artifacts)",
+    "cache": "Cloudflare KV (binding: CACHE)",
+    "queues": "Cloudflare Queues (vf-tts-jobs with DLQ)",
+    "rate_limiting": "Cloudflare native rate limiting (TTS_LIMITER: 15rpm, VOICE_CLONE_LIMITER: 15rpm, API_LIMITER: 60rpm, ADMIN_LIMITER)",
+    "ai": "Vertex AI REST (Gemini TTS, Gemini models) + @google-cloud/text-to-speech SDK",
+    "language": "TypeScript 5.8.3",
+    "packageManager": "npm",
+    "cloudProvider": "Cloudflare (Pages, R2, KV, Queues, Rate Limiting)",
+    "testFramework": "Vitest 3.2.6 + Playwright 1.56.1",
+    "buildTool": "Vite 6.4.2 + react-router dev/build",
+    "deployment": "wrangler deploy to Cloudflare Pages"
+  },
+  "schemaTables": [
+    "user_profiles (users)", "wallets", "account_profiles", "account_entitlements",
+    "account_generation_history", "account_notification_preferences", "reader_legal_ack",
+    "library_reader_preferences", "account_user_id_index", "account_notification_inbox",
+    "account_support_conversations", "account_support_messages", "account_characters",
+    "library_books_cache", "library_reader_progress", "library_reader_sessions",
+    "audio_novel_jobs", "studio_generations", "studio_sessions", "studio_character_presets"
+  ],
+  "workers": "Single Cloudflare Pages worker (v-flow-ai) with multiple API route handlers in frontend/app/routes/",
+  "keyFiles": {
+    "schema": "shared/schema.ts",
+    "routes": "frontend/app/routes.ts",
+    "root": "frontend/app/root.tsx",
+    "wrangler": "frontend/wrangler.jsonc",
+    "viteConfig": "frontend/vite.config.ts",
+    "packageJson": "frontend/package.json"
+  },
+  "targetStage": "pre-launch-audit",
+  "auditDir": ".audit/preflight/",
+  "reportsDir": ".audit/preflight/reports/",
+  "instructions": "You are a sub-agent launched by Preflight Audit. Read this context before starting. Write your JSON report to .audit/preflight/reports/<agent-name>.json when done. Be thorough and exhaustive — scan for ALL possible findings."
+}

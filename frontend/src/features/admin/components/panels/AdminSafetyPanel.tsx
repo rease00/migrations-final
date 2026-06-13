@@ -32,27 +32,27 @@ export const AdminSafetyPanel: React.FC<AdminSafetyPanelProps> = ({
   onPatchFeatureFlag,
 }) => {
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+    <section className="rounded-2xl border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-4 shadow-[var(--vf-shadow-soft)]">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm font-bold text-gray-800">
-          <Shield size={16} className="text-indigo-600" />
+        <div className="flex items-center gap-2 text-sm font-bold text-[color:var(--vf-text)]">
+          <Shield size={16} className="text-[color:var(--vf-accent-primary)]" />
           Safety Center
         </div>
         <button
           onClick={() => { onRefreshSafety(); }}
-          className="rounded border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-700"
+          className="rounded border-[color:var(--vf-border)]/40 px-2 py-1 text-xs font-semibold text-[color:var(--vf-text)]"
         >
           {isLoadingIncidents || isLoadingFeatureFlags || isLoadingAutomationRuns || isLoadingModerationReports ? 'Refreshing...' : 'Refresh Safety'}
         </button>
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
-        <div className="rounded-xl border border-gray-100 bg-gray-50 p-3 text-xs">
-          <div className="mb-2 font-semibold text-gray-800">Incidents and flags</div>
+        <div className="rounded-xl border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] p-3 text-xs">
+          <div className="mb-2 font-semibold text-[color:var(--vf-text)]">Incidents and flags</div>
           <div className="space-y-2">
             {(incidents || []).slice(0, 4).map((incident: any) => (
-              <div key={incident.incidentId} className="rounded-lg border border-gray-200 bg-white p-2">
-                <div className="font-semibold text-gray-800">{incident.title}</div>
-                <div className="text-xs text-gray-500">{incident.severity} &bull; {incident.status}</div>
+              <div key={incident.incidentId} className="rounded-lg border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-2">
+                <div className="font-semibold text-[color:var(--vf-text)]">{incident.title}</div>
+                <div className="text-xs text-[color:var(--vf-text-muted)]">{incident.severity} &bull; {incident.status}</div>
               </div>
             ))}
             <div className="grid grid-cols-2 gap-2">
@@ -65,7 +65,7 @@ export const AdminSafetyPanel: React.FC<AdminSafetyPanelProps> = ({
                     }, 'Failed to update feature flag.');
                   }}
                   className={`rounded-lg border px-2 py-2 text-left text-xs font-semibold ${
-                    flag.enabled ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-gray-200 bg-white text-gray-700'
+                    flag.enabled ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] text-[color:var(--vf-text)]'
                   }`}
                 >
                   {flag.key}
@@ -74,19 +74,19 @@ export const AdminSafetyPanel: React.FC<AdminSafetyPanelProps> = ({
             </div>
           </div>
         </div>
-        <div className="rounded-xl border border-gray-100 bg-gray-50 p-3 text-xs">
-          <div className="mb-2 font-semibold text-gray-800">Automation and moderation</div>
+        <div className="rounded-xl border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] p-3 text-xs">
+          <div className="mb-2 font-semibold text-[color:var(--vf-text)]">Automation and moderation</div>
           <div className="space-y-2">
             {(automationRuns || []).slice(0, 4).map((run: any) => (
-              <div key={run.runId} className="rounded-lg border border-gray-200 bg-white p-2">
-                <div className="font-semibold text-gray-800">{run.feature}</div>
-                <div className="text-xs text-gray-500">{run.status} &bull; {run.model}</div>
+              <div key={run.runId} className="rounded-lg border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-2">
+                <div className="font-semibold text-[color:var(--vf-text)]">{run.feature}</div>
+                <div className="text-xs text-[color:var(--vf-text-muted)]">{run.status} &bull; {run.model}</div>
               </div>
             ))}
             {(moderationReports || []).slice(0, 3).map((report: any) => (
-              <div key={report.reportId} className="rounded-lg border border-gray-200 bg-white p-2">
-                <div className="font-semibold text-gray-800">{report.subjectType}: {report.reason}</div>
-                <div className="text-xs text-gray-500">{report.status}</div>
+              <div key={report.reportId} className="rounded-lg border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-2">
+                <div className="font-semibold text-[color:var(--vf-text)]">{report.subjectType}: {report.reason}</div>
+                <div className="text-xs text-[color:var(--vf-text-muted)]">{report.status}</div>
               </div>
             ))}
           </div>

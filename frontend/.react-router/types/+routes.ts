@@ -46,11 +46,6 @@ type Pages = {
       "*": string;
     };
   };
-  "/api/v2/publishing/*": {
-    params: {
-      "*": string;
-    };
-  };
   "/api/v2/ai/*": {
     params: {
       "*": string;
@@ -66,32 +61,12 @@ type Pages = {
       "*": string;
     };
   };
-  "/api/v2/voiceClone/*": {
-    params: {
-      "*": string;
-    };
-  };
   "/api/v2/voice-clone/*": {
     params: {
       "*": string;
     };
   };
-  "/api/v2/library/*": {
-    params: {
-      "*": string;
-    };
-  };
   "/api/auth/*": {
-    params: {
-      "*": string;
-    };
-  };
-  "/api/dev/*": {
-    params: {
-      "*": string;
-    };
-  };
-  "/reader/*": {
     params: {
       "*": string;
     };
@@ -103,9 +78,6 @@ type Pages = {
     params: {};
   };
   "/app/login": {
-    params: {};
-  };
-  "/library": {
     params: {};
   };
   "/app": {
@@ -123,31 +95,34 @@ type Pages = {
   "/app/account": {
     params: {};
   };
-  "/app/library/:bookId/read": {
-    params: {
-      "bookId": string;
-    };
-  };
-  "/app/novel/:bookId/read": {
-    params: {
-      "bookId": string;
-    };
-  };
-  "/app/reader/*": {
-    params: {
-      "*": string;
-    };
-  };
-  "/app/reader-v2": {
+  "/app/studio": {
     params: {};
   };
-  "/app/writing": {
+  "/app/billing": {
+    params: {};
+  };
+  "/app/voices": {
+    params: {};
+  };
+  "/app/admin": {
+    params: {};
+  };
+  "/app/settings": {
+    params: {};
+  };
+  "/app/runs": {
     params: {};
   };
   "/app/*": {
     params: {
       "*": string;
     };
+  };
+  "/upcoming-soon": {
+    params: {};
+  };
+  "/redirect-old-paths": {
+    params: {};
   };
   "/*": {
     params: {
@@ -159,7 +134,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/landing" | "/landing/:tab" | "/billing" | "/legal" | "/legal/:slug" | "/offline" | "/api/v2/billing/*" | "/api/v2/tts/*" | "/api/v2/publishing/*" | "/api/v2/ai/*" | "/api/v2/ops/*" | "/api/v2/admin/*" | "/api/v2/voiceClone/*" | "/api/v2/voice-clone/*" | "/api/v2/library/*" | "/api/auth/*" | "/api/dev/*" | "/reader/*" | "/robots.txt" | "/sitemap.xml" | "/app/login" | "/library" | "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/library/:bookId/read" | "/app/novel/:bookId/read" | "/app/reader/*" | "/app/reader-v2" | "/app/writing" | "/app/*" | "/*";
+    page: "/" | "/landing" | "/landing/:tab" | "/billing" | "/legal" | "/legal/:slug" | "/offline" | "/api/v2/billing/*" | "/api/v2/tts/*" | "/api/v2/ai/*" | "/api/v2/ops/*" | "/api/v2/admin/*" | "/api/v2/voice-clone/*" | "/api/auth/*" | "/robots.txt" | "/sitemap.xml" | "/app/login" | "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/studio" | "/app/billing" | "/app/voices" | "/app/admin" | "/app/settings" | "/app/runs" | "/app/*" | "/upcoming-soon" | "/redirect-old-paths" | "/*";
   };
   "routes/landing.tsx": {
     id: "landing-index";
@@ -194,10 +169,6 @@ type RouteFiles = {
     id: "api-v2-tts";
     page: "/api/v2/tts/*";
   };
-  "routes/api.v2.publishing.ts": {
-    id: "api-v2-publishing";
-    page: "/api/v2/publishing/*";
-  };
   "routes/api.v2.ai.ts": {
     id: "api-v2-ai";
     page: "/api/v2/ai/*";
@@ -211,27 +182,12 @@ type RouteFiles = {
     page: "/api/v2/admin/*";
   };
   "routes/api.v2.voiceClone.ts": {
-    id: "api-v2-voiceClone";
-    page: "/api/v2/voiceClone/*";
-  } | {
     id: "api-v2-voice-clone";
     page: "/api/v2/voice-clone/*";
-  };
-  "routes/api.v2.library.ts": {
-    id: "api-v2-library";
-    page: "/api/v2/library/*";
   };
   "routes/api.auth.ts": {
     id: "api-auth";
     page: "/api/auth/*";
-  };
-  "routes/api.dev.ts": {
-    id: "api-dev";
-    page: "/api/dev/*";
-  };
-  "routes/reader.tsx": {
-    id: "reader-page";
-    page: "/reader/*";
   };
   "routes/robots[.]txt.ts": {
     id: "robots";
@@ -245,13 +201,9 @@ type RouteFiles = {
     id: "ssr-login";
     page: "/app/login";
   };
-  "routes/library.tsx": {
-    id: "ssr-library";
-    page: "/library";
-  };
   "routes/layouts/app-shell-layout.tsx": {
     id: "app-shell";
-    page: "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/library/:bookId/read" | "/app/novel/:bookId/read" | "/app/reader/*" | "/app/reader-v2" | "/app/writing" | "/app/*";
+    page: "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/studio" | "/app/billing" | "/app/voices" | "/app/admin" | "/app/settings" | "/app/runs" | "/app/*";
   };
   "routes/account.tsx": {
     id: "app-index";
@@ -262,7 +214,7 @@ type RouteFiles = {
   };
   "routes/layouts/auth-guard.tsx": {
     id: "app-auth-guard";
-    page: "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/library/:bookId/read" | "/app/novel/:bookId/read" | "/app/reader/*" | "/app/reader-v2" | "/app/writing" | "/app/*";
+    page: "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/studio" | "/app/billing" | "/app/voices" | "/app/admin" | "/app/settings" | "/app/runs" | "/app/*";
   };
   "routes/onboarding.tsx": {
     id: "app-onboarding";
@@ -276,28 +228,41 @@ type RouteFiles = {
     id: "app-profile";
     page: "/app/profile";
   };
-  "routes/reader-route.tsx": {
-    id: "app-reader-route";
-    page: "/app/library/:bookId/read";
-  } | {
-    id: "app-novel-reader-route";
-    page: "/app/novel/:bookId/read";
+  "routes/workspace-studio.tsx": {
+    id: "app-workspace-studio";
+    page: "/app/studio";
   };
-  "routes/reader-redirect.tsx": {
-    id: "app-reader-redirect";
-    page: "/app/reader/*";
+  "routes/workspace-billing.tsx": {
+    id: "app-workspace-billing";
+    page: "/app/billing";
   };
-  "routes/reader-v2.tsx": {
-    id: "app-reader-v2";
-    page: "/app/reader-v2";
+  "routes/workspace-voices.tsx": {
+    id: "app-workspace-voices";
+    page: "/app/voices";
   };
-  "routes/novel-writing.tsx": {
-    id: "app-writing";
-    page: "/app/writing";
+  "routes/workspace-admin.tsx": {
+    id: "app-workspace-admin";
+    page: "/app/admin";
+  };
+  "routes/workspace-settings.tsx": {
+    id: "app-workspace-settings";
+    page: "/app/settings";
+  };
+  "routes/workspace-runs.tsx": {
+    id: "app-workspace-runs";
+    page: "/app/runs";
   };
   "routes/workspace-catchall.tsx": {
     id: "app-workspace-catchall";
     page: "/app/*";
+  };
+  "routes/upcoming-soon.tsx": {
+    id: "upcoming-soon";
+    page: "/upcoming-soon";
+  };
+  "routes/redirect-old-paths.ts": {
+    id: "redirect-old-paths";
+    page: "/redirect-old-paths";
   };
   "routes/legacy-redirect.tsx": {
     id: "wildcard-redirect";
@@ -316,20 +281,14 @@ type RouteModules = {
   "offline-page": typeof import("./app/routes/offline.tsx");
   "api-v2-billing": typeof import("./app/routes/api.v2.billing.ts");
   "api-v2-tts": typeof import("./app/routes/api.v2.tts.ts");
-  "api-v2-publishing": typeof import("./app/routes/api.v2.publishing.ts");
   "api-v2-ai": typeof import("./app/routes/api.v2.ai.ts");
   "api-v2-ops": typeof import("./app/routes/api.v2.ops.ts");
   "api-v2-admin": typeof import("./app/routes/api.v2.admin.ts");
-  "api-v2-voiceClone": typeof import("./app/routes/api.v2.voiceClone.ts");
   "api-v2-voice-clone": typeof import("./app/routes/api.v2.voiceClone.ts");
-  "api-v2-library": typeof import("./app/routes/api.v2.library.ts");
   "api-auth": typeof import("./app/routes/api.auth.ts");
-  "api-dev": typeof import("./app/routes/api.dev.ts");
-  "reader-page": typeof import("./app/routes/reader.tsx");
   "robots": typeof import("./app/routes/robots[.]txt.ts");
   "sitemap": typeof import("./app/routes/sitemap[.]xml.ts");
   "ssr-login": typeof import("./app/routes/login.tsx");
-  "ssr-library": typeof import("./app/routes/library.tsx");
   "app-shell": typeof import("./app/routes/layouts/app-shell-layout.tsx");
   "app-index": typeof import("./app/routes/account.tsx");
   "app-auth-guard": typeof import("./app/routes/layouts/auth-guard.tsx");
@@ -337,11 +296,14 @@ type RouteModules = {
   "app-user-id-setup": typeof import("./app/routes/user-id-setup.tsx");
   "app-profile": typeof import("./app/routes/profile.tsx");
   "app-account": typeof import("./app/routes/account.tsx");
-  "app-reader-route": typeof import("./app/routes/reader-route.tsx");
-  "app-novel-reader-route": typeof import("./app/routes/reader-route.tsx");
-  "app-reader-redirect": typeof import("./app/routes/reader-redirect.tsx");
-  "app-reader-v2": typeof import("./app/routes/reader-v2.tsx");
-  "app-writing": typeof import("./app/routes/novel-writing.tsx");
+  "app-workspace-studio": typeof import("./app/routes/workspace-studio.tsx");
+  "app-workspace-billing": typeof import("./app/routes/workspace-billing.tsx");
+  "app-workspace-voices": typeof import("./app/routes/workspace-voices.tsx");
+  "app-workspace-admin": typeof import("./app/routes/workspace-admin.tsx");
+  "app-workspace-settings": typeof import("./app/routes/workspace-settings.tsx");
+  "app-workspace-runs": typeof import("./app/routes/workspace-runs.tsx");
   "app-workspace-catchall": typeof import("./app/routes/workspace-catchall.tsx");
+  "upcoming-soon": typeof import("./app/routes/upcoming-soon.tsx");
+  "redirect-old-paths": typeof import("./app/routes/redirect-old-paths.ts");
   "wildcard-redirect": typeof import("./app/routes/legacy-redirect.tsx");
 };

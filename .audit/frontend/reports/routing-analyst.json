@@ -1,0 +1,54 @@
+{
+  "agent": "routing-analyst",
+  "totalRoutes": 28,
+  "routes": [
+    {"path":"/","component":"landing.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["No loader — landing page content could be server-rendered via loader with SEO data"]},
+    {"path":"/landing","component":"landing.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["No loader"]},
+    {"path":"/landing/:tab","component":"landing.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["No loader for dynamic tab data"]},
+    {"path":"/billing","component":"billing.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["No loader — billing data fetched client-side via hooks"]},
+    {"path":"/legal","component":"legal.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["Content fetched client-side"]},
+    {"path":"/legal/:slug","component":"legal.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["Should use loader to fetch legal content based on slug"]},
+    {"path":"/offline","component":"offline.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["Static page — loader not needed"]},
+    {"path":"/api/v2/billing/*","component":"api.v2.billing.ts","hasLoader":true,"hasAction":true,"hasErrorBoundary":false,"hasHydrateFallback":false,"issues":["API proxy — error boundary not applicable"]},
+    {"path":"/api/v2/tts/*","component":"api.v2.tts.ts","hasLoader":true,"hasAction":true,"hasErrorBoundary":false,"hasHydrateFallback":false,"issues":["API proxy"]},
+    {"path":"/api/v2/publishing/*","component":"api.v2.publishing.ts","hasLoader":true,"hasAction":true,"hasErrorBoundary":false,"hasHydrateFallback":false,"issues":["API proxy"]},
+    {"path":"/api/v2/ai/*","component":"api.v2.ai.ts","hasLoader":true,"hasAction":true,"hasErrorBoundary":false,"hasHydrateFallback":false,"issues":["API proxy"]},
+    {"path":"/api/v2/ops/*","component":"api.v2.ops.ts","hasLoader":true,"hasAction":true,"hasErrorBoundary":false,"hasHydrateFallback":false,"issues":["API proxy"]},
+    {"path":"/api/v2/admin/*","component":"api.v2.admin.ts","hasLoader":true,"hasAction":true,"hasErrorBoundary":false,"hasHydrateFallback":false,"issues":["API proxy"]},
+    {"path":"/api/v2/voice-clone/*","component":"api.v2.voiceClone.ts","hasLoader":true,"hasAction":true,"hasErrorBoundary":false,"hasHydrateFallback":false,"issues":["API proxy"]},
+    {"path":"/api/v2/library/*","component":"api.v2.library.ts","hasLoader":true,"hasAction":true,"hasErrorBoundary":false,"hasHydrateFallback":false,"issues":["API proxy"]},
+    {"path":"/api/auth/*","component":"api.auth.ts","hasLoader":true,"hasAction":true,"hasErrorBoundary":false,"hasHydrateFallback":false,"issues":["API proxy"]},
+    {"path":"/reader/*","component":"reader.tsx","hasLoader":true,"hasAction":true,"hasErrorBoundary":true,"hasHydrateFallback":false,"issues":[]},
+    {"path":"/robots.txt","component":"robots[.]txt.ts","hasLoader":true,"hasAction":false,"hasErrorBoundary":false,"hasHydrateFallback":false,"issues":[]},
+    {"path":"/sitemap.xml","component":"sitemap[.]xml.ts","hasLoader":true,"hasAction":false,"hasErrorBoundary":false,"hasHydrateFallback":false,"issues":[]},
+    {"path":"/app/login","component":"login.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["No loader — login state checked client-side via auth store"]},
+    {"path":"/library","component":"library.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"hasHydrateFallback":true,"issues":["No loader for library data; no ErrorBoundary"]},
+    {"path":"/app","component":"layouts/app-shell-layout.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":false,"issues":["No loader"]},
+    {"path":"/app/onboarding","component":"onboarding.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["No loader"]},
+    {"path":"/app/user-id-setup","component":"user-id-setup.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["No loader"]},
+    {"path":"/app/profile","component":"profile.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["No loader"]},
+    {"path":"/app/account","component":"account.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":["No loader"]},
+    {"path":"/app/library/:bookId/read","component":"reader-route.tsx","hasLoader":true,"hasAction":true,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":[]},
+    {"path":"*","component":"legacy-redirect.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":true,"hasHydrateFallback":true,"issues":[]}
+  ],
+  "ssrIssues": [
+    {"file": "src/app/providers/FullAppProviders.tsx", "detail": "Provider wrapping may use window/localStorage — verify SSR guard"},
+    {"file": "src/features/auth/stores/useAuthStore.ts", "detail": "Client-side auth store used for session bootstrap — should be loader-driven for SSR auth state"},
+    {"file": "src/app/workspace/MainApp.tsx", "detail": "Main workspace app has window-dependent code — confirm navigator/browser API guards"},
+    {"file": "src/app/providers/ThemeWatcher.tsx", "detail": "Theme watcher component — ensure useEffect guard for browser API access"}
+  ],
+  "lazyLoadingGaps": [
+    {"file": "app/routes/workspace-catchall.tsx", "detail": "WorkspaceScreen correctly lazy loaded with React.lazy — GOOD"},
+    {"file": "components/AdminPanel.tsx", "detail": "Admin page components lazy loaded — GOOD pattern"},
+    {"file": "app/routes/billing.tsx", "detail": "Billing page not lazy loaded — could be deferred for unauthenticated users"},
+    {"file": "app/routes/library.tsx", "detail": "Library page not lazy loaded — moderate impact"}
+  ],
+  "routeStructureIssues": [
+    {"detail": "auth-guard layout wraps app/* routes but is itself a child of app-shell — auth guard should be the outer wrapper, not inside the shell"},
+    {"detail": "app/login is outside app/* namespace but library is inside app/* — inconsistent auth-page placement"},
+    {"detail": "reader/* has top-level and nested routes under app/* — two reader entry points could cause confusion"},
+    {"detail": "app/index route is account.tsx — should redirect to meaningful default page"},
+    {"detail": "app/reader-v2 and app/reader/* coexist — versioned routes with no redirect from v1 to v2"}
+  ],
+  "score": 78
+}

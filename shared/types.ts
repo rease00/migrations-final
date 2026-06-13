@@ -19,29 +19,6 @@ export interface Voice {
   updatedAt: Date;
 }
 
-export interface Book {
-  id: string;
-  title: string;
-  description?: string;
-  coverImage?: string;
-  userId: string;
-  chapterCount: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface Chapter {
-  id: string;
-  bookId: string;
-  title: string;
-  content: string;
-  order: number;
-  audioUrl?: string;
-  duration?: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
 export interface AudioGeneration {
   id: string;
   userId: string;
@@ -87,15 +64,7 @@ export interface ApiResponse<T = any> {
 
 // ─── Frontend Domain Types ──────────────────────────────────────────
 
-export enum AppScreen {
-  ONBOARDING = 'ONBOARDING',
-  LOGIN = 'LOGIN',
-  USER_ID_SETUP = 'USER_ID_SETUP',
-  MAIN = 'MAIN',
-  PROFILE = 'PROFILE',
-}
-
-export type TtsEngineKey = 'VECTOR' | 'PRIME';
+export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 export type ActiveTtsEngineKey = TtsEngineKey;
 
 export interface VoiceOption {
@@ -157,7 +126,6 @@ export interface GenerationSettings {
   preserveDubVoiceTone?: boolean;
   multiSpeakerEnabled?: boolean;
   speakerMapping?: Record<string, string>;
-  uiMotionLevel?: 'off' | 'balanced' | 'rich';
   autoPlayGeneratedAudio?: boolean;
 }
 
@@ -310,34 +278,3 @@ export interface StudioQueueState {
   sourceHash: string;
 }
 
-// ─── Library Feature Types ──────────────────────────────────────────
-
-export type ReaderTtsEngine = 'cloud';
-export type SpeakerMode = 'single' | 'multi';
-
-export interface SpeakerConfig {
-  name: string;
-  voice: string;
-  inferredGender?: 'male' | 'female' | 'neutral';
-  inferredAge?: 'young' | 'adult' | 'elderly';
-}
-
-export interface TtsSettings {
-  engine: ReaderTtsEngine;
-  voice: string;
-  speed: number;
-  pitch: number;
-  language: string;
-  speakerMode: SpeakerMode;
-  speakerConfigs: SpeakerConfig[];
-}
-
-export interface PlaybackState {
-  bookId: string | number;
-  currentChunkIndex: number;
-  currentTime: number;
-  isPlaying: boolean;
-  isPreloading: boolean;
-  totalChunks: number;
-  chunkDuration?: number;
-}

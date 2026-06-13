@@ -90,10 +90,10 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
       </div>
       <button
         onClick={() => setShowSubscriptionModal(true)}
-        className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+        className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200 active:scale-95 ${
           isPaidBillingPlan
-            ? (isDarkUi ? 'bg-cyan-500/14 text-cyan-100 hover:bg-cyan-500/24' : 'bg-cyan-50 text-cyan-700 hover:bg-cyan-100')
-            : (isDarkUi ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-amber-500 text-white hover:bg-amber-400')
+            ? (isDarkUi ? 'bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25 border border-cyan-400/25 hover:shadow-md hover:shadow-cyan-500/10' : 'bg-cyan-50 text-cyan-700 hover:bg-cyan-100 border border-cyan-200 hover:shadow-md')
+            : (isDarkUi ? 'bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-sm shadow-amber-400/20' : 'bg-amber-500 text-white hover:bg-amber-400 shadow-sm shadow-amber-500/20')
         }`}
       >
         {isPaidBillingPlan ? 'Manage' : 'Upgrade'}
@@ -109,6 +109,14 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
         <div className={`mt-1 text-xs ${isDarkUi ? 'text-slate-500' : 'text-gray-500'}`}>
           {getEngineDisplayName(engine as any)}
         </div>
+        {!hasUnlimitedAccess && (
+          <div className="mt-2 h-2 w-full rounded-full overflow-hidden bg-black/10 dark:bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-cyan-500 transition-all duration-500 shadow-[0_0_8px_rgba(34,211,238,0.25)]"
+              style={{ width: `${Math.min(100, Math.max(5, (currentEngineSpendable / 50000) * 100))}%` }}
+            />
+          </div>
+        )}
       </div>
     </div>
 
@@ -116,7 +124,7 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
       <>
         <div className={`mt-3 rounded-xl border px-3 py-3 text-xs ${isDarkUi ? 'border-slate-700 bg-slate-950/60 text-slate-300' : 'border-gray-200 bg-white/90 text-gray-600'}`}>
           <div className="flex items-center justify-between gap-2">
-            <span>Monthly free pool</span>
+            <span className="font-medium">Monthly free pool</span>
             <strong className={isDarkUi ? 'text-slate-100' : 'text-slate-900'}>{balanceRemainingLabel}</strong>
           </div>
           <div className="mt-1 flex items-center justify-between gap-2">
@@ -138,30 +146,31 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
         </div>
 
         {!hasSessionIdentity ? (
-          <div className={`mt-3 rounded-xl border px-3 py-2 text-xs ${
+          <div className={`mt-3 rounded-xl border px-3 py-2.5 text-xs flex items-center gap-2.5 ${
             isDarkUi
-              ? 'border-amber-400/25 bg-amber-500/10 text-amber-100'
-              : 'border-amber-200 bg-amber-50 text-amber-700'
+              ? 'border-amber-400/30 bg-amber-500/10 text-amber-100'
+              : 'border-amber-300 bg-amber-50 text-amber-800'
           }`}>
-            Sign in to buy token packs or redeem coupons.
+            <span className="shrink-0 h-4 w-4 flex items-center justify-center rounded-full bg-amber-400/20 text-amber-400 text-[10px] font-bold">!</span>
+            <span className="font-medium">Sign in to buy token packs or redeem coupons.</span>
           </div>
         ) : isBillingCheckoutLocked() ? (
-          <div className={`mt-3 rounded-xl border px-3 py-2 text-xs ${
+          <div className={`mt-3 rounded-xl border px-3 py-2.5 text-xs ${
             isDarkUi
-              ? 'border-amber-400/25 bg-amber-500/10 text-amber-100'
-              : 'border-amber-200 bg-amber-50 text-amber-700'
+              ? 'border-amber-400/30 bg-amber-500/10 text-amber-100'
+              : 'border-amber-300 bg-amber-50 text-amber-800'
           }`}>
-            {BILLING_CHECKOUT_LOCK_MESSAGE}
+            <span className="font-medium">{BILLING_CHECKOUT_LOCK_MESSAGE}</span>
           </div>
         ) : null}
 
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             onClick={openBillingCenter}
-            className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold ${
+            className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-bold transition-all duration-200 active:scale-[0.97] ${
               isDarkUi
-                ? 'border-cyan-400/35 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20'
-                : 'border-cyan-200 bg-cyan-50 text-cyan-700 hover:bg-cyan-100'
+                ? 'border-cyan-400/35 bg-cyan-500/10 text-cyan-100 hover:bg-cyan-500/20 hover:shadow-lg hover:shadow-cyan-500/8'
+                : 'border-cyan-300 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 hover:shadow-lg hover:shadow-cyan-500/8'
             }`}
           >
             <Bell size={12} />
@@ -170,10 +179,10 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
           <button
             onClick={() => { void handleBuyTokenPack(); }}
             disabled={creditsActionState.buyTokenPackDisabled}
-            className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold disabled:opacity-50 ${
+            className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-bold transition-all duration-200 active:scale-[0.97] disabled:opacity-50 ${
               isDarkUi
-                ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
-                : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-100 hover:bg-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/8'
+                : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:shadow-lg hover:shadow-emerald-500/8'
             }`}
           >
             {isBuyingTokenPack ? <Loader2 size={12} className="animate-spin" /> : <Coins size={12} />}
@@ -223,10 +232,10 @@ export const CreditsSurface: React.FC<CreditsSurfaceProps> = ({
           <button
             onClick={() => { void handleRedeemCoupon(); }}
             disabled={creditsActionState.redeemCouponDisabled}
-            className={`h-8 rounded-lg border px-2 text-xs font-semibold disabled:opacity-50 ${
+            className={`h-8 rounded-lg border px-2.5 text-xs font-bold disabled:opacity-50 transition-all duration-200 ${
               isDarkUi
-                ? 'border-cyan-400/35 text-cyan-200 hover:bg-cyan-500/10'
-                : 'border-cyan-200 text-cyan-700 hover:bg-cyan-50'
+                ? 'border-cyan-400/35 text-cyan-200 hover:bg-cyan-500/15 hover:border-cyan-400/50'
+                : 'border-cyan-300 text-cyan-700 hover:bg-cyan-100 hover:border-cyan-400'
             }`}
           >
             {isRedeemingCoupon ? <Loader2 size={12} className="animate-spin" /> : 'Redeem'}

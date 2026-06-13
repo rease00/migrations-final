@@ -1,0 +1,33 @@
+{
+  "agent": "vf-2-costs",
+  "phase": 2,
+  "archetype": "cost",
+  "workersInvocation": {
+    "currentMonthly": 0,
+    "note":"Free tier: 100K req/day per worker — sufficient for early stage",
+    "projected100k":"~$5-15/mo (Workers Paid: $0.50/M req beyond free)"
+  },
+  "externalApiCosts": [
+    {"service":"Vertex AI TTS","currentMonthly":0,"projected100k":"$2-20","note":"Cost depends on usage — $0-16 per 1M chars"},
+    {"service":"Vertex AI Text","currentMonthly":0,"projected100k":"$1-10","note":"Gemini Flash is very affordable"},
+    {"service":"Stripe","currentMonthly":0,"projected100k":"$30-300","note":"2.9% + $0.30 per transaction"}
+  ],
+  "infraCosts": {
+    "r2Storage":"~$0.08/mo at current scale (5GB), projected $5-50/mo at 100K users",
+    "kvReads":"~$0.10/mo at current scale",
+    "kvWrites":"~$0.05/mo at current scale"
+  },
+  "totalEstimatedMonthlyBackendCost": {
+    "current":"$0-5 (free tier)",
+    "projected100k":"$50-200",
+    "projected1m":"$500-1500",
+    "projected10m":"$3000-10000"
+  },
+  "recommendations": [
+    "Monitor Workers usage — upgrade to Paid plan ($5/mo) when exceeding 100K req/day",
+    "Cache aggressively to reduce Worker invocations",
+    "Use streaming for TTS audio to reduce latency vs full buffering",
+    "Set budget alerts on GCP for Vertex AI costs",
+    "Consider cheaper TTS models for preview/low-quality generation"
+  ]
+}

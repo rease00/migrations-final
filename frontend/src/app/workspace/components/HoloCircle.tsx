@@ -146,8 +146,8 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
         {/* Center label inside circle - static, no infinite scale animation */}
         <div className="absolute inset-0 flex items-center justify-center font-sans">
           {hasUnlimitedAccess ? (
-            <span className="text-[14px] font-bold bg-gradient-to-r from-amber-300 to-amber-500 bg-clip-text text-transparent">
-              ∞
+            <span className="text-[9px] font-bold bg-gradient-to-r from-amber-300 to-amber-500 bg-clip-text text-transparent uppercase tracking-tight" title="Unlimited access">
+              Free
             </span>
           ) : (
             <span className={`text-xs font-black tracking-tighter font-mono ${isLow ? 'text-rose-400' : 'text-[color:var(--vf-accent-primary)]'}`}>
@@ -172,7 +172,7 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
                 right: typeof window !== 'undefined' && window.innerWidth < 768 ? '12px' : '48px',
                 zIndex: 99999,
               }}
-              className="w-80 rounded-2xl p-5 text-[color:var(--vf-text)] bg-[color:var(--vf-surface-muted)]/95 border border-[color:var(--vf-border)]/50 backdrop-blur-2xl vf-glow-card shadow-[0_20px_50px_rgba(0,0,0,0.22)]"
+              className="w-80 rounded-2xl p-5 text-[color:var(--vf-text)] bg-[color:var(--vf-surface-muted)] border border-[color:var(--vf-border)]/50 vf-glow-card shadow-[0_20px_50px_rgba(0,0,0,0.22)]"
               role="dialog"
               aria-label="Balance details"
             >
@@ -269,7 +269,7 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
                     <span className="text-xs font-black tracking-wide text-[color:var(--vf-text)]">{activeEngine}</span>
                   </div>
                   <span className="text-xs font-bold text-[color:var(--vf-text-muted)] bg-[color:var(--vf-surface-soft)]/50 px-1.5 py-0.5 rounded">
-                    {activeEngine === 'PRIME' ? 'Premium 2.0x Rate' : 'Standard 1.0x Rate'}
+                    {activeEngine === 'PRIME_V2' ? 'Premium V2 2.0x Rate' : activeEngine === 'PRIME' ? 'Premium 1.5x Rate' : 'Standard 1.0x Rate'}
                   </span>
                 </div>
               </div>

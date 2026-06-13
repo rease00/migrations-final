@@ -1,0 +1,189 @@
+{
+  "audit_date": "2026-06-11",
+  "audit_type": "post-phase-10-re-audit",
+
+  "remaining_critical": {
+    "summary": "1 file with structural issues: src/server/account/service.ts has 14 TypeScript errors",
+    "items": [
+      {
+        "severity": "critical",
+        "category": "typescript_errors",
+        "file": "src/server/account/service.ts",
+        "error_count": 14,
+        "details": [
+          "Line 332,355,384: Property 'payloadJson' does not exist on notification/conversation types",
+          "Line 459: Property 'uid' does not exist on type (has 'userId' instead)",
+          "Line 468: 'userId' not assignable — column name mismatch with schema",
+          "Line 476: Type 'string' not assignable to 'number' (createdAt field mismatch)",
+          "Line 486: Property 'uid' does not exist on 'account_user_id_index' table type",
+          "Line 514: Property 'payloadJson' does not exist on generation stats type",
+          "Line 597: Type 'string' not assignable to 'BillingPlanName'",
+          "Line 627: 'maxCharsPerGeneration' does not exist on 'PlanConfig' (typo: should be 'maxCharsPerGen')",
+          "Line 741,860: Overload errors — column name mismatches (uid vs conversationId, uid field mismatches)",
+          "Line 750,868: Type 'string' not assignable to 'number' or column types"
+        ],
+        "fix": "Update service.ts to match the Drizzle schema column names. The schema uses 'userId' not 'uid', and integer columns expect numbers not strings."
+      }
+    ]
+  },
+
+  "cleanup_needed": {
+    "summary": "6 dead route files + 1 empty directory + 3 commented-out code blocks to clean up",
+    "dead_route_files": {
+      "total": 6,
+      "total_lines": 3563,
+      "files": [
+        {
+          "file": "frontend/app/routes/api.v2.account.ts",
+          "lines": 1959,
+          "imports": 9,
+          "notes": "Substantial API route file with account endpoints — completely unreferenced in routes.ts. Contains commented-out code block at line 746."
+        },
+        {
+          "file": "frontend/app/routes/api.v2.studio.ts",
+          "lines": 1314,
+          "imports": 9,
+          "notes": "Studio API route file — completely unreferenced in routes.ts."
+        },
+        {
+          "file": "frontend/app/routes/novel-dashboard.tsx",
+          "lines": 226,
+          "imports": 13,
+          "notes": "Novel dashboard page using old imports from '../../src/features/novel/' and '../../src/features/library/model/types'. These feature folders may also be dead. No route references this file."
+        },
+        {
+          "file": "frontend/app/routes/not-found.tsx",
+          "lines": 23,
+          "imports": 4,
+          "notes": "404 page component — clean but unreferenced. The workspace-catchall and legacy-redirect handle 404s instead."
+        },
+        {
+          "file": "frontend/app/routes/novel-library.tsx",
+          "lines": 20,
+          "imports": 4,
+          "notes": "Novel library redirect page — unreferenced. Novel app moved to separate deployment."
+        },
+        {
+          "file": "frontend/app/routes/redirect-coming-soon.tsx",
+          "lines": 21,
+          "imports": 1,
+          "notes": "Coming Soon redirect page — may be used indirectly via workspace-catchall, but not directly referenced in routes.ts."
+        }
+      ]
+    },
+    "intentionally_excluded_but_present": [
+      {
+        "file": "frontend/app/routes/api.dev.ts",
+        "notes": "Development-only route, COMMENTED OUT in routes.ts with warning. Keep for dev use."
+      },
+      {
+        "file": "frontend/app/routes/writing.tsx",
+        "notes": "Writing route for Novel app, COMMENTED OUT in routes.ts with note. Keep for reference."
+      }
+    ],
+    "empty_directories": [
+      {
+        "path": "frontend/app/routes/workspace/",
+        "notes": "Empty directory — likely a leftover from when workspace routes were organized in subfolders. Can be safely deleted."
+      }
+    ],
+    "commented_out_code_blocks": [
+      {
+        "file": "frontend/app/routes/api.auth.ts",
+        "line": 210,
+        "description": "Turnstile bot protection implementation — commented out. ~25 lines of active-feature code that's disabled."
+      },
+      {
+        "file": "frontend/app/routes/api.v2.account.ts",
+        "line": 746,
+        "description": "Large commented block in the (already dead) account API route."
+      },
+      {
+        "file": "frontend/app/routes/api.v2.tts.ts",
+        "line": 167,
+        "description": "Commented security note + audio result handler code. ~18 lines with a HIGH-priority security note about cross-user data access."
+      }
+    ]
+  },
+
+  "info": {
+    "summary": "Observations and non-critical findings",
+    "dead_code_checks": {
+      "reader_library_features": "CLEAN — No references to ReaderView, ReaderShell, ReaderRoute, novel-library, reader-v2, library_reader found",
+      "firebase": "CLEAN — No references to firebase, Firebase, getAuth, signInWith found",
+      "appScreen_enum": "CLEAN — No references to AppScreen. found",
+      "vn_tokens": "CLEAN — No references to VnToken, vn_micro, vn_standard, vn_mega, vn_ultra, VN_PACK found"
+    },
+    "console_log": {
+      "status": "CLEAN",
+      "note": "No console.log/warn/error/debug/info statements found anywhere in app/ or src/ production code"
+    },
+    "localStorage_sessionStorage": {
+      "status": "CLEAN",
+      "note": "No direct references to localStorage or sessionStorage found in route files"
+    },
+    "dependencies": {
+      "total_production": 28,
+      "total_dev": 23,
+      "potentially_unused": [],
+      "notes": "All dependencies appear actively used in this React Router + Cloudflare Workers stack. cheerio and google-auth-library might be used sparingly but are legit imports."
+    },
+    "ts_errors": {
+      "total": 14,
+      "all_in_one_file": "src/server/account/service.ts",
+      "note": "Pre-existing issue from schema/service type alignment — not regressions from recent phases"
+    }
+  },
+
+  "build_health": {
+    "total_js_chunks": 81,
+    "total_js_size_kb": 2514,
+    "total_js_size_mb": 2.45,
+    "total_css_chunks": 2,
+    "total_css_size_kb": 286.6,
+    "zero_byte_files": [],
+    "small_stub_files": [
+      {
+        "file": "sitemap_._xml-l0sNRNKZ.js",
+        "size_bytes": 1,
+        "normal": true,
+        "reason": "Route stub for sitemap.xml"
+      },
+      {
+        "file": "robots_._txt-l0sNRNKZ.js",
+        "size_bytes": 1,
+        "normal": true,
+        "reason": "Route stub for robots.txt"
+      },
+      {
+        "file": "api.v2.ops-l0sNRNKZ.js",
+        "size_bytes": 1,
+        "normal": true,
+        "reason": "API route stub"
+      },
+      {
+        "file": "api.v2.voiceClone-l0sNRNKZ.js",
+        "size_bytes": 1,
+        "normal": true,
+        "reason": "API route stub"
+      },
+      {
+        "file": "api.v2.tts-l0sNRNKZ.js",
+        "size_bytes": 1,
+        "normal": true,
+        "reason": "API route stub"
+      }
+    ],
+    "top_5_largest_chunks": [
+      { "file": "vendor-auth-HFHUjmQR.js", "size_kb": 684.8, "note": "better-auth + drizzle adapter bundle" },
+      { "file": "studioMixService-0VHOto-a.js", "size_kb": 197.7, "note": "Studio mixing service (audio processing)" },
+      { "file": "entry.client-DE1ez7yx.js", "size_kb": 183.2, "note": "React Router SSR entry" },
+      { "file": "vendor-motion-BnZCj_A2.js", "size_kb": 124.3, "note": "Framer Motion library" },
+      { "file": "workspace-catchall-CS_iwre9.js", "size_kb": 120.3, "note": "Catchall workspace route (renders tabbed workspace UI)" }
+    ],
+    "actionable_optimizations": [
+      "vendor-auth at 684.8 KB is very large — better-auth + Drizzle adapter is heavy. Consider dynamic import for non-auth pages.",
+      "workspace-catchall at 120.3 KB is suspiciously large for a catchall — it may be bundling all workspace tabs eagerly instead of lazy-loading them."
+    ]
+  }
+}

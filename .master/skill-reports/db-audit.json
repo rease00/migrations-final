@@ -1,0 +1,37 @@
+{
+  "skill": "db-audit",
+  "score": 54,
+  "criticalCount": 4,
+  "highCount": 12,
+  "topIssues": [
+    "No database transactions anywhere — every balance update has a race condition",
+    "25+ tables lack FK constraints — orphaned data guaranteed on user deletion",
+    "25 payloadJson tables not migrated — jsonTable→typed only 30% complete",
+    "Optimistic locking version column exists in schema but never used in code",
+    "No retry logic on any DB operation — transient errors cause silent data loss",
+    "account (better-auth) user_id missing FK index — every auth JOIN table scans",
+    "12 SELECT * queries — fetches all columns unnecessarily",
+    "walletsLegacy alias points to users table — data corruption risk",
+    "Monetary values stored as REAL (float) instead of integer cents",
+    "account_profiles duplicates user_profiles data — deprecated table needs removal",
+    "No query timeouts configured — slow queries can exhaust Worker request budget",
+    "Empty catch blocks swallow DB errors — complete observability blind spot on database failures"
+  ],
+  "platformRecommendation": "Turso — keep current platform. Correct choice free-to-10M. Free tier $0 covers 0-50K users with 50M row reads/month. Projected cost at 10M users: $45-180/mo.",
+  "topFixes": [
+    "Phase 0: Remove walletsLegacy alias, add error logging, stop redundant payloadJson writes",
+    "Phase 1: Add FK constraints, retry logic, transactions, and missing indexes",
+    "Phase 2: Convert remaining payloadJson tables, add down scripts, standardize timestamps and monetary types",
+    "Phase 3: Implement optimistic locking, KV caching, embedded replicas, query timeouts, cost monitoring"
+  ],
+  "estimatedFixHours": 110,
+  "outputFile": ".audit/db/DB_AUDIT_REPORT.md",
+  "reportsDir": ".audit/db/reports/",
+  "agentReports": [
+    ".audit/db/reports/schema-architecture-auditor.json",
+    ".audit/db/reports/query-performance-index-profiler.json",
+    ".audit/db/reports/platform-comparison-cost-optimizer.json",
+    ".audit/db/reports/migration-schema-evolution-auditor.json",
+    ".audit/db/reports/connection-resiliency-concurrency-engineer.json"
+  ]
+}

@@ -1,0 +1,338 @@
+{
+  "agent": "migration-schema-evolution-auditor",
+  "score": 55,
+  "rating": "HIGH",
+  "migrationFiles": [
+    {
+      "name": "0000_productive_stellaris.sql",
+      "applied": true,
+      "issues": ["Initial schema — all tables started with minimal payloadJson pattern", "No typed columns on any table", "No FK constraints on uid columns"]
+    },
+    {
+      "name": "0001_colossal_yellow_claw.sql",
+      "applied": true,
+      "issues": ["Added typed tables: books, generations, kv_store, studio_queue, voices", "Dropped and recreated ALL indexes (35+ drop/create pairs) — risky migration that rebuilds indexes", "ALTER TABLE user_profiles ADD ui_theme, show_scrollbars, favorite_books — safe ADD COLUMN", "ALTER TABLE user_profiles ALTER COLUMN monthly_text_limit — requires table rebuild in SQLite"]
+    },
+    {
+      "name": "0002_better_auth.sql",
+      "applied": true,
+      "issues": ["Added better-auth tables: user, session, account, verification", "Added intro_offer_claimed to user_profiles — safe ADD COLUMN", "No FK constrain on session/account user_id (added later in schema.ts but not in this migration)"]
+    },
+    {
+      "name": "0003_account_typed_columns_and_fk_cascade.sql",
+      "applied": true,
+      "issues": ["Added optimistic locking version column to user_profiles — safe", "Added typed columns to account_profiles (user_id, display_name, email, status) — safe ADD COLUMN", "Added typed columns to account_entitlements (plan, status, monthly_vf_limit, etc.) — safe ADD COLUMN", "Added composite indexes for admin_audit_events and transactions — good", "Does NOT address payloadJson removal — typed columns added but payloadJson still written"]
+    },
+    {
+      "name": "0004_voice_clone_typed_columns.sql",
+      "applied": true,
+      "issues": ["Added typed columns to voice_clone_jobs (owner_uid, status)", "Added typed columns to voice_clone_artifacts (owner_uid, download_url, file_name, content_type)", "Added indexes for both tables", "Added missing index for published_books_store.status — CRITICAL fix", "Does NOT address payloadJson removal"]
+    }
+  ],
+  "jsonBlobTables": [
+    {
+      "table": "account_profiles",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns added (migration 0003) but payloadJson retained for backward compat",
+      "migrationComplexity": "MEDIUM",
+      "queryFrequency": "HIGH",
+      "notes": "Dual-write: both typed columns and payloadJson. Can drop payloadJson after verification."
+    },
+    {
+      "table": "account_entitlements",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns added (migration 0003)",
+      "migrationComplexity": "MEDIUM",
+      "queryFrequency": "HIGH",
+      "notes": "Dual-write active. Can drop payloadJson after verification."
+    },
+    {
+      "table": "account_generation_history",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "account_generation_events (typed table for generation history)",
+      "migrationComplexity": "MEDIUM",
+      "queryFrequency": "LOW"
+    },
+    {
+      "table": "account_notification_preferences",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns already exist (email_notifications, push_notifications, etc.)",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "MEDIUM",
+      "notes": "Typed columns already defined! payloadJson is redundant."
+    },
+    {
+      "table": "account_characters",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "account_characters (typed columns for character data)",
+      "migrationComplexity": "MEDIUM",
+      "queryFrequency": "MEDIUM"
+    },
+    {
+      "table": "library_books_cache",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "library_books_cache (typed columns + payloadJson for raw response)",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "MEDIUM",
+      "notes": "Cache table — lower priority for full typing"
+    },
+    {
+      "table": "library_reader_progress",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "library_reader_progress (typed columns)",
+      "migrationComplexity": "MEDIUM",
+      "queryFrequency": "HIGH",
+      "notes": "High query frequency — high priority for migration"
+    },
+    {
+      "table": "library_reader_sessions",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns already defined (sessionId, uid, bookId, etc.)",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "MEDIUM",
+      "notes": "Typed columns exist! payloadJson is redundant."
+    },
+    {
+      "table": "audio_novel_jobs",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "audio_novel_jobs (typed columns for job fields)",
+      "migrationComplexity": "MEDIUM",
+      "queryFrequency": "MEDIUM"
+    },
+    {
+      "table": "studio_sessions",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns already defined",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "MEDIUM",
+      "notes": "Typed columns exist. payloadJson retained for extensibility."
+    },
+    {
+      "table": "studio_character_presets",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns already defined",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "MEDIUM",
+      "notes": "Typed columns exist. payloadJson retained for extensibility."
+    },
+    {
+      "table": "voice_clone_jobs",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns added (migration 0004)",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "HIGH",
+      "notes": "Dual-write active. Can drop payloadJson after verification."
+    },
+    {
+      "table": "voice_clone_artifacts",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns added (migration 0004)",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "LOW"
+    },
+    {
+      "table": "domain_jobs",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "domain_jobs (typed columns for job fields — many already exist)",
+      "migrationComplexity": "MEDIUM",
+      "queryFrequency": "MEDIUM"
+    },
+    {
+      "table": "billing_operations",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns already defined (id, uid, type, status, amount, etc.)",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "MEDIUM",
+      "notes": "Typed columns exist. payloadJson fully redundant."
+    },
+    {
+      "table": "billing_webhook_events",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns already defined",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "LOW",
+      "notes": "Typed columns exist. payloadJson is audit trail."
+    },
+    {
+      "table": "billing_stripe_customers",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns already defined",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "MEDIUM"
+    },
+    {
+      "table": "billing_coupons",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns already defined",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "LOW"
+    },
+    {
+      "table": "billing_coupon_redemptions",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns already defined",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "LOW"
+    },
+    {
+      "table": "billing_wallet_transactions",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns already defined",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "HIGH"
+    },
+    {
+      "table": "admin_audit_events",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — typed columns already defined (eventId, actorUid, action, etc.)",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "LOW",
+      "notes": "payloadJson is extensible audit payload — acceptable use"
+    },
+    {
+      "table": "admin_rbac_assignments",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — permissions column already typed",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "MEDIUM"
+    },
+    {
+      "table": "admin_records",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "admin_records (typed columns for record data)",
+      "migrationComplexity": "MEDIUM",
+      "queryFrequency": "LOW"
+    },
+    {
+      "table": "admin_config",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "N/A — value column already typed, description column exists",
+      "migrationComplexity": "LOW",
+      "queryFrequency": "LOW",
+      "notes": "payloadJson fully redundant"
+    },
+    {
+      "table": "account_support_messages",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "account_support_messages (typed columns for message data)",
+      "migrationComplexity": "MEDIUM",
+      "queryFrequency": "HIGH",
+      "notes": "High query frequency — high priority"
+    },
+    {
+      "table": "published_imports",
+      "column": "payloadJson",
+      "type": "json",
+      "replacementTypedTable": "published_imports (typed columns for import metadata)",
+      "migrationComplexity": "MEDIUM",
+      "queryFrequency": "LOW"
+    }
+  ],
+  "totalJsonBlobs": 25,
+  "estimatedMigrationHours": 48,
+  "hasRollbackPlan": false,
+  "zeroDowntimeCapable": true,
+  "riskyAlterOperations": [
+    {
+      "migration": "0001_colossal_yellow_claw.sql",
+      "operation": "ALTER TABLE user_profiles ALTER COLUMN monthly_text_limit",
+      "risk": "SQLite does not support ALTER COLUMN natively. Drizzle-kit handles this by creating a new table, copying data, dropping old, renaming. This requires a table lock during migration.",
+      "updatedAtRisk": "Downtime during migration at scale. For 1M+ user_profiles rows, this would take seconds to minutes."
+    },
+    {
+      "migration": "0001_colossal_yellow_claw.sql",
+      "operation": "DROP + CREATE 35+ indexes",
+      "risk": "Dropping indexes during active queries can cause temporary performance degradation. Rebuilding indexes on large tables (if any existed) is CPU-intensive.",
+      "updatedAtRisk": "Index rebuild on empty tables = negligible. Would be risky on production data."
+    }
+  ],
+  "findings": [
+    {
+      "id": "MIG-001",
+      "severity": "CRITICAL",
+      "category": "jsonTable-migration",
+      "title": "25 tables still use payloadJson pattern — typed column migration only 30% complete",
+      "location": "shared/schema.ts",
+      "description": "Migrations 0003 and 0004 started converting payloadJson tables to typed columns. But 25 tables still have payloadJson columns that store structured data. 8 tables have typed columns already defined making payloadJson fully redundant.",
+      "estimatedImpact": "~75% of remaining JSON blob cleanup. 8 tables can immediately stop writing payloadJson. 12 need typed column additions. 5 need full schema redesign.",
+      "fix": "Phase 1: Stop writing payloadJson to the 8 tables where typed columns already exist. Phase 2: Add typed columns to remaining tables (migration 0005). Phase 3: Run dual-write for 1 week. Phase 4: Drop payloadJson columns.",
+      "codeSnippet": "// Example: billing_operations. Typed columns exist. payloadJson is redundant.\n// Remove: payloadJson write in billing/service.ts"
+    },
+    {
+      "id": "MIG-002",
+      "severity": "HIGH",
+      "category": "migration-hygiene",
+      "title": "Migration 0001 includes ALTER COLUMN that forces table rebuild",
+      "location": "frontend/drizzle/migrations/0001_colossal_yellow_claw.sql",
+      "description": "ALTER TABLE user_profiles ALTER COLUMN monthly_text_limit requires full table rebuild in SQLite. Drizzle-kit handles this transparently but it means the migration cannot be applied without downtime on a production database.",
+      "estimatedImpact": "On a production database with 1M+ user rows, this migration would lock the table for seconds to minutes. No zero-downtime ALTER COLUMN in SQLite.",
+      "fix": "For future migrations, avoid ALTER COLUMN on large tables. Instead: add new column, backfill, drop old. Use expand-contract pattern.",
+      "codeSnippet": "-- Instead of: ALTER TABLE ... ALTER COLUMN\n-- Use: ALTER TABLE ADD COLUMN new_column, backfill, then DROP old_column"
+    },
+    {
+      "id": "MIG-003",
+      "severity": "HIGH",
+      "category": "migration-hygiene",
+      "title": "No rollback plan documented for any migration",
+      "location": "frontend/drizzle/migrations/",
+      "description": "None of the 5 migration files have corresponding down/revert scripts. If a migration fails midway, there is no automated way to roll back.",
+      "estimatedImpact": "A failed migration could leave the database in an inconsistent state. Manual recovery needed.",
+      "fix": "Add down.sql scripts for each migration. Use drizzle-kit generate --down or manually create revert scripts.",
+      "codeSnippet": "-- down.sql for 0003:\n-- DROP INDEX idx_admin_audit_events_actor_uid_ts;\n-- ALTER TABLE user_profiles DROP COLUMN version;"
+    },
+    {
+      "id": "MIG-004",
+      "severity": "MEDIUM",
+      "category": "jsonTable-migration",
+      "title": "account/service.ts reads from payloadJson instead of typed columns",
+      "location": "frontend/src/server/account/service.ts",
+      "description": "Even after migration 0003 added typed columns to account_profiles and account_entitlements, the service code still reads from payloadJson (parsePersistedJsonRecord). Typed columns are not being utilized.",
+      "estimatedImpact": "JSON parse overhead on every read. Type safety benefits of typed columns not realized.",
+      "fix": "Update readPersistedProfileRecord and readPersistedEntitlementRecord to use typed columns directly. Only fall back to payloadJson for fields not yet extracted.",
+      "codeSnippet": "// Current: const row = await db.select().from(schema.accountEntitlements)... then parse row[0].payloadJson\n// Target: const row = await db.select({ plan: schema.accountEntitlements.plan, ... }).from(schema.accountEntitlements)... use typed fields directly"
+    },
+    {
+      "id": "MIG-005",
+      "severity": "MEDIUM",
+      "category": "migration-hygiene",
+      "title": "Migration 0001 drops and recreates ALL indexes — dangerous pattern",
+      "location": "frontend/drizzle/migrations/0001_colossal_yellow_claw.sql",
+      "description": "Migration 0001 explicitly drops 35+ indexes and recreates them. This pattern is risky because: (1) dropped indexes degrade query performance during migration, (2) if migration fails midway, indexes are lost.",
+      "estimatedImpact": "Temporary query performance degradation. Risk of index loss on failed migration.",
+      "fix": "Use CREATE INDEX IF NOT EXISTS instead of DROP+CREATE pattern. Only drop indexes that genuinely need changing.",
+      "codeSnippet": "-- Instead of: DROP INDEX idx_xxx; CREATE INDEX idx_xxx ON table(col);\n-- Use: CREATE INDEX IF NOT EXISTS idx_xxx ON table(col);"
+    }
+  ],
+  "summary": {
+    "critical": 1,
+    "high": 2,
+    "medium": 2,
+    "low": 0,
+    "total": 5
+  }
+}

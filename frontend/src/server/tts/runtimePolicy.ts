@@ -1,4 +1,4 @@
-export type ManagedTtsEngine = 'VECTOR' | 'PRIME';
+export type ManagedTtsEngine = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 export type TtsStoragePolicy = 'ephemeral' | 'durable-r2';
 
 export interface RuntimePolicyMeta {
@@ -11,6 +11,7 @@ export interface RuntimePolicyMeta {
 export const ENGINE_RUNTIME_LABELS: Record<ManagedTtsEngine, string> = {
   VECTOR: 'Vector Runtime',
   PRIME: 'Prime Runtime',
+  PRIME_V2: 'Prime V2 Runtime',
 };
 
 export const ENGINE_MODEL_POLICY: Record<ManagedTtsEngine, { primary: string }> = {
@@ -20,10 +21,14 @@ export const ENGINE_MODEL_POLICY: Record<ManagedTtsEngine, { primary: string }> 
   PRIME: {
     primary: 'gemini-2.5-pro-tts',
   },
+  PRIME_V2: {
+    primary: 'gemini-3.1-flash-tts',
+  },
 };
 
 export const normalizeManagedTtsEngine = (value: unknown): ManagedTtsEngine => {
   const token = String(value || '').trim().toUpperCase();
+  if (token === 'PRIME_V2') return 'PRIME_V2';
   return token === 'PRIME' ? 'PRIME' : 'VECTOR';
 };
 

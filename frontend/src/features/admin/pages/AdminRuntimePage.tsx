@@ -157,7 +157,7 @@ export const AdminRuntimePage: React.FC<AdminRuntimePageProps> = ({
   }, { total: 0, healthy: 0, warnings: 0, bad: 0 });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-0.5">
       <AdminRuntimePanel
         adminApiBaseUrl={adminApiBaseUrl}
         onToast={onToast}

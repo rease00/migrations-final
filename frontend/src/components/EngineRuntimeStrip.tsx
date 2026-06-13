@@ -196,7 +196,7 @@ export const EngineRuntimeStrip = React.memo(function EngineRuntimeStrip({
                   : "h-10 min-w-[2.5rem] gap-[0.25rem] rounded-full px-2 sm:min-w-[3rem] sm:gap-1.5 sm:px-2.5"
             } ${
               resolvedTheme === "dark"
-                ? "bg-slate-950/35 hover:bg-slate-900/60"
+                ? "bg-[color:var(--vf-surface-soft)]/50 hover:bg-[color:var(--vf-surface-soft)]"
                 : "bg-white/70 hover:bg-white"
             } ${indicatorClass} ${isActive ? "vf-runtime-chip--active ring-2 ring-indigo-400/65" : ""} ${interactionLocked ? "opacity-55 cursor-not-allowed" : ""} ${pending ? "animate-pulse" : ""}`}
           >

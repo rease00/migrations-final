@@ -1,0 +1,98 @@
+{
+  "agent": "db-query-optimizer",
+  "timestamp": "2026-06-11T00:00:00.000Z",
+  "score": 72,
+  "criticalCount": 0,
+  "highCount": 3,
+  "mediumCount": 4,
+  "lowCount": 3,
+  "findings": [
+    {
+      "severity": "high",
+      "title": "Missing foreign key indexes on billing and transaction tables",
+      "description": "billingStripeCustomers.uid, billingCouponRedemptions.uid, billingWalletTransactions.uid are FK columns without dedicated indexes (only composite indexes exist). JOINs on these FK columns require full table scans.",
+      "impact": "JOINs and CASCADE operations on billing tables with thousands of rows add 10-100ms per query.",
+      "fix": "Add single-column indexes: idx_bsc_uid on billingStripeCustomers(uid), idx_bcr_uid on billingCouponRedemptions(uid), idx_bwt_uid on billingWalletTransactions(uid).",
+      "effort": "30 min"
+    },
+    {
+      "severity": "high",
+      "title": "SELECT * patterns fetch all columns when 2-3 needed",
+      "description": "Route handlers use `db.select().from(table).where(...)` which fetches ALL columns including payloadJson (potentially large JSON blobs).",
+      "impact": "Unnecessary data transfer from DB to Worker. payloadJson columns can be 1-50KB each. For list queries, this multiplies by row count.",
+      "fix": "Add `.select({ id: table.id, status: table.status, ... })` to all Drizzle queries. Exclude payloadJson columns unless specifically needed.",
+      "effort": "2-4 hours"
+    },
+    {
+      "severity": "high",
+      "title": "LIKE '%term%' queries cause full table scans on text search",
+      "description": "Book discovery and library search likely use SQL LIKE '%query%' patterns which cannot use indexes.",
+      "impact": "Full table scan on every text search. With 10K+ books, search latency goes from <5ms to >500ms.",
+      "fix": "Implement FTS5 full-text search via Turso. Use `CREATE VIRTUAL TABLE books_fts USING fts5(title, description)` and query via MATCH. Alternatively, use prefix matching (LIKE 'term%') which can use index.",
+      "effort": "4-8 hours"
+    },
+    {
+      "severity": "medium",
+      "title": "List queries lack LIMIT clause on potentially large tables",
+      "description": "Queries on studioGenerations, audioNovelJobs, billingOperations, transactions may not include `.limit()`, risking unbounded result sets.",
+      "impact": "User with 10K generations fetches all rows in one query. Excessive DB I/O and Worker memory.",
+      "fix": "Add `.limit(50)` or `.limit(100)` to all user-scoped list queries. Implement cursor-based pagination for infinite scroll.",
+      "effort": "1-2 hours"
+    },
+    {
+      "severity": "medium",
+      "title": "account_profiles/account_entitlements Tables deprecated but still in schema — may have orphan queries",
+      "description": "Schema notes deprecate accountProfiles in favor of users table, and accountEntitlements in favor of wallets. Any remaining queries waste resources.",
+      "impact": "Duplicate data writes. Orphan reads get stale data if not synced.",
+      "fix": "Audit all service files for queries against account_profiles and account_entitlements. Remove or migrate to users/wallets. Drop deprecated tables after audit.",
+      "effort": "1-2 hours"
+    },
+    {
+      "severity": "medium",
+      "title": "payloadJson columns on 24+ tables add serialization overhead",
+      "description": "Many tables retain payloadJson for backward compat. Every write requires JSON.stringify, every read needs JSON.parse. For frequently-queried rows, this adds ~1-5ms per operation.",
+      "impact": "Compounds across all queries. On high-traffic tables (users, generations), adds measurable CPU time.",
+      "fix": "Audit code paths still reading/writing payloadJson. For fully-migrated tables, remove payloadJson writes. Eventually drop columns after all code migrates.",
+      "effort": "Ongoing — see db-audit for full plan"
+    },
+    {
+      "severity": "medium",
+      "title": "monthlyTokens composite PK lacks single-column uid index",
+      "description": "monthlyTokens PK is (uid, month). Queries filtering only by uid without month do partial scans.",
+      "impact": "Minor — for users with 12+ months of history, this adds a small hit.",
+      "fix": "Add index on monthlyTokens(uid) if queries filter by uid alone.",
+      "effort": "15 min"
+    },
+    {
+      "severity": "low",
+      "title": "Better-auth session and account tables lack userId indexes",
+      "description": "session table has no index on userId. account table has no index on userId. Auth verification queries filter by userId.",
+      "impact": "Session lookup by userId does full table scan. With 10K users × 2 sessions each, latency increases.",
+      "fix": "Add idx_session_user_id on session(userId) and idx_account_user_id on account(userId).",
+      "effort": "15 min"
+    },
+    {
+      "severity": "low",
+      "title": "kvStore table used as cache — better suited for KV (already flagged in worker-optimizer)",
+      "description": "kvStore with expiresAt column and expiry index functions as DB-backed cache. KV is purpose-built for this.",
+      "impact": "DB-based caching is 2-3x slower than KV for cache lookups. Adds unnecessary DB load.",
+      "fix": "Migrate kvStore cache usage to Cloudflare KV (see worker-optimizer findings).",
+      "effort": "2-3 hours"
+    },
+    {
+      "severity": "low",
+      "title": "walletsLegacy alias points to users table — potential data confusion",
+      "description": "const walletsLegacy = users — code importing walletsLegacy gets user profile data, not wallet data. This is a correctness bug.",
+      "fix": "Remove walletsLegacy alias. Update any code that imports it to use proper wallets table.",
+      "effort": "1 hour"
+    }
+  ],
+  "recommendations": [
+    "Add FK indexes on billing FK columns (uid columns)",
+    "Use column projections (.select({...})) instead of SELECT *",
+    "Add LIMIT to all user-scoped list queries",
+    "Add userId index on better-auth session and account tables",
+    "Implement FTS5 for full-text search",
+    "Migrate kvStore cache usage to Cloudflare KV"
+  ]
+}

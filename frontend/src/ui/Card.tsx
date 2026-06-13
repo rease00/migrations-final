@@ -1,5 +1,5 @@
 
-import { forwardRef, type HTMLAttributes } from "react";
+import React, { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "./cn";
 
 type Elevation = 1 | 2 | 3;
@@ -18,7 +18,7 @@ const elevationClass: Record<Elevation, string> = {
   3: "glass-3",
 };
 
-export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
+export const Card = React.memo(forwardRef<HTMLDivElement, CardProps>(function Card(
   { elevation = 2, glow = false, compact = false, className, children, ...rest },
   ref,
 ) {
@@ -26,7 +26,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     <div
       ref={ref}
       className={cn(
-        "relative rounded-2xl",
+        "relative rounded-2xl transition-shadow duration-200",
         elevationClass[elevation],
         compact ? "p-3" : "p-5",
         glow && "before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-[var(--aurora-gradient)] before:opacity-30 before:blur-xl",
@@ -37,4 +37,4 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       {children}
     </div>
   );
-});
+}));

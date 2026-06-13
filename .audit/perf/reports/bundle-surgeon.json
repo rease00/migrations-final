@@ -1,0 +1,108 @@
+{
+  "agent": "bundle-surgeon",
+  "timestamp": "2026-06-11T00:00:00.000Z",
+  "score": 58,
+  "criticalCount": 2,
+  "highCount": 4,
+  "mediumCount": 3,
+  "lowCount": 2,
+  "findings": [
+    {
+      "severity": "critical",
+      "title": "api.auth chunk is 763KB (194KB gzip) — 29.2% of total JS",
+      "description": "The api.auth.js chunk at 763KB is by far the largest chunk. This includes better-auth client, Firebase auth SDK, Google auth libraries, and all related dependencies. This chunk is loaded on every route that hits /api/auth/*.",
+      "impact": "Users on slow connections must download 194KB gzip (763KB decompressed) just for auth. On mobile 3G (~1.5Mbps), this adds ~1s to TTFB for any authenticated route.",
+      "fix": "Split better-auth client from Firebase SDK. Lazy load Firebase on demand (only needed for Google SSO). Consider tree-shaking better-auth to remove unused providers.",
+      "effort": "2-4 hours"
+    },
+    {
+      "severity": "critical",
+      "title": "entry.client bootstrap chunk is 188KB (59KB gzip)",
+      "description": "The entry.client chunk at 188KB includes React, React Router client runtime, and hydration code. This is above the 150KB budget target.",
+      "impact": "Blocks initial render. Browser must download, parse, and execute 188KB before first meaningful paint.",
+      "fix": "Extract React Router client runtime into its own chunk. Ensure entry.client only contains hydration bootstrap code. Use code-splitting at route level more aggressively.",
+      "effort": "1-2 hours"
+    },
+    {
+      "severity": "high",
+      "title": "vendor-motion at 127KB (42KB gzip) — framer-motion is largest vendor chunk",
+      "description": "Framer Motion (motion@12.40.0) is the single largest vendor dependency. The entire library is bundled into one vendor chunk.",
+      "impact": "Any route that uses animations pays the full 127KB cost. If only used in specific routes, it's loaded unnecessarily on other pages.",
+      "fix": "Verify motion is only imported in feature bundles, not in the app shell. Consider dynamic import for animation-heavy components. Prefer `motion` (tree-shakeable) over `framer-motion`.",
+      "effort": "1-2 hours"
+    },
+    {
+      "severity": "high",
+      "title": "Root CSS is 286KB (41KB gzip) — all styles in one monolithic file",
+      "description": "root.css at 286KB contains all Tailwind utility classes, Radix UI styles, and custom CSS. Loaded on every page.",
+      "impact": "Even at 41KB gzip, 286KB uncompressed CSS adds significant parse/evaluate time. Render-blocking CSS delays first paint.",
+      "fix": "Extract critical CSS for above-the-fold content. Use per-route links() to load route-specific CSS. Analyze Tailwind config for unused classes.",
+      "effort": "2-4 hours"
+    },
+    {
+      "severity": "high",
+      "title": "vendor-misc bundles 4 unrelated libraries: clsx, tailwind-merge, vaul, cmdk",
+      "description": "vendor-misc at 38KB bundles clsx (2KB), tailwind-merge (6KB), vaul (15KB), and cmdk (15KB). vaul (drawer) and cmdk (command palette) are feature-specific.",
+      "impact": "vaul and cmdk loaded on every route even when only needed in specific features.",
+      "fix": "Split vendor-misc: only clsx+tailwind-merge (truly global) should be one chunk. Move vaul and cmdk to feature chunks.",
+      "effort": "1 hour"
+    },
+    {
+      "severity": "high",
+      "title": "5 empty chunks from dead/misconfigured routes",
+      "description": "Empty chunks: api.v2.ops, api.v2.tts, api.v2.voiceClone, robots.txt, sitemap.xml. These are 0-byte or near-0-byte chunks.",
+      "impact": "Adds unnecessary HTTP requests to the manifest. Indicates dead code or route config produces empty bundles.",
+      "fix": "Remove empty route files or ensure they export proper loaders/actions. Verify route config doesn't create unwanted empty chunks.",
+      "effort": "30 min"
+    },
+    {
+      "severity": "medium",
+      "title": "vendor-icons at 51KB includes full lucide-react icon set",
+      "description": "vendor-icons at 51KB (10KB gzip) includes all ~1000 lucide-react icons even though app likely uses ~30-50.",
+      "impact": "10KB gzip is manageable, but uncompressed 51KB adds parse time. Tree-shaking may not be working fully.",
+      "fix": "Create barrel file that re-exports only used icons. Verify lucide-react tree-shaking is effective.",
+      "effort": "1 hour"
+    },
+    {
+      "severity": "medium",
+      "title": "No Brotli pre-compression plugin in Vite build",
+      "description": "vite.config.ts does not configure vite-plugin-compression for Brotli pre-compression of static assets.",
+      "impact": "Minor — Cloudflare CDN Brotli is already efficient, but pre-compressed .br files would reduce serving overhead slightly.",
+      "fix": "Add vite-plugin-compression with brotli compression for static assets.",
+      "effort": "30 min"
+    },
+    {
+      "severity": "medium",
+      "title": "font-display: swap not explicitly set in @font-face for vfsora",
+      "description": "The vfsora font is preloaded in index.html but @font-face declaration with font-display: swap is not visible. Could cause FOIT.",
+      "impact": "Potential FOIT on branded text elements using vfsora font, delaying LCP.",
+      "fix": "Add @font-face with font-display: swap in CSS for vfsora.",
+      "effort": "15 min"
+    },
+    {
+      "severity": "low",
+      "title": "experimentalMinChunkSize at 5KB leaves 8 chunks below threshold",
+      "description": "After chunk merging, 8 chunks remain below the 5KB minChunkSize threshold.",
+      "impact": "Minor — unnecessary HTTP requests for tiny chunks.",
+      "fix": "Increase experimentalMinChunkSize to 10KB or 15KB.",
+      "effort": "10 min"
+    },
+    {
+      "severity": "low",
+      "title": "Bundle analyzer not integrated into CI pipeline",
+      "description": "rollup-plugin-visualizer available but only via ANALYZE env variable. Not part of default build.",
+      "impact": "Harder to catch bundle regressions during development/CI.",
+      "fix": "Integrate bundle analysis into CI pipeline or use React Router's built-in size reporting.",
+      "effort": "30 min"
+    }
+  ],
+  "recommendations": [
+    "Split api.auth chunk — separate better-auth from Firebase SDK",
+    "Reduce entry.client to only hydration bootstrap code",
+    "Split vendor-misc: clsx+tailwind-merge vs vaul+cmdk",
+    "Remove/investigate 5 empty route chunks",
+    "Add vite-plugin-compression with Brotli",
+    "Increase experimentalMinChunkSize to 10KB",
+    "Verify font-display: swap for vfsora"
+  ]
+}

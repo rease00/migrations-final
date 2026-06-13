@@ -1,4 +1,3 @@
-import { GoogleGenAI } from "@google/genai";
 import { GenerationSettings, ClonedVoice, CharacterProfile, VoiceOption } from '@/types';
 import { VOICES, LANGUAGES } from '@/constants';
 import { createSynthesisTraceId, normalizeSynthesisRequest } from "../synthesisContractService";
@@ -25,7 +24,7 @@ import { getAudioContext, fetchAudioBuffer, audioBufferToWav, concatenateAudioBu
 import { parseMultiSpeakerScript, parseStudioDialogue, normalizeSpeakerMapKey, resolveSpeakerMappedVoiceId, guessGenderFromName, guessAgeGroupFromSpeaker, SFX_REGEX, parseSpeakerLine, resolveSfxItem, createProceduralSfxBuffer, filterVoicesByAgeGroup } from "./geminiSpeakerParser";
 import { getCloneBase64 } from "./geminiDetectionService";
 
-type RuntimeEngine = 'VECTOR' | 'PRIME';
+type RuntimeEngine = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 
 // Gemini helper defaults to local runtime/server key pool; user key is optional override.
 export const TTS_RUNTIME_DIAGNOSTICS_EVENT = 'voiceflow:tts-runtime-diagnostics';
@@ -285,9 +284,11 @@ export const generateSpeech = async (
   const allowPersonalGeminiBypass = Boolean(runtimeSettings.preferUserGeminiKey);
 const rawEngine = String(runtimeSettings.engine || 'PRIME').trim().toUpperCase();
   const runtimeEngine: RuntimeEngine =
-    rawEngine === 'VECTOR'
-      ? 'VECTOR'
-      : 'PRIME';
+    rawEngine === 'PRIME_V2'
+      ? 'PRIME_V2'
+      : rawEngine === 'VECTOR'
+        ? 'VECTOR'
+        : 'PRIME';
   const usesGemRuntime = true;
   const primaryEngine = true;
   const publicGatewayEngine = runtimeEngine;

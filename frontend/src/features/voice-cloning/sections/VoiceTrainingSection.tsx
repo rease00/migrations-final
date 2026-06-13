@@ -197,7 +197,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
                 className={`group relative flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition sm:min-h-11 sm:gap-3 sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm ${
                   cloneConsentAccepted
                     ? 'border-cyan-400/55 bg-cyan-500/10 text-slate-100 shadow-[0_0_0_1px_rgba(34,211,238,0.15)]'
-                    : 'border-white/10 bg-white/[0.03] text-slate-200 hover:border-cyan-400/35 hover:bg-white/[0.06]'
+                    : 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text)] hover:border-cyan-400/35 hover:bg-[color:var(--vf-surface-soft)]'
                 }`}
               >
                 <input
@@ -212,7 +212,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
                   className={`pointer-events-none mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition sm:h-6 sm:w-6 ${
                     cloneConsentAccepted
                       ? 'border-cyan-400 bg-cyan-400 text-slate-950 shadow-[0_0_0_1px_rgba(34,211,238,0.24)]'
-                      : 'border-white/15 bg-slate-950/65 text-transparent group-hover:border-cyan-400/55'
+                      : 'border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface)]/80 text-transparent group-hover:border-cyan-400/55'
                   }`}
                 >
                   <CheckCircle2 size={12} className={cloneConsentAccepted ? '' : 'opacity-0'} />
@@ -223,7 +223,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
                 className={`group relative flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition sm:min-h-11 sm:gap-3 sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm ${
                   cloneSafetyAccepted
                     ? 'border-cyan-400/55 bg-cyan-500/10 text-slate-100 shadow-[0_0_0_1px_rgba(34,211,238,0.15)]'
-                    : 'border-white/10 bg-white/[0.03] text-slate-200 hover:border-cyan-400/35 hover:bg-white/[0.06]'
+                    : 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text)] hover:border-cyan-400/35 hover:bg-[color:var(--vf-surface-soft)]'
                 }`}
               >
                 <input
@@ -238,7 +238,7 @@ export const VoiceTrainingSection: React.FC<VoiceTrainingSectionProps> = ({
                   className={`pointer-events-none mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition sm:h-6 sm:w-6 ${
                     cloneSafetyAccepted
                       ? 'border-cyan-400 bg-cyan-400 text-slate-950 shadow-[0_0_0_1px_rgba(34,211,238,0.24)]'
-                      : 'border-white/15 bg-slate-950/65 text-transparent group-hover:border-cyan-400/55'
+                      : 'border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface)]/80 text-transparent group-hover:border-cyan-400/55'
                   }`}
                 >
                   <CheckCircle2 size={12} className={cloneSafetyAccepted ? '' : 'opacity-0'} />

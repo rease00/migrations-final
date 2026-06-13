@@ -1,0 +1,42 @@
+{
+  "skill": "deep-fullstack-audit",
+  "sessionId": "master-20260611-full",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "score": 69,
+  "domainScores": {
+    "api-scout": 62,
+    "db-archaeologist": 68,
+    "auth-sentinel": 72,
+    "type-guardian": 70,
+    "perf-profiler": 74,
+    "test-surveyor": 65,
+    "worker-inspector": 70
+  },
+  "criticalCount": 5,
+  "highCount": 12,
+  "mediumCount": 12,
+  "lowCount": 6,
+  "topIssues": [
+    "BOLA vulnerability: TTS job results accessible by any authenticated user via jobId without ownership check (C1)",
+    "Email verification disabled in better-auth config — users can sign in with unverified emails (C2)",
+    "Admin route uses `as any` on all Drizzle schema imports — complete type safety bypass (C3)",
+    "No Zod validation on 6/9 API route groups — TTS, voice clone, AI, library, publishing, admin (C4)",
+    "Raw SQL string in admin route handler bypasses Drizzle ORM — migration drift + SQL injection risk (C5)",
+    "10+ tables still using payloadJson pattern — partial jsonTable migration creates dual-write sync risk (H5)",
+    "No route-based code splitting — all 32 routes statically imported in initial bundle (H6)",
+    "Custom sign-in logic in api.auth.ts bypasses better-auth rate limiting and brute force protection (H2)",
+    "Missing foreign keys on 4 tables — voice_clone_jobs, domain_jobs, billing_operations (H1)",
+    "139 tests but significant coverage gaps: UI (~20%), API auth flow (0%), migration tests (0%) (M11, M12, H7)"
+  ],
+  "outputFile": ".audit/MASTER_REPORT.md",
+  "agents": ["api-scout", "db-archaeologist", "auth-sentinel", "type-guardian", "perf-profiler", "test-surveyor", "worker-inspector"],
+  "agentReports": [
+    ".audit/reports/api-scout.json",
+    ".audit/reports/db-archaeologist.json",
+    ".audit/reports/auth-sentinel.json",
+    ".audit/reports/type-guardian.json",
+    ".audit/reports/perf-profiler.json",
+    ".audit/reports/test-surveyor.json",
+    ".audit/reports/worker-inspector.json"
+  ]
+}

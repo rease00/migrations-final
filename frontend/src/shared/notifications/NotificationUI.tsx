@@ -83,7 +83,7 @@ const getNoticeStyles = (item: AppNotification, isDarkUi: boolean) => {
     text: isDarkUi ? 'text-slate-200' : 'text-slate-900',
     badgeBg: isDarkUi ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-800',
     glow: 'shadow-none',
-    accentColor: 'bg-cyan-500 shadow-[0_0_8px_#38e8d0]',
+    accentColor: 'bg-cyan-500 shadow-[0_0_8px_var(--vf-accent-primary)]',
     label: 'Update'
   };
 };
@@ -204,10 +204,10 @@ const ToastItem: React.FC<{ item: AppNotification; isDarkUi: boolean }> = ({ ite
             markRead(item.id);
             if (!item.sticky) remove(item.id);
           }}
-          className={`rounded-lg p-1 opacity-70 hover:opacity-100 hover:bg-white/10 transition-all`}
+          className={`rounded-lg p-1.5 opacity-70 hover:opacity-100 hover:bg-white/10 transition-all duration-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-white/30`}
           aria-label="Dismiss notification"
         >
-          <X size={13} />
+          <X size={14} />
         </button>
       </div>
     </div>

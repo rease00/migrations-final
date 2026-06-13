@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
 import type {
   ActiveTtsEngineKey,
   GenerationSettings,
@@ -80,7 +81,9 @@ export interface StudioState {
   setPreviewState: (state: { id: string; status: 'loading' | 'playing' } | null | ((prev: { id: string; status: 'loading' | 'playing' } | null) => { id: string; status: 'loading' | 'playing' } | null)) => void;
 }
 
-export const useStudioStore = create<StudioState>((set) => ({
+export const useStudioStore = create<StudioState>()(
+  devtools(
+    (set) => ({
   text: '', // Will be hydrated in MainApp
   settings: typeof window === 'undefined' ? DEFAULT_SETTINGS : normalizeSettings(readStorageJson(STORAGE_KEYS.settings) || DEFAULT_SETTINGS),
   isGenerating: false,
@@ -154,4 +157,7 @@ export const useStudioStore = create<StudioState>((set) => ({
   setDetectedLang: (lang) => set((state) => ({ detectedLang: typeof lang === 'function' ? lang(state.detectedLang) : lang })),
   setDetectedSpeakers: (speakers) => set((state) => ({ detectedSpeakers: typeof speakers === 'function' ? speakers(state.detectedSpeakers) : speakers })),
   setPreviewState: (state) => set((prev) => ({ previewState: typeof state === 'function' ? state(prev.previewState) : state })),
-}));
+}),
+    { name: 'StudioStore' },
+  ),
+);

@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useLocation, useNavigate } from 'react-router';
-import { AppScreen } from '@/types';
 import { useUser } from '@/features/auth/context/UserContext';
-import { resolveAppPath, resolveLoginPath } from '../navigation';
+import { resolveLoginPath } from '../navigation';
 import { WorkspaceLoadingShell, WorkspaceRouteBadge, DEFAULT_LOADING_BADGES } from './components/WorkspaceLoadingShell';
 import { WorkspaceMainApp } from './WorkspaceMainApp';
 
@@ -23,11 +22,13 @@ const WORKSPACE_STYLESHEET_RECOVERY_EVENT = 'vf:workspace-stylesheet-healthcheck
 
 const hasHealthyWorkspaceStylesheets = (): boolean => {
   if (typeof document === 'undefined') return true;
-  const nextStyleSheets = Array.from(document.styleSheets).filter((sheet) => (
-    String((sheet as CSSStyleSheet | null)?.href || '').includes('/_next/static/css/')
-  ));
-  if (nextStyleSheets.length === 0) return false;
-  return nextStyleSheets.some((sheet) => {
+  // In Vite apps, stylesheets are in /assets/ not /_next/static/css/
+  const healthyStylesheets = Array.from(document.styleSheets).filter((sheet) => {
+    const href = String((sheet as CSSStyleSheet | null)?.href || '');
+    return href.includes('/assets/') || href.length > 0;
+  });
+  if (healthyStylesheets.length === 0) return false;
+  return healthyStylesheets.some((sheet) => {
     const candidate = sheet as CSSStyleSheet;
     try { return candidate.cssRules.length > 0; } catch { return false; }
   });
@@ -52,10 +53,6 @@ export function WorkspaceRouteEntryScreen({
   const shouldShowOptimisticSignInGate = !authReady && authGateFallbackElapsed;
   const loginHref = useMemo(() => resolveLoginPath('login', pathname), [pathname]);
   const secondaryHref = '/landing';
-
-  const setScreen = useCallback((screen: AppScreen) => {
-    navigate(resolveAppPath(screen), { replace: true });
-  }, [navigate]);
 
   useEffect(() => {
     if (!shouldWarmWorkspaceShell) return;
@@ -102,5 +99,5 @@ export function WorkspaceRouteEntryScreen({
     );
   }
 
-  return children ? <>{children}</> : <WorkspaceMainApp setScreen={setScreen} />;
+  return children ? <>{children}</> : <WorkspaceMainApp />;
 }

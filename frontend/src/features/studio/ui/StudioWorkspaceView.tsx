@@ -144,7 +144,7 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
   const [isPlayerExpanded, setIsPlayerExpanded] = useState(false);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col p-3 md:p-6 gap-3 md:gap-6">
+    <div className="flex-1 min-h-0 flex flex-col p-2 gap-2">
       {/* Hidden file input for studio import */}
       <input
         ref={studioImportInputRef}
@@ -156,12 +156,10 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
       />
       <div className="flex-1 min-h-0 flex flex-col max-w-5xl mx-auto w-full">
         <div className="flex-1 min-h-0 flex flex-col relative">
-          {/* Subtle ambient core glow backing */}
-          <div className="absolute inset-10 vf-holographic-core rounded-3xl" />
 
           <div
             id="studio-editor-area"
-            className="flex-1 min-h-0 rounded-2xl flex flex-col overflow-hidden vf-glass-premium vf-glow-card vf-editor-active-glow shadow-[0_15px_45px_rgba(1,5,12,0.7)] z-10"
+            className="flex-1 min-h-0 rounded-xl flex flex-col overflow-hidden border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/80 z-10"
           >
             {/* Editor Center Area */}
             <div className="flex-1 min-h-0 relative">
@@ -237,118 +235,51 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
               )}
             </div>
 
-            {/* Snap Controls: single compact row inside card at the very bottom */}
-            <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 shrink-0 border-t border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/40 backdrop-blur-md z-20">
-              <span className="font-mono text-xs text-[color:var(--vf-text-muted)] tabular-nums shrink-0">
-                {text.length.toLocaleString()} /{" "}
-                {maxCharsPerGeneration.toLocaleString()} chars
+            {/* Snap Controls */}
+            <div className="flex items-center justify-between px-3 py-1.5 shrink-0 border-t border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/50 z-10">
+              <span className="font-mono text-[11px] text-[color:var(--vf-text-muted)] tabular-nums shrink-0">
+                {text.length.toLocaleString()} / {maxCharsPerGeneration.toLocaleString()}
               </span>
-
-              <div className="flex items-center gap-1.5">
-                {/* Queue Mode */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setStudioQueueModeEnabled(!isStudioQueueModeEnabled)
-                  }
-                  disabled={
-                    isGenerating ||
-                    studioQueueState?.items.some(
-                      (item: any) =>
-                        item.status === "running" || item.status === "cooldown",
-                    )
-                  }
-                  title={`Queue mode: ${isStudioQueueModeEnabled ? "ON" : "OFF"}`}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-bold uppercase tracking-wider transition-all duration-150 disabled:opacity-40 cursor-pointer ${
-                    isStudioQueueModeEnabled
-                      ? "border-[color:var(--vf-accent-primary)]/35 bg-[color:var(--vf-accent-primary-soft)]/10 text-[color:var(--vf-accent-primary)] shadow-[0_0_8px_var(--vf-accent-primary-glow)]"
-                      : "border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/50 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-border)]"
-                  }`}
-                >
-                  <Clock size={10} className="shrink-0" />
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setStudioQueueModeEnabled(!isStudioQueueModeEnabled)}
+                  disabled={isGenerating || studioQueueState?.items.some((item: any) => item.status === "running" || item.status === "cooldown")}
+                  title={`Queue: ${isStudioQueueModeEnabled ? "ON" : "OFF"}`}
+                  className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-bold uppercase tracking-wider transition cursor-pointer border disabled:opacity-40 ${isStudioQueueModeEnabled ? 'border-[color:var(--vf-accent-primary)]/35 bg-[color:var(--vf-accent-primary-soft)]/10 text-[color:var(--vf-accent-primary)]' : 'border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/50 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)]'}`}>
+                  <Clock size={9} className="shrink-0" />
                   <span>Queue {isStudioQueueModeEnabled ? "ON" : "OFF"}</span>
                 </button>
-
-                {/* Multi-Speaker */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!isStudioMultiSpeakerEnabled) setStudioRailTab("cast");
-                    toggleStudioMultiSpeaker();
-                  }}
-                  title={`Multi-speaker: ${isStudioMultiSpeakerEnabled ? "ON" : "OFF"}`}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer ${
-                    isStudioMultiSpeakerEnabled
-                      ? "border-[color:var(--vf-accent-secondary)]/35 bg-[color:var(--vf-accent-secondary-soft)]/10 text-[color:var(--vf-accent-secondary)] shadow-[0_0_8px_var(--vf-accent-secondary-glow)]"
-                      : "border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/50 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:border-[color:var(--vf-border)]"
-                  }`}
-                >
-                  <Users size={10} className="shrink-0" />
-                  <span>
-                    Multi-Speaker {isStudioMultiSpeakerEnabled ? "ON" : "OFF"}
-                  </span>
+                <button type="button" onClick={() => { if (!isStudioMultiSpeakerEnabled) setStudioRailTab("cast"); toggleStudioMultiSpeaker(); }}
+                  title={`Multi: ${isStudioMultiSpeakerEnabled ? "ON" : "OFF"}`}
+                  className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-bold uppercase tracking-wider transition cursor-pointer border ${isStudioMultiSpeakerEnabled ? 'border-[color:var(--vf-accent-secondary)]/35 bg-[color:var(--vf-accent-secondary-soft)]/10 text-[color:var(--vf-accent-secondary)]' : 'border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)]/50 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)]'}`}>
+                  <Users size={9} className="shrink-0" />
+                  <span>Multi {isStudioMultiSpeakerEnabled ? "ON" : "OFF"}</span>
                 </button>
               </div>
             </div>
           </div>
 
-          {/* V2 Mobile scrolling controls bar */}
+          {/* Mobile scrolling controls bar */}
           {isPhone && (
-            <div className="relative w-full my-2.5 shrink-0 bg-slate-950/45 border border-white/[0.06] backdrop-blur-xl rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.05)] overflow-hidden animate-in fade-in duration-350">
-              <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-[#020b16] to-transparent pointer-events-none z-10" />
-              <div className="absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-[#020b16] to-transparent pointer-events-none z-10" />
-
-              <div
-                className="flex items-center gap-2 overflow-x-auto py-2.5 px-6 shrink-0 scrollbar-none"
-                style={{
-                  scrollbarWidth: "none",
-                  maskImage:
-                    "linear-gradient(to right, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%)",
-                  WebkitMaskImage:
-                    "linear-gradient(to right, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%)",
-                }}
-              >
+            <div className="relative w-full my-1.5 shrink-0 bg-[color:var(--vf-surface)] border border-[color:var(--vf-border)]/40 rounded-xl overflow-hidden">
+              <div className="absolute left-0 top-0 bottom-0 w-5 bg-gradient-to-r from-[color:var(--vf-bg)] to-transparent pointer-events-none z-10" />
+              <div className="absolute right-0 top-0 bottom-0 w-5 bg-gradient-to-l from-[color:var(--vf-bg)] to-transparent pointer-events-none z-10" />
+              <div className="flex items-center gap-1.5 overflow-x-auto py-1.5 px-5 shrink-0 scrollbar-none"
+                style={{ scrollbarWidth: "none", maskImage: "linear-gradient(to right, transparent 0%, #000 12px, #000 calc(100% - 12px), transparent 100%)" }}>
                 {[
-                  {
-                    id: "voices" as const,
-                    icon: Mic2,
-                    label: isStudioMultiSpeakerEnabled ? "Cast" : "Voices",
-                  },
+                  { id: "voices" as const, icon: Mic2, label: isStudioMultiSpeakerEnabled ? "Cast" : "Voices" },
                   { id: "presets" as const, icon: Bot, label: "Presets" },
                   { id: "settings" as const, icon: Sliders, label: "Settings" },
                   { id: "mix" as const, icon: Music, label: "Mixing" },
                   { id: "translate" as const, icon: Globe, label: "Translate" },
                   { id: "history" as const, icon: History, label: "History" },
                 ].map((tab) => {
-                  const isActive =
-                    v2RightActiveTab === tab.id && v2RightPanelOpen;
+                  const isActive = v2RightActiveTab === tab.id && v2RightPanelOpen;
                   return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        if (v2RightActiveTab === tab.id && v2RightPanelOpen) {
-                          setV2RightPanelOpen(false);
-                        } else {
-                          setV2RightActiveTab(tab.id);
-                          setV2RightPanelOpen(true);
-                        }
-                      }}
-                      className={`vf-rail-tab flex items-center justify-center shrink-0 min-w-[5.5rem] gap-1.5 rounded-xl text-xs whitespace-nowrap transition-all duration-300 transform active:scale-95 border cursor-pointer ${
-                        isActive
-                          ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/45 shadow-[0_0_16px_var(--vf-accent-primary-glow)]"
-                          : "bg-[color:var(--vf-surface-soft)]/20 text-[color:var(--vf-text-muted)] border-[color:var(--vf-border)]/30 hover:bg-[color:var(--vf-surface-soft)]/40 hover:text-[color:var(--vf-text)]"
-                      }`}
-                    >
-                      <tab.icon
-                        size={13}
-                        className={
-                          isActive
-                            ? "text-[color:var(--vf-accent-primary)] animate-pulse"
-                            : "text-[color:var(--vf-text-muted)]"
-                        }
-                      />
-                      <span className="vf-rail-label">{tab.label}</span>
+                    <button key={tab.id} type="button"
+                      onClick={() => { if (v2RightActiveTab === tab.id && v2RightPanelOpen) setV2RightPanelOpen(false); else { setV2RightActiveTab(tab.id); setV2RightPanelOpen(true); } }}
+                      className={`flex items-center gap-1 shrink-0 min-w-[4.5rem] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition cursor-pointer border ${isActive ? 'bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/30' : 'border-[color:var(--vf-border)]/40 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)]'}`}>
+                      <tab.icon size={11} className={isActive ? 'text-[color:var(--vf-accent-primary)]' : 'text-[color:var(--vf-text-muted)]'} />
+                      <span>{tab.label}</span>
                     </button>
                   );
                 })}

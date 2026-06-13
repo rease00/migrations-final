@@ -1,0 +1,35 @@
+{
+  "agent": "vf-2-scanner",
+  "phase": 2,
+  "archetype": "scanner",
+  "services": [
+    {"name":"frontend (v-flow-ai)","files":85,"routes":"All /app/*, /api/v2/*, auth routes","type":"SSR+SPA Worker"},
+    {"name":"landing (v-flow-ai-landing)","files":25,"routes":"v-flow-ai.com/*, www.v-flow-ai.com/*","type":"SSR Worker"},
+    {"name":"studio (v-flow-ai-studio)","files":60,"routes":"/app/studio/*, /api/v2/studio/*","type":"SSR+SPA Worker"}
+  ],
+  "backendModules": [
+    "frontend/src/server/account/", "frontend/src/server/admin/",
+    "frontend/src/server/ai/", "frontend/src/server/auth/",
+    "frontend/src/server/billing/", "frontend/src/server/db/",
+    "frontend/src/server/jobs/", "frontend/src/server/middleware/",
+    "frontend/src/server/observability/", "frontend/src/server/ops/",
+    "frontend/src/server/services/", "frontend/src/server/studio/",
+    "frontend/src/server/support/", "frontend/src/server/tts/",
+    "frontend/src/server/validation/", "frontend/src/server/vertex/",
+    "frontend/src/server/voiceClone/", "frontend/src/server/workers/"
+  ],
+  "totalBackendFiles": 150,
+  "totalRoutes": 44,
+  "wranglerConfigs": [
+    {"file":"frontend/wrangler.jsonc","name":"v-flow-ai","workers_dev":true},
+    {"file":"apps/landing/wrangler.jsonc","name":"v-flow-ai-landing","workers_dev":true},
+    {"file":"apps/studio/wrangler.jsonc","name":"v-flow-ai-studio","workers_dev":true}
+  ],
+  "bindings": {
+    "r2Buckets":["AUDIO_BUCKET","BILLING_RECEIPTS","VF_WATERMARKS","VF_ARTIFACTS","VF_NOVEL_STORAGE"],
+    "kvNamespaces":["CACHE"],
+    "queues":["vf-tts-jobs","vf-tts-jobs-dlq"],
+    "rateLimiters":["TTS_LIMITER","VOICE_CLONE_LIMITER","API_LIMITER","ADMIN_LIMITER","AUTH_LIMITER","PUBLIC_LIMITER"]
+  },
+  "score": 85
+}

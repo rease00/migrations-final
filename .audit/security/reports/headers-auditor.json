@@ -1,0 +1,118 @@
+{
+  "agent": "headers-auditor",
+  "sessionId": "master-20260611-reaudit-final",
+  "note": "RE-AUDIT — Fresh scan after CSP/Permissions-Policy fixes",
+  "reauditStatus": "PENDING — Agent results will be appended below",
+  "originalSessionId": "master-20260611-full",
+  "date": "2026-06-11",
+  "scanScope": "All Worker Response objects, middleware, _headers file, Vite config",
+  "findings": [
+    {
+      "id": "HDR-001",
+      "severity": "HIGH",
+      "title": "CSP uses 'unsafe-inline' and 'unsafe-eval' — minimal XSS protection",
+      "location": "frontend/functions/_middleware.js:136-148",
+      "description": "The Content-Security-Policy header includes 'unsafe-inline' for scripts and styles, and 'unsafe-eval' for scripts. This largely defeats the purpose of CSP as it allows inline script execution and eval(). Restricting these would break the SPA (React uses inline scripts for hydration).",
+      "cwe": "CWE-693",
+      "cvss": 7.0,
+      "fix": "If using nonces or hashes is feasible with RRv7 SSR, replace 'unsafe-inline' with script/style nonces. At minimum, keep 'unsafe-eval' removed if the app doesn't use eval()."
+    },
+    {
+      "id": "HDR-002",
+      "severity": "HIGH",
+      "title": "CSP only applied to HTML responses — API endpoints unprotected",
+      "location": "frontend/functions/_middleware.js:140",
+      "description": "Security headers including CSP are only applied when Content-Type is text/html. API responses (application/json) do not receive CSP headers.",
+      "cwe": "CWE-693",
+      "cvss": 6.0,
+      "fix": "Consider applying a minimal CSP to all responses: default-src 'none'. Ensure JSON endpoints set proper Content-Type."
+    },
+    {
+      "id": "HDR-003",
+      "severity": "MEDIUM",
+      "title": "Missing Permissions-Policy header",
+      "location": "frontend/functions/_middleware.js",
+      "description": "No Permissions-Policy header is set. Allows access to camera, microphone, geolocation, clipboard APIs even if the app doesn't need them.",
+      "cwe": "CWE-693",
+      "cvss": 4.0,
+      "fix": "Add: Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), accelerometer=(), gyroscope=(). Adjust based on actual feature requirements."
+    },
+    {
+      "id": "HDR-004",
+      "severity": "MEDIUM",
+      "title": "CORS whitelist includes localhost origins (usable in all envs)",
+      "location": "frontend/src/server/middleware/apiWrapper.ts:12-26",
+      "description": "CORS whitelist includes 8 localhost origins (ports 3000, 3100-3103). The regex for *.vercel.app and *.vflow-pages.pages.dev preview deployments is correctly scoped.",
+      "cwe": "CWE-942",
+      "cvss": 4.5,
+      "fix": "Filter CORS origins based on NODE_ENV. In production, only production origins should be in the whitelist."
+    },
+    {
+      "id": "HDR-005",
+      "severity": "LOW",
+      "title": "X-Content-Type-Options: nosniff correctly set",
+      "location": "frontend/functions/_middleware.js:151-153",
+      "description": "X-Content-Type-Options: nosniff prevents MIME-type sniffing attacks on HTML responses.",
+      "cwe": "CWE-693",
+      "cvss": 1.0,
+      "fix": "No fix needed."
+    },
+    {
+      "id": "HDR-006",
+      "severity": "LOW",
+      "title": "X-Frame-Options: DENY correctly set",
+      "location": "frontend/functions/_middleware.js:154-156",
+      "description": "X-Frame-Options: DENY prevents clickjacking. Also reinforced by CSP frame-ancestors 'self'.",
+      "cwe": "CWE-693",
+      "cvss": 1.0,
+      "fix": "No fix needed."
+    },
+    {
+      "id": "HDR-007",
+      "severity": "LOW",
+      "title": "HSTS correctly set with max-age=31536000 and includeSubDomains",
+      "location": "frontend/functions/_middleware.js:157-159",
+      "description": "Forces HTTPS for 1 year across all subdomains. Prevents SSL-stripping attacks.",
+      "cwe": "CWE-693",
+      "cvss": 1.0,
+      "fix": "No fix needed. Consider adding 'preload' directive."
+    },
+    {
+      "id": "HDR-008",
+      "severity": "LOW",
+      "title": "Referrer-Policy: strict-origin-when-cross-origin correctly set",
+      "location": "frontend/functions/_middleware.js:160-162",
+      "description": "Good privacy protection while preserving referrer for same-origin requests.",
+      "cwe": "CWE-693",
+      "cvss": 0.5,
+      "fix": "No fix needed."
+    },
+    {
+      "id": "HDR-009",
+      "severity": "LOW",
+      "title": "No Server/X-Powered-By headers (Cloudflare strips by default)",
+      "location": "All responses",
+      "description": "Cloudflare automatically strips Server and X-Powered-By headers, preventing server fingerprinting.",
+      "cwe": "CWE-200",
+      "cvss": 0.5,
+      "fix": "No fix needed."
+    },
+    {
+      "id": "HDR-010",
+      "severity": "LOW",
+      "title": "CORS implementation follows best practices",
+      "location": "frontend/src/server/middleware/apiWrapper.ts:28-45",
+      "description": "CORS validates against whitelist, falls back to first allowed origin, sets Vary: Origin. Wildcard '*' never used. Access-Control-Allow-Credentials: true only with specific origins.",
+      "cwe": "CWE-942",
+      "cvss": 1.5,
+      "fix": "No fix needed — CORS implementation follows security best practices."
+    }
+  ],
+  "summary": {
+    "critical": 0,
+    "high": 2,
+    "medium": 2,
+    "low": 6,
+    "total": 10
+  }
+}

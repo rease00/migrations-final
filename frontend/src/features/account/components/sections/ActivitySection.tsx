@@ -63,7 +63,7 @@ export const ActivitySection: React.FC<ActivitySectionProps> = ({
                 <StatusBadge isDarkUi={isDarkUi} tone={item.statusTone} label={item.statusLabel} />
               </div>
               <div className="mt-2">
-                <div className={`line-clamp-2 text-xs font-bold leading-relaxed p-3 rounded-lg border border-white/5 bg-black/10 backdrop-blur-3xl italic shadow-inner ${isDarkUi ? 'text-slate-300' : 'text-slate-700'}`}>
+                <div className={`line-clamp-2 text-xs font-bold leading-relaxed p-3 rounded-lg border border-white/5 bg-black/10 italic shadow-inner ${isDarkUi ? 'text-slate-300' : 'text-slate-700'}`}>
                   &ldquo;{item.preview}&rdquo;
                 </div>
               </div>

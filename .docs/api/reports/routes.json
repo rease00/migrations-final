@@ -1,0 +1,717 @@
+{
+  "generatedAt": "2026-06-10T12:30:00.000Z",
+  "totalEndpoints": 52,
+  "resourceGroups": {
+    "auth": {
+      "description": "Authentication endpoints via better-auth",
+      "basePath": "/api/auth",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/auth/me",
+          "description": "Get authenticated user profile",
+          "auth": "Bearer JWT",
+          "handler": "api.auth.ts — handleMe",
+          "responseShape": "{ ok: boolean, user: { uid, email, displayName, photoURL, isAdmin, role, status, plan } }"
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/*",
+          "description": "better-auth handler (sign-up, sign-in, sign-out, session management)",
+          "auth": "Optional (depends on operation)",
+          "handler": "api.auth.ts — auth.handler (better-auth)",
+          "notes": "All better-auth endpoints: /sign-in/email, /sign-up/email, /sign-out, /session, etc."
+        }
+      ]
+    },
+    "dev": {
+      "description": "Development-only endpoints (404 in production)",
+      "basePath": "/api/dev",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/api/dev/session",
+          "description": "Development session bootstrapper",
+          "auth": "None (bypassAuth)",
+          "handler": "api.dev.ts",
+          "notes": "Only available when NODE_ENV=development"
+        }
+      ]
+    },
+    "account": {
+      "description": "User account management",
+      "basePath": "/api/v2/account",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v2/account/bootstrap",
+          "description": "Bootstrap account — returns user profile, wallet, compliance, and route map",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — loader",
+          "cache": "private, s-maxage=30"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/account/profile",
+          "description": "Get user profile with auto-bootstrap if needed",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — loader",
+          "cache": "private, s-maxage=30"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/account/profile",
+          "description": "Update user profile (userId, displayName, billingProfile)",
+          "auth": "Bearer JWT",
+          "zodSchema": "ProfileUpdateSchema",
+          "handler": "api.v2.account.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/account/profile/bootstrap",
+          "description": "Bootstrap profile with auto-generated userId",
+          "auth": "Bearer JWT",
+          "zodSchema": "ProfileBootstrapSchema",
+          "handler": "api.v2.account.ts — action"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/account/entitlements",
+          "description": "Get user entitlements (plan, limits, wallet balances, usage)",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — loader",
+          "cache": "private, s-maxage=30"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/account/generation-history",
+          "description": "List generation history (query: ?limit=N)",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — loader",
+          "queryParams": [{ "name": "limit", "type": "number", "default": 30, "max": 200 }]
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/account/generation-history",
+          "description": "Add entry to generation history",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — action",
+          "requestBody": "{ item: GenerationHistoryItem }"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/v2/account/generation-history",
+          "description": "Clear all generation history",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — action"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/account/support/conversations/me",
+          "description": "List support conversations for authenticated user",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — loader",
+          "queryParams": [{ "name": "limit", "type": "number", "default": 100, "max": 300 }]
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/account/support/messages",
+          "description": "Send a support message (creates conversation if new)",
+          "auth": "Bearer JWT",
+          "zodSchema": "SupportMessageSchema",
+          "handler": "api.v2.account.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/account/support/conversations/:conversationId/still-unresolved",
+          "description": "Mark support conversation as still unresolved (escalates to human)",
+          "auth": "Bearer JWT",
+          "pathParams": [{ "name": "conversationId", "type": "string" }],
+          "handler": "api.v2.account.ts — action"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/account/notifications",
+          "description": "List notification inbox",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — loader",
+          "cache": "private, s-maxage=15",
+          "queryParams": [{ "name": "limit", "type": "number", "default": 100, "max": 300 }]
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/account/notification-preferences",
+          "description": "Get notification preferences",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — loader",
+          "cache": "private, s-maxage=60"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/account/characters",
+          "description": "List user's AI characters",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — loader",
+          "cache": "private, s-maxage=60"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/account/reader/legal-ack",
+          "description": "Get reader legal acknowledgment status and pricing info",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — loader",
+          "cache": "private, s-maxage=60"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/account/kyc",
+          "description": "Get KYC status and agreement info",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.account.ts — loader",
+          "cache": "private, s-maxage=30"
+        }
+      ]
+    },
+    "billing": {
+      "description": "Billing and subscription management via Stripe",
+      "basePath": "/api/v2/billing",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v2/billing/account-summary",
+          "description": "Get billing summary with invoices, subscription, and payment method",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.billing.ts — loader"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/billing/webhook",
+          "description": "Stripe webhook receiver (bypasses auth, signature-verified)",
+          "auth": "None (bypassAuth)",
+          "handler": "api.v2.billing.ts — action",
+          "notes": "Verifies stripe-signature header. Handles: checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, charge.refunded, charge.dispute.created"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/billing/checkout-session",
+          "description": "Create Stripe checkout session for subscription",
+          "auth": "Bearer JWT",
+          "zodSchema": "CheckoutSessionSchema",
+          "handler": "api.v2.billing.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/billing/portal-session",
+          "description": "Create Stripe billing portal session",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.billing.ts — action",
+          "requestBody": "{ returnUrl: string }"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/billing/subscription/cancel",
+          "description": "Cancel subscription at period end",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.billing.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/billing/subscription/resume",
+          "description": "Resume cancelled subscription",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.billing.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/billing/coupons/redeem",
+          "description": "Redeem a coupon code",
+          "auth": "Bearer JWT",
+          "zodSchema": "CouponRedeemSchema",
+          "handler": "api.v2.billing.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/billing/wallet/vc/convert",
+          "description": "Convert between wallet currencies (VF/VC/VN)",
+          "auth": "Bearer JWT",
+          "zodSchema": "WalletConvertSchema",
+          "handler": "api.v2.billing.ts — action"
+        }
+      ]
+    },
+    "tts": {
+      "description": "Text-to-Speech job management",
+      "basePath": "/api/v2/tts",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v2/tts/v2/jobs/:jobId/result/audio",
+          "description": "Get completed TTS job audio result",
+          "auth": "Bearer JWT",
+          "pathParams": [{ "name": "jobId", "type": "string" }],
+          "handler": "api.v2.tts.ts — loader",
+          "responseType": "audio/* (binary)"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/tts/v2/jobs/:jobId/chunks/:chunkIndex/audio",
+          "description": "Get specific chunk audio from a TTS job",
+          "auth": "Bearer JWT",
+          "pathParams": [{ "name": "jobId", "type": "string" }, { "name": "chunkIndex", "type": "string" }],
+          "handler": "api.v2.tts.ts — loader",
+          "responseType": "audio/* (binary)"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/tts/v2/jobs/:jobId",
+          "description": "Get TTS job status and result metadata",
+          "auth": "Bearer JWT",
+          "pathParams": [{ "name": "jobId", "type": "string" }],
+          "handler": "api.v2.tts.ts — loader"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/tts/novel/jobs/:jobId",
+          "description": "Get novel TTS job status (proxied to backend)",
+          "auth": "Bearer JWT",
+          "pathParams": [{ "name": "jobId", "type": "string" }],
+          "handler": "api.v2.tts.ts — loader"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/tts/v2/sessions",
+          "description": "Create a new TTS session",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.tts.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/tts/v2/sessions/:sessionKey/cancel",
+          "description": "Cancel a TTS session",
+          "auth": "Bearer JWT",
+          "pathParams": [{ "name": "sessionKey", "type": "string" }],
+          "handler": "api.v2.tts.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/tts/v2/jobs",
+          "description": "Create a TTS synthesis job",
+          "auth": "Bearer JWT",
+          "zodSchema": "TtsJobCreateSchema",
+          "handler": "api.v2.tts.ts — action",
+          "rateLimit": "TTS_LIMITER (15 rpm)",
+          "resourceCost": "Deducts VF tokens based on text length"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/tts/v2/jobs/:jobId/cancel",
+          "description": "Cancel a queued/running TTS job",
+          "auth": "Bearer JWT",
+          "pathParams": [{ "name": "jobId", "type": "string" }],
+          "handler": "api.v2.tts.ts — action"
+        }
+      ]
+    },
+    "studio": {
+      "description": "Audio Studio — TTS synthesis, novel production, export",
+      "basePath": "/api/v2/studio",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v2/studio/tts/engines/status",
+          "description": "Get TTS engine health status (VECTOR/PRIME)",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.studio.ts — loader",
+          "queryParams": [{ "name": "engine", "type": "string", "values": ["all", "VECTOR", "PRIME"], "default": "all" }],
+          "cache": "public, s-maxage=300"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/studio/tts/novel/jobs/:jobId",
+          "description": "Get audio novel job status",
+          "auth": "Bearer JWT",
+          "pathParams": [{ "name": "jobId", "type": "string" }],
+          "handler": "api.v2.studio.ts — loader",
+          "cache": "private, s-maxage=30"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/studio/tts/synthesize",
+          "description": "Synthesize TTS audio (supports bidi streaming, speaker isolation, sync fallback)",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.studio.ts — action",
+          "rateLimit": "TTS_LIMITER (15 rpm)",
+          "resourceCost": "Deducts VF tokens",
+          "maxInputLength": 20000,
+          "requestBody": "{ text: string, voice?: string, language?: string, engine?: 'VECTOR'|'PRIME', speed?: number, pitch?: number, speakerConfigs?: array }"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/studio/tts/stream",
+          "description": "Stream TTS audio (bidi streaming endpoint)",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.studio.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/studio/tts/long-text",
+          "description": "Synthesize long-form text (up to 50K chars)",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.studio.ts — action",
+          "maxInputLength": 50000
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/studio/modernize",
+          "description": "Modernize/translate reader text via Vertex AI",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.studio.ts — action",
+          "requestBody": "{ text: string, targetLanguage: string }"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/studio/export/drive",
+          "description": "Export synthesized audio to Google Drive",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.studio.ts — action",
+          "requestBody": "{ fileName?: string, mimeType?: string, googleAccessToken: string, audioBase64: string }"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/studio/novel/generate",
+          "description": "Generate full audio novel job",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.studio.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/studio/sessions",
+          "description": "Create/manage studio sessions",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.studio.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/studio/characters",
+          "description": "Manage studio character presets",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.studio.ts — action"
+        }
+      ]
+    },
+    "ai": {
+      "description": "AI content generation via Vertex AI",
+      "basePath": "/api/v2/ai",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/api/v2/ai/generate-text",
+          "description": "Generate text via Vertex AI Gemini",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.ai.ts — action",
+          "requestBody": "{ prompt: string, context?: string, temperature?: number }"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/ai/generate-script",
+          "description": "Generate narration script for TTS",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.ai.ts — action",
+          "requestBody": "{ text: string }",
+          "maxInputLength": 15000
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/ai/modernize",
+          "description": "Modernize/translate text via Vertex AI",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.ai.ts — action"
+        }
+      ]
+    },
+    "voice-clone": {
+      "description": "Voice cloning job management",
+      "basePath": "/api/v2/voice-clone",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v2/voice-clone",
+          "description": "Get voice clone provider status",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.voiceClone.ts — loader"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/voice-clone/jobs",
+          "description": "List all voice clone jobs for authenticated user",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.voiceClone.ts — loader"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/voice-clone/jobs/:jobId",
+          "description": "Get voice clone job status",
+          "auth": "Bearer JWT",
+          "pathParams": [{ "name": "jobId", "type": "string" }],
+          "handler": "api.v2.voiceClone.ts — loader"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/voice-clone/jobs",
+          "description": "Create voice clone job with reference audio",
+          "auth": "Bearer JWT",
+          "zodSchema": "VoiceCloneJobSchema",
+          "handler": "api.v2.voiceClone.ts — action",
+          "rateLimit": "VOICE_CLONE_LIMITER (15 rpm)",
+          "requestBody": "{ name: string, referenceAudioBase64: string, refAudioContentType?: string, description?: string, consent: true }"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/v2/voice-clone/jobs/:jobId",
+          "description": "Delete a voice clone job",
+          "auth": "Bearer JWT",
+          "pathParams": [{ "name": "jobId", "type": "string" }],
+          "handler": "api.v2.voiceClone.ts — action"
+        }
+      ]
+    },
+    "publishing": {
+      "description": "Book publishing management",
+      "basePath": "/api/v2/publishing",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v2/publishing/books",
+          "description": "List published books",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.publishing.ts — loader"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/publishing/books",
+          "description": "Create/publish a book",
+          "auth": "Bearer JWT",
+          "zodSchema": "PublishBookSchema",
+          "handler": "api.v2.publishing.ts — action"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/publishing/books/:bookId",
+          "description": "Get book details",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.publishing.ts — loader"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/v2/publishing/books/:bookId",
+          "description": "Update book",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.publishing.ts — action"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/v2/publishing/books/:bookId",
+          "description": "Delete book",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.publishing.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/publishing/import",
+          "description": "Import content for publishing (text, PDF, image, URL)",
+          "auth": "Bearer JWT",
+          "zodSchema": "PublishImportSchema",
+          "handler": "api.v2.publishing.ts — action"
+        }
+      ]
+    },
+    "admin": {
+      "description": "Admin panel — RBAC-protected administrative operations",
+      "basePath": "/api/v2/admin",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v2/admin",
+          "description": "Admin root (domain check)",
+          "auth": "Bearer JWT + Admin RBAC",
+          "handler": "api.v2.admin.ts — loader"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/admin/dashboard/summary",
+          "description": "Admin dashboard summary (users, revenue, support, failures)",
+          "auth": "Bearer JWT + Admin RBAC (analytics.read)",
+          "handler": "api.v2.admin.ts — loader",
+          "cache": "private, s-maxage=15"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/admin/users",
+          "description": "List admin users with search and pagination",
+          "auth": "Bearer JWT + Admin RBAC (users.read)",
+          "handler": "api.v2.admin.ts — loader",
+          "queryParams": [{ "name": "q", "type": "string" }, { "name": "limit", "type": "number", "default": 100 }]
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/admin/users/:uid",
+          "description": "Get single user details by UID",
+          "auth": "Bearer JWT + Admin RBAC (users.read)",
+          "pathParams": [{ "name": "uid", "type": "string" }],
+          "handler": "api.v2.admin.ts — loader"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/admin/users/:uid",
+          "description": "Update user (plan, status, balance, etc.)",
+          "auth": "Bearer JWT + Admin RBAC (users.write)",
+          "pathParams": [{ "name": "uid", "type": "string" }],
+          "handler": "api.v2.admin.ts — action"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/admin/coupons",
+          "description": "List billing coupons",
+          "auth": "Bearer JWT + Admin RBAC (coupons.read)",
+          "handler": "api.v2.admin.ts — loader"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/admin/coupons",
+          "description": "Create/update coupon",
+          "auth": "Bearer JWT + Admin RBAC (coupons.write)",
+          "handler": "api.v2.admin.ts — action"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/admin/audit-log",
+          "description": "List admin audit events",
+          "auth": "Bearer JWT + Admin RBAC (audit.read)",
+          "handler": "api.v2.admin.ts — loader"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/admin/guardian",
+          "description": "Guardian operations (system health, incidents)",
+          "auth": "Bearer JWT + Admin RBAC (guardian.mutate)",
+          "handler": "api.v2.admin.ts — action"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/admin/support",
+          "description": "List support conversations (admin view)",
+          "auth": "Bearer JWT + Admin RBAC (support.read)",
+          "handler": "api.v2.admin.ts — loader"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/admin/support/:conversationId/reply",
+          "description": "Reply to support conversation",
+          "auth": "Bearer JWT + Admin RBAC (support.reply)",
+          "handler": "api.v2.admin.ts — action"
+        }
+      ]
+    },
+    "ops": {
+      "description": "Operations and health endpoints",
+      "basePath": "/api/v2/ops",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v2/ops/health",
+          "description": "Runtime health check (bypasses auth)",
+          "auth": "None (bypassAuth)",
+          "handler": "api.v2.ops.ts — loader",
+          "cache": "public, s-maxage=30"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/ops/contracts",
+          "description": "Replatform contract inventory — lists all API domains and their migration status",
+          "auth": "None (bypassAuth)",
+          "handler": "api.v2.ops.ts — loader",
+          "cache": "public, s-maxage=60"
+        }
+      ]
+    },
+    "library": {
+      "description": "Library — book catalog, reader progress, sessions",
+      "basePath": "/api/v2/library",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v2/library/books",
+          "description": "Search/browse library books (Gutenberg, OpenLibrary, etc.)",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.library.ts — loader"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/library/progress",
+          "description": "Update reader progress on a book",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.library.ts — action"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/library/progress/:bookId",
+          "description": "Get reader progress for a book",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.library.ts — loader"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/library/sessions",
+          "description": "Create/update reader session",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.library.ts — action"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/library/preferences",
+          "description": "Update reader preferences",
+          "auth": "Bearer JWT",
+          "handler": "api.v2.library.ts — action"
+        }
+      ]
+    }
+  },
+  "unvalidatedEndpoints": [
+    "GET /api/v2/publishing/books",
+    "GET /api/v2/publishing/books/:bookId",
+    "PUT /api/v2/publishing/books/:bookId",
+    "DELETE /api/v2/publishing/books/:bookId",
+    "POST /api/v2/studio/tts/synthesize",
+    "POST /api/v2/studio/tts/stream",
+    "POST /api/v2/studio/tts/long-text",
+    "POST /api/v2/studio/modernize",
+    "POST /api/v2/studio/export/drive",
+    "POST /api/v2/studio/novel/generate",
+    "POST /api/v2/studio/sessions",
+    "POST /api/v2/studio/characters",
+    "POST /api/v2/account/delete",
+    "POST /api/v2/account/kyc",
+    "POST /api/v2/billing/portal-session",
+    "POST /api/v2/billing/subscription/cancel",
+    "POST /api/v2/billing/subscription/resume",
+    "POST /api/v2/ai/generate-script",
+    "POST /api/v2/ai/modernize",
+    "GET /api/v2/library/books",
+    "POST /api/v2/library/progress",
+    "GET /api/v2/library/progress/:bookId",
+    "POST /api/v2/library/sessions",
+    "POST /api/v2/library/preferences",
+    "POST /api/v2/admin/coupons",
+    "GET /api/v2/admin/coupons",
+    "GET /api/v2/admin/audit-log",
+    "POST /api/v2/admin/guardian",
+    "GET /api/v2/admin/support",
+    "POST /api/v2/admin/support/:conversationId/reply"
+  ],
+  "warnings": [
+    "30+ endpoints lack Zod validation schemas",
+    "Many endpoints use ad-hoc field extraction (asString/asNumber) instead of Zod",
+    "Account delete and KYC submit have Zod schemas defined but not confirmed connected",
+    "Studio, Library, Publishing, AI, and Admin endpoints mostly lack formal schema validation"
+  ]
+}

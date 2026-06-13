@@ -1,0 +1,265 @@
+{
+  "agent": "frontend-planner",
+  "timestamp": "2026-06-11T12:05:00.000Z",
+  "featureName": "V-Flow AI Full Re-Architecture",
+  "routingStrategy": {
+    "type": "hybrid SSR + SPA",
+    "landingSSR": {
+      "routes": ["/", "/about", "/pricing", "/blog", "/blog/:slug", "/docs", "/docs/:slug", "/contact", "/legal/:slug"],
+      "render": "SSR via Cloudflare Pages Function",
+      "seo": "Full SEO metadata, JSON-LD structured data, sitemap.xml, robots.txt"
+    },
+    "appSPA": {
+      "routes": ["/app", "/app/*"],
+      "render": "SPA via Cloudflare Pages static assets",
+      "seo": "Minimal SEO (authenticated area)"
+    },
+    "adminSPA": {
+      "routes": ["/admin", "/admin/*"],
+      "render": "SPA via Cloudflare Pages static assets",
+      "auth": "Requires admin role"
+    }
+  },
+  "routes": [
+    {"path": "/", "component": "LandingPage", "loader": "landingPageLoader", "type": "ssr", "seo": true},
+    {"path": "/about", "component": "AboutPage", "type": "ssr", "seo": true},
+    {"path": "/pricing", "component": "PricingPage", "loader": "pricingPageLoader", "type": "ssr", "seo": true},
+    {"path": "/blog", "component": "BlogListPage", "loader": "blogListLoader", "type": "ssr", "seo": true},
+    {"path": "/blog/:slug", "component": "BlogPostPage", "loader": "blogPostLoader", "type": "ssr", "seo": true},
+    {"path": "/docs", "component": "DocsPage", "type": "ssr", "seo": true},
+    {"path": "/contact", "component": "ContactPage", "type": "ssr", "seo": true},
+    {"path": "/legal/privacy", "component": "PrivacyPage", "type": "ssr", "seo": true},
+    {"path": "/legal/terms", "component": "TermsPage", "type": "ssr", "seo": true},
+    {"path": "/auth/sign-in", "component": "SignInPage", "type": "ssr", "seo": false},
+    {"path": "/auth/sign-up", "component": "SignUpPage", "type": "ssr", "seo": false},
+    {"path": "/auth/callback/google", "component": "GoogleCallbackPage", "type": "ssr", "seo": false},
+    {"path": "/auth/forgot-password", "component": "ForgotPasswordPage", "type": "ssr", "seo": false},
+    {"path": "/auth/reset-password", "component": "ResetPasswordPage", "type": "ssr", "seo": false},
+    {"path": "/app", "component": "AppLayout", "type": "spa", "auth": true, "children": [
+      {"path": "dashboard", "component": "DashboardPage", "loader": "dashboardLoader"},
+      {"path": "novels", "component": "NovelListPage", "loader": "novelListLoader"},
+      {"path": "novels/:novelId", "component": "NovelDetailPage", "loader": "novelDetailLoader"},
+      {"path": "novels/:novelId/edit", "component": "NovelEditorPage", "loader": "novelEditorLoader"},
+      {"path": "novels/:novelId/chapters/:chapterId", "component": "ChapterEditorPage", "loader": "chapterEditorLoader"},
+      {"path": "tts", "component": "TTSListPage", "loader": "ttsListLoader"},
+      {"path": "tts/jobs/:jobId", "component": "TTSJobDetailPage", "loader": "ttsJobLoader"},
+      {"path": "voice-clones", "component": "VoiceCloneListPage", "loader": "voiceCloneLoader"},
+      {"path": "voice-clones/:cloneId", "component": "VoiceCloneDetailPage", "loader": "voiceCloneDetailLoader"},
+      {"path": "billing", "component": "BillingPage", "loader": "billingLoader"},
+      {"path": "billing/invoices/:invoiceId", "component": "InvoiceDetailPage"},
+      {"path": "settings", "component": "SettingsPage", "loader": "settingsLoader"},
+      {"path": "settings/profile", "component": "ProfileSettingsPage"},
+      {"path": "settings/api-keys", "component": "ApiKeysPage", "loader": "apiKeysLoader"}
+    ]},
+    {"path": "/admin", "component": "AdminLayout", "type": "spa", "auth": true, "role": "admin", "children": [
+      {"path": "", "component": "AdminDashboardPage", "loader": "adminDashboardLoader"},
+      {"path": "users", "component": "AdminUsersPage", "loader": "adminUsersLoader"},
+      {"path": "users/:userId", "component": "AdminUserDetailPage", "loader": "adminUserLoader"},
+      {"path": "analytics", "component": "AdminAnalyticsPage", "loader": "adminAnalyticsLoader"},
+      {"path": "system", "component": "AdminSystemPage"}
+    ]}
+  ],
+  "zustandStores": [
+    {
+      "name": "useAuthStore",
+      "persist": true,
+      "shape": {
+        "user": "User | null",
+        "session": "Session | null",
+        "isLoading": "boolean"
+      },
+      "actions": ["signIn", "signUp", "signOut", "googleSignIn", "fetchUser", "updateProfile"],
+      "selectors": ["isAuthenticated", "isAdmin", "userId"]
+    },
+    {
+      "name": "useNovelStore",
+      "persist": false,
+      "shape": {
+        "novels": "Novel[]",
+        "currentNovel": "Novel | null",
+        "isLoading": "boolean",
+        "cursor": "string | null",
+        "hasMore": "boolean"
+      },
+      "actions": ["fetchNovels", "fetchNovel", "createNovel", "updateNovel", "deleteNovel", "publishNovel"],
+      "selectors": ["getNovelById"]
+    },
+    {
+      "name": "useChapterStore",
+      "persist": false,
+      "shape": {
+        "chapters": "Chapter[]",
+        "currentChapter": "Chapter | null",
+        "isLoading": "boolean",
+        "autoSaveStatus": "'idle' | 'saving' | 'saved' | 'error'"
+      },
+      "actions": ["fetchChapters", "fetchChapter", "createChapter", "updateChapter", "deleteChapter", "autoSave"],
+      "selectors": ["getChapterByNumber"]
+    },
+    {
+      "name": "useTTSStore",
+      "persist": false,
+      "shape": {
+        "jobs": "TTSJob[]",
+        "currentJob": "TTSJob | null",
+        "audioFiles": "TTSAudio[]",
+        "isLoading": "boolean"
+      },
+      "actions": ["fetchJobs", "fetchJob", "submitTTS", "fetchAudioFiles", "deleteAudio"],
+      "selectors": ["pendingJobs", "completedJobs"]
+    },
+    {
+      "name": "useVoiceCloneStore",
+      "persist": false,
+      "shape": {
+        "clones": "VoiceClone[]",
+        "currentClone": "VoiceClone | null",
+        "isLoading": "boolean"
+      },
+      "actions": ["fetchClones", "fetchClone", "createClone", "updateClone", "deleteClone", "uploadSample", "deleteSample"],
+      "selectors": ["activeClones"]
+    },
+    {
+      "name": "useBillingStore",
+      "persist": false,
+      "shape": {
+        "subscription": "Subscription | null",
+        "wallet": "Wallet | null",
+        "invoices": "Invoice[]",
+        "isLoading": "boolean"
+      },
+      "actions": ["fetchSubscription", "createSubscription", "cancelSubscription", "fetchWallet", "fetchInvoices"],
+      "selectors": ["isSubscribed", "currentPlan", "walletBalance"]
+    },
+    {
+      "name": "useUIStore",
+      "persist": false,
+      "shape": {
+        "sidebarOpen": "boolean",
+        "theme": "'light' | 'dark' | 'system'",
+        "toasts": "Toast[]",
+        "modals": "Modal[]"
+      },
+      "actions": ["toggleSidebar", "setTheme", "addToast", "removeToast", "openModal", "closeModal"]
+    },
+    {
+      "name": "useAdminStore",
+      "persist": false,
+      "shape": {
+        "users": "User[]",
+        "analytics": "Analytics | null",
+        "isLoading": "boolean"
+      },
+      "actions": ["fetchUsers", "fetchUser", "updateUser", "fetchAnalytics"],
+      "role": "admin"
+    }
+  ],
+  "componentBreakdown": {
+    "shared": [
+      {"name": "Button", "radix": false, "description": "Primary/secondary/ghost button variants"},
+      {"name": "Input", "radix": false, "description": "Text input with label, error state"},
+      {"name": "Select", "radix": "Select", "description": "Dropdown select"},
+      {"name": "Dialog", "radix": "Dialog", "description": "Modal dialog"},
+      {"name": "Toast", "radix": "Toast", "description": "Notification toast"},
+      {"name": "Sheet", "radix": "Sheet", "description": "Slide-out panel (mobile nav)"},
+      {"name": "DropdownMenu", "radix": "DropdownMenu", "description": "Context menu"},
+      {"name": "Tabs", "radix": "Tabs", "description": "Tabbed interface"},
+      {"name": "Tooltip", "radix": "Tooltip", "description": "Hover tooltip"},
+      {"name": "Avatar", "radix": "Avatar", "description": "User avatar with fallback"},
+      {"name": "Badge", "radix": false, "description": "Status badge"},
+      {"name": "Card", "radix": false, "description": "Content card container"},
+      {"name": "Skeleton", "radix": false, "description": "Loading placeholder"},
+      {"name": "EmptyState", "radix": false, "description": "Empty list state"},
+      {"name": "ErrorBoundary", "radix": false, "description": "React error boundary"},
+      {"name": "Pagination", "radix": false, "description": "Cursor-based pagination"},
+      {"name": "FileUpload", "radix": false, "description": "Drag-and-drop file upload"}
+    ],
+    "landing": [
+      {"name": "HeroSection", "description": "Landing hero with CTA"},
+      {"name": "FeatureGrid", "description": "Feature highlights grid"},
+      {"name": "PricingCards", "description": "Subscription plan cards"},
+      {"name": "TestimonialCarousel", "description": "User testimonials"},
+      {"name": "FAQSection", "description": "Frequently asked questions"},
+      {"name": "CTASection", "description": "Call-to-action section"},
+      {"name": "Footer", "description": "Site footer"},
+      {"name": "BlogCard", "description": "Blog post preview card"},
+      {"name": "BlogLayout", "description": "Blog post content layout"}
+    ],
+    "app": [
+      {"name": "AppSidebar", "description": "Main app navigation sidebar"},
+      {"name": "NovelCard", "description": "Novel list item card"},
+      {"name": "NovelEditor", "description": "Rich text editor for novels"},
+      {"name": "ChapterList", "description": "Chapter list with drag-reorder"},
+      {"name": "TTSCard", "description": "TTS job status card"},
+      {"name": "TTSProgress", "description": "TTS generation progress indicator"},
+      {"name": "VoiceCloneCard", "description": "Voice clone display card"},
+      {"name": "AudioPlayer", "description": "Inline audio player"},
+      {"name": "SubscriptionCard", "description": "Current subscription info"},
+      {"name": "UsageMeter", "description": "Usage quota meter"},
+      {"name": "OnboardingWizard", "description": "First-time user onboarding"}
+    ]
+  },
+  "formPatterns": [
+    {
+      "form": "SignInForm",
+      "type": "react-router action",
+      "fields": ["email", "password"],
+      "validation": "Zod on client + server"
+    },
+    {
+      "form": "SignUpForm",
+      "type": "react-router action",
+      "fields": ["name", "email", "password"],
+      "validation": "Zod on client + server"
+    },
+    {
+      "form": "NovelForm",
+      "type": "client mutation + optimistic",
+      "fields": ["title", "description", "categoryId", "language", "tags"],
+      "validation": "Zod"
+    },
+    {
+      "form": "ChapterEditor",
+      "type": "client mutation with auto-save",
+      "fields": ["title", "content"],
+      "autoSave": "30s debounce",
+      "validation": "Zod"
+    },
+    {
+      "form": "TTSGenerateForm",
+      "type": "client mutation",
+      "fields": ["text", "voiceCloneId", "language"],
+      "validation": "Zod, character count limit"
+    },
+    {
+      "form": "VoiceCloneForm",
+      "type": "client mutation",
+      "fields": ["name", "description", "gender", "accent", "samples (file upload)"],
+      "validation": "Zod"
+    },
+    {
+      "form": "ProfileForm",
+      "type": "client mutation",
+      "fields": ["displayName", "bio", "avatarUrl", "preferredLanguage", "timezone"],
+      "validation": "Zod"
+    }
+  ],
+  "loadingStates": {
+    "pages": [
+      {"route": "/app/dashboard", "loader": "dashboardLoader", "skeleton": "DashboardSkeleton"},
+      {"route": "/app/novels", "loader": "novelListLoader", "skeleton": "ListSkeleton"},
+      {"route": "/app/novels/:novelId/edit", "loader": "novelEditorLoader", "skeleton": "EditorSkeleton"},
+      {"route": "/app/tts", "loader": "ttsListLoader", "skeleton": "ListSkeleton"},
+      {"route": "/app/voice-clones", "loader": "voiceCloneLoader", "skeleton": "ListSkeleton"},
+      {"route": "/app/billing", "loader": "billingLoader", "skeleton": "BillingSkeleton"}
+    ],
+    "global": "AuthGate loading spinner during session check"
+  },
+  "errorBoundaries": {
+    "global": "RootErrorBoundary in root.tsx",
+    "layout": "AppLayoutErrorBoundary for app section",
+    "admin": "AdminLayoutErrorBoundary for admin section",
+    "perRoute": "Each page has inline error state using ErrorBoundary component"
+  },
+  "outputFile": ".design/audit-architecture/reports/frontend-planner.json"
+}

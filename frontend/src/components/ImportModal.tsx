@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { UploadDropzone } from './ui/UploadDropzone';
 import { NovelImportExtractDiagnostics } from '../types';
-import { extractNovelTextFromFile, splitImportedTextToChapters } from '../services/novelImportService';
 
 export interface EditableImportChapter {
   id: string;
@@ -78,46 +77,25 @@ export const ImportModal: React.FC<ImportModalProps> = ({
     if (importFiles.length === 0) return;
     setIsImportExtracting(true);
     try {
-      const collectedRawText: string[] = [];
-      const collectedWarnings: string[] = [];
       const collectedChapters: EditableImportChapter[] = [];
-      let primaryDiagnostics: NovelImportExtractDiagnostics | null = null;
-
-      setIsImportSplitting(true);
+      let chapterIndex = 0;
       for (const file of importFiles) {
-        const extracted = await extractNovelTextFromFile(file, 'auto');
-        if (!primaryDiagnostics) primaryDiagnostics = extracted.diagnostics;
-        collectedWarnings.push(
-          ...extracted.diagnostics.warnings.map((warning) => `${file.name}: ${warning}`)
-        );
-        collectedRawText.push(`\n\n===== ${file.name} =====\n${extracted.rawText}`);
-        const split = await splitImportedTextToChapters(extracted.rawText, 'auto');
-        collectedWarnings.push(
-          ...split.warnings.map((warning) => `${file.name}: ${warning}`)
-        );
-        split.chapters.forEach((chapter, index) => {
-          collectedChapters.push({
-            ...chapter,
-            id: createLocalId('import'),
-            sourceFileName: file.name,
-            index,
-          });
+        const text = await file.text();
+        const fileName = file.name.replace(/\.[^.]+$/, '');
+        collectedChapters.push({
+          id: createLocalId('import'),
+          title: fileName || 'Imported File',
+          text,
+          sourceFileName: file.name,
+          index: chapterIndex++,
         });
       }
-
-      setImportRawText(collectedRawText.join('\n'));
-      setImportDiagnostics(primaryDiagnostics);
-      setImportWarnings(collectedWarnings);
       setImportPreviewChapters(collectedChapters);
-      onToast(
-        `Prepared ${collectedChapters.length} chapter(s) from ${importFiles.length} file(s).`,
-        'success'
-      );
+      onToast(`Read ${collectedChapters.length} file(s).`, 'success');
     } catch (error: any) {
       onToast(`Import failed: ${toNovelPublicError(error, 'Import failed.')}`, 'error');
     } finally {
       setIsImportExtracting(false);
-      setIsImportSplitting(false);
     }
   };
 
@@ -187,7 +165,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex bg-black/60 backdrop-blur-sm ${isPhone ? 'items-stretch justify-stretch p-0' : 'items-center justify-center p-4'} lg:left-64 lg:p-6`}
+      className={`fixed inset-0 z-50 flex bg-black/60 ${isPhone ? 'items-stretch justify-stretch p-0' : 'items-center justify-center p-4'} lg:left-64 lg:p-6`}
       role="dialog"
       aria-modal="true"
       aria-label="Import novel files"
@@ -196,7 +174,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
       <div
         ref={importModalRef}
         tabIndex={-1}
-        className={`w-full border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-xl ${isPhone ? 'flex h-full max-w-none flex-col rounded-none border-x-0 border-y-0 p-4' : 'max-w-3xl rounded-2xl p-4'}`}
+        className={`w-full border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] shadow-xl ${isPhone ? 'flex h-full max-w-none flex-col rounded-none border-x-0 border-y-0 p-4' : 'max-w-3xl rounded-2xl p-4'}`}
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold text-gray-800">Import Novel File(s)</h3>

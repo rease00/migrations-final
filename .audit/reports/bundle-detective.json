@@ -1,0 +1,52 @@
+{
+  "agent": "bundle-detective",
+  "domain": "frontend",
+  "buildOutput": {
+    "totalSizeKb": 2891,
+    "totalChunks": 66,
+    "largestChunkKb": 763
+  },
+  "chunks": [
+    {"name":"api.auth","sizeKb":763,"gzipKb":193,"issues":["Largest chunk — 763KB raw, 193KB gzip. Contains entire better-auth client bundle."],"recommendation":"Split better-auth into separate async chunk and lazy-load on /api/auth/* route"},
+    {"name":"entry.client","sizeKb":187,"gzipKb":59,"issues":["Initial entry chunk includes too many imports — should be leaner"],"recommendation":"Review imports in entry.client.tsx — defer non-critical imports"},
+    {"name":"MainApp","sizeKb":164,"gzipKb":46,"issues":["Large app chunk — workspace, studio, voices all together"],"recommendation":"Lazy load workspace tabs (studio, voices, library) as separate route chunks"},
+    {"name":"ReaderView","sizeKb":137,"gzipKb":36,"issues":["Reader component chunk >130KB — large due to ReaderView god component"],"recommendation":"Split ReaderView before bundle optimization gains"},
+    {"name":"vendor-motion","sizeKb":127,"gzipKb":41,"issues":["Framer Motion vendor chunk is large — 127KB"],"recommendation":"Ensure motion is only imported where needed; consider lighter animation library"},
+    {"name":"library","sizeKb":121,"gzipKb":40,"issues":["Library page chunk >120KB"],"recommendation":"Lazy-load library sub-views (hub, search, reader)"},
+    {"name":"vendor-radix","sizeKb":93,"gzipKb":32,"issues":["Radix UI vendor chunk — 93KB"],"recommendation":"Audit which Radix components are used — tree-shake unused imports"},
+    {"name":"vendor-icons","sizeKb":50,"gzipKb":10,"issues":["Lucide icons chunk — 50KB"],"recommendation":"Audit icon usage — only import used icons, not whole library"}
+  ],
+  "heavyDependencies": [
+    {"package":"better-auth","sizeKb":500,"usedIn":"api.auth route","issue":"Entire better-auth SDK bundled in client chunk","alternative":"Code-split to only load on auth routes","priority":"high"},
+    {"package":"framer-motion (motion)","sizeKb":127,"usedIn":"Global (animations across app)","issue":"Large animation library included globally","alternative":"Consider CSS animations for simple transitions","priority":"medium"},
+    {"package":"lucide-react","sizeKb":50,"usedIn":"Icons throughout app","issue":"Entire icon library imported","alternative":"Only import individual icons: `import { X, Y } from 'lucide-react'`","priority":"medium"},
+    {"package":"@radix-ui/*","sizeKb":93,"usedIn":"UI primitives","issue":"Multiple Radix packages bundled together","alternative":"Tree-shake unused Radix packages","priority":"low"}
+  ],
+  "treeShakingIssues": [
+    {"file":"frontend/src/ui/index.ts","issue":"Barrel export re-exports all UI components — prevents tree-shaking unused components","fix":"Import directly from individual component files instead of barrel index"}
+  ],
+  "assetIssues": [
+    {"file":"frontend/public/assets/","type":"image","issue":"Check if images use WebP/AVIF formats","fix":"Convert raster images to WebP with <picture> fallback"},
+    {"file":"frontend/public/icons/","type":"image","issue":"Icons may be separate HTTP requests instead of inline SVGs","fix":"Inline small icons as React components to reduce HTTP requests"}
+  ],
+  "cssIssues": [
+    {"file":"frontend/src/globals.css","issue":"Root CSS is 285KB (40KB gzip) — large for a single CSS file","fix":"Audit Tailwind usage — remove unused custom classes, ensure purge config is working","savingsKb":100}
+  ],
+  "sourceMapIssues": [],
+  "envVarIssues": [],
+  "codePatternIssues": [
+    {"file":"frontend/src/server/db/drizzleClient.ts","line":0,"issue":"node:fs and node:path imported — externalized for browser, causes Vite warnings","fix":"Wrap Node-specific imports in try/catch or use dynamic import only when in server context","savingsKb":0}
+  ],
+  "duplicateDependencies": [],
+  "estimatedSavingsKb": 900,
+  "recommendations": [
+    {"priority":"critical","category":"performance","text":"Split api.auth chunk (763KB) — it blocks the auth flow and is the single biggest performance issue"},
+    {"priority":"high","category":"performance","text":"Lazy-load workspace sub-views to shrink MainApp and entry.client chunks"},
+    {"priority":"high","category":"performance","text":"Split ReaderView before optimizing bundles — it's the largest component chunk"},
+    {"priority":"medium","category":"architecture","text":"Remove 5 empty chunks (api.v2.ops, api.v2.tts, api.v2.voiceClone, robots.txt, sitemap.xml)"},
+    {"priority":"medium","category":"performance","text":"Audit barrel exports in ui/index.ts — prevents tree-shaking"},
+    {"priority":"medium","category":"performance","text":"Investigate 285KB CSS bundle size — optimize Tailwind safelist"},
+    {"priority":"low","category":"architecture","text":"Add future RRv8 flags for build-time preparation"}
+  ],
+  "score": 48
+}

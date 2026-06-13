@@ -71,7 +71,11 @@
 }
 .lp-btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 28px rgba(71,214,202,.3);
+  box-shadow: 0 8px 28px rgba(56,232,208,.3);
+}
+.lp-btn-primary:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 4px 14px rgba(56,232,208,.2);
 }
 
 .lp-btn-secondary {
@@ -92,7 +96,7 @@
 }
 .lp-btn-secondary:hover {
   border-color: var(--lp-accent);
-  background: rgba(71,214,202,.05);
+  background: rgba(56,232,208,.05);
 }
 
 /* ── Focus indicators (WCAG 2.1 AA) ──────────────── */

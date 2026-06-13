@@ -7,12 +7,11 @@ import {
   redeemCoupon,
   resumeBillingSubscription,
   startVcTokenPackCheckout as startVcTokenPackCheckoutSession,
-  startVnTokenPackCheckout as startVnTokenPackCheckoutSession,
   type BillingCheckoutLaunch,
   type BillingSubscriptionActionResult,
   type RazorpayCheckoutOptions,
 } from '../api/billingApi';
-import type { BillingPlanKey, BillingVcPackKey, TokenPackKey, VnTokenPackKey } from '@services/accountService';
+import type { BillingPlanKey, BillingVcPackKey, TokenPackKey } from '@services/accountService';
 import { BILLING_CHECKOUT_LOCK_MESSAGE, isBillingCheckoutLocked } from '../../../shared/billing/checkoutLock';
 
 interface UseBillingActionsArgs {
@@ -21,7 +20,7 @@ interface UseBillingActionsArgs {
 }
 
 type BillingRouteState = 'success' | 'cancel' | 'none';
-type BillingRouteTab = 'plans' | 'token' | 'vc' | 'vn';
+type BillingRouteTab = 'plans' | 'token' | 'vc';
 type BillingLocationLike = Pick<Location, 'origin' | 'pathname'>;
 const BILLING_PUBLIC_PATH = '/billing';
 
@@ -140,9 +139,7 @@ export const buildBillingReturnUrl = (
       ? 'token-buy'
       : tab === 'vc'
         ? 'vc-packs'
-        : tab === 'vn'
-          ? 'vn-packs'
-          : 'subscription'
+        : 'subscription'
   );
   if (state === 'success' || state === 'cancel') {
     url.searchParams.set('billing', state);
@@ -182,14 +179,6 @@ export const useBillingActions = ({ baseUrl, returnPath = BILLING_PUBLIC_PATH }:
     });
   }, [baseUrl, returnPath]);
 
-  const startVnTokenPackCheckout = useCallback(async (pack: VnTokenPackKey) => {
-    assertBillingCheckoutAvailable();
-    return startVnTokenPackCheckoutSession(pack, baseUrl, {
-      successUrl: buildBillingReturnUrl('success', resolveBillingLocation(), returnPath, 'vn'),
-      cancelUrl: buildBillingReturnUrl('cancel', resolveBillingLocation(), returnPath, 'vn'),
-    });
-  }, [baseUrl, returnPath]);
-
   const convertVfToVcTokens = useCallback(async (vfAmount: number) => {
     return convertVfToVc(vfAmount, baseUrl);
   }, [baseUrl]);
@@ -217,7 +206,6 @@ export const useBillingActions = ({ baseUrl, returnPath = BILLING_PUBLIC_PATH }:
     startPlanCheckout,
     startTokenPackCheckout,
     startVcTokenPackCheckout,
-    startVnTokenPackCheckout,
     convertVfToVc: convertVfToVcTokens,
     launchCheckout,
     cancelRecurringSubscription,

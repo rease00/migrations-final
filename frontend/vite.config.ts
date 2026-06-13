@@ -17,9 +17,6 @@ function servicesAliasPlugin(): Plugin {
   const searchPaths = [
     path.resolve(__dirname, "src/services"),
     path.resolve(__dirname, "src/features/account/services"),
-    path.resolve(__dirname, "src/features/library/services"),
-    path.resolve(__dirname, "src/features/novel/services"),
-    path.resolve(__dirname, "src/features/publishing/services"),
   ];
   return {
     name: "vite-plugin-services-alias",
@@ -59,6 +56,9 @@ export default defineConfig(({ ssrBuild }) => ({
             if (id.includes("motion/") || id.includes("@motionone/"))
               return "vendor-motion";
             if (id.includes("zustand")) return "vendor-state";
+            if (id.includes("better-auth")) return "vendor-auth";
+            if (id.includes("drizzle-orm") || id.includes("@libsql/"))
+              return "vendor-db";
             if (id.includes("lucide-react")) return "vendor-icons";
             if (
               id.includes("clsx") ||

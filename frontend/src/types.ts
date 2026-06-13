@@ -1,12 +1,4 @@
-﻿export enum AppScreen {
-  ONBOARDING = 'ONBOARDING',
-  LOGIN = 'LOGIN',
-  USER_ID_SETUP = 'USER_ID_SETUP',
-  MAIN = 'MAIN',
-  PROFILE = 'PROFILE',
-}
-
-export type TtsEngineKey = 'VECTOR' | 'PRIME';
+﻿export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 export type ActiveTtsEngineKey = TtsEngineKey;
 
 export interface VoiceOption {
@@ -124,7 +116,6 @@ export interface GenerationSettings {
   speakerMapping?: Record<string, string> | undefined;
 
   // Frontend UI preferences
-  uiMotionLevel?: 'off' | 'balanced' | 'rich' | undefined;
   autoPlayGeneratedAudio?: boolean | undefined;
 }
 
@@ -381,7 +372,6 @@ export interface UserWalletStats {
   spendableNowByEngine: Record<ActiveTtsEngineKey, number>;
   vffMonthKey?: string | undefined;
   vcMonthKey?: string | undefined;
-  vnBalance?: number;
 }
 
 export interface UserStats {
@@ -484,8 +474,8 @@ export interface UserContextType {
   deleteCharacter: (id: string) => void;
   getVoiceForCharacter: (name: string) => string | undefined;
 
-  signInWithEmail: (email: string, password: string) => Promise<SignInActionResult>;
-  signUpWithEmail: (email: string, password: string, displayName?: string) => Promise<SignUpActionResult>;
+  signInWithEmail: (email: string, password: string, turnstileToken?: string) => Promise<SignInActionResult>;
+  signUpWithEmail: (email: string, password: string, displayName?: string, turnstileToken?: string) => Promise<SignUpActionResult>;
   resendEmailVerification: (email: string, password: string) => Promise<AuthActionResult>;
   requestPasswordReset: (email: string) => Promise<AuthActionResult>;
   signOutUser: () => Promise<void>;
@@ -545,68 +535,7 @@ export interface NormalizedSynthesisRequest {
   request_id?: string | undefined;
 }
 
-// ─── VN Token Economy Types ──────────────────────────────────────────
-
-export type VnTokenType = 'VN';
-export type TokenType = 'VN' | 'VF' | 'VC';
-
-export type VnTransactionType =
-  | 'vn_purchase'
-  | 'chapter_unlock'
-  | 'full_novel_unlock'
-  | 'author_earning'
-  | 'withdrawal'
-  | 'refund'
-  | 'daily_free_unlock';
-
-export interface VnTransaction {
-  id: string;
-  userId: string;
-  type: VnTransactionType;
-  amount: number;
-  tokenType: TokenType;
-  status: 'pending' | 'completed' | 'failed' | 'refunded';
-  timestamp: string;
-  metadata?: {
-    bookId?: string;
-    chapterId?: string;
-    packKey?: string;
-    withdrawalId?: string;
-    razorpayOrderId?: string;
-  };
-}
-
-export type WithdrawalStatus = 'pending' | 'processing' | 'completed' | 'failed';
-
-export interface WithdrawalRequest {
-  id: string;
-  userId: string;
-  vnAmount: number;
-  inrAmount: number;
-  platformFee: number;
-  netAmount: number;
-  bankDetails: {
-    accountNumber: string;
-    ifsc: string;
-    beneficiaryName: string;
-  };
-  status: WithdrawalStatus;
-  createdAt: string;
-  processedAt?: string;
-  completedAt?: string;
-  razorpayPayoutId?: string;
-  error?: string;
-}
-
-export interface ChapterUnlockStatus {
-  chapterId: string;
-  bookId: string;
-  unlocked: boolean;
-  unlockedAt?: string;
-  method?: 'purchase' | 'full_novel' | 'daily_free';
-}
-
-// ─── Unified User Model (Firestore users/{uid}) ─────────────────────
+// ─── Unified User Model ─────────────────────
 
 export interface UserBankDetails {
   accountNumber: string;
@@ -623,8 +552,6 @@ export interface FirestoreUserDoc {
   email?: string;
   photoURL?: string;
 
-  /** Novel economy additions */
-  vnBalance: number;
   kycStatus: KycStatus;
   referralCode: string;
   bankDetails?: UserBankDetails;

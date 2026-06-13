@@ -4,6 +4,7 @@ import { resolveEngineToken } from '@/app/workspace/mainAppHelpers';
 import { getEngineDisplayName } from '@services/engineDisplay';
 import { mergeRuntimeStatus } from '@/app/workspace/studioUtils';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
+import { useShallow } from 'zustand/react/shallow';
 
 const getEngineLabel = getEngineDisplayName;
 
@@ -42,7 +43,17 @@ export function useEngineActivation({
     setManagedActiveEngine,
     ttsRuntimeStatus,
     setTtsRuntimeStatus,
-  } = useStudioStore();
+  } = useStudioStore(
+    useShallow((s) => ({
+      settings: s.settings,
+      setSettings: s.setSettings,
+      engineSwitchInProgress: s.engineSwitchInProgress,
+      managedActiveEngine: s.managedActiveEngine,
+      setManagedActiveEngine: s.setManagedActiveEngine,
+      ttsRuntimeStatus: s.ttsRuntimeStatus,
+      setTtsRuntimeStatus: s.setTtsRuntimeStatus,
+    }))
+  );
 
   const runtimeActivationRequestIdRef = useRef(0);
 

@@ -1,0 +1,39 @@
+{
+  "agent": "bundle-detective",
+  "estimatedBundleKb": 385,
+  "chunks": [
+    {"name":"vendor-react","estimatedKb":95,"issues":["Not explicitly defined in manualChunks — React, ReactDOM, ReactRouter may land in default vendor chunk. Add vendor-react rule."]},
+    {"name":"vendor-radix","estimatedKb":45,"issues":["Correctly chunked — 6 Radix packages imported"]},
+    {"name":"vendor-motion","estimatedKb":72,"issues":["Correctly chunked — motion/framer-motion is largest vendor at ~72KB"]},
+    {"name":"vendor-state","estimatedKb":12,"issues":["Correctly chunked — zustand ~5KB + immer ~7KB"]},
+    {"name":"vendor-icons","estimatedKb":45,"issues":["Correctly chunked — lucide-react is tree-shakeable but large"]},
+    {"name":"vendor-misc","estimatedKb":35,"issues":["Contains clsx, tailwind-merge, vaul, cmdk — reasonable grouping"]},
+    {"name":"app-main","estimatedKb":45,"issues":["Main application code — moderate size"]},
+    {"name":"app-studio","estimatedKb":22,"issues":["Studio v2 chunk — lazy loaded? Check if dynamically imported"]},
+    {"name":"app-admin","estimatedKb":18,"issues":["Admin chunk — correctly lazy loaded via React.lazy — GOOD"]}
+  ],
+  "heavyImports": [
+    {"library":"motion (framer-motion)","size":"~72KB","note":"Largest dependency. Only needs layout animations and AnimatePresence. Consider tree-shaking or micro-motion alternative."},
+    {"library":"lucide-react","size":"~45KB","note":"Heavy icon library. Most apps use <5% of icons. Consider @lucide/react-native or manual SVG extraction."},
+    {"library":"cmdk","size":"~8KB","note":"Command palette library — used in CommandPalette component only. Verify lazy loaded."},
+    {"library":"vaul","size":"~6KB","note":"Drawer primitive — verify lazy loaded on route where used."},
+    {"library":"@radix-ui/*","size":"~45KB","note":"6 Radix packages — dialog, popover, select, slider, switch, tabs, tooltip. Split across routes."},
+    {"library":"cheerio (server-side)","size":"~15KB","note":"Server-side HTML parsing dependency — verify not bundled into client bundle"}
+  ],
+  "secretLeakRisks": [
+    {"file":"src/api/index.ts","detail":"VITE_API_BASE_URL exposed via import.meta.env — acceptable for public API URL"},
+    {"file":"src/shared/api/r2.ts","detail":"VITE_R2_AUDIO_URL exposed via import.meta.env — public R2 bucket URL, acceptable"},
+    {"file":"src/shared/api/r2.ts","detail":"import.meta.env.DEV used — acceptable environment flag"},
+    {"file":"src/services/authHttpClient.ts","detail":"VITE_ENABLE_DEV_UID_HEADER exposed — dev-only feature flag, OK in dev"},
+    {"file":"src/contexts/UserContext.tsx","detail":"VITE_AUTH_EMAIL_VERIFY_CONTINUE_URL — public URL, acceptable"}
+  ],
+  "optimizations": [
+    {"item":"manualChunks","status":"present","recommendation":"Add vendor-react chunk for react, react-dom, react-router"},
+    {"item":"experimentalMinChunkSize","status":"5KB configured","recommendation":"Good — prevents micro-chunk waterfall"},
+    {"item":"dynamic imports","status":"partial","recommendation":"AdminPanel lazy loads correctly. Add lazy loading for billing and library routes."},
+    {"item":"CSS purge (Tailwind)","status":"assumed working","recommendation":"Verify Tailwind CSS purge is removing unused classes — check safelist config"},
+    {"item":"source maps in prod","status":"need verification","recommendation":"Verify source maps disabled in production build (sourcemap: false)"},
+    {"item":"image optimization","status":"not checked","recommendation":"Audit public/images/ for compression — consider ?webp or ?format=auto transforms"}
+  ],
+  "score": 78
+}

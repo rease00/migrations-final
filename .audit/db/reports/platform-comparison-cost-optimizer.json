@@ -1,0 +1,242 @@
+{
+  "agent": "platform-comparison-cost-optimizer",
+  "score": 72,
+  "rating": "MEDIUM",
+  "currentPlatform": "Turso (libsql)",
+  "recommendedPlatform": "Turso (libsql)",
+  "switchRecommended": false,
+  "switchCostRisk": "LOW",
+  "costProjections": {
+    "free": {
+      "users": "0-1K",
+      "monthlyCost": "$0",
+      "limits": ["2GB storage", "50M row reads/month", "Unlimited databases", "3 DB locations", "No custom domains on free"]
+    },
+    "growth": {
+      "users": "1K-100K",
+      "monthlyCost": "$0-9",
+      "limits": ["50M row reads/month (free) → upgrade at ~80M reads", "2GB storage (free) → upgrade at ~3GB"]
+    },
+    "scale": {
+      "users": "100K-1M",
+      "monthlyCost": "$9-45",
+      "limits": ["Scaling storage ($0.75/GB extra)", "Need embedded replicas for global reads", "Consider KV caching to reduce DB reads"]
+    },
+    "large": {
+      "users": "1M-10M",
+      "monthlyCost": "$45-180",
+      "limits": ["Write throughput becomes bottleneck (SQLite WAL: 1 writer)", "Need multiple Turso DBs for sharding", "Consider CF Queues for write offloading"]
+    },
+    "enterprise": {
+      "users": "10M+",
+      "monthlyCost": "$180-500+",
+      "limits": ["Vertical scaling hit ceiling — need horizontal sharding", "Consider migration to Postgres (Neon/Supabase) if write throughput exceeds SQLite capacity"]
+    }
+  },
+  "platformMatrix": {
+    "turso": {
+      "engine": "libsql (SQLite fork)",
+      "serverless": true,
+      "replicas": "Embedded + Hot Standby",
+      "storageFree": "2GB",
+      "maxRows": "Unlimited (within storage)",
+      "connections": "Unlimited (HTTP)",
+      "readQps": "10,000+ (HTTP edge)",
+      "writeQps": "5,000+ (HTTP batch)",
+      "freeTierMonthly": "~50M row reads",
+      "paidStart": "$9/mo ($0.75/GB)",
+      "estimated10M": "$45-180/mo",
+      "edgeReplication": true,
+      "fullTextSearch": true,
+      "vectorSearch": true,
+      "typeSafe": true
+    },
+    "d1": {
+      "engine": "SQLite (Durable Objects)",
+      "serverless": true,
+      "replicas": "Global via CF Edge",
+      "storageFree": "5GB",
+      "maxRows": "5M per DB (soft)",
+      "connections": "1000 global",
+      "readQps": "1000 (single region)",
+      "writeQps": "250 (single region)",
+      "freeTierMonthly": "5M reads + 100K writes/day",
+      "paidStart": "$5/mo ($0.83/GB)",
+      "estimated10M": "$60-400/mo",
+      "edgeReplication": true,
+      "fullTextSearch": false,
+      "vectorSearch": false,
+      "typeSafe": true,
+      "note": "EXCLUDED per user requirements — shown for comparison only"
+    },
+    "neon": {
+      "engine": "Postgres 16",
+      "serverless": true,
+      "replicas": "Read replicas",
+      "storageFree": "500MB",
+      "maxRows": "Unlimited",
+      "connections": "10 (free) → 200+ paid",
+      "readQps": "100 (free) → 10,000+ paid",
+      "writeQps": "50 (free) → 5,000+ paid",
+      "freeTierMonthly": "100K compute + 500MB",
+      "paidStart": "$19/mo ($0.04/GB)",
+      "estimated10M": "$200-800/mo",
+      "edgeReplication": false,
+      "fullTextSearch": true,
+      "vectorSearch": true,
+      "typeSafe": true
+    },
+    "supabase": {
+      "engine": "Postgres 15",
+      "serverless": true,
+      "replicas": "Read replicas",
+      "storageFree": "500MB",
+      "maxRows": "Unlimited",
+      "connections": "15 (free) → 500+ paid",
+      "readQps": "50 (free) → 10,000+ paid",
+      "writeQps": "30 (free) → 5,000+ paid",
+      "freeTierMonthly": "500MB + 50K users",
+      "paidStart": "$25/mo ($0.13/GB)",
+      "estimated10M": "$300-1500/mo",
+      "edgeReplication": false,
+      "fullTextSearch": true,
+      "vectorSearch": true,
+      "typeSafe": true
+    },
+    "planetscale": {
+      "engine": "MySQL 8",
+      "serverless": true,
+      "replicas": "Read replicas",
+      "storageFree": "10GB",
+      "maxRows": "Unlimited",
+      "connections": "25 (free) → Custom paid",
+      "readQps": "1000 (free) → 10,000+ paid",
+      "writeQps": "500 (free) → 5,000+ paid",
+      "freeTierMonthly": "1GB storage + 10M row ops",
+      "paidStart": "$39/mo ($0.08/GB)",
+      "estimated10M": "$300-1200/mo",
+      "edgeReplication": false,
+      "fullTextSearch": true,
+      "vectorSearch": false,
+      "typeSafe": true
+    }
+  },
+  "switchThresholds": {
+    "tursoToNeon": "At ~1M users if write throughput becomes bottleneck (SQLite 1-writer limit). Neon Postgres handles concurrent writes better.",
+    "tursoToSupabase": "At ~5M+ users if need Row Level Security + realtime subscriptions. More expensive than Neon.",
+    "tursoStorageLimit": "Free 2GB at ~5K books with audio metadata. Paid $9/mo covers up to ~500K books."
+  },
+  "costOptimizationRecommendations": [
+    {
+      "id": "CMP-001",
+      "severity": "HIGH",
+      "category": "optimization",
+      "title": "Monthly token usage query hits DB every request — cache in KV",
+      "platformAffected": "Turso",
+      "estimatedMonthlyCost": "$0 (free tier currently, but grows linearly)",
+      "potentialSavings": "$30-150/mo at 10M users",
+      "description": "enforceTokenLimit queries monthlyTokens on every generation request. At 2 TTS requests/user/day × 10M users = 20M DB reads/day just for token checks.",
+      "fix": "Cache usage in KV with 60s TTL. Write to monthlyTokens in background.",
+      "codeSnippet": "const usage = await env.KV.get(`token:${uid}:${monthKey}`) || await db.select(...)"
+    },
+    {
+      "id": "CMP-002",
+      "severity": "HIGH",
+      "category": "optimization",
+      "title": "Library browse queries uncached — high read cost at scale",
+      "platformAffected": "Turso",
+      "estimatedMonthlyCost": "$9-45/mo at scale",
+      "potentialSavings": "$20-80/mo",
+      "description": "Published book browse (status='published', genre filter, rating sort) queries are uncached. Every page load hits Turso.",
+      "fix": "Cache popular browse results in KV with 60s TTL. Invalidate on publish/unpublish.",
+      "codeSnippet": "// KV cache key: browse:{genre}:{page}:{sort}\n// TTL: 60s, invalidate on publish event"
+    },
+    {
+      "id": "CMP-003",
+      "severity": "MEDIUM",
+      "category": "optimization",
+      "title": "Embedded replicas not configured — global latency penalty",
+      "platformAffected": "Turso",
+      "estimatedMonthlyCost": "$0 (free tier supports replicas)",
+      "potentialSavings": "N/A — latency optimization",
+      "description": "Turso embedded replicas allow read-only copies close to users. Without them, users outside the primary region experience 100-300ms latency on reads.",
+      "fix": "Configure Turso embedded replicas in primary user regions (US, EU, APAC).",
+      "codeSnippet": "turso db replicas create vflowai-db --location us-east\nturso db replicas create vflowai-db --location eu-west\nturso db replicas create vflowai-db --location ap-south"
+    },
+    {
+      "id": "CMP-004",
+      "severity": "LOW",
+      "category": "optimization",
+      "title": "SELECT * causes unnecessary data transfer — increases row read costs",
+      "platformAffected": "Turso",
+      "estimatedMonthlyCost": "$0 (negligible at small scale)",
+      "potentialSavings": "$5-15/mo at 10M scale",
+      "description": "12 instances of SELECT * transfer all columns when only 1-3 are needed. Turso bills on row reads, but column count within a row doesn't affect read cost.",
+      "fix": "Reduce to SELECT with specific columns. Saves network bandwidth.",
+      "codeSnippet": "db.select({ name: schema.table.name }).from(schema.table)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "CMP-005",
+      "severity": "CRITICAL",
+      "category": "scaling-limit",
+      "title": "SQLite single-writer will bottleneck at 1M+ users",
+      "platformAffected": "Turso",
+      "estimatedMonthlyCost": "$45-180",
+      "potentialSavings": "N/A — architectural",
+      "description": "SQLite WAL supports 1 concurrent writer. At 1M+ users generating TTS/VC content, wallet balance updates, and monthly token tracking, write contention on hot tables (wallets, monthly_tokens, tts_generation_history) will serialize.",
+      "estimatedImpact": "Write latency spikes under load. Wallet updates may fail with SQLITE_BUSY. At 10M users, write throughput is the #1 scaling bottleneck.",
+      "fix": "Queue writes through CF Queues. Use Turso batch writes. Consider sharding by user_id hash at 5M+. Prepare migration path to Neon (Postgres) if write throughput becomes critical.",
+      "codeSnippet": "// Queue pattern: await env.QUEUES.send({ type: 'wallet_update', uid, ... })"
+    },
+    {
+      "id": "CMP-006",
+      "severity": "HIGH",
+      "category": "scaling-limit",
+      "title": "2GB free storage limit reached early with audio metadata",
+      "platformAffected": "Turso",
+      "estimatedMonthlyCost": "$9/mo (first upgrade)",
+      "potentialSavings": "N/A",
+      "description": "Turso free tier has 2GB storage. With TTS generation history, watermark metadata, published book content, and voice clone artifacts — metadata alone could hit 2GB at ~50K active users.",
+      "estimatedImpact": "Forced upgrade to $9/mo plan at moderate scale.",
+      "fix": "Audit storage usage. Move large JSON blobs (dataJson, payloadJson) to R2. Keep only query-optimized typed columns in Turso.",
+      "codeSnippet": "// Store large blobs in R2, reference by key in Turso"
+    },
+    {
+      "id": "CMP-007",
+      "severity": "MEDIUM",
+      "category": "cost",
+      "title": "No cost monitoring or budget alerts configured",
+      "platformAffected": "Turso",
+      "estimatedMonthlyCost": "Unknown — no visibility",
+      "potentialSavings": "Prevents surprise bills",
+      "description": "No monitoring of Turso row reads, storage usage, or database locations. Without cost visibility, usage could unexpectedly exceed free tier limits.",
+      "fix": "Set up Turso usage monitoring. Configure Cloudflare budget alerts. Track row reads/month vs free tier.",
+      "codeSnippet": "// Monitor: turso db usage <db-name>\n// API: GET /v1/organizations/{org}/databases/{db}/usage"
+    },
+    {
+      "id": "CMP-008",
+      "severity": "LOW",
+      "category": "vendor-lockin",
+      "title": "Drizzle ORM abstracts DB platform — low migration risk",
+      "platformAffected": "Turso",
+      "estimatedMonthlyCost": "$0",
+      "potentialSavings": "N/A",
+      "description": "Drizzle ORM provides good abstraction over SQLite/libsql. If migration to Postgres is needed, only schema definitions and dialect-specific queries need changes. Most queries use standard SQL via Drizzle API.",
+      "estimatedImpact": "Low migration friction. Schema changes ~2 weeks of dev work for full migration.",
+      "fix": "Maintain platform-agnostic queries. Avoid libsql-specific features where possible. Document migration path.",
+      "codeSnippet": "// Drizzle abstracts most differences between SQLite and Postgres"
+    }
+  ],
+  "summary": {
+    "currentMonthlyEstimate": "$0 (free tier)",
+    "projectedMonthlyAtTarget": "$45-180 (10M users, Turso scale tier)",
+    "critical": 1,
+    "high": 2,
+    "medium": 1,
+    "low": 1,
+    "total": 5,
+    "totalEstimatedSavings": "$50-245/mo (via caching recommendations)"
+  }
+}

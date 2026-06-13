@@ -30,7 +30,7 @@ describe('authFetch', () => {
     vi.stubGlobal('fetch', vi.fn());
   });
 
-  it('retries Firebase token timing failures before sending a protected request', async () => {
+  it('retries session token timing failures before sending a protected request', async () => {
     vi.useFakeTimers();
     mockSessionState.token = 'd1-session-token';
     mockSessionState.uid = 'test-user';
@@ -121,7 +121,7 @@ describe('authFetch', () => {
     await expectation;
   });
 
-  it('blocks Firebase auth forwarding to untrusted backend origins', async () => {
+  it('blocks auth forwarding to untrusted backend origins', async () => {
     mockSessionState.token = 'd1-session-token';
     mockSessionState.uid = 'test-user';
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')));

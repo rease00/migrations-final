@@ -12,9 +12,6 @@ function servicesAliasPlugin(): Plugin {
   const searchPaths = [
     path.resolve(__dirname, 'src/services'),
     path.resolve(__dirname, 'src/features/account/services'),
-    path.resolve(__dirname, 'src/features/library/services'),
-    path.resolve(__dirname, 'src/features/novel/services'),
-    path.resolve(__dirname, 'src/features/publishing/services'),
   ];
   return {
     name: 'vite-plugin-services-alias',

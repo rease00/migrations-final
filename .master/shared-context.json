@@ -1,0 +1,39 @@
+{
+  "sessionId": "master-20260611-full",
+  "projectRoot": "c:\\Users\\rease\\Desktop\\vflowai",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "userRequirement": "Full re-audit per req2.txt with ALL 11 skills: RRv7+CF Pages, BetterAuth+Google, Turso native, CF R2 storage, CF native rate limiting (15 RPM TTS/VC), Vertex AI REST, SSR landing+SPA, monolith split, dead code cleanup, auto-region TTS, 3 GCP project allocation, full security analysis, best cost strategy free to 10M+, everything automated",
+  "stack": {
+    "frontend": "React 19.2.4 + React Router v7.1.5 (SSR) + Vite 6 + Tailwind 4.0.9",
+    "state": "Zustand (per-slice stores)",
+    "ui": "Radix UI + Framer Motion 12",
+    "backend": "Cloudflare Workers (7 workers: admin, api, app, auth, billing, landing, novel, studio)",
+    "orm": "Drizzle ORM 0.45 + libsql (Turso)",
+    "auth": "better-auth 1.6 with Drizzle adapter + Firebase 11.4 (dual)",
+    "validation": "Zod everywhere",
+    "storage": "Cloudflare R2 (3 buckets: vf-novel-storage, vf-audio-storage, vf-billing-receipts), KV",
+    "ai": "Vertex AI REST (Gemini TTS, Gemini models) + @google-cloud/text-to-speech SDK",
+    "queue": "Cloudflare Queues (vf-tts-jobs)",
+    "rate_limiting": "Cloudflare native rate limiting (TTS_LIMITER: 15rpm, VOICE_CLONE_LIMITER: 15rpm)",
+    "dependencies": "S3 SDK, better-auth, Drizzle, Firebase, @google-cloud/text-to-speech, @google/genai, framer-motion, radix-ui",
+    "tests": "Vitest (single-thread 30s) + Playwright",
+    "build": "npm run build (cross-env NODE_OPTIONS=--max-old-space-size=8192)",
+    "typeCheck": "npm run typecheck via tsconfig.vite.json"
+  },
+  "keyRequirements": {
+    "framework": "React Router v7 full stack, Cloudflare Pages max, minimize Workers",
+    "database": "Turso native only (no D1)",
+    "rateLimiting": "Cloudflare native only, remove software/db rate limiting, 15 RPM per user for TTS and Voice Cloning",
+    "storage": "R2 for artifacts, watermark metadata, watermark branding audio, CDN, billing, payment receipts. TTS audio stored 7 days only",
+    "ai": "REST API only for all Vertex AI (no gRPC/SDK client libraries)",
+    "ssr": "Landing page only SSR+full SEO, rest of app full SPA on Cloudflare Pages",
+    "architecture": "Split monolith to modular, domain-based modules, low latency",
+    "cleanCode": "Remove dead code, redundancies, unnecessary modules/dependencies",
+    "region": "Cloudflare auto-assign region for TTS generation, monitor GCP regions with 3 project API keys and RPM tracking",
+    "security": "Full security analysis (OWASP Top 10)",
+    "cost": "Best cost strategy, free tier start, 10M+ users auto-scale, everything automated"
+  },
+  "masterDir": ".master/",
+  "instructions": "You are a sub-agent launched by Master for comprehensive full re-audit. Read this context before starting. Write your JSON summary report to .master/skill-reports/<your-skill-name>.json when done.",
+  "skillOutputs": {}
+}

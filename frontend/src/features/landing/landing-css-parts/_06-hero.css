@@ -15,7 +15,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(71,214,202,.04) 0%, transparent 60%);
+  background: linear-gradient(135deg, rgba(56,232,208,.04) 0%, transparent 60%);
   pointer-events: none;
 }
 
@@ -65,7 +65,7 @@
 
 .lp-stage__meter-bar {
   flex: 1;
-  background: linear-gradient(to top, var(--lp-accent), rgba(71,214,202,.3));
+  background: linear-gradient(to top, var(--lp-accent), rgba(56,232,208,.3));
   border-radius: 2px 2px 0 0;
   transform-origin: bottom;
   transform: scaleY(var(--lp-meter-scale, .5));
@@ -200,7 +200,7 @@
   transition: opacity .3s;
 }
 .lp-feature-card:hover {
-  border-color: rgba(71,214,202,.25);
+  border-color: rgba(56,232,208,.25);
   transform: translateY(-2px);
   box-shadow: 0 12px 40px rgba(0,0,0,.3);
 }
@@ -211,7 +211,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(71,214,202,.08);
+  background: rgba(56,232,208,.08);
   border-radius: 8px;
   color: var(--lp-card-accent, var(--lp-accent));
 }
@@ -236,8 +236,8 @@
   letter-spacing: .05em;
   text-transform: uppercase;
   color: var(--lp-accent);
-  background: rgba(71,214,202,.06);
-  border: 1px solid rgba(71,214,202,.12);
+  background: rgba(56,232,208,.06);
+  border: 1px solid rgba(56,232,208,.12);
   padding: .2rem .55rem;
   border-radius: 999px;
   align-self: flex-start;

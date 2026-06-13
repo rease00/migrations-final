@@ -6,14 +6,11 @@
  *
  * Key format: audio/{bookId}/{chapterId}/{settingsHash}.wav
  * settingsHash = SHA-256(text + voice + speed + engine)
+ *
+ * Uses native R2 bucket bindings (AUDIO_BUCKET) via the r2-native wrapper.
  */
 
-import { r2Client, R2_BUCKET_NAME } from '../lib/r2';
-import {
-  PutObjectCommand,
-  GetObjectCommand,
-  HeadObjectCommand,
-} from '@aws-sdk/client-s3';
+import { r2 } from '../lib/r2-native';
 import { concatUint8Arrays, encodeBase64, encodeUtf8 } from '../server/bytes';
 
 export interface AudioCacheKey {
@@ -62,13 +59,8 @@ async function buildR2Key(key: AudioCacheKey): Promise<string> {
 export async function hasCachedAudio(key: AudioCacheKey): Promise<boolean> {
   try {
     const r2Key = await buildR2Key(key);
-    await r2Client.send(
-      new HeadObjectCommand({
-        Bucket: R2_BUCKET_NAME,
-        Key: r2Key,
-      })
-    );
-    return true;
+    const result = await r2.audio.head(r2Key);
+    return result !== null;
   } catch {
     return false;
   }
@@ -81,24 +73,20 @@ export async function hasCachedAudio(key: AudioCacheKey): Promise<boolean> {
 export async function getCachedAudio(key: AudioCacheKey): Promise<CachedAudio | null> {
   try {
     const r2Key = await buildR2Key(key);
-    const response = await r2Client.send(
-      new GetObjectCommand({
-        Bucket: R2_BUCKET_NAME,
-        Key: r2Key,
-      })
-    );
+    const response = await r2.audio.get(r2Key);
+    if (!response) return null;
 
-    if (!response.Body) return null;
-
+    // Read the body stream into a consolidated Uint8Array
     const chunks: Uint8Array[] = [];
-    const stream = response.Body as AsyncIterable<Uint8Array>;
+    // R2Object.body is a ReadableStream<Uint8Array> which is async iterable
+    const stream = response.body as unknown as AsyncIterable<Uint8Array>;
     for await (const chunk of stream) {
       chunks.push(chunk);
     }
 
     return {
       audioContent: concatUint8Arrays(chunks),
-      contentType: response.ContentType || 'audio/wav',
+      contentType: response.httpMetadata?.contentType || 'audio/wav',
       cached: true,
     };
   } catch {
@@ -116,22 +104,17 @@ export async function cacheAudio(
 ): Promise<void> {
   try {
     const r2Key = await buildR2Key(key);
-    await r2Client.send(
-      new PutObjectCommand({
-        Bucket: R2_BUCKET_NAME,
-        Key: r2Key,
-        Body: audioContent,
-        ContentType: contentType,
-        Metadata: {
-          bookId: key.bookId,
-          chapterId: key.chapterId,
-          voice: key.voice,
-          speed: String(key.speed),
-          engine: key.engine,
-          cachedAt: new Date().toISOString(),
-        },
-      })
-    );
+    await r2.audio.put(r2Key, audioContent, {
+      httpMetadata: { contentType },
+      customMetadata: {
+        bookId: key.bookId,
+        chapterId: key.chapterId,
+        voice: key.voice,
+        speed: String(key.speed),
+        engine: key.engine,
+        cachedAt: new Date().toISOString(),
+      },
+    });
   } catch (err) {
     // Non-fatal — log and continue; the audio was already synthesized
     console.error('[r2AudioCache] Failed to cache audio:', err);

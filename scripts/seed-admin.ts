@@ -18,11 +18,12 @@ async function main() {
   const client = createClient({ url, authToken });
   const db = drizzle(client, { schema });
 
-  const adminUid = 'rease1999';
-  const adminEmail = 'admin1@vflowai.com';
+  const adminUid = process.env.ADMIN_UID || 'admin1';
+  const adminEmail = process.env.ADMIN_EMAIL || 'admin1@vflowai.com';
 
   console.log(`Seeding super admin: ${adminEmail} (UID: ${adminUid}) into ${url}...`);
 
+  // Insert user profile (without wallet fields)
   await db.insert(schema.users).values({
     uid: adminUid,
     email: adminEmail,
@@ -31,12 +32,6 @@ async function main() {
     role: 'admin',
     status: 'active',
     plan: 'scale',
-    vnBalance: 0,
-    vffBalance: 1000, // 1k VF bonus
-    monthlyFreeRemaining: 0,
-    paidVfBalance: 0,
-    vcFreeBalance: 0,
-    vcPaidBalance: 0,
     createdAt: new Date(),
     updatedAt: new Date(),
   }).onConflictDoUpdate({
@@ -46,6 +41,24 @@ async function main() {
       isAdmin: true,
       role: 'admin',
       plan: 'scale',
+      updatedAt: new Date(),
+    }
+  });
+
+  // Insert wallet record
+  await db.insert(schema.wallets).values({
+    uid: adminUid,
+    vnBalance: 0,
+    vffBalance: 1000, // 1k VF bonus
+    monthlyFreeRemaining: 0,
+    paidVfBalance: 0,
+    vcFreeBalance: 0,
+    vcPaidBalance: 0,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  }).onConflictDoUpdate({
+    target: schema.wallets.uid,
+    set: {
       vffBalance: 1000,
       updatedAt: new Date(),
     }

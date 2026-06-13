@@ -1,0 +1,70 @@
+{
+  "agent": "test-surveyor",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "totalTests": 139,
+  "passing": null,
+  "failing": null,
+  "untestedRoutes": [
+    "app/routes/api.v2.ops.ts",
+    "app/routes/api.v2.account.ts",
+    "app/routes/api.auth.ts (partial — sign-in intercept has no test)",
+    "app/routes/api.dev.ts (commented out, was dev-only)",
+    "app/routes/api.v2.library.ts"
+  ],
+  "untestedComponents": [
+    "Most UI components in src/ui/ — no corresponding .test.tsx files found",
+    "Multiple feature components lack test coverage based on test file count vs component file count"
+  ],
+  "coverageGaps": [
+    {
+      "area": "API Routes",
+      "coverage": "~60%",
+      "detail": "Most API v2 routes have tests, but admin, ops, and account are partially or untested"
+    },
+    {
+      "area": "Zustand Stores",
+      "coverage": "~45%",
+      "detail": "11 stores exist but only authStore, uiStore, studioStore, settingsStore have dedicated tests"
+    },
+    {
+      "area": "Drizzle Schema / DB",
+      "coverage": "LOW",
+      "detail": "No schema validation tests, no migration tests, no query integration tests detected"
+    },
+    {
+      "area": "UI Components",
+      "coverage": "~20%",
+      "detail": "Majority of UI primitives and feature components lack unit tests. A11y has dedicated test file."
+    },
+    {
+      "area": "Server Services",
+      "coverage": "~50%",
+      "detail": "Key services (cloudTts, authClient, gemini*) have tests but many server-side modules don't"
+    }
+  ],
+  "testQualityIssues": [
+    {
+      "severity": "MEDIUM",
+      "title": "No integration tests for API auth flow",
+      "detail": "The custom sign-in/sign-up logic in api.auth.ts has no integration test covering the full auth flow."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "No migration tests",
+      "detail": "Drizzle migration files exist but no tests verify they apply cleanly or roll back correctly."
+    },
+    {
+      "severity": "LOW",
+      "title": "Console.log assertions check needed",
+      "detail": "Need to scan test files for tests that use console.log instead of expect assertions."
+    }
+  ],
+  "config": {
+    "framework": "Vitest",
+    "singleThread": true,
+    "timeout": "30s",
+    "includes": ["src/**/*.test.{ts,tsx}", "tests/**/*.test.{ts,tsx}"],
+    "playwright": true
+  },
+  "score": 65
+}

@@ -24,7 +24,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(71,214,202,.04) 0%, rgba(79,124,255,.03) 100%);
+  background: linear-gradient(135deg, rgba(56,232,208,.04) 0%, rgba(79,124,255,.03) 100%);
   pointer-events: none;
 }
 

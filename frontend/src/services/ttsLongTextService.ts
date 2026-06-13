@@ -708,7 +708,7 @@ export const resolveLiveChunkRequest = (
   engine: PrimaryTtsEngine,
   language?: string,
 ): LiveChunkRequestProfile => {
-  if (engine === 'PRIME' || engine === 'VECTOR') {
+  if (engine === 'PRIME' || engine === 'VECTOR' || engine === 'PRIME_V2') {
     return {
       liveChunkChars: GEMINI_LIVE_POLICY_CHUNK_CHARS,
       liveChunkWords: GEMINI_LIVE_POLICY_CHUNK_WORDS,

@@ -1,0 +1,48 @@
+{
+  "agent": "vf-9-user-management",
+  "phase": 9,
+  "archetype": "comprehensive",
+  "authProvider": "better-auth with Drizzle adapter",
+  "userModel": {
+    "table":"user_profiles (users) in Drizzle",
+    "authTables":"Managed by better-auth (user, session, account, verification)",
+    "roleSystem":"RBAC — isAdmin boolean + role text field (default: 'user')",
+    "planSystem":"6 plans: free, launcher, starter, creator, pro, scale"
+  },
+  "findings": {
+    "strengths": [
+      "better-auth provides robust auth with session management, OAuth, email verification",
+      "PII encryption for bank fields (encryptBankFields/decryptBankFields)",
+      "Rate limiting on auth endpoints (10 req/min via AUTH_LIMITER)",
+      "HTTPS-only cookies (secure, sameSite configured via better-auth)",
+      "User profile with version-based optimistic locking",
+      "Account deletion with cascade (wallets, user_profiles references)",
+      "Admin role system with isAdmin flag",
+      "KYC status tracking for compliance"
+    ],
+    "issues": [
+      "auth provider integrations incomplete — env vars defined but some commented out",
+      "No user enumeration prevention — error messages may leak whether email exists",
+      "No account lockout after failed login attempts beyond rate limiting",
+      "No 2FA/MFA support detected",
+      "Session management not visible — need to verify session expiry, rotation, revocation",
+      "Password reset flow not verified — token expiry, one-time use",
+      "Email verification flow not verified — resend limits, token expiry",
+      "User deletion cascade not verified — does billing data get properly handled?",
+      "No GDPR data export endpoint detected",
+      "No admin audit logging for user operations"
+    ]
+  },
+  "recommendations": [
+    "Add user enumeration prevention (consistent error messages regardless of email existence)",
+    "Add account lockout after N failed login attempts",
+    "Verify password reset flow security (token expiry, one-time use)",
+    "Verify email verification flow (resend limits, token expiry)",
+    "Add session management UI (list active sessions, revoke)",
+    "Add GDPR data export and deletion endpoints",
+    "Add admin audit logging for user operations (ban, delete, role change)",
+    "Consider adding 2FA/MFA for enhanced security",
+    "Verify better-auth session configuration (expiry, rotation on privilege change)"
+  ],
+  "score": 68
+}

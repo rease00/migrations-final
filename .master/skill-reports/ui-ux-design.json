@@ -1,0 +1,38 @@
+{
+  "skill": "ui-ux-design",
+  "score": 61,
+  "criticalCount": 5,
+  "highCount": 12,
+  "mediumCount": 10,
+  "lowCount": 3,
+  "topIssues": [
+    "Global scrollbar-width:none on all elements hides scrollable content from Windows/Linux users — WCAG 4.1.3",
+    "No skip-to-content link — WCAG 2.4.1 Level A violation — root.html has #main-content target but no visible skip nav",
+    "Auth redirect flow: 3+ hops (login → auth-guard → onboarding → user-id-setup → workspace) with no progress indication",
+    "Missing FormField molecule — Input component has error prop but no associated label or error message rendering",
+    "Glass surface contrast may fail WCAG AA 1.4.3 — light mode glass (80% opacity) + muted text (#5f6f84) likely < 4.5:1",
+    "Incomplete loading/error states across routes — onboarding, billing, library, workspace-catchall lack HydrateFallback",
+    "Workspace catchall route (/app/*) masks 404 errors with no user-facing message",
+    "Dual reader routes (reader-v2 and /library/:bookId/read) cause confusion without clean migration path",
+    "No breadcrumb navigation in multi-level app shell routes",
+    "Missing critical components: NavigationBar, PageHeader, ProgressStepper, DropdownMenu, SearchBar"
+  ],
+  "outputFile": ".audit-ui/UI_UX_MASTER_REPORT.md",
+  "agentScores": {
+    "ux-researcher": 55,
+    "visual-architect": 70,
+    "component-designer": 65,
+    "accessibility-auditor": 55
+  },
+  "artifactFiles": [
+    ".audit-ui/design-brief.json",
+    ".audit-ui/reports/ux-researcher.json",
+    ".audit-ui/reports/visual-architect.json",
+    ".audit-ui/reports/component-designer.json",
+    ".audit-ui/reports/accessibility-auditor.json",
+    ".audit-ui/artifacts/design-tokens.css",
+    ".audit-ui/artifacts/component-specs.md",
+    ".audit-ui/artifacts/diagrams.md",
+    ".audit-ui/UI_UX_MASTER_REPORT.md"
+  ]
+}

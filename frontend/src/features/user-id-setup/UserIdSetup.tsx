@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
-import { AppScreen } from '@/types';
+import { useNavigate } from 'react-router';
 import { useUser } from '@/contexts/UserContext';
 import { STORAGE_KEYS } from '../../shared/storage/keys';
 import { removeStorageKey } from '../../shared/storage/localStore';
@@ -16,7 +16,8 @@ const toSafeMessage = (raw: unknown): string => {
   return source;
 };
 
-export const UserIdSetup: React.FC<{ setScreen: (screen: AppScreen) => void }> = ({ setScreen }) => {
+export const UserIdSetup: React.FC = () => {
+  const navigate = useNavigate();
   const { user, isAdmin, updateUser, signOutUser } = useUser();
   const { emit } = useNotifications();
   const [isWorking, setIsWorking] = useState(true);
@@ -24,12 +25,12 @@ export const UserIdSetup: React.FC<{ setScreen: (screen: AppScreen) => void }> =
 
   const finishSetup = useCallback(async () => {
     if (!user.email) {
-      setScreen(AppScreen.LOGIN);
+      navigate('/app/login');
       return;
     }
     if (isAdmin) {
       removeStorageKey(STORAGE_KEYS.uidSetupRequired);
-      setScreen(AppScreen.MAIN);
+      navigate('/app');
       return;
     }
 
@@ -53,7 +54,7 @@ export const UserIdSetup: React.FC<{ setScreen: (screen: AppScreen) => void }> =
         category: 'security',
         dedupeKey: 'uid-setup-autofinish',
       });
-      setScreen(AppScreen.MAIN);
+      navigate('/app');
     } catch (error) {
       const message = toSafeMessage(error instanceof Error ? error.message : error);
       setErrorMsg(message);
@@ -66,7 +67,7 @@ export const UserIdSetup: React.FC<{ setScreen: (screen: AppScreen) => void }> =
     } finally {
       setIsWorking(false);
     }
-  }, [emit, isAdmin, setScreen, updateUser, user.email]);
+  }, [emit, isAdmin, navigate, updateUser, user.email]);
 
   useEffect(() => {
     void finishSetup();
@@ -126,7 +127,7 @@ export const UserIdSetup: React.FC<{ setScreen: (screen: AppScreen) => void }> =
           onClick={() => {
             void (async () => {
               await signOutUser().catch(() => undefined);
-              setScreen(AppScreen.LOGIN);
+              navigate('/app/login');
             })();
           }}
           className={`mt-4 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm font-semibold text-slate-100 ${authButtonTransitionClass} ${authButtonFocusClass} hover:bg-slate-800`}

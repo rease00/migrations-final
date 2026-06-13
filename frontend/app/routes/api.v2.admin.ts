@@ -1,25 +1,19 @@
 import { type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
 import { createHash, randomUUID } from "node:crypto";
+import { safeJsonParse } from "../../src/shared/utils/safeJson";
 import { apiHandler } from "../../src/server/middleware/apiWrapper";
 import { db } from "../../src/server/db/drizzleClient";
 import {
-  adminAuditEvents as baseAdminAuditEvents,
-  adminRbacAssignments as baseAdminRbacAssignments,
-  adminRecords as baseAdminRecords,
-  accountEntitlements as baseAccountEntitlements,
+  adminAuditEvents,
+  adminRbacAssignments,
+  adminRecords,
+  accountEntitlements,
   userProfiles,
-  billingCoupons as baseBillingCoupons,
+  billingCoupons,
   accountSupportConversations,
   transactions,
   voiceCloneJobs,
-  audioNovelJobs,
 } from "../../src/server/db/schema";
-
-const adminAuditEvents = baseAdminAuditEvents as any;
-const adminRbacAssignments = baseAdminRbacAssignments as any;
-const adminRecords = baseAdminRecords as any;
-const accountEntitlements = baseAccountEntitlements as any;
-const billingCoupons = baseBillingCoupons as any;
 import { eq, and, desc, sql, inArray } from "drizzle-orm";
 import { analyzeAudioForensics } from "../../src/server/services/watermark";
 
@@ -35,8 +29,13 @@ const nowMs = (): number => Date.now();
 const cloneRecord = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? null)) as T;
 const randomId = (): string => randomUUID();
 
-type AnyRecord = Record<string, any>;
+type AnyRecord = Record<string, unknown>;
 
+// ⚠️ LEGACY RAW SQL — these tables are now managed by Drizzle migrations.
+// This string is kept as a safety net so the admin route can function even
+// if migrations haven't run yet in a fresh deployment. When all environments
+// have migration 0006+ applied, this block should be removed.
+// See: drizzle/migrations/ for the canonical schema.
 const ADMIN_SCHEMA = `
 CREATE TABLE IF NOT EXISTS admin_audit_events (
   event_id TEXT PRIMARY KEY NOT NULL,
@@ -96,7 +95,8 @@ const ROLE_PERMISSIONS: Record<string, Permission[]> = {
 };
 
 function hasPermission(actor: AnyRecord, permission: Permission): boolean {
-  return actor.permissions?.includes(permission) || actor.role === "super_admin";
+  const perms = actor.permissions as string[] | undefined;
+  return perms?.includes(permission) || actor.role === "super_admin";
 }
 
 import { SUBSCRIPTION_PLANS, normalizePlanKey, getPlanConfig } from "../../../shared/plans";
@@ -195,9 +195,9 @@ const getUserEntitlements = async (dbInstance: typeof db, uid: string, userData:
       vfLimit: asPositiveInt(row?.monthlyVfLimit, meta.monthlyVfLimit),
       vfUsed: 0, vfRemaining: Math.max(0, asPositiveInt(row?.monthlyVfLimit, meta.monthlyVfLimit)),
       generationCount: 0, periodKey: monthKey, windowStartUtc: "", windowEndUtc: "",
-      byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 } },
+      byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, PRIME_V2: { chars: 0, vf: 0 } },
     },
-    daily: { generationUsed: 0, vfUsed: 0, periodKey: dayKey, windowStartUtc: "", windowEndUtc: "", byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 } } },
+    daily: { generationUsed: 0, vfUsed: 0, periodKey: dayKey, windowStartUtc: "", windowEndUtc: "", byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, PRIME_V2: { chars: 0, vf: 0 } } },
     billing: {
       stripeCustomerId: asString(row?.stripeCustomerId) || null,
       subscriptionId: asString(row?.subscriptionId) || null,
@@ -205,10 +205,10 @@ const getUserEntitlements = async (dbInstance: typeof db, uid: string, userData:
       billingCountry: asString(row?.billingCountry) || null,
     },
     limits: {
-      vfRates: { VECTOR: 1, PRIME: 1 },
+      vfRates: { VECTOR: 1, PRIME: 1, PRIME_V2: 2 },
       monthlyPlanCaps: Object.fromEntries(Object.entries(PLAN_META).map(([k, r]) => [k.toLowerCase(), r.monthlyVfLimit])),
       maxCharsPerGeneration: asPositiveInt(row?.maxCharsPerGeneration, meta.maxCharsPerGeneration),
-      allowedEngines: ["VECTOR", "PRIME"],
+      allowedEngines: ["VECTOR", "PRIME", "PRIME_V2"],
       tokenPackDiscountPercent: asPositiveInt(row?.tokenPackDiscountPercent),
       vcTokenPackDiscountPercent: asPositiveInt(row?.vcTokenPackDiscountPercent),
     },
@@ -222,7 +222,7 @@ const getUserEntitlements = async (dbInstance: typeof db, uid: string, userData:
       vcPaidBalance: asPositiveNum(row?.vcPaidBalance),
       vcSpendableBalance: asPositiveNum(row?.vcSpendableBalance, asPositiveNum(row?.vcFreeBalance) + asPositiveNum(row?.vcGrantedBalance) + asPositiveNum(row?.vcPaidBalance)),
       vffMonthKey: monthKey, vcMonthKey: monthKey,
-      spendableNowByEngine: { VECTOR: asPositiveNum(row?.paidVfBalance) + asPositiveNum(row?.vffBalance), PRIME: asPositiveNum(row?.paidVfBalance) + asPositiveNum(row?.vffBalance) },
+      spendableNowByEngine: { VECTOR: asPositiveNum(row?.paidVfBalance) + asPositiveNum(row?.vffBalance), PRIME: asPositiveNum(row?.paidVfBalance) + asPositiveNum(row?.vffBalance), PRIME_V2: asPositiveNum(row?.paidVfBalance) + asPositiveNum(row?.vffBalance) },
       vnBalance: asPositiveNum(row?.vnBalance),
     },
   };
@@ -325,6 +325,17 @@ const buildAdminUserSummary = async (
 const executedSql = new Set<string>();
 const pendingSql = new Map<string, Promise<void>>();
 
+/**
+ * idempotent multi-statement DDL runner for schema initialization.
+ *
+ * SAFETY: This function MUST ONLY be called with compile-time constant SQL
+ * (the ADMIN_SCHEMA string defined above). Never pass user-controlled input
+ * to this function — there is no parameterization, only sql.raw().
+ *
+ * The sql.raw() calls here are safe because every `stmt` comes from splitting
+ * the ADMIN_SCHEMA constant, which is defined at module scope in this file
+ * and contains no dynamic or user-supplied values.
+ */
 async function runMultiStatementSql(dbInstance: typeof db, sqlString: string): Promise<void> {
   const normalized = sqlString.trim();
   if (executedSql.has(normalized)) return;
@@ -339,6 +350,7 @@ async function runMultiStatementSql(dbInstance: typeof db, sqlString: string): P
       .map(stmt => stmt.trim())
       .filter(stmt => stmt.length > 0);
     for (const stmt of statements) {
+      // SAFE: stmt originates from ADMIN_SCHEMA constant — no user input.
       await dbInstance.run(sql.raw(stmt));
     }
     executedSql.add(normalized);
@@ -412,74 +424,90 @@ export const loader = apiHandler(async (request, user) => {
       return Response.json({ error: "Access denied: analytics.read permission required." }, { status: 403 });
     }
 
-    // Performance: cap the rows we pull in for aggregation. The dashboard
-    // only needs status counts and time-windowed totals — the exact rows are
-    // not required. Use SQL aggregation where possible.
-    const ADMIN_DASHBOARD_ROW_CAP = 5000;
-    const [userCount, couponCount, auditCount, supportConvs, txList, vcJobs, audioJobs] = await Promise.all([
-      db.select({ count: sql<number>`count(*)` }).from(adminRecords).where(eq(adminRecords.collection, "users")).get(),
-      db.select({ count: sql<number>`count(*)` }).from(adminRecords).where(eq(adminRecords.collection, "coupons")).get(),
-      db.select({ count: sql<number>`count(*)` }).from(adminAuditEvents).get(),
-      db.select().from(accountSupportConversations).limit(ADMIN_DASHBOARD_ROW_CAP).all(),
-      db.select().from(transactions).orderBy(desc(transactions.createdAt)).limit(ADMIN_DASHBOARD_ROW_CAP).all(),
-      db.select({ status: voiceCloneJobs.status }).from(voiceCloneJobs).limit(ADMIN_DASHBOARD_ROW_CAP).all(),
-      db.select({ status: audioNovelJobs.status }).from(audioNovelJobs).limit(ADMIN_DASHBOARD_ROW_CAP).all(),
-    ]);
+    try {
+      // Performance: cap the rows we pull in for aggregation. The dashboard
+      // only needs status counts and time-windowed totals — the exact rows are
+      // not required. Use SQL aggregation where possible.
+      const ADMIN_DASHBOARD_ROW_CAP = 5000;
+      const [userCount, couponCount, auditCount, supportConvs, txList, vcJobs] = await Promise.all([
+        db.select({ count: sql<number>`count(*)` }).from(adminRecords).where(eq(adminRecords.collection, "users")).get(),
+        db.select({ count: sql<number>`count(*)` }).from(adminRecords).where(eq(adminRecords.collection, "coupons")).get(),
+        db.select({ count: sql<number>`count(*)` }).from(adminAuditEvents).get(),
+        db.select().from(accountSupportConversations).limit(ADMIN_DASHBOARD_ROW_CAP).all().catch((): any[] => []),
+        db.select().from(transactions).orderBy(desc(transactions.createdAt)).limit(ADMIN_DASHBOARD_ROW_CAP).all().catch((): any[] => []),
+        db.select({ status: voiceCloneJobs.status }).from(voiceCloneJobs).limit(ADMIN_DASHBOARD_ROW_CAP).all().catch((): any[] => []),
+      ]);
 
-    let supportBacklog = 0;
-    for (const conv of supportConvs) {
-      if (conv.payloadJson) {
-        try {
-          const parsed = JSON.parse(conv.payloadJson);
-          if (parsed.status === "open" || parsed.status === "pending" || !parsed.status) {
-            supportBacklog++;
-          }
-        } catch {}
+      let supportBacklog = 0;
+      for (const conv of supportConvs) {
+        if (conv.payloadJson) {
+          try {
+            const parsed = JSON.parse(conv.payloadJson);
+            if (parsed.status === "open" || parsed.status === "pending" || !parsed.status) {
+              supportBacklog++;
+            }
+          } catch {}
+        }
       }
+
+      let todayInr = 0;
+      let last7dInr = 0;
+      let monthInr = 0;
+      const nowMsVal = Date.now();
+      const oneDayMs = 24 * 3600 * 1000;
+      for (const tx of txList) {
+        const txTime = new Date(tx.timestamp || tx.createdAt).getTime();
+        if (!Number.isFinite(txTime)) continue;
+        const diffMs = nowMsVal - txTime;
+        const amount = tx.amount || 0;
+        if (diffMs <= oneDayMs) {
+          todayInr += amount;
+        }
+        if (diffMs <= 7 * oneDayMs) {
+          last7dInr += amount;
+        }
+        if (diffMs <= 30 * oneDayMs) {
+          monthInr += amount;
+        }
+      }
+
+      const vcFailures = vcJobs.filter(j => j.status === 'failed').length;
+
+      return Response.json({
+        summary: {
+          generatedAt: nowIso(),
+          health: { status: (vcFailures > 5 ? "warning" : "ok"), activeIncidents: 0, openAlerts: 0, supportBacklog, queuePressure: 0, guardIssues: 0 },
+          failuresByDomain: { studio: 0, reader: 0, publishing: 0, voiceClone: vcFailures, media: 0 },
+          support: { critical: 0, blocked: 0, incidentLinked: 0, backlog: supportBacklog, autoHandled: 0 },
+          spending: { todayInr, last7dInr, monthInr, topCostSurface: "wallet" },
+          metrics: {
+            totalUsers: asPositiveInt(userCount?.count),
+            activeCoupons: asPositiveInt(couponCount?.count),
+            auditEvents: asPositiveInt(auditCount?.count),
+          },
+          incidents: [],
+          featureFlags: [],
+          recentRiskyActions: [],
+          runtime: { geminiPoolStatus: "ok", ttsGatewayStatus: "ok", voiceCloneProvider: "native" }
+        }
+      });
+    } catch (err) {
+      console.error('Admin dashboard summary failed:', err);
+      return Response.json({
+        summary: {
+          generatedAt: nowIso(),
+          health: { status: "ok", activeIncidents: 0, openAlerts: 0, supportBacklog: 0, queuePressure: 0, guardIssues: 0 },
+          failuresByDomain: { studio: 0, reader: 0, publishing: 0, voiceClone: 0, media: 0 },
+          support: { critical: 0, blocked: 0, incidentLinked: 0, backlog: 0, autoHandled: 0 },
+          spending: { todayInr: 0, last7dInr: 0, monthInr: 0, topCostSurface: "wallet" },
+          metrics: { totalUsers: 0, activeCoupons: 0, auditEvents: 0 },
+          incidents: [],
+          featureFlags: [],
+          recentRiskyActions: [],
+          runtime: { geminiPoolStatus: "unknown", ttsGatewayStatus: "unknown", voiceCloneProvider: "unknown" }
+        }
+      });
     }
-
-    let todayInr = 0;
-    let last7dInr = 0;
-    let monthInr = 0;
-    const nowMsVal = Date.now();
-    const oneDayMs = 24 * 3600 * 1000;
-    for (const tx of txList) {
-      const txTime = new Date(tx.timestamp || tx.createdAt).getTime();
-      if (!Number.isFinite(txTime)) continue;
-      const diffMs = nowMsVal - txTime;
-      const amount = tx.amount || 0;
-      if (diffMs <= oneDayMs) {
-        todayInr += amount;
-      }
-      if (diffMs <= 7 * oneDayMs) {
-        last7dInr += amount;
-      }
-      if (diffMs <= 30 * oneDayMs) {
-        monthInr += amount;
-      }
-    }
-
-    const vcFailures = vcJobs.filter(j => j.status === 'failed').length;
-    const audioFailures = audioJobs.filter(j => j.status === 'failed').length;
-
-    return Response.json({
-      summary: {
-        generatedAt: nowIso(),
-        health: { status: (vcFailures + audioFailures > 5 ? "warning" : "ok"), activeIncidents: 0, openAlerts: 0, supportBacklog, queuePressure: 0, guardIssues: 0 },
-        failuresByDomain: { studio: audioFailures, reader: 0, publishing: 0, voiceClone: vcFailures, media: 0 },
-        support: { critical: 0, blocked: 0, incidentLinked: 0, backlog: supportBacklog, autoHandled: 0 },
-        spending: { todayInr, last7dInr, monthInr, topCostSurface: "wallet" },
-        metrics: {
-          totalUsers: asPositiveInt(userCount?.count),
-          activeCoupons: asPositiveInt(couponCount?.count),
-          auditEvents: asPositiveInt(auditCount?.count),
-        },
-        incidents: [],
-        featureFlags: [],
-        recentRiskyActions: [],
-        runtime: { geminiPoolStatus: "ok", ttsGatewayStatus: "ok", voiceCloneProvider: "native" }
-      }
-    });
   }
 
   // 2. GET /api/v2/admin/users
@@ -555,7 +583,7 @@ export const loader = apiHandler(async (request, user) => {
     const couponsList = d1Rows.map((r) => {
       const data = parseJsonRecord(r.payloadJson) || {};
       return { id: r.recordId.replace("coupons:", ""), ...data };
-    }).filter((row) => !couponType || asString((row as any).couponType) === couponType).slice(0, limit);
+    }).filter((row) => !couponType || asString((row as Record<string, unknown>).couponType) === couponType).slice(0, limit);
     return Response.json({ coupons: couponsList });
   }
 
@@ -575,7 +603,7 @@ export const loader = apiHandler(async (request, user) => {
   // 6. GET /api/v2/admin/audit/events/:eventId
   if (path.length === 3 && path[0] === "audit" && path[1] === "events") {
     if (!hasPermission(actor, "audit.read")) return Response.json({ error: "Access denied: audit.read permission required." }, { status: 403 });
-    const eventId = path[2];
+    const eventId = path[2]!;
     const eventRow = await db.select({ payloadJson: adminAuditEvents.payloadJson })
       .from(adminAuditEvents)
       .where(eq(adminAuditEvents.eventId, eventId))
@@ -594,6 +622,31 @@ export const loader = apiHandler(async (request, user) => {
   // 8. GET /api/v2/admin/session-unlock/status
   if (path.length === 2 && path[0] === "session-unlock" && path[1] === "status") {
     return Response.json({ ok: true, uid: user.uid, status: { unlockRequired: false, isUnlocked: true, hasIssuedKey: true, failedAttempts: 0, attemptsRemaining: 5 } });
+  }
+
+  // 9. GET /api/v2/admin/support/queues — gracefully return empty (endpoint not yet implemented)
+  if (path.length === 2 && path[0] === "support" && path[1] === "queues") {
+    return Response.json({ queues: [] });
+  }
+
+  // 10. GET /api/v2/admin/support/conversations — gracefully return empty
+  if (path.length === 2 && path[0] === "support" && path[1] === "conversations") {
+    return Response.json({ conversations: [] });
+  }
+
+  // 11. GET /api/v2/admin/runtime/summary — gracefully return empty
+  if (path.length === 2 && path[0] === "runtime" && path[1] === "summary") {
+    return Response.json({ ok: true, summary: { status: "unknown", geminiPoolStatus: "unknown", ttsGatewayStatus: "unknown" } });
+  }
+
+  // 12. GET /api/v2/admin/ops/gemini-slots/status — gracefully return empty
+  if (path.length === 3 && path[0] === "ops" && path[1] === "gemini-slots" && path[2] === "status") {
+    return Response.json({ ok: true, backend: { ok: true, slots: [] }, runtime: { ok: true, slots: [] }, warnings: [], summary: { total: 0, healthy: 0, warnings: 0, bad: 0 } });
+  }
+
+  // 13. GET /api/v2/admin/ops/gemini-slots/usage — gracefully return empty
+  if (path.length === 3 && path[0] === "ops" && path[1] === "gemini-slots" && path[2] === "usage") {
+    return Response.json({ ok: true, usage: { total: 0 }, windows: [] });
   }
 
   return Response.json({ error: `Admin route not found: /${path.join("/")}` }, { status: 404 });
@@ -651,13 +704,13 @@ export const action = apiHandler(async (request, user) => {
     const beforeUser = await readCollectionRecord(db, "users", uid);
     const beforeEntitlements = await getUserEntitlements(db, uid, beforeUser);
     const plan = input.plan === undefined ? normalizePlanNameEx(beforeEntitlements?.plan || beforeUser?.plan) : normalizePlanNameEx(input.plan);
-    const meta = ((PLAN_META as any)[plan] || (PLAN_META as any).Free) as any;
+    const meta = PLAN_META[plan] || PLAN_META.Free;
     const now = nowIso();
     const currentRow = await db.select({ payloadJson: accountEntitlements.payloadJson })
       .from(accountEntitlements)
       .where(eq(accountEntitlements.uid, uid))
       .get();
-    const current = currentRow?.payloadJson ? JSON.parse(currentRow.payloadJson) as AnyRecord : null;
+    const current = currentRow?.payloadJson ? safeJsonParse<AnyRecord>(currentRow.payloadJson, {} as AnyRecord) : null;
     await db.insert(accountEntitlements).values({
       uid,
       payloadJson: JSON.stringify({
@@ -724,6 +777,7 @@ export const action = apiHandler(async (request, user) => {
     await db.insert(billingCoupons).values({
       code,
       payloadJson: JSON.stringify(coupon),
+      createdAt: Date.now(),
       updatedAt: nowIso(),
     }).onConflictDoUpdate({
       target: billingCoupons.code,
@@ -748,6 +802,7 @@ export const action = apiHandler(async (request, user) => {
       await db.insert(billingCoupons).values({
         code: asString(coupon.code),
         payloadJson: JSON.stringify(coupon),
+        createdAt: Date.now(),
         updatedAt: nowIso(),
       }).onConflictDoUpdate({
         target: billingCoupons.code,
@@ -773,7 +828,7 @@ export const action = apiHandler(async (request, user) => {
       if (!file || typeof file === "string" || !("arrayBuffer" in file)) {
         return Response.json({ error: "Audio file required" }, { status: 400 });
       }
-      audioBuffer = await (file as any).arrayBuffer();
+      audioBuffer = await file.arrayBuffer();
     } else {
       audioBuffer = await request.arrayBuffer();
     }

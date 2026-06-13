@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
 import type { UserProfile, AuthActionResult, SignInActionResult, SignUpActionResult } from '@/types';
 import { authClient } from '@/services/authClient';
 
@@ -41,8 +42,8 @@ export interface AuthState {
   setSessionCookieReady: (ready: boolean) => void;
   updateUser: (partial: Partial<UserProfile>) => void;
 
-  signInWithEmail: (email: string, password: string) => Promise<SignInActionResult>;
-  signUpWithEmail: (email: string, password: string, displayName?: string) => Promise<SignUpActionResult>;
+  signInWithEmail: (email: string, password: string, turnstileToken?: string) => Promise<SignInActionResult>;
+  signUpWithEmail: (email: string, password: string, displayName?: string, turnstileToken?: string) => Promise<SignUpActionResult>;
   resendEmailVerification: (email: string, password: string) => Promise<AuthActionResult>;
   requestPasswordReset: (email: string) => Promise<AuthActionResult>;
   signOutUser: () => Promise<void>;
@@ -53,7 +54,9 @@ export interface AuthState {
   clearAuthState: () => void;
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
+export const useAuthStore = create<AuthState>()(
+  devtools(
+    (set, get) => ({
   user: BLANK_USER,
   authReady: false,
   sessionCookieReady: false,
@@ -63,9 +66,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   setSessionCookieReady: (ready) => set({ sessionCookieReady: ready }),
   updateUser: (partial) => set((state) => ({ user: { ...state.user, ...partial } })),
 
-  signInWithEmail: async (email, password) => {
+  signInWithEmail: async (email, password, turnstileToken) => {
     try {
-      const res = await authClient.signIn.email({ email, password });
+      const body: Record<string, string> = { email, password };
+      if (turnstileToken) body.turnstileToken = turnstileToken;
+      const res = await authClient.signIn.email(body as any);
       if (res && res.data) {
         const profile = sessionUserToProfile(res.data.user);
         set({ user: profile, sessionCookieReady: true, authReady: true });
@@ -77,13 +82,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  signUpWithEmail: async (email, password, displayName) => {
+  signUpWithEmail: async (email, password, displayName, turnstileToken) => {
     try {
-      const res = await authClient.signUp.email({
+      const body: Record<string, string> = {
         email,
         password,
         name: displayName || email,
-      });
+      };
+      if (turnstileToken) body.turnstileToken = turnstileToken;
+      const res = await authClient.signUp.email(body as any);
       if (res && res.data) {
         const profile = sessionUserToProfile(res.data.user);
         set({ user: profile, sessionCookieReady: true, authReady: true });
@@ -156,4 +163,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ user: BLANK_USER, sessionCookieReady: false, authReady: true });
     }
   },
-}));
+}),
+    { name: 'AuthStore' },
+  ),
+);

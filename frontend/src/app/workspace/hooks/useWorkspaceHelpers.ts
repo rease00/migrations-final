@@ -1,6 +1,7 @@
 import { useCallback, useRef, useMemo, startTransition } from "react";
 import { useUser } from "@/contexts/UserContext";
 import { useStudioStore } from "@/features/studio/stores/useStudioStore";
+import { useShallow } from "zustand/react/shallow";
 import { useCharacterUIStore } from "@/features/characters/stores/useCharacterStore";
 import { useRuntimeStore } from "@/features/studio/stores/useRuntimeStore";
 import { useNotifications } from "@/shared/notifications/NotificationProvider";
@@ -84,7 +85,25 @@ export function useWorkspaceHelpers() {
     setStudioRailTab,
     setDetectedSpeakers,
     setIsAiWriting,
-  } = useStudioStore();
+  } = useStudioStore(
+    useShallow((s) => ({
+      settings: s.settings,
+      setSettings: s.setSettings,
+      managedActiveEngine: s.managedActiveEngine,
+      setManagedActiveEngine: s.setManagedActiveEngine,
+      engineSwitchInProgress: s.engineSwitchInProgress,
+      setEngineSwitchInProgress: s.setEngineSwitchInProgress,
+      ttsRuntimeStatus: s.ttsRuntimeStatus,
+      setTtsRuntimeStatus: s.setTtsRuntimeStatus,
+      ttsAccessState: s.ttsAccessState,
+      setTtsAccessState: s.setTtsAccessState,
+      text: s.text,
+      setText: s.setText,
+      setStudioRailTab: s.setStudioRailTab,
+      setDetectedSpeakers: s.setDetectedSpeakers,
+      setIsAiWriting: s.setIsAiWriting,
+    }))
+  );
 
   const {
     runtimeVoiceCatalogs,
@@ -107,7 +126,7 @@ export function useWorkspaceHelpers() {
     0,
     Number(stats?.vfUsage?.rates?.[settings.engine] || 0),
   );
-  const maxCharsPerGeneration = 8000;
+  const maxCharsPerGeneration = stats.limits?.maxCharsPerGeneration ?? 8000;
 
   const activePlanLabel = hasUnlimitedAccess
     ? "Unlimited"
@@ -124,9 +143,17 @@ export function useWorkspaceHelpers() {
     [isAdmin, isPaidBillingPlan],
   );
 
+  const isPrimeV2EngineAllowed = useCallback(
+    (engine: ActiveTtsEngineKey) => {
+      if (isAdmin || isPaidBillingPlan) return engine === "PRIME_V2";
+      return false;
+    },
+    [isAdmin, isPaidBillingPlan],
+  );
+
   const isGemRuntimeEngine = useCallback(
     (engine: GenerationSettings["engine"]) =>
-      engine === "PRIME" || engine === "VECTOR",
+      engine === "PRIME" || engine === "VECTOR" || engine === "PRIME_V2",
     [],
   );
 

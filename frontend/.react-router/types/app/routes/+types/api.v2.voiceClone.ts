@@ -13,12 +13,6 @@ type Matches = [{
   id: "root";
   module: typeof import("../../root.js");
 }, {
-  id: "api-v2-voiceClone";
-  module: typeof import("../api.v2.voiceClone.js");
-}] | [{
-  id: "root";
-  module: typeof import("../../root.js");
-}, {
   id: "api-v2-voice-clone";
   module: typeof import("../api.v2.voiceClone.js");
 }];

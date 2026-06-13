@@ -1,3 +1,6 @@
+// PublicLandingPage.tsx — SSR-safe landing page
+// JSON-LD structured data is compile-time constant — no DOMPurify needed
+// (DOMPurify breaks SSR because it requires a browser DOM)
 import { MarketingLandingV2 } from './MarketingLandingV2';
 import { LandingMotionObserver } from './LandingMotionObserver';
 import { LandingErrorBoundary } from './LandingErrorBoundary';

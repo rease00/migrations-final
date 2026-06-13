@@ -1,5 +1,3 @@
-import { GoogleGenAI } from "@google/genai";
-
 // --- MODEL FALLBACK LISTS (Priority High -> Low) ---
 // Keep direct personal-key mode aligned with runtime allocator routing.
 const normalizeTextModelCandidate = (value: unknown): string => {
@@ -86,14 +84,8 @@ const normalizeGeminiModelName = (value: string): string => {
   return trimmed.replace(/^models\//i, '').trim();
 };
 
-const hasGenerateContentAction = (actions: unknown): boolean => {
-  if (!Array.isArray(actions) || actions.length === 0) return true;
-  return actions.some((action) => String(action || '').toLowerCase().includes('generatecontent'));
-};
-
 const mergeGeminiModelCandidates = (
   preferred: readonly string[],
-  discovered: readonly string[],
   forced?: string
 ): string[] => {
   const out: string[] = [];
@@ -108,85 +100,19 @@ const mergeGeminiModelCandidates = (
   };
   if (forced) pushModel(forced);
   preferred.forEach((model) => pushModel(model));
-  discovered.forEach((model) => pushModel(model));
   return out;
 };
 
-const discoverGeminiModels = async (
-  ai: GoogleGenAI,
-  apiKey: string
-): Promise<DiscoveredGeminiModels> => {
-  const cacheKey = String(apiKey || '').trim();
-  const now = Date.now();
-  const cached = discoveredGeminiModelCache.get(cacheKey);
-  if (cached && (now - cached.fetchedAt) < GEMINI_MODEL_DISCOVERY_TTL_MS) {
-    return cached;
-  }
-
-  const textModels: string[] = [];
-  const ttsModels: string[] = [];
-  const textSeen = new Set<string>();
-  const ttsSeen = new Set<string>();
-
-  try {
-    const pager: AsyncIterable<any> = await (ai as any).models.list({
-      config: { queryBase: true, pageSize: 100 }
-    });
-    let scanned = 0;
-    for await (const model of pager) {
-      scanned += 1;
-      if (scanned > GEMINI_MODEL_DISCOVERY_SCAN_LIMIT) break;
-
-      const name = normalizeGeminiModelName(String((model as any)?.name || ''));
-      if (!name) continue;
-      const lowerName = name.toLowerCase();
-      if (!lowerName.includes('gemini')) continue;
-      if (!hasGenerateContentAction((model as any)?.supportedActions)) continue;
-
-      if (lowerName.includes('tts')) {
-        if (!ttsSeen.has(lowerName)) {
-          ttsSeen.add(lowerName);
-          ttsModels.push(name);
-        }
-        continue;
-      }
-
-      if (
-        lowerName.includes('embedding') ||
-        lowerName.includes('aqa') ||
-        lowerName.includes('image') ||
-        lowerName.includes('audio')
-      ) {
-        continue;
-      }
-
-      if (!textSeen.has(lowerName)) {
-        textSeen.add(lowerName);
-        textModels.push(name);
-      }
-    }
-  } catch (error) {
-    // kept for prod error visibility
-    console.warn('[Gemini] Model discovery failed. Using static fallbacks.', error);
-  }
-
-  const discovered: DiscoveredGeminiModels = {
-    fetchedAt: now,
-    textModels,
-    ttsModels,
-  };
-  discoveredGeminiModelCache.set(cacheKey, discovered);
-  return discovered;
-};
-
+/**
+ * Get model candidates to try in order, using static fallback list.
+ * Dynamic model discovery via the @google/genai SDK has been replaced
+ * with the Vertex AI REST API — we rely on the proven static list.
+ */
 export const getGeminiModelCandidates = async (
-  ai: GoogleGenAI,
-  apiKey: string,
+  _apiKey: string,
   mode: 'text' | 'tts',
   preferred: readonly string[],
   forcedModel?: string
 ): Promise<string[]> => {
-  const discovered = await discoverGeminiModels(ai, apiKey);
-  const dynamic = mode === 'tts' ? discovered.ttsModels : discovered.textModels;
-  return mergeGeminiModelCandidates(preferred, dynamic, forcedModel);
+  return mergeGeminiModelCandidates(preferred, forcedModel);
 };

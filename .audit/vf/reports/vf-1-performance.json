@@ -1,0 +1,61 @@
+{
+  "agent": "vf-1-performance",
+  "phase": 1,
+  "archetype": "performance",
+  "lazyLoadingIssues": [
+    {"file":"frontend/app/routes/workspace-studio.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Statically imported but wrapped in <Suspense> — use React.lazy"},
+    {"file":"frontend/app/routes/workspace-admin.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Same — convert to React.lazy"},
+    {"file":"frontend/app/routes/workspace-billing.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Same — convert to React.lazy"},
+    {"file":"frontend/app/routes/workspace-voices.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Same — convert to React.lazy"},
+    {"file":"frontend/app/routes/workspace-settings.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Same — convert to React.lazy"},
+    {"file":"frontend/app/routes/workspace-runs.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Same — convert to React.lazy"},
+    {"file":"frontend/app/routes/landing.tsx","component":"PublicLandingPage","recommendation":"Statically imported on SSR route — use React.lazy with skeleton"},
+    {"file":"frontend/app/routes/layouts/app-shell-layout.tsx","component":"LiveWallpaper, CommandPalette","recommendation":"Good — already uses React.lazy"}
+  ],
+  "imageIssues": [
+    {"file":"frontend/src/features/landing/components/LandingLayout.tsx","line":50,"issue":"Brand logo missing width/height/loading","fix":"Add width=32 height=32 loading=eager"},
+    {"file":"frontend/src/features/landing/components/LandingLayout.tsx","line":107,"issue":"Footer logo missing width/height/loading","fix":"Add width=20 height=20 loading=lazy"},
+    {"file":"apps/landing/src/features/landing/components/LandingLayout.tsx","line":38,"issue":"Same header logo issue","fix":"Add width=32 height=32 loading=eager"},
+    {"file":"frontend/src/components/BrandLogo.tsx","line":67,"issue":"SVG has width=240 height=240 but rendered at ~32px — layout shift risk","fix":"Use actual rendered dimensions (32x32)"},
+    {"file":"apps/studio/src/components/BrandLogo.tsx","line":67,"issue":"Same BrandLogo issue","fix":"Same fix"},
+    {"file":"apps/landing/src/components/BrandLogo.tsx","line":67,"issue":"Same BrandLogo issue","fix":"Same fix"}
+  ],
+  "rerenderRisks": [
+    {"file":"frontend/src/features/workspace/ui/WorkspaceHeader.tsx","component":"WorkspaceHeader","pattern":"Multiple onClick inline arrow functions","fix":"Wrap handlers in useCallback"},
+    {"file":"frontend/src/features/workspace/ui/MobileNavDrawer.tsx","component":"MobileNavDrawer","pattern":"Multiple onClick inline arrow functions","fix":"Extract handlers to useCallback"},
+    {"file":"frontend/src/shared/notifications/NotificationUI.tsx","component":"NotificationUI","pattern":"15+ inline arrow functions","fix":"Extract to useCallback, memoize list items"},
+    {"file":"frontend/src/features/billing/surface/BillingSurface.tsx","component":"BillingSurface","pattern":"Multiple onClick inline for checkout","fix":"Use useCallback for handlers"},
+    {"file":"frontend/src/features/admin/pages/AdminOpsPage.tsx","component":"AdminOpsPage","pattern":"Extensive inline arrow functions","fix":"Extract handlers with useCallback"},
+    {"file":"frontend/src/ui/ConfirmationDialog.tsx","component":"ConfirmationDialog","pattern":"onClick inline","fix":"Wrap with useCallback"},
+    {"file":"frontend/src/ui/RouteErrorBoundary.tsx","component":"RouteErrorBoundary","pattern":"onClick inline for reload","fix":"useCallback for reload"}
+  ],
+  "memoIssues": [
+    {"file":"frontend/src/features/workspace/ui/WorkspaceHeader.tsx","component":"WorkspaceHeader","recommendation":"Add React.memo — frequently re-rendered from store subscriptions"},
+    {"file":"frontend/src/features/landing/components/LandingLayout.tsx","component":"LandingLayout","recommendation":"Add React.memo — renders on every navigation"},
+    {"file":"frontend/src/shared/notifications/NotificationUI.tsx","component":"NotificationUI","recommendation":"Add React.memo — expensive list rendering"},
+    {"file":"frontend/src/features/billing/surface/BillingSurface.tsx","component":"BillingSurface","recommendation":"Add React.memo — complex billing UI"},
+    {"file":"frontend/src/features/admin/pages/AdminOpsPage.tsx","component":"AdminOpsPage","recommendation":"Add React.memo — large admin panel"}
+  ],
+  "storeSubscriptionIssues": [
+    {"file":"frontend/src/app/workspace/MainApp.tsx","issue":"useUiStore() subscribes to entire store — any UI state change re-renders MainApp","fix":"Use individual selectors"},
+    {"file":"frontend/src/components/AppAutoload.tsx","issue":"AppAutoload subscribes to entire useAuthStore() — any auth change triggers re-render of everything","fix":"Select specific fields"}
+  ],
+  "bundleIssues": [
+    {"issue":"Vite config has manual vendor chunking (8 groups) — good","recommendation":"Already optimal. Consider rollup-plugin-visualizer for analysis."}
+  ],
+  "ssrHydrationRisks": [
+    {"file":"frontend/src/features/workspace/ui/WorkspaceHeader.tsx","issue":"isPhone check on server defaults to desktop — mismatch possible","fix":"Use client-only rendering for responsive state"},
+    {"file":"frontend/src/features/studio/v2/StudioShellV2.tsx","issue":"typeof window === 'undefined' checks scattered — SSR hydration mismatch risk","fix":"Consolidate browser-only checks"}
+  ],
+  "recommendations": [
+    "P0: Convert 7 Suspense-wrapped static imports to React.lazy — Suspense is no-op currently",
+    "P0: Fix BrandLogo SVG dimensions (240x240 → 32x32) across all 3 apps",
+    "P1: Add React.memo to 5 high-render components (WorkspaceHeader, LandingLayout, NotificationUI, BillingSurface, AdminOpsPage)",
+    "P1: Fix useUiStore and useAuthStore to use individual selectors instead of full store subscription",
+    "P1: Add loading=lazy and dimensions to all brand logo images in landing layouts",
+    "P2: Extract inline arrow functions to useCallback in 6 high-traffic components",
+    "P2: Enable Brotli compression in Cloudflare dashboard",
+    "P3: Set up RUM monitoring (Cloudflare Web Analytics) to measure real LCP/FCP/CLS"
+  ],
+  "score": 68
+}

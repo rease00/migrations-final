@@ -377,7 +377,7 @@ export const AdminSafetyPage: React.FC<AdminSafetyPageProps> = ({
   }, []);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-0.5">
       <AdminSafetyPanel
         adminApiBaseUrl={adminApiBaseUrl}
         onToast={onToast}

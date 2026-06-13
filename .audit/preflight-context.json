@@ -1,0 +1,17 @@
+{
+  "sessionId": "preflight-20260610-reaudit",
+  "timestamp": "2026-06-10T12:30:00Z",
+  "projectRoot": "c:\\Users\\rease\\Desktop\\vflowai",
+  "stack": {
+    "frontend": "React 19 + React Router v7 + Vite 6 + Tailwind 4",
+    "backend": "Cloudflare Workers (7 workers)",
+    "database": "Drizzle ORM + libsql (Turso)",
+    "auth": "better-auth + Firebase (dual)",
+    "packageManager": "npm",
+    "cloudProvider": "Cloudflare + GCP (Vertex AI)",
+    "language": "TypeScript"
+  },
+  "targetStage": "pre-launch",
+  "auditDir": ".audit/preflight/",
+  "reportsDir": ".audit/preflight/reports/"
+}

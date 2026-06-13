@@ -37,14 +37,14 @@ export function Sheet({
     >
       {trigger && <Drawer.Trigger asChild>{trigger}</Drawer.Trigger>}
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-modal bg-black/60 backdrop-blur-sm" />
+        <Drawer.Overlay className="fixed inset-0 z-modal bg-black/60" />
         <Drawer.Content
           className={cn(
             "fixed z-modal outline-none",
             isRight
               ? "right-0 top-0 bottom-0 w-[min(90vw,420px)] rounded-l-2xl data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right"
               : "bottom-0 left-0 right-0 max-h-[85dvh] rounded-t-2xl overflow-y-auto data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom",
-            "border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-2xl",
+            "border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] shadow-2xl",
             className,
           )}
         >

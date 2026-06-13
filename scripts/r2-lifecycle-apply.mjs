@@ -1,82 +1,130 @@
 #!/usr/bin/env node
+
 /**
- * Apply lifecycle rules to Cloudflare R2 buckets via S3 API.
- * Run once after bucket creation (idempotent).
+ * R2 Lifecycle Policy Manager (Cloudflare API native)
  *
- *   node scripts/r2-lifecycle-apply.mjs
+ * Replaces the legacy S3 SDK implementation. Uses Cloudflare's REST API
+ * directly for lifecycle policy management — no AWS SDK dependency.
  *
- * Required env (from .env.local or shell):
- *   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
- *   R2_BUCKET (defaults to vf-assets)
+ * Applies lifecycle rules to Cloudflare R2 buckets:
+ *  - vf-audio-storage: Auto-delete TTS audio files after 7 days
+ *  - vf-watermarks: Auto-delete expired watermark metadata after 90 days
+ *  - vf-artifacts: Auto-delete artifacts after 30 days
+ *
+ * Usage:
+ *   node scripts/r2-lifecycle-apply.mjs [--dry-run]
+ *
+ * Required env:
+ *   CLOUDFLARE_API_TOKEN  - Cloudflare API token with R2 write permissions
+ *   CLOUDFLARE_ACCOUNT_ID - Cloudflare account ID
  */
-import { S3Client, PutBucketLifecycleConfigurationCommand } from "@aws-sdk/client-s3";
 
-const accountId = process.env.R2_ACCOUNT_ID;
-const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-const bucket = process.env.R2_BUCKET ?? "vf-assets";
+const DRY_RUN = process.argv.includes('--dry-run');
+const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
+const API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
 
-if (!accountId || !accessKeyId || !secretAccessKey) {
-  console.error("missing R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY)");
-  process.exit(1);
-}
-
-const client = new S3Client({
-  region: "auto",
-  endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-  credentials: { accessKeyId, secretAccessKey },
-});
-
-const Rules = [
+const BUCKET_LIFECYCLES = [
   {
-    ID: "tts-live-24h",
-    Status: "Enabled",
-    Filter: { Prefix: "tts-live/" },
-    Expiration: { Days: 1 },
-    AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 },
+    bucket: 'vf-audio-storage',
+    name: 'tts-7-day-ttl',
+    description: 'Auto-delete TTS audio files 7 days after upload (legal compliance)',
+    rules: [
+      { id: 'delete-tts-after-7-days', enabled: true, expiration: { days: 7 }, conditions: { prefix: 'tts/' } },
+      { id: 'abort-incomplete-tts-uploads', enabled: true, abortMultipartUploads: { daysAfterInitiation: 1 } },
+    ],
   },
   {
-    ID: "reader-sessions-7d",
-    Status: "Enabled",
-    Filter: { Prefix: "reader-sessions/" },
-    Expiration: { Days: 7 },
+    bucket: 'vf-watermarks',
+    name: 'watermark-meta-90-day-ttl',
+    description: 'Auto-delete expired watermark metadata after 90 days',
+    rules: [
+      { id: 'delete-watermark-meta', enabled: true, expiration: { days: 90 }, conditions: { prefix: 'watermarks/meta/' } },
+    ],
   },
   {
-    ID: "dubbing-live-3d",
-    Status: "Enabled",
-    Filter: { Prefix: "dubbing-live/" },
-    Expiration: { Days: 3 },
-  },
-  {
-    ID: "audit-90d",
-    Status: "Enabled",
-    Filter: { Prefix: "audit/" },
-    Expiration: { Days: 90 },
-  },
-  {
-    ID: "vault-imports-warning",
-    Status: "Enabled",
-    Filter: { Prefix: "users/" },
-    // Vault enforcement is handled by the daily Cloud Scheduler "vault-sweeper"
-    // job (it knows per-user subscription state). This rule only cleans
-    // multipart upload garbage so we don't pay for orphans.
-    AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 },
+    bucket: 'vf-artifacts',
+    name: 'artifacts-30-day-ttl',
+    description: 'Auto-delete voice cloning artifacts after 30 days',
+    rules: [
+      { id: 'delete-artifacts', enabled: true, expiration: { days: 30 }, conditions: { prefix: 'artifacts/' } },
+    ],
   },
 ];
 
-const command = new PutBucketLifecycleConfigurationCommand({
-  Bucket: bucket,
-  LifecycleConfiguration: { Rules },
-});
+async function applyLifecycle(bucketConfig) {
+  const url = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/r2/buckets/${bucketConfig.bucket}/lifecycle`;
 
-try {
-  await client.send(command);
-  console.log(`✓ Applied ${Rules.length} lifecycle rules to bucket "${bucket}"`);
-  for (const r of Rules) {
-    const expiry = r.Expiration ? `${r.Expiration.Days}d` : "n/a";
-    console.log(`  · ${r.ID.padEnd(28)} prefix=${r.Filter.Prefix.padEnd(20)} expires=${expiry}`);
+  console.log(`\n📦 Bucket: ${bucketConfig.bucket}`);
+  console.log(`   Policy: ${bucketConfig.name}`);
+
+  if (DRY_RUN) {
+    console.log('   🔍 DRY RUN — would apply:');
+    for (const rule of bucketConfig.rules) {
+      const expiry = rule.expiration?.days ?? rule.abortMultipartUploads?.daysAfterInitiation ?? '?';
+      const unit = rule.expiration ? 'days' : 'days after initiation';
+      console.log(`     - ${rule.id}: expire after ${expiry} ${unit}`);
+    }
+    return { status: 'dry-run', bucket: bucketConfig.bucket };
   }
-} catch (err) {
-  console.error(`✗ Failed: ${err.message}`);
-  process.exit(1);
+
+  try {
+    const response = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${API_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: bucketConfig.name,
+        description: bucketConfig.description,
+        rules: bucketConfig.rules,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`HTTP ${response.status}: ${error}`);
+    }
+
+    console.log('   ✅ Applied successfully');
+    return { status: 'applied', bucket: bucketConfig.bucket };
+  } catch (error) {
+    console.error(`   ❌ Failed: ${error.message}`);
+    return { status: 'failed', bucket: bucketConfig.bucket, error: error.message };
+  }
 }
+
+async function main() {
+  if (!ACCOUNT_ID || !API_TOKEN) {
+    console.error('❌ Missing required environment variables:');
+    console.error('   CLOUDFLARE_ACCOUNT_ID - Your Cloudflare account ID');
+    console.error('   CLOUDFLARE_API_TOKEN  - Cloudflare API token with R2 edit permissions');
+    process.exit(1);
+  }
+
+  console.log('🚀 R2 Lifecycle Policy Manager');
+  console.log(`   Account: ${ACCOUNT_ID}`);
+  console.log(`   Mode: ${DRY_RUN ? '🔍 DRY RUN' : '⚡ APPLY'}\n`);
+
+  const results = [];
+  for (const bucket of BUCKET_LIFECYCLES) {
+    const result = await applyLifecycle(bucket);
+    results.push(result);
+  }
+
+  console.log('\n═══════════════════════════════════════════');
+  console.log('📊 Summary:');
+  console.log(`   ✅ Applied: ${results.filter(r => r.status === 'applied').length}`);
+  console.log(`   🔍 Dry-run: ${results.filter(r => r.status === 'dry-run').length}`);
+  console.log(`   ❌ Failed: ${results.filter(r => r.status === 'failed').length}`);
+
+  const failed = results.filter(r => r.status === 'failed');
+  if (failed.length > 0) {
+    console.log('\n⚠️  Failures:');
+    for (const f of failed) console.log(`   - ${f.bucket}: ${f.error}`);
+    process.exit(1);
+  }
+  console.log('\n✅ All lifecycle policies applied successfully.');
+}
+
+main().catch(console.error);

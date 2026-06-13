@@ -1,0 +1,39 @@
+{
+  "skill": "frontend-audit",
+  "score": 70,
+  "criticalCount": 4,
+  "highCount": 6,
+  "mediumCount": 5,
+  "lowCount": 4,
+  "topIssues": [
+    "C1: God component ReaderView.tsx (2720 lines) — split into 5 focused modules",
+    "C2: 87+ `as any` type escapes across admin and core files — need Zod schemas for all API responses",
+    "C3: Auth and profile server state stored in Zustand — should be React Router loader-driven for SSR",
+    "C4: 10/12 Zustand stores missing persist middleware — settings and preferences lost on reload",
+    "H1: Zero React.memo usage across 68 components — pure components re-render unnecessarily",
+    "H4: Admin pages (SafetyPage, OpsPage, MoneyPage) rely on `as any` for API response types",
+    "H5: 11/12 stores missing devtools middleware — production debugging compromised",
+    "H6: Missing vendor-react chunk in manualChunks config",
+    "M1: Route structure has inconsistencies (app/login outside app/ namespace, dual reader entry points)",
+    "M3: useUiStore with 16 keys should be split into theme + layout stores"
+  ],
+  "outputFile": ".audit/frontend/FRONTEND_AUDIT_REPORT.md",
+  "domainScores": {
+    "components": 62,
+    "routing": 78,
+    "state": 65,
+    "bundle": 78,
+    "accessibility": 70,
+    "typescript": 70
+  },
+  "outputs": [
+    ".audit/frontend/frontend-context.json",
+    ".audit/frontend/reports/component-inspector.json",
+    ".audit/frontend/reports/routing-analyst.json",
+    ".audit/frontend/reports/state-cartographer.json",
+    ".audit/frontend/reports/bundle-detective.json",
+    ".audit/frontend/reports/a11y-checker.json",
+    ".audit/frontend/reports/ts-strict-enforcer.json",
+    ".audit/frontend/FRONTEND_AUDIT_REPORT.md"
+  ]
+}

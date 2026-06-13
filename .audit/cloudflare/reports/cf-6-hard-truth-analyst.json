@@ -1,0 +1,171 @@
+{
+  "agentId": "CF-6",
+  "agentName": "hard-truth-analyst",
+  "timestamp": "2026-06-11T18:00:00.000Z",
+  "hardTruths": [
+    {
+      "id": "HT-1",
+      "truth": "Your monolith Worker won't survive 1M users",
+      "severity": "critical",
+      "evidence": "Single v-flow-ai Worker handles SSR + 7 API route groups + Queue consumer + Rate limiting (6 limiters) + Cron + Static assets. Current bundle ~5MB. Any code change anywhere re-deploys the entire Worker, affecting all routes.",
+      "impact": "Deploy risk: a typo in a billing route could take down TTS generation. Cold start time increases linearly with bundle size. Independent scaling impossible.",
+      "recommendedAction": "Split by 50K users at latest. Start with: auth Worker → billing Worker → queue consumer Worker. Landing and studio are already separate Workers.",
+      "priority": "P0"
+    },
+    {
+      "id": "HT-2",
+      "truth": "Your S3 SDK compatibility wrapper is dead code but still dangerous",
+      "severity": "high",
+      "evidence": "r2.ts has a compatibility layer checking for PutObjectCommand/HeadObjectCommand constructor names. While @aws-sdk/client-s3 is no longer in package.json dependencies (aw-sdk removed already), the wrapper handles S3-style command objects from unknown callers — if any code path still passes S3 commands, it would silently work but bypass native optimizations.",
+      "impact": "No bundle size impact (S3 SDK removed), but the wrapper implies there may be callers using the old API. Any bug in the compatibility mapping could corrupt data silently.",
+      "recommendedAction": "Audit all r2.ts callers, verify they use native API, then remove the entire compatibility layer. Callers should use r2.novel.get/put directly.",
+      "priority": "P1"
+    },
+    {
+      "id": "HT-3",
+      "truth": "Your D1 code remnants are landmines waiting to explode",
+      "severity": "critical",
+      "evidence": "runD1WriteWithRetry in useCharacterStore.ts (lines 80-91) is called at lines 291 and 319. D1 binding was removed from wrangler.jsonc. If these code paths execute, they will fail at runtime. Variable name 'd1Rows' in api.v2.admin.ts line 561 adds confusion.",
+      "impact": "Runtime errors in character store synchronization for users who trigger those code paths.",
+      "recommendedAction": "Remove runD1WriteWithRetry and replace with Turso/libsql persistence. Rename d1Rows to 'records' or 'rows'. Update comments in api.v2.ops.ts.",
+      "priority": "P0"
+    },
+    {
+      "id": "HT-4",
+      "truth": "KV is the wrong cache for SSR page caching",
+      "severity": "high",
+      "evidence": "KV has eventual consistency: when you invalidate a cached page, KV may serve the stale version for up to 60 seconds. KV read latency is ~50-100ms (adds to TTFB). Cache API is ~5ms, strongly consistent, and free.",
+      "impact": "SSR landing pages served with stale content after invalidation. 50-100ms TTFB penalty per cached page.",
+      "recommendedAction": "Use Cache API (cache.put/cache.match) with Cache Tags for SSR page caching. Keep KV only for Vertex token cache and config/settings.",
+      "priority": "P1"
+    },
+    {
+      "id": "HT-5",
+      "truth": "Turnstile integration may be incomplete — this is a security gap",
+      "severity": "high",
+      "evidence": "TURNSTILE_SITE_KEY is set to a test key (1x00000000000000000000AA) in wrangler.jsonc vars. Build output shows turnstileToken in sign-in/sign-up calls, but actual Turnstile widget rendering on login/signup forms has not been verified. No Turnstile server-side validation endpoint visible.",
+      "impact": "If Turnstile widget is not rendered or server-side validation is missing, signup/login forms have no bot protection. Vulnerable to credential stuffing, account enumeration, and automated abuse.",
+      "recommendedAction": "Verify Turnstile widget renders on login and signup forms. Implement server-side Turnstile validation in auth route. Replace test key with production key.",
+      "priority": "P1"
+    },
+    {
+      "id": "HT-6",
+      "truth": "Your single GCP Vertex AI project is a single point of failure",
+      "severity": "medium",
+      "evidence": "Only GCP project 1 has API keys configured (GCP_PROJECT_1_* populated, projects 2 and 3 have empty keys). TTS generation depends entirely on us-central1 region. If that region or project becomes unavailable, the entire TTS feature is down.",
+      "impact": "TTS downtime = core feature unavailable. No failover capability.",
+      "recommendedAction": "Complete multi-project setup: populate GCP_PROJECT_2_* and GCP_PROJECT_3_* with real keys. Implement region failover logic (tss-router already has MultiProjectTtsRouter — just needs key population and testing).",
+      "priority": "P1"
+    },
+    {
+      "id": "HT-7",
+      "truth": "You're underutilizing the CF Free tier by ~40%",
+      "severity": "low",
+      "evidence": "Free services not used: Cache API + Cache Tags (page caching), Workers Analytics Engine (usage tracking/billing), Turnstile (bot protection — partially configured). These directly improve performance, security, and observability at $0.",
+      "impact": "Missing free performance and security improvements. SSR page cache hit could reduce Worker invocations by 50%+ for public pages.",
+      "recommendedAction": "Implement Cache API for SSR (1-2 hours). Configure Workers Analytics Engine (1 day). Complete Turnstile integration (2-4 hours).",
+      "priority": "P2"
+    },
+    {
+      "id": "HT-8",
+      "truth": "No cost observability means you'll be surprised by your first paid bill",
+      "severity": "medium",
+      "evidence": "No Workers Analytics Engine, no budget alerts, no per-feature usage tracking. When the project hits Workers Bundled free limits (100K req/day) or Turso free limits (1B reads/25M writes), there's no visibility into which features are driving costs.",
+      "impact": "First monthly bill could be a surprise. Unable to identify cost drivers without usage tracking.",
+      "recommendedAction": "Set up Workers Analytics Engine for billing metering BEFORE hitting paid tiers. Track Worker CPU time, R2 ops, KV reads, Queue operations by feature.",
+      "priority": "P1"
+    },
+    {
+      "id": "HT-9",
+      "truth": "Your landing and studio Workers are needlessly duplicated",
+      "severity": "low",
+      "evidence": "apps/landing and apps/studio have near-identical configurations: same entry.worker.ts (just createRequestHandler), same wrangler.jsonc pattern, same minimal fetch handler. They don't use any CF bindings (no R2, no KV, no Queue).",
+      "impact": "Minor maintenance overhead. Each Worker needs its own deployment pipeline.",
+      "recommendedAction": "Consider if landing truly needs a separate Worker. Studio as separate Worker makes sense (different domain/nature), but landing could potentially be served from the main Worker's SSR as part of the monolith.",
+      "priority": "P3"
+    },
+    {
+      "id": "HT-10",
+      "truth": "You have no observability into Worker health",
+      "severity": "medium",
+      "evidence": "No Tail Workers configured. No Workers Metrics dashboard. No error tracking visible. While entry.worker.ts has basic error handling, there's no structured observability pipeline.",
+      "impact": "Debugging production issues requires manual log inspection. No proactive alerting for Worker errors or performance degradation.",
+      "recommendedAction": "Set up Tail Workers for production log streaming. Configure Workers Metrics dashboard. Consider adding Sentry or similar error tracking.",
+      "priority": "P2"
+    }
+  ],
+  "whenCFIsNotTheAnswer": [
+    {
+      "useCase": "Heavy ML/AI inference (beyond TTS)",
+      "reason": "Workers AI has limited model selection and no GPU access.",
+      "alternative": "Vertex AI / GCP (already using this — correct decision)"
+    },
+    {
+      "useCase": "Real-time multiplayer / WebSocket-heavy apps",
+      "reason": "Durable Objects for WebSocket are available but expensive at scale. $0.50/DO/mo + duration costs add up.",
+      "alternative": "Fly.io or AWS WebSocket API for persistent connections"
+    },
+    {
+      "useCase": "Complex background job DAGs",
+      "reason": "CF Queues is simple push/pull. No DAG, state machine, or workflow orchestration.",
+      "alternative": "Temporal or AWS Step Functions for complex workflows"
+    },
+    {
+      "useCase": "Full-text search > 100K documents",
+      "reason": "Turso FTS5 (SQLite) works well up to ~100K docs. Beyond that, dedicated search engines outperform.",
+      "alternative": "Meilisearch or Typesense for dedicated full-text search"
+    },
+    {
+      "useCase": "PostgreSQL-specific features (PostGIS, pgvector, TimescaleDB)",
+      "reason": "Turso is SQLite, not Postgres. No extensions support.",
+      "alternative": "Neon or RDS for PostgreSQL with extensions"
+    }
+  ],
+  "criticalActions": [
+    {
+      "id": "ACT-1",
+      "action": "Remove D1 code remnants (runD1WriteWithRetry, d1Rows naming)",
+      "deadline": "Immediately (this sprint)",
+      "priority": "P0"
+    },
+    {
+      "id": "ACT-2",
+      "action": "Verify Turnstile integration and replace test key with production key",
+      "deadline": "Before production launch",
+      "priority": "P0"
+    },
+    {
+      "id": "ACT-3",
+      "action": "Plan and begin Worker split (auth first, billing second)",
+      "deadline": "Before 50K users (Q3 2026)",
+      "priority": "P0"
+    },
+    {
+      "id": "ACT-4",
+      "action": "Implement Cache API for SSR page caching",
+      "deadline": "This sprint (quick win)",
+      "priority": "P1"
+    },
+    {
+      "id": "ACT-5",
+      "action": "Set up Workers Analytics Engine for usage tracking",
+      "deadline": "Before hitting paid tiers",
+      "priority": "P1"
+    },
+    {
+      "id": "ACT-6",
+      "action": "Complete multi-region Vertex AI setup (populate project 2 + 3 keys)",
+      "deadline": "Before 10K users",
+      "priority": "P1"
+    },
+    {
+      "id": "ACT-7",
+      "action": "Remove S3 SDK compatibility wrapper from r2.ts",
+      "deadline": "This sprint",
+      "priority": "P1"
+    }
+  ],
+  "overallHonestyScore": 95,
+  "summary": "The project has a solid Cloudflare foundation but the monolith Worker architecture is the single biggest risk to scalability. The D1 code remnants are active landmines that must be removed immediately. Turnstile integration must be verified before production launch. The good news: most issues are fixable with 1-2 day efforts. The free tier is well-utilized and the architecture decisions (Turso over D1, Vertex AI REST over Workers AI, R2 over S3) are correct.",
+  "score": 95
+}

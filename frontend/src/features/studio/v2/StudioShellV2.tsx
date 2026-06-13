@@ -343,14 +343,14 @@ export function StudioShellV2() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
+              className="fixed inset-0 bg-black/60 z-50"
             />
             <motion.aside
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", bounce: 0, duration: 0.35 }}
-              className="fixed top-0 left-0 h-full w-64 bg-[color:var(--vf-surface)] backdrop-blur-sm border-r border-[color:var(--vf-border)]/40 z-50 flex flex-col p-5 text-white shadow-2xl"
+              className="fixed top-0 left-0 h-full w-64 bg-[color:var(--vf-surface)] border-r border-[color:var(--vf-border)]/40 z-50 flex flex-col p-5 text-white shadow-2xl"
             >
               <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-2">
@@ -465,7 +465,7 @@ export function StudioShellV2() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.95 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute right-0 mt-1.5 w-64 bg-[color:var(--vf-surface)] backdrop-blur-sm border border-[color:var(--vf-border)]/40 rounded-xl p-1 shadow-2xl z-50 overflow-hidden"
+                    className="absolute right-0 mt-1.5 w-64 bg-[color:var(--vf-surface)] border border-[color:var(--vf-border)]/40 rounded-xl p-1 shadow-2xl z-50 overflow-hidden"
                   >
                     {([
                       {
@@ -563,7 +563,7 @@ export function StudioShellV2() {
       <div className="flex-1 flex flex-row w-full h-[calc(100dvh-52px-76px)] overflow-hidden relative">
 
         {/* ═══ LEFT RAIL: V1 Workspace Navigation (64px) ═══ */}
-        <aside className="hidden md:flex w-16 shrink-0 h-full bg-[color:var(--vf-surface)]/60 backdrop-blur-sm border-r border-[color:var(--vf-border)]/40 flex flex-col items-center pt-4 pb-3 z-10">
+        <aside className="hidden md:flex w-16 shrink-0 h-full bg-[color:var(--vf-surface)] border-r border-[color:var(--vf-border)]/40 flex flex-col items-center pt-4 pb-3 z-10">
           {/* Top: workspace navigation tabs */}
           <div className="flex flex-col items-center gap-3 flex-1">
             {([
@@ -582,7 +582,7 @@ export function StudioShellV2() {
                   }}
                   className={`relative flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all ${
                     isCurrent
-                      ? "bg-gradient-to-b from-[var(--aurora-1)]/20 to-[var(--aurora-3)]/10 text-[var(--aurora-2)] border border-[var(--aurora-2)]/25 shadow-[0_0_12px_rgba(71,214,202,0.08)]"
+                      ? "bg-gradient-to-b from-[var(--aurora-1)]/20 to-[var(--aurora-3)]/10 text-[var(--aurora-2)] border border-[var(--aurora-2)]/25 shadow-[0_0_12px_rgba(56,232,208,0.08)]"
                       : "text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-[color:var(--vf-text)]"
                   }`}
                   title={item.label}
@@ -635,7 +635,7 @@ export function StudioShellV2() {
           />
 
           {isPhone && (
-            <div className="w-full flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-none shrink-0 border-t border-b border-[color:var(--vf-border)]/40 py-2.5 bg-[color:var(--vf-surface)]/40 backdrop-blur-sm px-1">
+            <div className="w-full flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-none shrink-0 border-t border-b border-[color:var(--vf-border)]/40 py-2.5 bg-[color:var(--vf-surface)] px-1">
               {([
                 { id: "voices", icon: Mic2, label: "Voices" },
                 { id: "presets", icon: Bot, label: "Presets" },
@@ -684,7 +684,7 @@ export function StudioShellV2() {
                   animate={{ width: 340, opacity: 1 }}
                   exit={{ width: 0, opacity: 0 }}
                   transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-                  className="h-full border-l border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/40 backdrop-blur-sm flex flex-col overflow-hidden"
+                  className="h-full border-l border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] flex flex-col overflow-hidden"
                 >
                   {/* Header */}
                   <div className="flex items-center justify-between px-5 pt-4 pb-2.5 shrink-0 border-b border-[color:var(--vf-border)]/40">
@@ -765,7 +765,7 @@ export function StudioShellV2() {
           )}
 
           {/* Right Tab Rail */}
-          <aside className="hidden md:flex w-14 shrink-0 h-full bg-[color:var(--vf-surface)]/30 backdrop-blur-sm border-l border-[color:var(--vf-border)]/40 flex flex-col items-center py-4 gap-3">
+          <aside className="hidden md:flex w-14 shrink-0 h-full bg-[color:var(--vf-surface)] border-l border-[color:var(--vf-border)]/40 flex flex-col items-center py-4 gap-3">
             {([
               { id: "voices", icon: Mic2, label: "Voices" },
               { id: "presets", icon: Bot, label: "Presets" },

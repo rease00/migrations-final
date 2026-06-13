@@ -6,7 +6,7 @@
   padding-bottom: var(--lp-section-gap);
   position: relative;
   z-index: 1;
-  background: linear-gradient(to bottom, transparent, rgba(71,214,202,.02) 50%, transparent);
+  background: linear-gradient(to bottom, transparent, rgba(56,232,208,.02) 50%, transparent);
   content-visibility: auto;
   contain-intrinsic-size: auto 500px;
 }
@@ -71,7 +71,7 @@
 }
 .lp-ba-item--after .lp-ba-pre {
   border-left: 2px solid var(--lp-accent);
-  background: rgba(71,214,202,.04);
+  background: rgba(56,232,208,.04);
 }
 
 .lp-ba-label {
@@ -98,7 +98,7 @@
 
 .lp-ba-pre--after {
   border-left: 2px solid var(--lp-accent);
-  background: rgba(71,214,202,.04);
+  background: rgba(56,232,208,.04);
 }
 
 .lp-direction-bullets {

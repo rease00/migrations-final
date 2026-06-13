@@ -1,0 +1,70 @@
+{
+  "agent": "type-guardian",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "typecheckErrors": null,
+  "anyCount": 25,
+  "nonNullAssertions": 18,
+  "tsIgnoreCount": 8,
+  "tsExpectErrorCount": 5,
+  "missingReturnTypes": 12,
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "Admin route uses `as any` on every Drizzle schema import",
+      "detail": "All schema imports in api.v2.admin.ts use `as any` casts, completely bypassing TypeScript type safety across the entire admin API surface.",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "lines": "12-20"
+    },
+    {
+      "severity": "HIGH",
+      "title": "`globalThis as any` cast in entry.worker.ts",
+      "detail": "The entry worker casts globalThis to `any` to set __vfRuntimeBindings, losing all type safety on runtime globals.",
+      "file": "frontend/app/entry.worker.ts"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "BetterAuth return type is `any`",
+      "detail": "getBetterAuth() returns `any` instead of proper better-auth API types. The Proxy wrapper also uses `any`.",
+      "file": "frontend/src/server/auth/better-auth.ts"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Several non-null assertions on regex match results",
+      "detail": "Regex match array destructuring uses `!` assertions (e.g. `matchResultAudio[1]!`) without verifying the capture group exists.",
+      "file": "frontend/app/routes/api.v2.tts.ts"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "ts-expect-error for virtual module",
+      "detail": "Virtual module import from react-router has @ts-expect-error with no justification comment.",
+      "file": "frontend/app/entry.worker.ts"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Missing return types on exported functions",
+      "detail": "Several exported functions lack explicit return types including getBetterAuth(), getCloudflareContext(), and multiple Zustand store actions.",
+      "files": ["better-auth.ts", "cfEnv.ts", "multiple store files"]
+    },
+    {
+      "severity": "LOW",
+      "title": "`any` usage in DecodedIdToken type",
+      "detail": "The DecodedIdToken type is defined as `any` — should be properly typed based on better-auth's session token shape.",
+      "file": "frontend/src/server/auth/requestAuth.ts"
+    },
+    {
+      "severity": "LOW",
+      "title": "Zod schemas without z.infer in some locations",
+      "detail": "Several places define Zod schemas without corresponding inferred TypeScript types, creating potential type/schema drift.",
+      "file": "multiple"
+    }
+  ],
+  "configAnalysis": {
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+    "useUnknownInCatchVariables": true
+  },
+  "score": 70
+}

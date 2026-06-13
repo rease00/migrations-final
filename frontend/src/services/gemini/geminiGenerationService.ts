@@ -1,9 +1,9 @@
-import { GoogleGenAI } from "@google/genai";
+import { vertexAi } from '../vertexAiRest';
 import { GenerationSettings } from '@/types';
 import { authFetch } from "../authHttpClient";
 import { resolveApiBaseUrl } from '@/shared/api/config';
 import { resolveAssistantProviderRouting } from '@/shared/settings/assistantProvider';
-import { TEXT_MODELS_FALLBACK, getGeminiModelCandidates } from "./geminiModelService";
+
 import { cleanErrorMessage } from "./geminiAudioUtils";
 
 const resolveMediaBackendBaseUrl = (baseUrl?: string): string => {
@@ -151,63 +151,38 @@ interface GenerationOptions {
   model?: string;
 }
 
-// Core function to handle Model Fallback
+// Core function — rewired to use Vertex AI REST API.
+// The `apiKey` parameter is retained for backward compatibility but
+// all requests now go through the GCP project-based Vertex AI REST
+// endpoint (via vertexAiRest.ts), not the user's personal Gemini key.
 export async function callGeminiWithFallback(
   userContent: any,
-  apiKey: string,
+  _apiKey: string,
   options: GenerationOptions = {}
 ): Promise<string> {
-  if (!apiKey) throw new Error("Gemini API Key is missing.");
-  const ai = new GoogleGenAI({ apiKey: apiKey });
+  // Build prompt string from contents
+  const prompt = typeof userContent === 'string'
+    ? userContent
+    : Array.isArray(userContent)
+      ? userContent.map((p: any) => p.text ?? '').join('\n')
+      : String(userContent ?? '');
   
-  const config: any = {
-    temperature: 0.7,
-  };
+  if (!prompt.trim()) throw new Error('Gemini request content is empty.');
   
-  if (options.systemPrompt) {
-    config.systemInstruction = options.systemPrompt;
+  try {
+    const result = await vertexAi.generateContent({
+      prompt,
+      systemPrompt: options.systemPrompt,
+      model: options.model ?? 'gemini-2.5-flash-lite',
+      temperature: 0.7,
+      jsonMode: options.jsonMode,
+    });
+    return result.text;
+  } catch (error: any) {
+    // kept for prod error visibility
+    console.warn('[Gemini] Vertex AI REST call failed.', error);
+    throw error;
   }
-  
-  if (options.jsonMode) {
-    config.responseMimeType = "application/json";
-  }
-  
-  // Wrap contents properly
-  const contents = typeof userContent === 'string'
-    ? [{ parts: [{ text: userContent }] }]
-    : [{ parts: userContent }];
-  
-  // Models to try in order (static + dynamic discovery from ListModels).
-  const modelsToTry = await getGeminiModelCandidates(
-    ai,
-    apiKey,
-    'text',
-    TEXT_MODELS_FALLBACK,
-    options.model
-  );
-  let lastError: any = null;
-  
-  for (const model of modelsToTry) {
-    try {
-      const response = await ai.models.generateContent({
-        model: model,
-        contents: contents,
-        config: config
-      });
-      const text = String(response.text || '').trim();
-      if (!text) {
-        throw new Error(`Gemini model "${model}" returned empty text.`);
-      }
-      return text;
-    } catch (error: any) {
-      // kept for prod error visibility
-      console.warn(`[Gemini] ${model} failed.`, error);
-      lastError = error;
-      if (error.message?.includes("API key")) throw error;
-    }
-  }
-  
-  throw new Error(cleanErrorMessage(lastError || new Error("All Gemini models failed.")));
 }
 
 async function callGeminiRuntimeText(

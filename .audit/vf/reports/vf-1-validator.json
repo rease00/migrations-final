@@ -1,0 +1,58 @@
+{
+  "agent": "vf-1-validator",
+  "phase": 1,
+  "archetype": "validator",
+  "routerIssues": [
+    {"file":"frontend/app/routes/billing.tsx","issue":"Uses raw MetaFunction instead of Route.MetaArgs","fix":"Use `import type { Route } from './+types/billing'`"},
+    {"file":"frontend/app/routes/landing.tsx","issue":"Uses LoaderFunctionArgs/MetaFunction directly","fix":"Use `import type { Route } from './+types/landing'`"},
+    {"file":"frontend/app/routes/legal.tsx","issue":"Uses MetaFunction directly","fix":"Add `import type { Route } from './+types/legal'`"},
+    {"file":"upcoming-soon.tsx (all 3 copies)","issue":"Missing HydrateFallback — SSR hydration flash risk","fix":"Add `export function HydrateFallback()`"},
+    {"file":"All workspace routes (no loaders)","issue":"SSR-enabled but no loaders — wasted CPU cycles","fix":"Add minimal loaders or mark /app/* as SPA-only"},
+    {"file":"frontend/app/routes/workspace-catchall.tsx","issue":"No HydrateFallback export","fix":"Add HydrateFallback with RouteLoadingShell"}
+  ],
+  "storeIssues": [
+    {"file":"useBillingStore.ts","issue":"Missing devtools middleware","fix":"Wrap with devtools()"},
+    {"file":"useAssistantStore.ts","issue":"Missing devtools middleware","fix":"Wrap with devtools()"},
+    {"file":"useRuntimeStore.ts","issue":"Missing devtools middleware","fix":"Wrap with devtools()"},
+    {"file":"useAudioStore.ts","issue":"Missing devtools middleware","fix":"Wrap with devtools()"},
+    {"file":"settingsStore.ts","issue":"No devtools (has persist)","fix":"Add devtools(persist(...))"},
+    {"file":"studioStore.ts (v2)","issue":"No devtools + naming collision with useStudioStore","fix":"Rename to useStudioV2Store"},
+    {"file":"useCharacterStore.ts","issue":"No devtools (has persist)","fix":"Wrap with devtools(persist(...))"},
+    {"file":"notifications/store.ts","issue":"NOT a Zustand store — pure utils misnamed","fix":"Rename to notificationUtils.ts"},
+    {"file":"clonedVoiceSessionStore.ts","issue":"NOT a Zustand store — module singleton","fix":"Rename to clonedVoiceSessionService.ts"},
+    {"file":"domainJobStore.ts","issue":"NOT a Zustand store — D1 repo","fix":"Rename to domainJobRepository.ts"},
+    {"file":"localStore.ts","issue":"NOT a Zustand store — localStorage utils","fix":"Rename to localStorageUtils.ts"},
+    {"file":"app-shell-layout.tsx","issue":"Full-store subscription causing excess re-renders","fix":"Use individual selectors"}
+  ],
+  "importIssues": [
+    {"file":"ALL app/routes/*.tsx","issue":"Deep relative imports (../../src/) instead of @/ alias","fix":"Replace with @/ prefix"},
+    {"file":"auth-guard.tsx","issue":"3-level deep relative imports","fix":"Use @/ alias"},
+    {"file":"api.v2.billing.ts","issue":"../../../shared/plans instead of @vflow/shared/plans","fix":"Use @vflow/shared/plans"},
+    {"file":"api.v2.admin.ts","issue":"Same relative shared/plans import","fix":"Use @vflow/shared/plans"},
+    {"file":"useCharacterStore.ts","issue":"Mixed @/ alias + ../../../ relative in same file","fix":"Standardize on @/ alias"}
+  ],
+  "namingIssues": [
+    {"file":"studio/v2/studioStore.ts","issue":"No `use` prefix + name collision","fix":"Rename to useStudioV2Store.ts"},
+    {"file":"settings/v2/settingsStore.ts","issue":"No `use` prefix","fix":"Rename to useSettingsStore.ts"},
+    {"file":"shared/notifications/store.ts","issue":"Pure utils named as store","fix":"Rename"},
+    {"file":"services/clonedVoiceSessionStore.ts","issue":"Module singleton named as store","fix":"Rename"},
+    {"file":"server/jobs/domainJobStore.ts","issue":"D1 repo named as store","fix":"Rename"},
+    {"file":"shared/storage/localStore.ts","issue":"localStorage utils named as store","fix":"Rename"}
+  ],
+  "tailwindIssues": [
+    {"file":"workspace-catchall.tsx","issue":"text-[color:var(--vf-text)] instead of text-vf-text","fix":"Use text-vf-text theme class"},
+    {"file":"upcoming-soon.tsx","issue":"Hardcoded colors (slate-400, cyan-400) ignoring design tokens","fix":"Use --vf-* CSS variables"},
+    {"file":"useCharacterStore.ts","issue":"Color values embedded in JS store logic","fix":"Move to CSS classes"}
+  ],
+  "recommendations": [
+    "Standardize all route files on Route typed pattern",
+    "Add HydrateFallback to upcoming-soon.tsx and workspace-catchall.tsx",
+    "Replace all ../../src/ imports with @/ alias",
+    "Add devtools middleware to all 7 stores missing it",
+    "Rename 4 non-reactive 'stores' to reflect actual purpose",
+    "Fix naming collision between two studio store files",
+    "Fix full-store subscription in app-shell-layout.tsx",
+    "Migrate Tailwind arbitrary values to proper theme classes"
+  ],
+  "score": 62
+}

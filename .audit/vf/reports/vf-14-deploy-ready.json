@@ -1,0 +1,60 @@
+{
+  "agent": "vf-14-deploy-ready",
+  "phase": 14,
+  "archetype": "comprehensive",
+  "ciCd": {
+    "detected": false,
+    "note":"No GitHub Actions, GitLab CI, or CI/CD config files detected in project root"
+  },
+  "deploymentMethod": "Manual wrangler deploy commands",
+  "environments": {
+    "dev": "workers_dev: true — temporary worker URLs",
+    "staging": "landing worker has staging env in wrangler.jsonc",
+    "production": "workers_dev: true + route patterns to custom domains"
+  },
+  "wranglerConfigs": [
+    {"app":"frontend","envs":["dev"],"secrets":"wrangler secret put"},
+    {"app":"apps/landing","envs":["staging","production"],"routes":true},
+    {"app":"apps/studio","envs":[],"routes":true}
+  ],
+  "findings": {
+    "strengths": [
+      "Staging environment configured for landing worker",
+      "Custom domain routing with zone_name",
+      "Secret management via wrangler secret put",
+      "Build command configured in package.json"
+    ],
+    "issues": [
+      "No CI/CD pipeline — all deploys are manual",
+      "No pre-deploy checks enforced (typecheck, lint, test)",
+      "No automated rollback capability",
+      "No zero-downtime deployment strategy",
+      "No canary/blue-green deployment capability",
+      "Multi-worker deployment not coordinated (3 separate deploy commands)",
+      "No deployment approval gate for production",
+      "No post-deploy smoke tests",
+      "frontend and studio workers don't have staging/production env separation in wrangler",
+      "No deployment changelog or release notes",
+      "No automated migration running during deploys"
+    ]
+  },
+  "preDeployChecks": {
+    "typecheck":"npm run typecheck — check for errors",
+    "lint":"npm run lint",
+    "build":"npm run build (cross-env NODE_OPTIONS=--max-old-space-size=8192)",
+    "test":"npm run test:ci"
+  },
+  "recommendations": [
+    "P0: Set up CI/CD pipeline (GitHub Actions)",
+    "P0: Add pre-deploy gates: typecheck → lint → test → build",
+    "P1: Add wrangler deploy --dry-run to CI/CD",
+    "P1: Add post-deploy health check verification",
+    "P1: Add staging environment for ALL workers (not just landing)",
+    "P2: Add automated rollback script",
+    "P2: Add deployment changelog",
+    "P2: Add smoke tests run after every deployment",
+    "P3: Implement zero-downtime deployment (staged rollout)",
+    "P3: Add canary deployment for risky changes"
+  ],
+  "score": 30
+}

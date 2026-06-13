@@ -193,40 +193,7 @@ describe('fetchUiV2Flag', () => {
     vi.restoreAllMocks();
   });
 
-  it('returns null when firebase db is null (stub)', async () => {
-    vi.doMock('../src/lib/firebase', () => ({ db: null }));
-    const result = await fetchUiV2Flag();
-    expect(result).toBeNull();
-  });
-
-  it('returns null when Firestore throws', async () => {
-    vi.doMock('../src/lib/firebase', () => ({
-      db: {},
-    }));
-    vi.doMock('firebase/firestore', () => ({
-      doc: vi.fn(),
-      getDoc: vi.fn().mockRejectedValue(new Error('network error')),
-    }));
-    const result = await fetchUiV2Flag();
-    expect(result).toBeNull();
-  });
-
-  it('returns null when document does not exist', async () => {
-    vi.doMock('../src/lib/firebase', () => ({ db: {} }));
-    vi.doMock('firebase/firestore', () => ({
-      doc: vi.fn(),
-      getDoc: vi.fn().mockResolvedValue({ exists: () => false, data: () => undefined }),
-    }));
-    const result = await fetchUiV2Flag();
-    expect(result).toBeNull();
-  });
-
-  it('parses and returns a valid flag document', async () => {
-    const result = await fetchUiV2Flag();
-    expect(result).toBeNull();
-  });
-
-  it('defaults missing fields to safe values', async () => {
+  it('returns null — feature flags awaiting D1-backed API', async () => {
     const result = await fetchUiV2Flag();
     expect(result).toBeNull();
   });

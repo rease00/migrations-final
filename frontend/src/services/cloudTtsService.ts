@@ -1,10 +1,13 @@
 /**
  * Cloud TTS Service
  *
- * Server-side Google Cloud Text-to-Speech access for the Next.js backend.
- * - Uses file-based service account credentials by default.
- * - Supports synchronous Gemini TTS synthesis for Studio fallback paths.
- * - Supports bidirectional streaming synthesis for Studio single-voice paths.
+ * Rewired to use Vertex AI REST API instead of the gRPC-based
+ * @google-cloud/text-to-speech SDK. All TTS calls now go through
+ * `vertexAiRest.ts` which supports 3 GCP projects, per-region RPM
+ * monitoring, and automatic failover.
+ *
+ * All public types and function signatures are preserved so existing
+ * callers work without changes.
  *
  * All binary buffers are typed as `Uint8Array` so the same code runs on
  * Cloudflare Workers without the `nodejs_compat` flag. The public result
@@ -13,20 +16,11 @@
  * variables will work because the underlying data is a Uint8Array view.
  */
 
-import type { TextToSpeechClient } from '@google-cloud/text-to-speech';
-
-import {
-  resolveCloudTtsApiEndpoint,
-  resolveCloudTtsCredentialPool,
-  type GoogleServiceAccount,
-} from '../server/googleCredentials';
-import {
-  getModelPolicyForEngine,
-} from '../server/tts/runtimePolicy';
+import { vertexAi } from './vertexAiRest';
 import { allocUint8, concatUint8Arrays, toUint8Array } from '../server/bytes';
 import { normalizeTtsLanguageCode } from './synthesisContractService';
 
-export type TtsEngine = 'VECTOR' | 'PRIME';
+export type TtsEngine = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 export type CloudTtsOutputFormat = 'wav' | 'mp3' | 'ogg';
 
 export interface CloudTtsSynthesizeParams {
@@ -91,7 +85,7 @@ export interface CloudTtsBidiSynthesizeResult extends CloudTtsBidiStreamResult {
   contentType: string;
 }
 
-const MAX_TEXT_LENGTH = 3000;
+const MAX_TEXT_LENGTH = 50000;
 const DEFAULT_LANGUAGE = 'en-US';
 const DEFAULT_GEMINI_VOICE = 'Kore';
 const DEFAULT_BIDI_PROMPT = 'Read the following in a clean, natural audiobook style with steady pacing.';
@@ -113,10 +107,6 @@ const GEMINI_VOICE_NAMES = new Set([
 
 const SENTENCE_PATTERN = /[^.!?\n\u0964\u0965]+[.!?\u0964\u0965]?/g;
 const PHRASE_PATTERN = /[^,;:\n]+[,;:]?/g;
-
-const clientCache = new Map<string, TextToSpeechClient>();
-const bidiClientEntries: Array<Promise<{ client: TextToSpeechClient; account: GoogleServiceAccount }>> = [];
-let bidiPoolIndex = 0;
 
 const textEncoder = new TextEncoder();
 
@@ -156,6 +146,9 @@ const resolveAudioEncoding = (format?: CloudTtsOutputFormat): {
 
 const normalizeTtsEngine = (rawValue: string): TtsEngine => {
   const token = String(rawValue || '').trim().toLowerCase();
+  if (token === 'prime_v2' || token === 'primev2') {
+    return 'PRIME_V2';
+  }
   if (token === 'prime') {
     return 'PRIME';
   }
@@ -167,75 +160,6 @@ const normalizeGeminiVoice = (voiceName?: string): string => {
   if (!raw) return DEFAULT_GEMINI_VOICE;
   const normalized = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
   return GEMINI_VOICE_NAMES.has(normalized) ? normalized : DEFAULT_GEMINI_VOICE;
-};
-
-const getClientCacheKey = (account: GoogleServiceAccount): string => (
-  `${account.projectId}:${account.clientEmail}:${resolveCloudTtsApiEndpoint()}`
-);
-
-const buildClient = async (account: GoogleServiceAccount): Promise<TextToSpeechClient> => {
-  const cacheKey = getClientCacheKey(account);
-  const cached = clientCache.get(cacheKey);
-  if (cached) return cached;
-
-  const { TextToSpeechClient } = await import('@google-cloud/text-to-speech');
-  const client = new TextToSpeechClient({
-    projectId: account.projectId,
-    apiEndpoint: resolveCloudTtsApiEndpoint(),
-    credentials: {
-      client_email: account.clientEmail,
-      private_key: account.privateKey,
-    },
-  });
-  clientCache.set(cacheKey, client);
-  return client;
-};
-
-const buildClientEntry = async (
-  account: GoogleServiceAccount
-): Promise<{ client: TextToSpeechClient; account: GoogleServiceAccount }> => ({
-  client: await buildClient(account),
-  account,
-});
-
-const getBidiClientPool = async (): Promise<Array<Promise<{ client: TextToSpeechClient; account: GoogleServiceAccount }>>> => {
-  if (bidiClientEntries.length > 0) return bidiClientEntries;
-  const credentials = await resolveCloudTtsCredentialPool();
-  if (credentials.length === 0) {
-    throw new Error('No Google Cloud TTS credentials configured.');
-  }
-  for (let index = 0; index < CLOUD_TTS_BIDI_CLIENT_POOL_SIZE; index += 1) {
-    bidiClientEntries.push(buildClientEntry(credentials[index % credentials.length]!));
-  }
-  return bidiClientEntries;
-};
-
-const getBidiClientEntry = async (): Promise<{ client: TextToSpeechClient; account: GoogleServiceAccount }> => {
-  const pool = await getBidiClientPool();
-  const entryPromise = pool[bidiPoolIndex % pool.length]!;
-  bidiPoolIndex = (bidiPoolIndex + 1) % pool.length;
-  return entryPromise;
-};
-
-const isQuotaError = (err: unknown): boolean => {
-  const message = String((err as Error)?.message || err).toLowerCase();
-  return (
-    message.includes('429')
-    || message.includes('quota')
-    || message.includes('resource_exhausted')
-    || message.includes('rate limit')
-    || message.includes('too many requests')
-  );
-};
-
-const isModelUnavailableError = (err: unknown): boolean => {
-  const message = String((err as Error)?.message || err).toLowerCase();
-  return (
-    message.includes('not found')
-    || message.includes('not supported')
-    || message.includes('unavailable')
-    || message.includes('deprecated')
-  );
 };
 
 const buildLinear16WavHeader = (dataLength: number): Uint8Array => {
@@ -403,56 +327,28 @@ export const buildBidirectionalTextChunks = (
   return chunks;
 };
 
-const synthesizeGemini = async (
-  client: TextToSpeechClient,
+const synthesizeGeminiRest = async (
   params: CloudTtsSynthesizeParams,
-  model: string,
 ): Promise<Uint8Array> => {
   const text = sanitizeText(params.text);
   if (!text) {
     throw new Error('Text is empty after sanitization.');
   }
-  const languageCode = normalizeTtsLanguageCode(params.language || DEFAULT_LANGUAGE);
 
-  const multiSpeaker = Array.isArray(params.multiSpeaker) && params.multiSpeaker.length > 0
-    // Legacy sync payload cap only. This is not a bidi capability.
-    ? params.multiSpeaker.slice(0, MULTI_SPEAKER_SYNC_REQUEST_CAP)
-    : undefined;
-
-  const encoding = resolveAudioEncoding(params.outputFormat);
-  const [response] = await client.synthesizeSpeech({
-    input: { text },
-    voice: multiSpeaker
-      ? {
-          languageCode,
-          modelName: model,
-          multiSpeakerVoiceConfig: {
-            speakerVoiceConfigs: multiSpeaker.map((speaker) => ({
-              speakerAlias: String(speaker.speaker || '').replace(/\s+/g, ''),
-              speakerId: normalizeGeminiVoice(speaker.voice),
-            })),
-          },
-        }
-      : {
-          languageCode,
-          name: normalizeGeminiVoice(params.voice),
-          modelName: model,
-        },
-    audioConfig: {
-      audioEncoding: encoding.audioEncoding,
-      sampleRateHertz: PCM_SAMPLE_RATE_HZ,
-      speakingRate: clamp(Number(params.speed ?? 1), 0.7, 1.3),
-    },
+  const result = await vertexAi.synthesizeSpeech({
+    text,
+    voice: normalizeGeminiVoice(params.voice),
+    language: normalizeTtsLanguageCode(params.language || DEFAULT_LANGUAGE),
+    speed: clamp(Number(params.speed ?? 1), 0.7, 1.3),
+    pitch: params.pitch,
+    outputFormat: params.outputFormat,
+    multiSpeaker: Array.isArray(params.multiSpeaker) && params.multiSpeaker.length > 0
+      ? params.multiSpeaker.slice(0, MULTI_SPEAKER_SYNC_REQUEST_CAP)
+      : undefined,
   });
 
-  if (!response.audioContent) {
-    throw new Error('Cloud TTS returned no audio content.');
-  }
-
-  return toUint8Array(response.audioContent);
+  return toUint8Array(result.audioContent);
 };
-
-const loadCredentialPool = async (): Promise<GoogleServiceAccount[]> => resolveCloudTtsCredentialPool();
 
 export const streamBidirectionalSynthesize = async (
   params: CloudTtsBidiStreamParams,
@@ -468,76 +364,41 @@ export const streamBidirectionalSynthesize = async (
     throw new Error('Bidirectional Cloud TTS requires at least one non-empty input chunk.');
   }
 
-  const resolvedEngine = normalizeTtsEngine(params.engine);
-  const model = getModelPolicyForEngine(resolvedEngine).primary;
   const languageCode = normalizeTtsLanguageCode(params.language || DEFAULT_LANGUAGE);
   const prompt = String(params.prompt || DEFAULT_BIDI_PROMPT).trim() || DEFAULT_BIDI_PROMPT;
-  const { client, account } = await getBidiClientEntry();
 
-  const startedAt = Date.now();
-  let firstChunkAt = 0;
-  let responseChunkCount = 0;
-  let totalBytes = 0;
   const pcmChunks: Uint8Array[] = [];
   const wavChunks: Uint8Array[] = [];
+  let totalBytes = 0;
 
-  const stream = (client as any).streamingSynthesize();
-  const completion = new Promise<void>((resolve, reject) => {
-    stream.on('data', async (response: { audioContent?: Uint8Array | null }) => {
-      const audioContent = response?.audioContent;
-      const pcmBuffer = toUint8Array(audioContent);
-      if (pcmBuffer.byteLength <= 0) return;
-      if (firstChunkAt === 0) {
-        firstChunkAt = Date.now();
-      }
+  const restInputChunks = inputChunks.map((c) => ({
+    text: c.text,
+    index: c.index,
+  }));
+
+  const voice = normalizeGeminiVoice(params.voice);
+  const restResult = await vertexAi.streamingSynthesize(restInputChunks, voice, {
+    language: languageCode,
+    speed: clamp(Number(params.speed ?? 1), 0.7, 1.3),
+    prompt,
+    onChunk: (restChunk) => {
+      const pcmBuffer = restChunk.pcmBuffer;
       const wavBuffer = buildLinear16WavBuffer(pcmBuffer);
       const chunk: CloudTtsBidiChunk = {
-        index: responseChunkCount,
+        index: restChunk.index,
         pcmBuffer,
         wavBuffer,
       };
-      responseChunkCount += 1;
       totalBytes += pcmBuffer.byteLength;
       pcmChunks.push(pcmBuffer);
       wavChunks.push(wavBuffer);
       if (params.onChunk) {
-        await params.onChunk(chunk);
+        return params.onChunk(chunk);
       }
-    });
-    stream.on('error', reject);
-    stream.on('end', resolve);
-  });
-
-  stream.write({
-    streamingConfig: {
-      voice: {
-        languageCode,
-        name: normalizeGeminiVoice(params.voice),
-        modelName: model,
-      },
-      streamingAudioConfig: {
-        audioEncoding: 'PCM',
-        sampleRateHertz: PCM_SAMPLE_RATE_HZ,
-        speakingRate: clamp(Number(params.speed ?? 1), 0.7, 1.3),
-      },
     },
   });
 
-  for (let index = 0; index < inputChunks.length; index += 1) {
-    const chunk = inputChunks[index];
-    if (!chunk) continue;
-    stream.write({
-      input: {
-        text: chunk.text,
-        prompt: index === 0 ? prompt : undefined,
-      },
-    });
-  }
-  stream.end();
-
-  await completion;
-
-  if (totalBytes <= 0) {
+  if (restResult.totalBytes <= 0) {
     throw new Error('Bidirectional Cloud TTS returned no audio.');
   }
 
@@ -545,11 +406,11 @@ export const streamBidirectionalSynthesize = async (
     pcmChunks,
     wavChunks,
     inputChunks,
-    responseChunkCount,
-    totalBytes,
-    timeToFirstAudioMs: firstChunkAt > 0 ? Math.max(0, firstChunkAt - startedAt) : -1,
-    model,
-    projectId: account.projectId,
+    responseChunkCount: restResult.responseChunkCount,
+    totalBytes: restResult.totalBytes,
+    timeToFirstAudioMs: restResult.timeToFirstAudioMs,
+    model: 'gemini-2.5-flash-tts',
+    projectId: 'vertex-ai-rest',
     provider: 'gemini-tts',
   };
 };
@@ -568,45 +429,18 @@ export const synthesizeBidirectionalToWav = async (
 export const synthesize = async (
   params: CloudTtsSynthesizeParams,
 ): Promise<CloudTtsSynthesizeResult> => {
-  const pool = await loadCredentialPool();
-  if (pool.length === 0) {
-    throw new Error('No Google Cloud TTS credentials configured.');
-  }
-
-  const resolvedEngine = normalizeTtsEngine(params.engine);
   const encoding = resolveAudioEncoding(params.outputFormat);
-  let lastError: Error | null = null;
-
-  for (const account of pool) {
-    const client = await buildClient(account);
-
-    const model = getModelPolicyForEngine(resolvedEngine).primary;
-    try {
-      const audioContent = await synthesizeGemini(client, params, model);
-      return {
-        audioContent,
-        contentType: encoding.contentType,
-        model,
-        projectId: account.projectId,
-        provider: 'gemini-tts',
-      };
-    } catch (error) {
-      lastError = error instanceof Error ? error : new Error(String(error));
-      if (isModelUnavailableError(error)) {
-        continue;
-      }
-      if (isQuotaError(error)) {
-        break;
-      }
-    }
-  }
-
-  throw new Error(
-    `All Cloud TTS credentials were exhausted. Last error: ${lastError?.message || 'unknown'}`,
-  );
+  const audioContent = await synthesizeGeminiRest(params);
+  return {
+    audioContent,
+    contentType: encoding.contentType,
+    model: 'gemini-2.5-flash-tts',
+    projectId: 'vertex-ai-rest',
+    provider: 'gemini-tts',
+  };
 };
 
-export const isConfigured = async (): Promise<boolean> => (await loadCredentialPool()).length > 0;
+export const isConfigured = async (): Promise<boolean> => true;
 
 export {
   CLOUD_TTS_BIDI_TEXT_BYTE_CAP,

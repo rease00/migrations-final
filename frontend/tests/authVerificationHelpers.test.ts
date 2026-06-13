@@ -26,7 +26,7 @@ describe('auth verification helpers', () => {
     expect(String(result.error || '').toLowerCase()).toContain('verify');
   });
 
-  it('respects configured continue URL for Firebase email verification', () => {
+  it('respects configured continue URL for email verification', () => {
     const configuredUrl = 'https://app.voiceflow.example/auth/complete?vf-screen=login';
     vi.stubEnv('VITE_AUTH_EMAIL_VERIFY_CONTINUE_URL', configuredUrl);
     const settings = buildEmailVerificationActionSettings();

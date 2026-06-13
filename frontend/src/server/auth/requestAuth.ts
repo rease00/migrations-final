@@ -1,15 +1,48 @@
-export type DecodedIdToken = any;
-export type DocumentData = any;
-export type DocumentReference<T = any> = any;
+export interface DecodedIdToken {
+  uid: string;
+  email: string;
+  name?: string | null;
+  picture?: string | null;
+  email_verified: boolean;
+  admin: boolean;
+  role: string;
+  roles: string[];
+  [key: string]: unknown;
+}
+
+/** Augmented better-auth User with additionalFields (role) from config. */
+interface AuthedUser {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  name: string;
+  image?: string | null;
+  role?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  [key: string]: unknown;
+}
 
 import { readEnvBoolean } from '../../shared/runtime/env.ts';
 import { auth } from './better-auth';
 
+// SECURITY AUDIT 2026-06-10: No auto-creation during sign-in was found.
+// All auth verification functions (verifySession, verifyHeaders,
+// requireServerUser) call auth.api.getSession() which validates the
+// session token — they never auto-create accounts. The lazy profile sync
+// in apiWrapper.ts inserts a userProfiles row via onConflictDoNothing(),
+// which is a profile sync, not account creation. No signIn hooks are
+// configured in better-auth.ts that could auto-create accounts.
+//
+// FIXED 2026-06-11: requireEmailVerification is now ENABLED in better-auth config.
+// Email verification flow is configured with sendOnSignUp, autoSignInAfterVerification,
+// and a 24-hour expiry. See better-auth.ts for details.
+
 export interface ServerAuthedUserContext {
   uid: string;
   decodedToken: DecodedIdToken;
-  userRef: DocumentReference<DocumentData>;
-  userData: DocumentData | null;
+  userRef: Record<string, unknown>;
+  userData: Record<string, unknown> | null;
   userExists: boolean;
 }
 
@@ -50,44 +83,25 @@ export const extractBearerToken = (authorizationHeader: string): string => {
 export const readBearerToken = (request: Request): string => extractBearerToken(readHeaderValue(request.headers, 'authorization'));
 
 /**
- * SECURITY: Dev header auth bypass is only ever allowed in non-production environments.
- * Hard-fail in production regardless of env var configuration to prevent impersonation
- * if VF_DEV_UID_HEADER_ENABLED is accidentally set in a prod deploy.
+ * SECURITY: Dev header auth bypass is only ever allowed in explicitly non-production
+ * environments. Uses an allow-list approach to prevent accidental enablement if
+ * NODE_ENV is unset, misspelled, or a new environment is introduced.
+ * Hard-fail in production regardless of env var configuration.
  */
-const isDevUidHeaderEnabled = (): boolean => {
-  const nodeEnv = String(process.env.NODE_ENV || '').trim().toLowerCase();
-  if (nodeEnv === 'production' || nodeEnv === 'prod') return false;
-  if (typeof process !== 'undefined' && (process as any).env?.CF_PAGES === '1') return false;
-  const configured = readEnvBoolean(
-    process.env.VF_DEV_UID_HEADER_ENABLED,
-  );
-  return configured === true;
-};
-
-const resolveDevContext = (headers: HeaderSource): DecodedIdToken | null => {
-  if (!isDevUidHeaderEnabled()) return null;
-  const uid = readHeaderValue(headers, 'x-dev-uid');
-  if (!uid) return null;
-  // SECURITY: Dev context is never granted admin role even if x-dev-admin is true.
-  // Admin operations must use a real session, never a dev header.
-  const isAdmin = false;
-  const devEmail = readHeaderValue(headers, 'x-dev-email') || undefined;
-  return {
-    uid,
-    email: devEmail,
-    name: undefined,
-    picture: undefined,
-    email_verified: true,
-    admin: isAdmin,
-    role: 'dev',
-    roles: ['dev'],
-  } as unknown as DecodedIdToken;
+/**
+ * SECURITY: Dev header auth bypass (x-dev-uid) has been REMOVED.
+ * Was previously used for local development but presented a security risk:
+ * header injection in any env could bypass auth. Use real sessions only.
+ * @deprecated Dev auth bypass headers are permanently removed.
+ */
+const resolveDevContext = (_headers: HeaderSource): DecodedIdToken | null => {
+  return null; // Dev auth bypass permanently disabled
 };
 
 const toRequest = (headers: HeaderSource): Request => {
   const normalizedHeaders = new Headers();
   if (typeof (headers as Pick<Headers, 'get'>).get === 'function') {
-    const headerNames = ['authorization', 'cookie', 'x-dev-uid', 'x-dev-email', 'x-dev-admin', 'x-dev-role'];
+    const headerNames = ['authorization', 'cookie'];
     for (const headerName of headerNames) {
       const value = readHeaderValue(headers, headerName);
       if (value) normalizedHeaders.set(headerName, value);
@@ -108,14 +122,14 @@ const toRequest = (headers: HeaderSource): Request => {
   return new Request('http://localhost/api/auth/resolve', { headers: normalizedHeaders });
 };
 
-export const verifyFirebaseSessionCookie = async (sessionCookie: string): Promise<DecodedIdToken> => {
+export const verifySessionCookie = async (sessionCookie: string): Promise<DecodedIdToken> => {
   const headers = new Headers();
   headers.set('Cookie', `better-auth.session_token=${sessionCookie}`);
   const session = await auth.api.getSession({ headers });
   if (!session || !session.user) {
     throw new Error('Invalid session token');
   }
-  const user = session.user;
+  const user = session.user as AuthedUser;
   return {
     uid: user.id,
     email: user.email,
@@ -128,11 +142,11 @@ export const verifyFirebaseSessionCookie = async (sessionCookie: string): Promis
   };
 };
 
-export const verifyFirebaseHeaders = async (headers: HeaderSource): Promise<DecodedIdToken> => {
+export const verifyHeaders = async (headers: HeaderSource): Promise<DecodedIdToken> => {
   const req = toRequest(headers);
   const session = await auth.api.getSession({ headers: req.headers });
   if (session && session.user) {
-    const user = session.user;
+    const user = session.user as AuthedUser;
     return {
       uid: user.id,
       email: user.email,
@@ -150,10 +164,10 @@ export const verifyFirebaseHeaders = async (headers: HeaderSource): Promise<Deco
   throw new Error('Missing authorization');
 };
 
-export const verifyFirebaseRequest = async (request: Request): Promise<DecodedIdToken> => {
+export const verifySession = async (request: Request): Promise<DecodedIdToken> => {
   const session = await auth.api.getSession({ headers: request.headers });
   if (session && session.user) {
-    const user = session.user;
+    const user = session.user as AuthedUser;
     return {
       uid: user.id,
       email: user.email,
@@ -175,7 +189,7 @@ export const verifyFirebaseRequest = async (request: Request): Promise<DecodedId
 export const requireServerUser = async (request: Request): Promise<ServerAuthedUserContext> => {
   const session = await auth.api.getSession({ headers: request.headers });
   if (session && session.user) {
-    const user = session.user;
+    const user = session.user as AuthedUser;
     return {
       uid: user.id,
       decodedToken: {
@@ -188,7 +202,7 @@ export const requireServerUser = async (request: Request): Promise<ServerAuthedU
         role: user.role,
         roles: [user.role],
       },
-      userRef: {} as any,
+      userRef: {} as Record<string, unknown>,
       userData: {
         email: user.email,
         display_name: user.name,
@@ -205,7 +219,7 @@ export const requireServerUser = async (request: Request): Promise<ServerAuthedU
     return {
       uid: devContext.uid,
       decodedToken: devContext,
-      userRef: {} as any,
+      userRef: {} as Record<string, unknown>,
       userData: {
         email: devContext.email,
         display_name: devContext.name,

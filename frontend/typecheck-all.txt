@@ -1,0 +1,4 @@
+
+> v-flow-ai-studio@0.0.0 typecheck
+> cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 tsc --noEmit --project tsconfig.vite.json
+

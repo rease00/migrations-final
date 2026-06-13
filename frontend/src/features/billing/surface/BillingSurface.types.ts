@@ -4,7 +4,7 @@ import type { AuthRouteMode } from '../../../app/navigation';
 import type { BillingVcPackCatalogKey } from '../catalog';
 
 export type BillingSurfaceMode = 'public' | 'app';
-export type BillingSurfaceTab = 'plans' | 'token' | 'vc' | 'vn';
+export type BillingSurfaceTab = 'plans' | 'token' | 'vc';
 
 export interface BillingSurfaceWalletSummary {
   monthlyFree: number;

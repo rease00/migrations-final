@@ -59,9 +59,9 @@ const NAV_ITEMS: CommandItem[] = [
   {
     id: "novel",
     label: "Novels",
-    description: "Your books & imports",
+    description: "Open novel writing app (separate platform)",
     icon: <Library className="h-4 w-4" />,
-    href: "/app/novel",
+    href: import.meta.env.VITE_NOVEL_APP_URL || 'https://novel.v-flow-ai.com',
   },
   {
     id: "voices",
@@ -146,7 +146,7 @@ export function CommandPalette() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[9996] bg-black/60 backdrop-blur-sm"
+              className="fixed inset-0 z-[9996] bg-black/60"
               onClick={() => setOpen(false)}
             />
 
@@ -162,7 +162,7 @@ export function CommandPalette() {
               <Command
                 className={cn(
                   "overflow-hidden rounded-2xl border border-[color:var(--vf-border)]/40",
-                  "bg-[color:var(--vf-surface)] backdrop-blur-sm shadow-2xl",
+                  "bg-[color:var(--vf-surface)] shadow-2xl",
                 )}
                 shouldFilter
                 loop
@@ -264,7 +264,7 @@ function PaletteItem({
         "aria-selected:bg-[var(--aurora-1)]/10 aria-selected:text-[var(--aurora-1)]",
       )}
     >
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-[var(--vf-color-text-muted)] transition-colors data-[selected=true]:border-[var(--aurora-1)]/20 data-[selected=true]:bg-[var(--aurora-1)]/10">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)] text-[var(--vf-color-text-muted)] transition-colors data-[selected=true]:border-[var(--aurora-1)]/20 data-[selected=true]:bg-[var(--aurora-1)]/10">
         {item.icon}
       </span>
       <div className="min-w-0 flex-1">
@@ -287,7 +287,7 @@ function Kbd({
   return (
     <kbd
       className={cn(
-        "inline-flex h-5 items-center rounded border border-white/15 bg-white/8 px-1.5 font-mono text-xs text-[var(--vf-color-text-muted)]",
+        "inline-flex h-5 items-center rounded border border-[color:var(--vf-border)]/50 bg-[color:var(--vf-surface-soft)] px-1.5 font-mono text-xs text-[var(--vf-color-text-muted)]",
         className,
       )}
     >

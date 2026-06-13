@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { encodeUtf8 } from '../bytes';
 import { eq, sql } from 'drizzle-orm';
+import { safeJsonParse } from '../../shared/utils/safeJson';
 
 import type {
   AccountBillingSummary,
@@ -9,23 +10,21 @@ import type {
   BillingSubscriptionActionResult,
   BillingVcPackKey,
   TokenPackKey,
-  VnTokenPackKey,
 } from '@services/accountService';
 
 import {
   BILLING_PLAN_ROWS,
   BILLING_TOKEN_PACK_ROWS,
   BILLING_VC_PACK_ROWS,
-  BILLING_VN_PACK_ROWS,
   type BillingPlanCatalogRow,
   type BillingTokenPackCatalogRow,
   type BillingVcPackCatalogRow,
-  type BillingVnPackCatalogRow,
 } from '../../features/billing/catalog';
 import { readEnvNumber, readEnvValue } from '../../shared/runtime/env';
 import { BILLING_CHECKOUT_LOCK_MESSAGE, isBillingCheckoutLocked } from '../../shared/billing/checkoutLock';
 import type { ServerAuthedUserContext } from '../auth/requestAuth.ts';
 import { getAccountEntitlements, getAccountProfile, updateAccountEntitlements } from '../account/service';
+import { withDbRetry } from '../db/retryHelper';
 import { db } from '../db/drizzleClient';
 import * as schema from '../db/schema';
 
@@ -190,12 +189,6 @@ const getVcPackRow = (pack: BillingVcPackKey): BillingVcPackCatalogRow => {
   return row!;
 };
 
-const getVnPackRow = (pack: VnTokenPackKey): BillingVnPackCatalogRow => {
-  const row = BILLING_VN_PACK_ROWS.find((item) => item.key === pack);
-  if (!row) throwHttpError(400, 'Unknown VN pack.');
-  return row!;
-};
-
 const applyPercentDiscount = (amountInr: number, percent: number): number => {
   if (percent <= 0) return Math.max(0, Math.round(amountInr));
   return Math.max(0, Math.round(amountInr * (1 - (percent / 100))));
@@ -213,25 +206,27 @@ const buildStripeCustomerIdempotencyKey = (uid: string): string => (
 );
 
 const updateEntitlement = async (uid: string, patch: Record<string, unknown>): Promise<void> => {
-  const currentIso = new Date().toISOString();
-  const rows = await db.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
-  const current = rows[0] ? JSON.parse(rows[0].payloadJson) : {};
-  const payload = { ...current, ...patch, uid };
+  return withDbRetry(async () => {
+    await db.transaction(async (tx) => {
+      const currentIso = new Date().toISOString();
+      const rows = await tx.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
+      const current = rows[0] ? safeJsonParse(rows[0].payloadJson, {}) : {};
+      const payload = { ...current, ...patch, uid };
 
-  await db.insert(schema.accountEntitlements).values({
-    uid,
-    payloadJson: JSON.stringify(payload),
-    updatedAt: currentIso,
-    createdAt: rows[0]?.createdAt || currentIso,
-  }).onConflictDoUpdate({
-    target: schema.accountEntitlements.uid!,
-    set: {
-      payloadJson: JSON.stringify(payload),
-      updatedAt: currentIso,
-    }
-  });
-
-  await updateAccountEntitlements(uid, patch);
+      await tx.insert(schema.accountEntitlements).values({
+        uid,
+        payloadJson: JSON.stringify(payload),
+        updatedAt: currentIso,
+        createdAt: rows[0]?.createdAt || currentIso,
+      }).onConflictDoUpdate({
+        target: schema.accountEntitlements.uid!,
+        set: {
+          payloadJson: JSON.stringify(payload),
+          updatedAt: currentIso,
+        }
+      });
+    });
+  }, `updateEntitlement uid=${uid}`);
 };
 
 const ensureStripeCustomer = async (user: ServerAuthedUserContext): Promise<string> => {
@@ -271,14 +266,14 @@ const ensureStripeCustomer = async (user: ServerAuthedUserContext): Promise<stri
     db.insert(schema.billingStripeCustomers).values({
       customerId: created.id,
       uid: user.uid,
-      payloadJson: JSON.stringify({ uid: user.uid }),
+      payloadJson: '{}',
       updatedAt: now,
       createdAt: now,
     }).onConflictDoUpdate({
       target: schema.billingStripeCustomers.customerId!,
       set: {
         uid: user.uid,
-        payloadJson: JSON.stringify({ uid: user.uid }),
+        payloadJson: '{}',
         updatedAt: now,
       }
     }),
@@ -300,14 +295,14 @@ const linkStripeCustomer = async (uid: string, customerId: string): Promise<void
   await db.insert(schema.billingStripeCustomers).values({
     customerId: customerId,
     uid,
-    payloadJson: JSON.stringify({ uid }),
+    payloadJson: '{}',
     updatedAt: now,
     createdAt: now,
   }).onConflictDoUpdate({
     target: schema.billingStripeCustomers.customerId!,
     set: {
       uid,
-      payloadJson: JSON.stringify({ uid }),
+      payloadJson: '{}',
       updatedAt: now,
     }
   });
@@ -385,7 +380,7 @@ export const createPlanCheckoutSession = async (
 const createOneTimeCheckoutSession = async (
   user: ServerAuthedUserContext,
   input: {
-    kind: 'token-pack' | 'vc-token-pack' | 'vn-token-pack';
+    kind: 'token-pack' | 'vc-token-pack';
     name: string;
     amountInr: number;
     metadata: Record<string, unknown>;
@@ -490,34 +485,6 @@ export const createVcTokenPackCheckoutSession = async (
     standardAmountInr: pack.priceInr,
     finalAmountInr,
     discountPercent,
-  });
-};
-
-export const createVnTokenPackCheckoutSession = async (
-  user: ServerAuthedUserContext,
-  input: { pack: VnTokenPackKey; successUrl?: string; cancelUrl?: string },
-  idempotencyKey?: string
-): Promise<BillingCheckoutLaunch> => {
-  const pack = getVnPackRow(input.pack);
-  const { session } = await createOneTimeCheckoutSession(user, {
-    kind: 'vn-token-pack',
-    name: `V FLOW AI ${pack.label} VN Pack`,
-    amountInr: pack.priceInr,
-    successUrl: input.successUrl,
-    cancelUrl: input.cancelUrl,
-    metadata: {
-      packKey: pack.key,
-      packVn: pack.vn,
-      standardAmountInr: pack.priceInr,
-      finalAmountInr: pack.priceInr,
-      discountPercent: 0,
-    },
-  }, idempotencyKey);
-  return checkoutLaunchFromStripe(session, {
-    packKey: pack.key,
-    standardAmountInr: pack.priceInr,
-    finalAmountInr: pack.priceInr,
-    discountPercent: 0,
   });
 };
 
@@ -737,7 +704,7 @@ export const redeemCoupon = async (
   if (!code) throwHttpError(400, 'Coupon code is required.');
 
   const couponRows = await db.select().from(schema.billingCoupons).where(eq(schema.billingCoupons.code!, code)).limit(1);
-  const couponData = couponRows[0] ? JSON.parse(couponRows[0].payloadJson) : null;
+  const couponData = couponRows[0] ? safeJsonParse(couponRows[0].payloadJson, null) : null;
   if (!couponData) throwHttpError(404, 'Coupon not found.');
 
   const creditedVf = asPositiveInt(couponData.creditVf);
@@ -757,7 +724,7 @@ export const redeemCoupon = async (
   await db.transaction(async (tx) => {
     // 1. Update entitlements
     const entRows = await tx.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, user.uid)).limit(1);
-    const currentEnt = entRows[0] ? JSON.parse(entRows[0].payloadJson) : {};
+    const currentEnt = entRows[0] ? safeJsonParse(entRows[0].payloadJson, {}) : {};
     const nextEnt = { ...currentEnt, paidVfBalance: nextPaidVfBalance, updatedAt: now };
     await tx.insert(schema.accountEntitlements).values({
       uid: user.uid,
@@ -810,10 +777,6 @@ export const redeemCoupon = async (
     });
   });
 
-  await updateAccountEntitlements(user.uid, {
-    paidVfBalance: nextPaidVfBalance,
-  });
-
   return {
     ok: true,
     creditedVf,
@@ -841,7 +804,7 @@ export const convertWalletVfToVc = async (
   if (operationId) {
     const existingOp = await db.select().from(schema.billingOperations).where(eq(schema.billingOperations.id!, operationId)).limit(1);
     if (existingOp[0]) {
-      const data = JSON.parse(existingOp[0].payloadJson);
+      const data = safeJsonParse(existingOp[0].payloadJson, {});
       return {
         ok: true,
         vfDebited: asPositiveNumber(data.vfDebited),
@@ -861,7 +824,7 @@ export const convertWalletVfToVc = async (
   await db.transaction(async (tx) => {
     // 1. Update entitlements
     const entRows = await tx.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, user.uid)).limit(1);
-    const currentEnt = entRows[0] ? JSON.parse(entRows[0].payloadJson) : {};
+    const currentEnt = entRows[0] ? safeJsonParse(entRows[0].payloadJson, {}) : {};
     const nextEnt = {
       ...currentEnt,
       paidVfBalance: nextPaidVfBalance,
@@ -922,12 +885,6 @@ export const convertWalletVfToVc = async (
     }
   });
 
-  await updateAccountEntitlements(user.uid, {
-    paidVfBalance: nextPaidVfBalance,
-    vcPaidBalance: nextVcPaidBalance,
-    vcSpendableBalance: nextVcSpendableBalance,
-  });
-
   return {
     ok: true,
     vfDebited: vfAmount,
@@ -972,58 +929,48 @@ const processCheckoutCompletion = async (session: Record<string, unknown>): Prom
   }
 
   if (kind === 'token-pack') {
-    const now = currentIso();
-    const rows = await db.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
-    const current = rows[0] ? JSON.parse(rows[0].payloadJson) : {};
-    const currentPaidVf = asPositiveNumber(current?.paidVfBalance);
-    const nextPaidVfBalance = currentPaidVf + asPositiveNumber(metadata.packVf);
-    
-    await db.insert(schema.accountEntitlements).values({
-      uid,
-      payloadJson: JSON.stringify({
-        ...current,
-        paidVfBalance: nextPaidVfBalance,
-        updatedAt: now,
-      }),
-      updatedAt: now,
-      createdAt: rows[0]?.createdAt || now,
-    }).onConflictDoUpdate({
-      target: schema.accountEntitlements.uid!,
-      set: {
+    await db.transaction(async (tx) => {
+      const now = currentIso();
+      const rows = await tx.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
+      const current = rows[0] ? safeJsonParse(rows[0].payloadJson, {}) : {};
+      const currentPaidVf = asPositiveNumber(current?.paidVfBalance);
+      const nextPaidVfBalance = currentPaidVf + asPositiveNumber(metadata.packVf);
+
+      await tx.insert(schema.accountEntitlements).values({
+        uid,
         payloadJson: JSON.stringify({
           ...current,
           paidVfBalance: nextPaidVfBalance,
           updatedAt: now,
         }),
         updatedAt: now,
-      }
+        createdAt: rows[0]?.createdAt || now,
+      }).onConflictDoUpdate({
+        target: schema.accountEntitlements.uid!,
+        set: {
+          payloadJson: JSON.stringify({
+            ...current,
+            paidVfBalance: nextPaidVfBalance,
+            updatedAt: now,
+          }),
+          updatedAt: now,
+        }
+      });
     });
-
-    await updateAccountEntitlements(uid, { paidVfBalance: nextPaidVfBalance });
     return;
   }
 
   if (kind === 'vc-token-pack') {
-    const now = currentIso();
-    const rows = await db.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
-    const current = rows[0] ? JSON.parse(rows[0].payloadJson) : {};
-    const credited = asPositiveNumber(metadata.packVc);
-    const nextVcPaidBalance = asPositiveNumber(current?.vcPaidBalance) + credited;
-    const nextVcSpendableBalance = asPositiveNumber(current?.vcSpendableBalance) + credited;
+    await db.transaction(async (tx) => {
+      const now = currentIso();
+      const rows = await tx.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
+      const current = rows[0] ? safeJsonParse(rows[0].payloadJson, {}) : {};
+      const credited = asPositiveNumber(metadata.packVc);
+      const nextVcPaidBalance = asPositiveNumber(current?.vcPaidBalance) + credited;
+      const nextVcSpendableBalance = asPositiveNumber(current?.vcSpendableBalance) + credited;
 
-    await db.insert(schema.accountEntitlements).values({
-      uid,
-      payloadJson: JSON.stringify({
-        ...current,
-        vcPaidBalance: nextVcPaidBalance,
-        vcSpendableBalance: nextVcSpendableBalance,
-        updatedAt: now,
-      }),
-      updatedAt: now,
-      createdAt: rows[0]?.createdAt || now,
-    }).onConflictDoUpdate({
-      target: schema.accountEntitlements.uid!,
-      set: {
+      await tx.insert(schema.accountEntitlements).values({
+        uid,
         payloadJson: JSON.stringify({
           ...current,
           vcPaidBalance: nextVcPaidBalance,
@@ -1031,44 +978,20 @@ const processCheckoutCompletion = async (session: Record<string, unknown>): Prom
           updatedAt: now,
         }),
         updatedAt: now,
-      }
-    });
-
-    await updateAccountEntitlements(uid, {
-      vcPaidBalance: nextVcPaidBalance,
-      vcSpendableBalance: nextVcSpendableBalance,
-    });
-    return;
-  }
-
-  if (kind === 'vn-token-pack') {
-    const now = currentIso();
-    const rows = await db.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
-    const current = rows[0] ? JSON.parse(rows[0].payloadJson) : {};
-    const nextVnBalance = asPositiveNumber(current?.vnBalance) + asPositiveNumber(metadata.packVn);
-
-    await db.insert(schema.accountEntitlements).values({
-      uid,
-      payloadJson: JSON.stringify({
-        ...current,
-        vnBalance: nextVnBalance,
-        updatedAt: now,
-      }),
-      updatedAt: now,
-      createdAt: rows[0]?.createdAt || now,
-    }).onConflictDoUpdate({
-      target: schema.accountEntitlements.uid!,
-      set: {
-        payloadJson: JSON.stringify({
-          ...current,
-          vnBalance: nextVnBalance,
+        createdAt: rows[0]?.createdAt || now,
+      }).onConflictDoUpdate({
+        target: schema.accountEntitlements.uid!,
+        set: {
+          payloadJson: JSON.stringify({
+            ...current,
+            vcPaidBalance: nextVcPaidBalance,
+            vcSpendableBalance: nextVcSpendableBalance,
+            updatedAt: now,
+          }),
           updatedAt: now,
-        }),
-        updatedAt: now,
-      }
+        }
+      });
     });
-
-    await updateAccountEntitlements(uid, { vnBalance: nextVnBalance });
   }
 };
 
@@ -1085,7 +1008,7 @@ export const handleStripeWebhook = async (
     throwHttpError(503, 'Stripe webhook config required.');
   }
 
-  const event = JSON.parse(rawBody || '{}') as { id?: string; type?: string; data?: { object?: Record<string, unknown> } };
+  const event = safeJsonParse(rawBody, {}) as { id?: string; type?: string; data?: { object?: Record<string, unknown> } };
   const eventId = asString(event.id);
   if (eventId) {
     const now = currentIso();

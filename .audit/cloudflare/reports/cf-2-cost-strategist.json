@@ -1,0 +1,172 @@
+{
+  "agentId": "CF-2",
+  "agentName": "cost-strategist",
+  "timestamp": "2026-06-11T18:00:00.000Z",
+  "currentMonthlyCost": 0,
+  "costByService": {
+    "workers": 0,
+    "r2": 0,
+    "kv": 0,
+    "queues": 0,
+    "rateLimiting": 0,
+    "smartPlacement": 0,
+    "turso": 0
+  },
+  "wasteIdentified": [
+    {
+      "id": "W-1",
+      "severity": "low",
+      "item": "All 6 rate limiters used",
+      "detail": "Free tier includes 6 configurable rate limiters. Current usage is exactly 6, meaning no headroom for additional limiters without upgrade.",
+      "impact": "No cost impact but limits flexibility"
+    },
+    {
+      "id": "W-2",
+      "severity": "low",
+      "item": "Test key for Turnstile",
+      "detail": "TURNSTILE_SITE_KEY is set to test key (1x00000000000000000000AA). If Turnstile integration is incomplete, this represents wasted effort.",
+      "impact": "No cost impact, but security gap"
+    },
+    {
+      "id": "W-3",
+      "severity": "medium",
+      "item": "Missing Analytics Engine",
+      "detail": "Without Workers Analytics Engine, there's no observability into Worker CPU time, R2 operations, or KV reads. Cost waste cannot be identified.",
+      "impact": "Blind to cost optimization opportunities"
+    }
+  ],
+  "databaseCostComparison": {
+    "turso": {
+      "free": { "storage": "9GB", "rowReads": "1B/month", "rowWrites": "25M/month", "cost": 0 },
+      "at1K": { "cost": 0, "notes": "Well within free tier limits" },
+      "at100K": { "cost": 5, "notes": "May need Turso Scale plan ($5/mo) if writes exceed 25M" },
+      "at1M": { "cost": 10, "notes": "Turso Scale $5-10/mo depending on storage" },
+      "at10M": { "cost": 30, "notes": "Turso Enterprise $20-40/mo for custom replicas" }
+    },
+    "d1": {
+      "free": { "storage": "5GB", "rowReads": "5M/day", "rowWrites": "500K/day", "cost": 0 },
+      "at1K": { "cost": 0, "notes": "Well within free tier" },
+      "at100K": { "cost": 5, "notes": "$0.75/GB storage + read/write units" },
+      "at1M": { "cost": 15, "notes": "Read/write unit costs accumulate. 50GB max storage." },
+      "at10M": { "cost": 50, "notes": "Storage limit is major bottleneck. 50GB max on paid." }
+    },
+    "neon": {
+      "free": { "storage": "0.5GB", "computeHours": "100h/month", "cost": 0 },
+      "at1K": { "cost": 0, "notes": "Free tier likely sufficient" },
+      "at100K": { "cost": 19, "notes": "Neon Scale $19/mo minimum" },
+      "at1M": { "cost": 49, "notes": "$19-49/mo depending on compute" },
+      "at10M": { "cost": 100, "notes": "$100+/mo at scale, Postgres overhead" }
+    },
+    "winner": "turso",
+    "winnerRationale": "Largest free tier (9GB, 1B reads), built-in FTS5, standard SQLite portability, lowest cost at all tiers. D1's 50GB max is a bottleneck at 10M+. Neon is Postgres overkill for this project."
+  },
+  "storageCostComparison": {
+    "r2": {
+      "storagePerGB": 0.015,
+      "egressPerGB": 0,
+      "classAOpsPer10K": 0.09,
+      "classBOpsPer10K": 0.01,
+      "freeTier": "10GB storage, 1M Class A, 10M Class B",
+      "costAt1TB": 15,
+      "notes": "Winner for active data. $0 egress is critical for audio streaming."
+    },
+    "s3": {
+      "storagePerGB": 0.023,
+      "egressPerGB": 0.09,
+      "classAOpsPer10K": 0.05,
+      "classBOpsPer10K": 0.004,
+      "freeTier": "5GB (12 months)",
+      "costAt1TB": 23,
+      "notes": "More expensive than R2 in every dimension. Egress costs kill at scale."
+    },
+    "backblazeB2": {
+      "storagePerGB": 0.006,
+      "egressPerGB": 0.01,
+      "classAOpsPer10K": 0.01,
+      "classBOpsPer10K": 0.001,
+      "freeTier": "10GB",
+      "costAt1TB": 6,
+      "notes": "Cheapest raw storage. Good for cold backup/archives. Slower global access vs R2 edge."
+    },
+    "gcs": {
+      "storagePerGB": 0.02,
+      "egressPerGB": 0.08,
+      "classAOpsPer10K": 0.05,
+      "classBOpsPer10K": 0.004,
+      "freeTier": "5GB (12 months)",
+      "costAt1TB": 20,
+      "notes": "Comparable to S3 pricing without the egress penalty."
+    },
+    "winner": "r2",
+    "winnerRationale": "$0 egress is decisive for this project (audio streaming, novel content delivery). R2 at edge = low latency + no bandwidth bills."
+  },
+  "computeCostComparison": {
+    "workersBundled": {
+      "baseCost": 0,
+      "includedRequests": "100K/day",
+      "beyondCost": "$0.30/million requests",
+      "monthly30Mreq": 9,
+      "notes": "Free tier is generous. 100K req/day ≈ 3M/month free."
+    },
+    "workersPaid": {
+      "baseCost": 5,
+      "includedRequests": "10M/month",
+      "beyondCost": "$0.30/million requests",
+      "monthly30Mreq": 11,
+      "notes": "$5 base + ~$6 for 20M extra requests = $11/mo at 30M requests"
+    },
+    "vercelPro": {
+      "baseCost": 20,
+      "includedInvocations": "1M Edge Function invocations",
+      "beyondCost": "$2/million",
+      "monthly30Mreq": 78,
+      "notes": "Much more expensive at scale. 100GB-h serverless included."
+    },
+    "lambdaAtEdge": {
+      "baseCost": 0,
+      "costPerMillionInvocations": 0.60,
+      "costPerGBHour": 0.05,
+      "monthly30Mreq": 18,
+      "notes": "$0.60/M + compute time. No free tier beyond 1M req/mo AWS free tier."
+    },
+    "flyio": {
+      "baseCost": 2.59,
+      "includedResources": "256MB RAM, 1GB storage, shared VM",
+      "scaling": "Add VMs at $2.59/each",
+      "monthly30Mreq": 15.54,
+      "notes": "Always-on VM, no cold starts. Good for consistent load but overkill for bursty traffic."
+    },
+    "winner": "workersPaid",
+    "winnerRationale": "At 30M req/mo: $11 Workers Paid vs $78 Vercel vs $18 Lambda vs $15.54 Fly.io. Workers wins on price+performance+edge proximity."
+  },
+  "costAt1K": 0,
+  "costAt100K": 12,
+  "costAt1M": 26,
+  "costAt10M": 87,
+  "costBreakdownAt10M": {
+    "workers": { "low": 5, "high": 50, "notes": "$5 Paid base + overages. Enterprise custom pricing beyond 100M req/mo." },
+    "r2": { "low": 15, "high": 30, "notes": "~1-2TB storage for audio at 10M users" },
+    "kv": { "low": 1, "high": 5, "notes": "More cache data, more operations" },
+    "queues": { "low": 2, "high": 5, "notes": "Scale depends on TTS job volume" },
+    "rateLimiting": { "low": 0, "high": 0, "notes": "Free with Workers Paid" },
+    "turso": { "low": 20, "high": 40, "notes": "Turso Enterprise with custom replicas" },
+    "total": { "low": 43, "high": 130, "average": 87 }
+  },
+  "costOptimizationScore": 85,
+  "recommendedArchitecture": "Stay on Workers Bundled ($0) + Turso Free ($0) + R2 Free (10GB) for launch. Upgrade to Workers Paid ($5/mo) at ~100K requests/day. Add Turso Scale ($5/mo) when row writes exceed 25M/month. Keep R2 for all storage (no egress costs). Use Workers Analytics Engine (free) for billing metering before hitting paid tiers. Avoid D1 — Turso is cheaper, more scalable, and has FTS5. Avoid S3 — R2 is superior for this workload.",
+  "costOptimizationTips": [
+    "Implement R2 lifecycle policies for temp audio (7-day TTL for TTS artifacts)",
+    "Use Cache API to reduce Worker invocation count for SSR landing pages",
+    "Set up Workers Analytics Engine to track per-feature costs before scaling",
+    "Consolidate rate limiters if possible to free up quota for new use cases",
+    "Use KV only for config/settings/tokens — not for SSR caching"
+  ],
+  "freeTierCliffs": [
+    { "service": "Workers Bundled", "limit": "100K requests/day", "hitAt": "~3K daily active users", "costAfter": "$0.30/million extra" },
+    { "service": "R2 Free", "limit": "10GB storage", "hitAt": "~5K audio files at 2MB each", "costAfter": "$0.015/GB/mo" },
+    { "service": "KV Free", "limit": "1GB storage, 100K reads/day", "hitAt": "~10K users with token caching", "costAfter": "$0.50/GB/mo + $0.05/million reads" },
+    { "service": "Queues Free", "limit": "1M operations/month", "hitAt": "~50K TTS jobs/month", "costAfter": "$0.40/million operations" },
+    { "service": "Turso Free", "limit": "9GB, 1B reads, 25M writes", "hitAt": "~500K reads/day sustained", "costAfter": "$5-10/mo Turso Scale" }
+  ],
+  "score": 85
+}

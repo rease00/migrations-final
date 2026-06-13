@@ -1,13 +1,15 @@
 
-import { forwardRef, type TextareaHTMLAttributes } from "react";
+import React, { forwardRef, type TextareaHTMLAttributes } from "react";
 import { cn } from "./cn";
 
 export interface TextareaProps
   extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   error?: boolean;
+  /** Explicit id for <label htmlFor> association */
+  id?: string;
 }
 
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
+export const Textarea = React.memo(forwardRef<HTMLTextAreaElement, TextareaProps>(
   function Textarea({ error = false, className, ...rest }, ref) {
     return (
       <textarea
@@ -27,4 +29,4 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       />
     );
   },
-);
+));

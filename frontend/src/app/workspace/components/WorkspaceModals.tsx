@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useRef } from "react";
 import { useUser } from "@/contexts/UserContext";
 import { useUiStore } from "@/features/workspace/stores/useUiStore";
 import { useStudioStore } from "@/features/studio/stores/useStudioStore";
+import { useShallow } from "zustand/react/shallow";
 import { useCharacterUIStore } from "@/features/characters/stores/useCharacterStore";
 import { WorkspaceTour } from "./WorkspaceTour";
 import { SettingsPanel } from "./SettingsPanel";
@@ -51,14 +52,26 @@ export function WorkspaceModals({
     setUiBrandTheme,
     uiTheme,
     setUiTheme,
-    uiMotionLevel,
-    setUiMotionLevel,
     uiStaticMode,
     setUiStaticMode,
     resolvedTheme,
     uiFontScale,
     setUiFontScale,
-  } = useUiStore();
+  } = useUiStore(
+    useShallow((s) => ({
+      showSettings: s.showSettings,
+      setShowSettings: s.setShowSettings,
+      uiBrandTheme: s.uiBrandTheme,
+      setUiBrandTheme: s.setUiBrandTheme,
+      uiTheme: s.uiTheme,
+      setUiTheme: s.setUiTheme,
+      uiStaticMode: s.uiStaticMode,
+      setUiStaticMode: s.setUiStaticMode,
+      resolvedTheme: s.resolvedTheme,
+      uiFontScale: s.uiFontScale,
+      setUiFontScale: s.setUiFontScale,
+    }))
+  );
 
   // Studio Store
   const {
@@ -67,7 +80,15 @@ export function WorkspaceModals({
     engineSwitchInProgress,
     managedActiveEngine,
     ttsAccessState,
-  } = useStudioStore();
+  } = useStudioStore(
+    useShallow((s) => ({
+      settings: s.settings,
+      ttsRuntimeStatus: s.ttsRuntimeStatus,
+      engineSwitchInProgress: s.engineSwitchInProgress,
+      managedActiveEngine: s.managedActiveEngine,
+      ttsAccessState: s.ttsAccessState,
+    }))
+  );
 
   // Character Store
   const { isVoiceCloneModalOpen, setIsVoiceCloneModalOpen, voiceCloneTarget } =
@@ -89,8 +110,6 @@ export function WorkspaceModals({
           setUiBrandTheme={setUiBrandTheme}
           uiTheme={uiTheme}
           setUiTheme={setUiTheme}
-          uiMotionLevel={uiMotionLevel}
-          setUiMotionLevel={setUiMotionLevel}
           resolvedTheme={resolvedTheme}
           uiFontScale={uiFontScale}
           setUiFontScale={setUiFontScale}

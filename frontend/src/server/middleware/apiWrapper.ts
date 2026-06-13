@@ -2,9 +2,11 @@ import { type LoaderFunctionArgs, type ActionFunctionArgs } from 'react-router';
 import { db } from '../db/drizzleClient';
 import { auth } from '../auth/better-auth';
 import { getCachedEntitlements, buildEntitlements, type CachedEntitlements } from './entitlements';
-import { userProfiles, monthlyTokens } from '../db/schema';
+import { userProfiles, wallets, monthlyTokens } from '../db/schema';
+import { upsertUserProfileWithVersion } from '../account/service';
 import { eq, and, sql } from 'drizzle-orm';
 import { SUBSCRIPTION_PLANS } from '../../../../shared/plans';
+import { getLimiterLimit, getLimiterDisplayName, getLimiterPeriod } from '@/server/rateLimitConfig';
 
 // SECURITY: Whitelist of allowed origins for CORS. Wildcard '*' is never used
 // because it allows any website to make authenticated requests to the API
@@ -28,12 +30,9 @@ const ALLOWED_CORS_ORIGINS: readonly string[] = [
 
 const isOriginAllowed = (origin: string): boolean => {
   if (!origin) return false;
-  if (ALLOWED_CORS_ORIGINS.includes(origin)) return true;
-  // Allow Vercel preview deployments (*.vercel.app) for staging
-  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return true;
-  // Allow Cloudflare Pages preview deployments
-  if (/^https:\/\/[a-z0-9-]+\.vflow-pages\.pages\.dev$/i.test(origin)) return true;
-  return false;
+  // SECURITY: Exact match against whitelist only. Wildcard patterns
+  // (*.vercel.app, *.pages.dev) removed — subdomain takeover risk.
+  return ALLOWED_CORS_ORIGINS.includes(origin);
 };
 
 export const buildCorsHeaders = (request: Request): Record<string, string> => {
@@ -113,8 +112,6 @@ const checkNativeRateLimit = async (
   env: Record<string, unknown> | undefined,
   bindingName: string,
   key: string,
-  displayName: string,
-  limit: number,
   request: Request,
   corsHeaders: Record<string, string>,
 ): Promise<Response | null> => {
@@ -130,7 +127,7 @@ const checkNativeRateLimit = async (
   }
   const result = await limiter.limit({ key });
   if (!result.success) {
-    return rateLimitResponse(request, displayName, limit, 60);
+    return rateLimitResponse(request, getLimiterDisplayName(bindingName), getLimiterLimit(bindingName), getLimiterPeriod(bindingName));
   }
   return null;
 };
@@ -168,7 +165,7 @@ export function apiHandler(
 
     // Pull env from the per-request context. React Router forwards whatever
     // `entry.worker.ts` passes via the second arg of `handleRequest`.
-    const env = ((context as any)?.env ?? {}) as Record<string, unknown>;
+    const env = ((context as { env?: Record<string, unknown> })?.env ?? {}) as Record<string, unknown>;
 
     try {
       let userContext: ApiUserContext | undefined;
@@ -186,7 +183,7 @@ export function apiHandler(
           });
         }
 
-        const userObj = session.user as any;
+        const userObj = session.user as typeof session.user & { role?: string };
         const uid = userObj.id;
         const email = userObj.email;
         const displayName = userObj.name;
@@ -202,22 +199,24 @@ export function apiHandler(
         const lastSync = syncCache.get(uid);
         if (!lastSync || now - lastSync > SYNC_CACHE_TTL) {
           try {
-            await db.insert(userProfiles).values({
-              uid: uid,
+            await upsertUserProfileWithVersion(uid, {
               email: email || '',
               displayName: displayName || '',
               photoUrl: photoURL || '',
-              createdAt: new Date(),
-              updatedAt: new Date(),
               role: userObj.role || 'user',
               plan: 'free',
               isAdmin: userObj.role === 'admin',
               status: 'active',
-              vnBalance: 0,
+            });
+            await db.insert(wallets).values({
+              uid: uid,
               vffBalance: 0,
               paidVfBalance: 0,
               vcFreeBalance: 0,
               vcPaidBalance: 0,
+              monthlyFreeRemaining: 0,
+              createdAt: new Date(),
+              updatedAt: new Date(),
             }).onConflictDoNothing();
             syncCache.set(uid, now);
             if (syncCache.size > 10000) syncCache.clear();
@@ -248,15 +247,15 @@ export function apiHandler(
 
           let limited: Response | null = null;
           if (limitType === 'tts') {
-            limited = await checkNativeRateLimit(env, 'TTS_LIMITER', uid, 'TTS', baseLimit, request, corsHeaders);
+            limited = await checkNativeRateLimit(env, 'TTS_LIMITER', uid, request, corsHeaders);
           } else if (limitType === 'admin') {
-            // Stricter 30 req/min cap on admin endpoints. Bounded blast
-            // radius for compromised admin tokens.
-            limited = await checkNativeRateLimit(env, 'ADMIN_LIMITER', uid, 'ADMIN', 30, request, corsHeaders);
+            // Stricter admin cap from config. Bounded blast radius for
+            // compromised admin tokens.
+            limited = await checkNativeRateLimit(env, 'ADMIN_LIMITER', uid, request, corsHeaders);
           } else if (limitType === 'vc') {
-            limited = await checkNativeRateLimit(env, 'VOICE_CLONE_LIMITER', uid, 'VOICE_CLONE', baseLimit, request, corsHeaders);
+            limited = await checkNativeRateLimit(env, 'VOICE_CLONE_LIMITER', uid, request, corsHeaders);
           } else {
-            limited = await checkNativeRateLimit(env, 'API_LIMITER', uid, 'API', baseLimit, request, corsHeaders);
+            limited = await checkNativeRateLimit(env, 'API_LIMITER', uid, request, corsHeaders);
           }
           if (limited) return limited;
         }
@@ -290,13 +289,33 @@ export function apiHandler(
         request,
         userContext,
         params as Record<string, string>,
-        { env, ctx: (context as any)?.ctx },
+        { env, ctx: (context as { ctx?: ApiHandlerContext['ctx'] })?.ctx },
       );
 
       // Merge CORS headers into response
       const responseHeaders = new Headers(response.headers);
       for (const [key, value] of Object.entries(corsHeaders)) {
         responseHeaders.set(key, value);
+      }
+
+      // ── 7. Cache-Control Headers ──
+      // Only set Cache-Control if the route handler didn't already set it.
+      // Routes with user-specific data use 'private'. Public endpoints
+      // (bypassAuth) can be CDN-cached. Mutations always no-store.
+      if (!responseHeaders.has('Cache-Control')) {
+        const method = request.method.toUpperCase();
+        if (method === 'GET' || method === 'HEAD') {
+          if (options.bypassAuth || !userContext) {
+            // Public GET endpoints: CDN-cacheable for 60 seconds
+            responseHeaders.set('Cache-Control', 'public, max-age=60, s-maxage=60');
+          } else {
+            // Authenticated GET endpoints: private to user, no CDN cache
+            responseHeaders.set('Cache-Control', 'private, max-age=30, s-maxage=0');
+          }
+        } else {
+          // Mutations: never cache
+          responseHeaders.set('Cache-Control', 'no-store');
+        }
       }
 
       return new Response(response.body, {

@@ -1,0 +1,50 @@
+{
+  "agent": "vf-1-docs",
+  "phase": 1,
+  "archetype": "docs",
+  "jsdocCoverage": {
+    "withDocs": 28,
+    "withoutDocs": 190,
+    "ratio": 0.13,
+    "breakdown": {
+      "uiPrimitives":"~7/27 with JSDoc (26%)",
+      "zustandStores":"~1/15 with JSDoc (7%)",
+      "featureHooks":"~5/40+ with JSDoc (12%)",
+      "featureComponents":"~5/80+ with JSDoc (6%)",
+      "routePages":"~1/15 with JSDoc (7%)"
+    }
+  },
+  "readmeFiles": [
+    {"file":"/README.md","exists":true,"quality":"good"},
+    {"file":"/README_SERVERS.md","exists":true,"quality":"good"},
+    {"file":"/frontend/README.md","exists":false,"quality":"poor"},
+    {"file":"/apps/landing/README.md","exists":false,"quality":"poor"},
+    {"file":"/apps/studio/README.md","exists":false,"quality":"poor"},
+    {"file":"/shared/README.md","exists":false,"quality":"poor"},
+    {"file":"/packages/shared/README.md","exists":false,"quality":"poor"},
+    {"file":"/packages/ui/README.md","exists":false,"quality":"poor"}
+  ],
+  "missingDocs": [
+    {"file":"useAuthStore.ts","symbol":"useAuthStore","recommendation":"Add JSDoc documenting auth state shape and better-auth flow"},
+    {"file":"useUiStore.ts","symbol":"useUiStore","recommendation":"Add JSDoc documenting theme/UI state"},
+    {"file":"useStudioStore.ts","symbol":"useStudioStore","recommendation":"Add JSDoc for studio state"},
+    {"file":"useBillingStore.ts","symbol":"useBillingStore","recommendation":"Add JSDoc for billing state"},
+    {"file":"useBillingActions.ts","symbol":"useBillingActions","recommendation":"Add JSDoc with @param/@returns"},
+    {"file":"WorkspaceScreen.tsx","symbol":"WorkspaceScreen","recommendation":"Add JSDoc describing workspace layout"},
+    {"file":"MarketingLandingV2.tsx","symbol":"MarketingLandingV2","recommendation":"Add JSDoc describing SEO and sections"},
+    {"file":"AudioPlayer.tsx","symbol":"AudioPlayer","recommendation":"Add JSDoc for playback state machine"},
+    {"file":"useStudioGenerate.ts","symbol":"useStudioGenerate","recommendation":"Add JSDoc for TTS generation flow"},
+    {"file":"routes.ts","symbol":"route config","recommendation":"Add module-level JSDoc for route conventions"}
+  ],
+  "storybookExistence": false,
+  "changelogExistence": false,
+  "recommendations": [
+    "Add JSDoc to all Zustand stores (15+)",
+    "Add JSDoc to all feature hooks (40+)",
+    "Add README.md to frontend/, apps/landing/, apps/studio/, shared/, packages/",
+    "Create ARCHITECTURE.md for auth flows, state patterns, routing, SSR",
+    "Consider Storybook for UI primitives catalog",
+    "Create CHANGELOG.md"
+  ],
+  "score": 32
+}

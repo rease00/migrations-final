@@ -1,0 +1,66 @@
+{
+  "agent": "vf-11-infra-costs",
+  "phase": 11,
+  "archetype": "comprehensive",
+  "currentMonthlyCosts": {
+    "cloudflare": {
+      "pagesBuilds": 0,
+      "workersRequests": 0,
+      "workersDuration": 0,
+      "r2Storage": 0.08,
+      "r2ClassAOps": 0.23,
+      "r2ClassBOps": 0.18,
+      "kvReads": 0.10,
+      "kvWrites": 0.05,
+      "total": 0.64
+    },
+    "external": {
+      "vertexAiTts": 0,
+      "stripe": 3,
+      "emailService": 0.10,
+      "total": 3.10
+    },
+    "totalMonthly": 3.74
+  },
+  "projectedMonthlyCosts": {
+    "1000users": {"cf":5,"external":5,"total":10},
+    "10000users": {"cf":10,"external":15,"total":25},
+    "100000users": {"cf":30,"external":50,"total":80},
+    "1000000users": {"cf":150,"external":300,"total":450},
+    "10000000users": {"cf":800,"external":3000,"total":3800}
+  },
+  "costBreakdown": {
+    "vertexAi":"Primary cost driver at scale — TTS generation costs scale with usage",
+    "stripe":"2.9% + $0.30 per transaction — predictable",
+    "r2":"Storage costs grow with user-generated audio content",
+    "workers":"Minimal unless exceeding 100K req/day per worker"
+  },
+  "findings": {
+    "strengths": [
+      "Currently at $0/mo for most services (free tier)",
+      "Self-hosted fonts save $0 vs Google Fonts",
+      "Aggressive caching reduces CDN bandwidth",
+      "No expensive third-party analytics services wired"
+    ],
+    "issues": [
+      "No cost tracking/monitoring system in place",
+      "No budget alerts configured",
+      "No cost attribution per feature/user",
+      "TTS costs invisible — no tracking of per-user TTS spending",
+      "No spending limits on free users (potential cost abuse)",
+      "No cost anomaly detection (unexpected Vertex AI usage spike)"
+    ]
+  },
+  "recommendations": [
+    "Set up GCP budget alerts for Vertex AI (soft: 50%, hard: 100%)",
+    "Track TTS costs per user — display usage in dashboard",
+    "Implement per-user TTS spending limits (soft cap: warn, hard cap: block)",
+    "Add cost tracking/monitoring dashboard",
+    "Cache TTS audio aggressively to avoid regenerating same content",
+    "Set up Cloudflare usage alerts",
+    "Review R2 lifecycle policies to auto-delete old/draft audio",
+    "Consider D1 instead of Turso if staying on Cloudflare ecosystem",
+    "Run with:flags for builds to avoid OOM on CI/CD"
+  ],
+  "score": 55
+}

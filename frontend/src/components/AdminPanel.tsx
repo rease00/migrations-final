@@ -1,23 +1,13 @@
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Activity, AlertTriangle, Coins, Key, Loader2, Megaphone, RefreshCw, Search, Shield, Ticket, Users } from 'lucide-react';
+import { Activity, AlertTriangle, Coins, Key, Loader2, Megaphone, RefreshCw, Shield, Ticket, Users } from 'lucide-react';
 import { useUser } from '../contexts/UserContext';
 import { useConfirmDialog } from '@/ui/useConfirmDialog';
-import {
-  clearAdminUnlockToken,
-  fetchAdminBroadcastNotices,
-  type AdminNotice,
-} from '../services/adminService';
+import { clearAdminUnlockToken, fetchAdminBroadcastNotices, type AdminNotice } from '../services/adminService';
 import { useManagedTabs } from '@/shared/ui/tabs';
 import { AdminPermissionProvider } from '@/features/admin/context/AdminPermissionContext';
-import {
-  ADMIN_MAIN_TAB_ORDER,
-  DEFAULT_ADMIN_MAIN_TAB,
-  type AdminMainTab,
-} from '@/features/admin/model/tabs';
+import { ADMIN_MAIN_TAB_ORDER, DEFAULT_ADMIN_MAIN_TAB, type AdminMainTab } from '@/features/admin/model/tabs';
 import { AdminOpsPage } from '@/features/admin/pages/AdminOpsPage';
-import { sanitizeUiText } from '@/shared/ui/terminology';
 
-// Lazy-loaded page components — each loads only when its tab is visited
 const AdminDashboardPage = lazy(() => import('@/features/admin/pages/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
 const AdminUsersPage = lazy(() => import('@/features/admin/pages/AdminUsersPage').then(m => ({ default: m.AdminUsersPage })));
 const AdminRuntimePage = lazy(() => import('@/features/admin/pages/AdminRuntimePage').then(m => ({ default: m.AdminRuntimePage })));
@@ -35,9 +25,9 @@ interface AdminPanelProps {
 }
 
 const PageSkeleton: React.FC = () => (
-  <div className="flex items-center justify-center p-12">
-    <div className="inline-flex items-center gap-3 text-sm text-gray-400">
-      <RefreshCw size={18} className="animate-spin" />
+  <div className="flex items-center justify-center py-8">
+    <div className="inline-flex items-center gap-2 text-xs text-[color:var(--vf-text-muted)]">
+      <RefreshCw size={14} className="animate-spin" />
       Loading...
     </div>
   </div>
@@ -55,13 +45,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [quickNotices, setQuickNotices] = useState<AdminNotice[]>([]);
   const [isLoadingQuickNotices, setIsLoadingQuickNotices] = useState(false);
 
-  useEffect(() => {
-    if (!user?.uid) {
-      clearAdminUnlockToken();
-    }
-  }, [user?.uid]);
+  useEffect(() => { if (!user?.uid) clearAdminUnlockToken(); }, [user?.uid]);
 
-  // Load broadcast notice count for quick-actions badge
   useEffect(() => {
     if (!adminApiBaseUrl) return;
     setIsLoadingQuickNotices(true);
@@ -83,88 +68,55 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     items: ADMIN_MAIN_TAB_ORDER.map((id) => ({ id })),
     activeId: adminMainTab,
     onChange: setAdminMainTab,
-    label: 'Admin control sections',
+    label: 'Admin sections',
     idBase: 'admin-main-sections',
   });
 
-  const handleOnToast = (message: string, kind: ToastKind = 'info') => {
-    onToast(message, kind);
-  };
-
+  const handleOnToast = (message: string, kind: ToastKind = 'info') => { onToast(message, kind); };
   const showOpsSection = adminMainTab === 'runtime' || adminMainTab === 'safety' || adminMainTab === 'money';
 
-  const quickActions = [
-    {
-      label: 'Broadcast Notice',
-      icon: <Megaphone size={13} />,
-      onClick: () => setAdminMainTab('safety'),
-      badge: activeNoticeCount > 0 ? activeNoticeCount : undefined,
-      badgeClass: 'bg-red-100 text-red-700',
-    },
-    {
-      label: 'Refresh',
-      icon: <RefreshCw size={13} />,
-      onClick: () => window.location.reload(),
-    },
+  const TABS: Array<{ id: AdminMainTab; label: string; icon: React.ReactNode }> = [
+    { id: 'today', label: 'Today', icon: <Shield size={11} /> },
+    { id: 'users', label: 'Users', icon: <Users size={11} /> },
+    { id: 'runtime', label: 'Runtime', icon: <Activity size={11} /> },
+    { id: 'money', label: 'Money', icon: <Coins size={11} /> },
+    { id: 'coupons', label: 'Coupons', icon: <Ticket size={11} /> },
+    { id: 'safety', label: 'Safety', icon: <Key size={11} /> },
   ];
 
   return (
-    <AdminPermissionProvider
-      adminApiBaseUrl={adminApiBaseUrl}
-      onToast={handleOnToast}
-      user={user}
-    >
-      <div className="flex h-[calc(100dvh-10.25rem)] min-h-[30rem] flex-col gap-3 overflow-hidden">
-        <section className="shrink-0 rounded-2xl border border-indigo-100 bg-white p-3 shadow-sm">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-sm font-bold text-gray-800">
-              <Shield size={16} className="text-indigo-600" />
-              Admin Control Plane
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] text-gray-400">Solo-operator console</span>
-            </div>
+    <AdminPermissionProvider adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} user={user}>
+      <div className="flex flex-col gap-0.5 overflow-hidden select-none">
+        {/* Super compact header bar */}
+        <div className="flex items-center justify-between shrink-0 border-b border-[color:var(--vf-border)]/20 px-0.5 py-0.5">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-[color:var(--vf-text)]">Admin</span>
+            <span className="text-[9px] text-[color:var(--vf-text-muted)]">Solo</span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {quickActions.map((action) => (
-              <button
-                key={action.label}
-                onClick={action.onClick}
-                className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-800 transition-colors"
-              >
-                {action.icon}
-                {action.label}
-                {action.badge !== undefined && (
-                  <span className={`ml-0.5 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none ${action.badgeClass}`}>
-                    {action.badge}
-                  </span>
-                )}
-                {action.label === 'Refresh' && isLoadingQuickNotices && (
-                  <Loader2 size={11} className="animate-spin" />
-                )}
+          <div className="flex items-center gap-0.5">
+            {activeNoticeCount > 0 && (
+              <button onClick={() => setAdminMainTab('safety')} className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[9px] font-semibold bg-amber-500/20 text-amber-500 border border-amber-500/30 hover:bg-amber-500/30 transition-colors">
+                <Megaphone size={9} />
+                {activeNoticeCount}
               </button>
-            ))}
+            )}
+            <button onClick={() => window.location.reload()} className="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-semibold text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)] transition-colors">
+              <RefreshCw size={9} className={isLoadingQuickNotices ? 'animate-spin' : ''} />
+            </button>
           </div>
-        </section>
+        </div>
 
-        <div
-          {...adminMainTabs.listProps}
-          className="vf-scrollbar-invisible shrink-0 overflow-x-auto rounded-xl border border-gray-200 bg-white p-1"
-        >
-          <div className="flex min-w-max gap-2">
-            {([
-              ['today', 'Today', <Shield size={13} key="today-icon" />],
-              ['users', 'Users', <Users size={13} key="users-icon" />],
-              ['runtime', 'Runtime', <Activity size={13} key="runtime-icon" />],
-              ['money', 'Money', <Coins size={13} key="money-icon" />],
-              ['coupons', 'Coupons', <Ticket size={13} key="coupons-icon" />],
-              ['safety', 'Safety', <Key size={13} key="safety-icon" />],
-            ] as Array<[AdminMainTab, string, React.ReactNode]>).map(([tabId, label, icon]) => (
+        {/* Ultra compact tab bar */}
+        <div {...adminMainTabs.listProps} className="vf-scrollbar-invisible shrink-0 overflow-x-auto">
+          <div className="flex min-w-max gap-px">
+            {TABS.map(({ id, label, icon }) => (
               <button
-                key={tabId}
-                {...adminMainTabs.getTabProps(tabId)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
-                  adminMainTab === tabId ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-200 bg-white text-gray-700'
+                key={id}
+                {...adminMainTabs.getTabProps(id)}
+                className={`inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold border-b-2 transition-all focus-visible:outline-none ${
+                  adminMainTab === id
+                    ? 'border-[color:var(--vf-accent-primary)] text-[color:var(--vf-accent-primary)] bg-[color:var(--vf-accent-primary-soft)]/30'
+                    : 'border-transparent text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface-soft)]/50'
                 }`}
               >
                 {icon}
@@ -174,11 +126,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
         </div>
 
-        <section
-          {...adminMainTabs.getPanelProps(adminMainTab)}
-          className="min-h-0 flex-1 overflow-hidden"
-        >
-          <div className="h-full min-h-0 space-y-4 overflow-y-auto pr-1">
+        {/* Content area */}
+        <section {...adminMainTabs.getPanelProps(adminMainTab)} className="flex-1 min-h-0 overflow-y-auto">
+          <div className="h-full min-h-0 overflow-y-auto">
             <Suspense fallback={<PageSkeleton />}>
               {adminMainTab === 'today' && (
                 <AdminDashboardPage
@@ -189,53 +139,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 />
               )}
               {adminMainTab === 'users' && (
-                <AdminUsersPage
-                  adminApiBaseUrl={adminApiBaseUrl}
-                  onToast={handleOnToast}
-                  onRefreshEntitlements={onRefreshEntitlements}
-                />
+                <AdminUsersPage adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} onRefreshEntitlements={onRefreshEntitlements} />
               )}
               {adminMainTab === 'runtime' && (
-                <div className="space-y-4">
-                  <AdminRuntimePage
-                    adminApiBaseUrl={adminApiBaseUrl}
-                    onToast={handleOnToast}
-                  />
+                <div className="space-y-0.5">
+                  <AdminRuntimePage adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} />
                 </div>
               )}
               {adminMainTab === 'money' && (
-                <AdminMoneyPage
-                  adminApiBaseUrl={adminApiBaseUrl}
-                  onToast={handleOnToast}
-                  onRefreshEntitlements={onRefreshEntitlements}
-                  onConfirmAction={confirmAction}
-                />
+                <AdminMoneyPage adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} onRefreshEntitlements={onRefreshEntitlements} onConfirmAction={confirmAction} />
               )}
               {adminMainTab === 'coupons' && (
-                <AdminCouponsPage
-                  adminApiBaseUrl={adminApiBaseUrl}
-                  onToast={handleOnToast}
-                />
+                <AdminCouponsPage adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} />
               )}
               {adminMainTab === 'safety' && (
                 <AdminSafetyPage
                   adminApiBaseUrl={adminApiBaseUrl}
                   onToast={handleOnToast}
-                  withSaving={async (key, action, fallback) => {
-                    try { return await action(); }
-                    catch { onToast(fallback || 'Action failed.', 'error'); throw new Error(fallback); }
-                  }}
+                  withSaving={async (key, action, fallback) => { try { return await action(); } catch { onToast(fallback || 'Action failed.', 'error'); throw new Error(fallback); } }}
                   isSaving=""
                 />
               )}
             </Suspense>
-
             {showOpsSection && (
-              <AdminOpsPage
-                adminApiBaseUrl={adminApiBaseUrl}
-                onToast={handleOnToast}
-                initialOpsTab={initialOpsTab}
-              />
+              <AdminOpsPage adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} initialOpsTab={initialOpsTab} />
             )}
           </div>
         </section>

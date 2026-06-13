@@ -1,0 +1,74 @@
+{
+  "agent": "css-design-token-auditor",
+  "scores": {
+    "tokenConsistency": 55,
+    "tokenCoverage": 45,
+    "darkMode": 70,
+    "typography": 50,
+    "spacingScale": 85,
+    "colorContrast": 60,
+    "overall": 62
+  },
+  "themeTokens": {
+    "frontend": { "colorCount": 25, "fontCount": 3, "spacingCount": 24, "radiusCount": 3, "shadowCount": 3, "zIndexCount": 7, "motionCount": 3, "typographyScale": 8, "breakpoints": [], "hasThemeBlock": true, "importsTokensCSS": true, "importsIndexCSS": true, "hasFontFaces": true },
+    "apps_landing": { "colorCount": 0, "fontCount": 0, "spacingCount": 0, "radiusCount": 0, "shadowCount": 0, "zIndexCount": 0, "motionCount": 0, "typographyScale": 0, "breakpoints": [], "hasThemeBlock": false, "importsTokensCSS": false, "importsIndexCSS": false, "hasFontFaces": false },
+    "apps_studio": { "colorCount": 0, "fontCount": 0, "spacingCount": 0, "radiusCount": 0, "shadowCount": 0, "zIndexCount": 0, "motionCount": 0, "typographyScale": 0, "breakpoints": [], "hasThemeBlock": false, "importsTokensCSS": false, "importsIndexCSS": false, "hasFontFaces": false }
+  },
+  "namingConflicts": [
+    {"token": "--lp-accent vs --vf-accent-primary", "file": "frontend/src/features/landing/MarketingLanding.css vs tokens.css", "severity": "high", "note": "Landing page defines own --lp-accent instead of using --vf-accent-primary directly"},
+    {"token": "--lp-accent2 vs --vf-accent-secondary", "file": "frontend/src/features/landing/MarketingLanding.css", "severity": "high", "note": "Duplicate --lp-* token system drifts from --vf-* system"},
+    {"token": "--lp-surface vs --vf-surface", "file": "frontend/src/features/landing/MarketingLanding.css", "severity": "medium", "note": "Different values for same semantic name: lp-surface=rgba(10,16,32,0.62) vs vf-surface"},
+    {"token": "--lp-border vs --vf-border", "file": "frontend/src/features/landing/MarketingLanding.css", "severity": "medium"},
+    {"token": "--lp-text vs --vf-text", "file": "frontend/src/features/landing/MarketingLanding.css", "severity": "medium"}
+  ],
+  "hardcodedValues": [
+    {"value": "#040b18", "file": "frontend/src/components/auth/FuturisticAuthScreen.tsx", "line": 33, "severity": "high"},
+    {"value": "#0a0a0f", "file": "frontend/app/routes/upcoming-soon.tsx", "line": 12, "severity": "high"},
+    {"value": "#060a12 / #0a0f1a / #0c1420 / #080e18", "file": "frontend/src/components/LiveWallpaper.tsx", "line": 246, "severity": "high"},
+    {"value": "#f0f4fa / #eaf1f8 / #e5edf5 / #ecf2f8", "file": "frontend/src/components/LiveWallpaper.tsx", "line": 248, "severity": "high"},
+    {"value": "#0f1a2e / #0a111e / #070c16 / #050912", "file": "frontend/src/components/auth/CanvasWallpaper.tsx", "line": 76, "severity": "high"},
+    {"value": "#78EBD1", "file": "frontend/src/components/auth/AuthPanel.tsx", "line": 151, "severity": "medium"},
+    {"value": "#151b25", "file": "apps/studio/src/ui/RouteErrorBoundary.tsx", "line": 60, "severity": "high"},
+    {"value": "#47d6ca", "file": "apps/studio/src/ui/RouteErrorBoundary.tsx", "line": 64, "severity": "high"},
+    {"value": "#0d1117", "file": "apps/studio/src/ui/RouteErrorBoundary.tsx", "line": 73, "severity": "high"},
+    {"value": "#0a0a0f", "file": "apps/studio/src/shared/ui/RouteErrorBoundary.tsx", "line": 20, "severity": "high"},
+    {"value": "~50 hardcoded slate colors", "file": "frontend/src/styles/login.css", "severity": "high"},
+    {"value": "#2dd4bf / #f43f5e / #818cf8 / #f59e0b / #38e8d0 / #22d3ee", "file": "apps/studio/src/shared/notifications/NotificationUI.tsx", "severity": "high"}
+  ],
+  "darkModeGaps": [
+    {"description": "No @media (prefers-color-scheme: dark) — class-only dark mode", "file": "frontend/src/styles/tokens.css", "severity": "medium"},
+    {"description": ".vf-hybrid-light has no dark mode override", "file": "frontend/src/styles/tokens.css", "severity": "medium"},
+    {"description": "auth-onboarding.css hardcodes dark backgrounds instead of using tokens", "file": "frontend/src/styles/auth-onboarding.css", "severity": "high"},
+    {"description": "login.css has 50+ hardcoded colors for both light/dark", "file": "frontend/src/styles/login.css", "severity": "high"}
+  ],
+  "contrastIssues": [
+    {"description": "--color-highlight light mode (#b45309) on #f4f7fb may have insufficient contrast (~3.5:1)", "severity": "medium"},
+    {"description": "--vf-surface-2 on --vf-bg in light mode: almost invisible (ΔE < 3)", "severity": "low"}
+  ],
+  "missingImports": [
+    {"description": "apps/landing/app/globals.css does not import tokens.css, index.css, or component CSS", "severity": "critical"},
+    {"description": "apps/studio/app/globals.css does not import tokens.css, index.css, or component CSS", "severity": "critical"}
+  ],
+  "unusedTokens": [
+    {"token": "--vf-accent", "file": "frontend/src/styles/tokens.css", "note": "Used in broken ::selection rule: var(--vf-accent/30) — invalid syntax"},
+    {"token": "--shadow-vf-glow / --shadow-vf-glow-strong / --shadow-vf-elevation", "file": "frontend/src/styles/tokens.css", "note": "Legacy purple-hardcoded shadows not matching teal/cyan brand"},
+    {"token": "--color-vf-success/warning/error/info", "file": "frontend/app/globals.css", "note": "Declared twice in @theme — first declarations are dead code"},
+    {"token": "--vf-shadow-color", "file": "frontend/src/styles/tokens.css", "note": "Defined but never referenced by any shadow token"}
+  ],
+  "criticalIssues": [
+    "apps/landing/app/globals.css missing all design token imports — no @theme, no tokens.css, no index.css",
+    "apps/studio/app/globals.css missing all design token imports — no @theme, no tokens.css, no index.css",
+    "Duplicate --lp-* token system in MarketingLanding.css (~100+ usage sites) drifts from --vf-* system",
+    "Broken CSS: ::selection { background: var(--vf-accent/30); } — invalid variable syntax"
+  ],
+  "warnings": [
+    "VFFraunces uses font-display: optional instead of swap",
+    "All @font-face use local() only — no network URL fallback",
+    "No @media (prefers-color-scheme: dark) — only class-based dark mode",
+    "--color-vf-success/warning/error/info declared twice in @theme",
+    "--vf-surface-card, --vf-surface-hero, --elev-1/2/3 not mapped in @theme",
+    "login.css has ~50 hardcoded hex values instead of CSS variables",
+    "LiveWallpaper.tsx and CanvasWallpaper.tsx hardcode gradient stops"
+  ],
+  "score": 62
+}

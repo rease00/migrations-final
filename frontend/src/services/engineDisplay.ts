@@ -1,21 +1,24 @@
 import { ActiveTtsEngineKey, GenerationSettings } from '@/types';
 
 const normalizeActiveEngine = (engine: GenerationSettings['engine']): ActiveTtsEngineKey =>
-  engine === 'PRIME' ? 'PRIME' : 'VECTOR';
+  engine === 'PRIME_V2' ? 'PRIME_V2' : engine === 'PRIME' ? 'PRIME' : 'VECTOR';
 
 export const ENGINE_DISPLAY_NAMES: Record<ActiveTtsEngineKey, string> = {
   VECTOR: 'Vector',
   PRIME: 'Prime',
+  PRIME_V2: 'Prime V2',
 };
 
 export const ENGINE_COMPACT_LABELS: Record<ActiveTtsEngineKey, string> = {
   VECTOR: 'Vector',
   PRIME: 'Prime',
+  PRIME_V2: 'Prime V2',
 };
 
 export const ENGINE_RUNTIME_SUBLABELS: Record<ActiveTtsEngineKey, string> = {
   VECTOR: 'Vector voice engine',
   PRIME: 'Prime voice engine',
+  PRIME_V2: 'Prime V2 next-gen voice engine',
 };
 
 const TTS_ENGINE_TEXT_REPLACEMENTS: Array<[RegExp, string]> = [

@@ -20,6 +20,7 @@ interface AuthPanelProps {
   infoMsg: string | null;
   verificationLink?: string | null;
   onForgotPassword: () => void;
+  turnstileSiteKey?: string;
 }
 
 type FieldKey = 'displayName' | 'email' | 'password' | 'confirmPassword';
@@ -62,6 +63,7 @@ export function AuthPanel({
   mode, setMode, email, setEmail, password, setPassword,
   displayName, setDisplayName, confirmPassword, setConfirmPassword,
   isLoading, onSubmit, onGoogleSignIn, errorMsg, infoMsg, verificationLink, onForgotPassword,
+  turnstileSiteKey,
 }: AuthPanelProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -146,7 +148,7 @@ export function AuthPanel({
       {verificationLink && (
         <div className="vf-auth-alert vf-auth-alert--info" style={{wordBreak: 'break-all'}}>
           <AlertCircle aria-hidden="true" size={14} className="shrink-0 mt-0.5" />
-          <span>Verify your email: <a href={verificationLink} target="_blank" rel="noreferrer" style={{textDecoration: 'underline', color: '#78EBD1'}}>Click here</a></span>
+          <span>Verify your email: <a href={verificationLink} target="_blank" rel="noreferrer" className="vf-auth-inline-link">Click here</a></span>
         </div>
       )}
 
@@ -324,6 +326,17 @@ export function AuthPanel({
             Need help signing in?
           </button>
         )}
+
+        {/* Cloudflare Turnstile bot protection widget
+            Auto-renders when the Turnstile API script loads.
+            The site key is a public value (safe to embed in HTML). */}
+        <div
+          className="cf-turnstile mt-4 flex justify-center"
+          data-sitekey={turnstileSiteKey || '1x00000000000000000000AA'}
+          data-theme="dark"
+          data-size="normal"
+          data-callback="onTurnstileSuccess"
+        />
 
         <button type="submit" disabled={isLoading}
           className="vf-auth-submit-btn">

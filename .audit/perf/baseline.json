@@ -1,0 +1,69 @@
+{
+  "timestamp": "2026-06-11T00:00:00.000Z",
+  "project": "V-Flow AI",
+  "buildDuration": 24.75,
+  "totalClientChunks": 66,
+  "clientChunksBelowMinSize": 8,
+  "emptyChunks": ["api.v2.ops", "api.v2.tts", "api.v2.voiceClone", "robots.txt", "sitemap.xml"],
+  "totalJsGzip": 0,
+  "totalCssGzip": 47440,
+  "observations": [
+    "api.auth chunk is 763KB (194KB gzip) — likely includes better-auth + Firebase + all auth dep trees",
+    "vendor-motion at 127KB (42KB gzip) is single largest vendor chunk",
+    "vendor-radix at 93KB (32KB gzip) — all radix imports in one chunk",
+    "entry.client at 188KB (59KB gzip) — bootstrap chunk is too large",
+    "5 empty chunks suggest dead routes or misconfigured lazy loading",
+    "Root CSS at 286KB (41KB gzip) — very large single CSS file",
+    "api.auth chunk alone is 29.2% of total JS",
+    "Server build MainApp is 307KB — heavy SSR component"
+  ],
+  "largestChunks": {
+      "api.auth": { "size": 763470, "gzip": 193610, "pctOfTotal": 29.2 },
+      "entry.client": { "size": 187600, "gzip": 59310, "pctOfTotal": 7.2 },
+      "MainApp": { "size": 164200, "gzip": 46730, "pctOfTotal": 6.3 },
+      "ReaderView": { "size": 137190, "gzip": 36740, "pctOfTotal": 5.2 },
+      "vendor-motion": { "size": 127330, "gzip": 41980, "pctOfTotal": 4.9 },
+      "library": { "size": 121610, "gzip": 40980, "pctOfTotal": 4.6 },
+      "vendor-radix": { "size": 93360, "gzip": 32290, "pctOfTotal": 3.6 },
+      "Profile": { "size": 73560, "gzip": 17850, "pctOfTotal": 2.8 },
+      "vendor-icons": { "size": 50790, "gzip": 10220, "pctOfTotal": 1.9 }
+    },
+    "vendorChunks": {
+      "vendor-radix": { "size": 93360, "gzip": 32290 },
+      "vendor-motion": { "size": 127330, "gzip": 41980 },
+      "vendor-state": { "size": 12670, "gzip": 5080 },
+      "vendor-icons": { "size": 50790, "gzip": 10220 },
+      "vendor-misc": { "size": 38490, "gzip": 12960 }
+    },
+    "css": {
+      "root": { "size": 285680, "gzip": 40910 },
+      "landing": { "size": 32540, "gzip": 6530 }
+    },
+    "ssrBuild": {
+      "server-build": { "size": 950220 },
+      "MainApp": { "size": 306580 },
+      "ReaderView": { "size": 211090 },
+      "Profile": { "size": 118200 },
+      "VoiceCloningTabContent": { "size": 109270 },
+      "AdminTabContent": { "size": 101730 },
+      "geminiService": { "size": 86400 }
+    }
+  },
+  "performanceBudget": {
+    "lighthousePerformance": { "target": 90, "current": "unknown" },
+    "fcp": { "target": 1500, "current": "unknown" },
+    "lcp": { "target": 2500, "current": "unknown" },
+    "tbt": { "target": 200, "current": "unknown" },
+    "cls": { "target": 0.1, "current": "unknown" },
+    "jsBundleInitialGzip": { "target": 153600, "current": 59310 },
+    "ttfb": { "target": 200, "current": "unknown" },
+    "dbQueryP99": { "target": 50, "current": "unknown" },
+    "workerCpu": { "target": 5, "current": "unknown" }
+  },
+  "frontendDependencies": {
+    "framer-motion": "12.40.0 (bundled ~127KB gzip:42KB in vendor-motion)",
+    "lucide-react": "0.554.0 (bundled ~62KB gzip:12KB in vendor-icons)",
+    "@radix-ui/*": "multiple packages bundled ~93KB gzip:32KB in vendor-radix",
+    "zustand": "5.0.12 (bundled ~9KB gzip:3.5KB in vendor-state)"
+  }
+}

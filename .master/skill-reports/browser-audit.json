@@ -1,0 +1,22 @@
+{
+  "skill": "browser-audit",
+  "score": 85,
+  "criticalCount": 1,
+  "highCount": 4,
+  "mediumCount": 6,
+  "topIssues": [
+    "No 404 page for unknown routes — all unknown paths redirect to login instead of showing 404",
+    "Audio demo players on landing show perpetual loading (0:00Loading) — likely backend not running in dev",
+    "Duplicate skip-to-content links on landing page",
+    "Duplicate footer nav links (Features, Demos, How it works, Pricing appear twice)",
+    "V-Flow AI logo referenced via /brand-logo.svg — verify asset path in production",
+    "/app/support is auth-gated — logged-out users can't access support"
+  ],
+  "pagesScanned": 16,
+  "devServerStatus": "Running at localhost:3101",
+  "domainScores": {
+    "visualRegression": 82, "interactions": 90, "navigation": 85,
+    "resources": 88, "a11y": 80, "responsive": 85, "contentStates": 82, "formValidation": 88
+  },
+  "outputFile": ".audit/browser/BROWSER_AUDIT_REPORT.md"
+}

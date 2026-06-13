@@ -1,0 +1,195 @@
+{
+  "agent": "api-designer",
+  "timestamp": "2026-06-11T12:05:00.000Z",
+  "featureName": "V-Flow AI Full Re-Architecture",
+  "designPrinciples": [
+    "RESTful API design with consistent URL patterns",
+    "Zod validation on all request/response bodies",
+    "Cloudflare native rate limiting via wrangler.jsonc",
+    "Pagination via cursor-based (not offset) for all list endpoints",
+    "Auth via better-auth session token cookie",
+    "Error responses follow consistent JSON envelope: {error: {code, message, details?}}"
+  ],
+  "workerAllocation": {
+    "landingWorker": {
+      "type": "Pages SSR Function",
+      "routes": ["/", "/about", "/pricing", "/blog", "/blog/*", "/docs", "/docs/*", "/contact", "/legal/*"],
+      "purpose": "SSR landing pages with full SEO"
+    },
+    "authFunctions": {
+      "type": "Pages Function (middleware)",
+      "routes": ["/api/auth/*", "/api/me"],
+      "purpose": "better-auth handler as Pages Function middleware"
+    },
+    "appWorker": {
+      "type": "Pages SPA Function",
+      "routes": ["/app/*", "/api/app/*"],
+      "purpose": "Main SPA app shell + app-specific API routes"
+    },
+    "novelWorker": {
+      "type": "Dedicated Worker",
+      "routes": ["/api/novels/*", "/api/chapters/*", "/api/categories"],
+      "purpose": "Novel and chapter CRUD operations"
+    },
+    "ttsWorker": {
+      "type": "Dedicated Worker",
+      "routes": ["/api/tts/*", "/api/voice-clones/*"],
+      "purpose": "TTS generation, voice clone management, audio lifecycle"
+    },
+    "billingWorker": {
+      "type": "Dedicated Worker",
+      "routes": ["/api/billing/*", "/api/subscriptions/*"],
+      "purpose": "Subscription management, Stripe webhook handling"
+    },
+    "adminWorker": {
+      "type": "Dedicated Worker",
+      "routes": ["/api/admin/*"],
+      "purpose": "Admin operations, analytics, user management"
+    },
+    "ttsQueueConsumer": {
+      "type": "Queue Consumer Worker",
+      "routes": ["queue: vf-tts-jobs"],
+      "purpose": "Process TTS jobs asynchronously from queue"
+    },
+    "cronWorker": {
+      "type": "Cron Trigger Worker",
+      "routes": ["cron: 0 */6 * * * (every 6 hours)"],
+      "purpose": "Cleanup expired TTS audio, aggregate usage stats"
+    }
+  },
+  "endpoints": [
+    {
+      "group": "Auth (better-auth)",
+      "handler": "authPagesFunction",
+      "endpoints": [
+        {"method": "POST", "path": "/api/auth/sign-in/email", "description": "Sign in with email/password", "auth": false, "rateLimit": "standard"},
+        {"method": "POST", "path": "/api/auth/sign-up/email", "description": "Sign up with email/password", "auth": false, "rateLimit": "strict"},
+        {"method": "POST", "path": "/api/auth/sign-in/google", "description": "Sign in with Google OAuth", "auth": false, "rateLimit": "standard"},
+        {"method": "POST", "path": "/api/auth/sign-out", "description": "Sign out current session", "auth": true, "rateLimit": "standard"},
+        {"method": "GET", "path": "/api/auth/me", "description": "Get current user profile", "auth": true, "rateLimit": "standard"},
+        {"method": "POST", "path": "/api/auth/forgot-password", "description": "Request password reset email", "auth": false, "rateLimit": "strict"},
+        {"method": "POST", "path": "/api/auth/reset-password", "description": "Reset password with token", "auth": false, "rateLimit": "strict"},
+        {"method": "POST", "path": "/api/auth/update-profile", "description": "Update user profile", "auth": true, "rateLimit": "standard"}
+      ]
+    },
+    {
+      "group": "Novels",
+      "handler": "novelWorker",
+      "endpoints": [
+        {"method": "GET", "path": "/api/novels", "description": "List user's novels (paginated)", "auth": true, "rateLimit": "standard", "query": "cursor, limit, status, categoryId"},
+        {"method": "POST", "path": "/api/novels", "description": "Create a new novel", "auth": true, "rateLimit": "standard", "body": "title, description?, coverImageUrl?, categoryId?, language?, tags?"},
+        {"method": "GET", "path": "/api/novels/:id", "description": "Get novel details with chapters", "auth": true, "rateLimit": "standard"},
+        {"method": "PUT", "path": "/api/novels/:id", "description": "Update novel", "auth": true, "rateLimit": "standard", "body": "title?, description?, coverImageUrl?, categoryId?, status?, language?, tags?"},
+        {"method": "DELETE", "path": "/api/novels/:id", "description": "Soft-delete novel", "auth": true, "rateLimit": "standard"},
+        {"method": "POST", "path": "/api/novels/:id/publish", "description": "Publish novel", "auth": true, "rateLimit": "standard"},
+        {"method": "GET", "path": "/api/novels/:id/chapters", "description": "List chapters for a novel", "auth": true, "rateLimit": "standard"}
+      ]
+    },
+    {
+      "group": "Chapters",
+      "handler": "novelWorker",
+      "endpoints": [
+        {"method": "POST", "path": "/api/chapters", "description": "Create chapter in a novel", "auth": true, "rateLimit": "standard", "body": "novelId, title?, content, chapterNumber, sortOrder?"},
+        {"method": "GET", "path": "/api/chapters/:id", "description": "Get chapter with content", "auth": true, "rateLimit": "standard"},
+        {"method": "PUT", "path": "/api/chapters/:id", "description": "Update chapter", "auth": true, "rateLimit": "standard", "body": "title?, content?, chapterNumber?, sortOrder?"},
+        {"method": "DELETE", "path": "/api/chapters/:id", "description": "Soft-delete chapter", "auth": true, "rateLimit": "standard"}
+      ]
+    },
+    {
+      "group": "TTS",
+      "handler": "ttsWorker",
+      "endpoints": [
+        {"method": "POST", "path": "/api/tts/generate", "description": "Submit TTS generation job", "auth": true, "rateLimit": "tts (15 RPM)", "body": "text, novelId?, chapterId?, voiceCloneId?, language?"},
+        {"method": "GET", "path": "/api/tts/jobs", "description": "List user's TTS jobs (paginated)", "auth": true, "rateLimit": "standard", "query": "cursor, limit, status"},
+        {"method": "GET", "path": "/api/tts/jobs/:id", "description": "Get TTS job status", "auth": true, "rateLimit": "standard"},
+        {"method": "GET", "path": "/api/tts/audio", "description": "List user's TTS audio files (paginated)", "auth": true, "rateLimit": "standard", "query": "cursor, limit, novelId?"},
+        {"method": "GET", "path": "/api/tts/audio/:id/url", "description": "Get presigned download URL for audio", "auth": true, "rateLimit": "standard"},
+        {"method": "DELETE", "path": "/api/tts/audio/:id", "description": "Delete TTS audio (marks expired)", "auth": true, "rateLimit": "standard"}
+      ]
+    },
+    {
+      "group": "Voice Clones",
+      "handler": "ttsWorker",
+      "endpoints": [
+        {"method": "POST", "path": "/api/voice-clones", "description": "Create voice clone from samples", "auth": true, "rateLimit": "voiceClone (15 RPM)", "body": "name, description?, gender?, accent?"},
+        {"method": "GET", "path": "/api/voice-clones", "description": "List user's voice clones", "auth": true, "rateLimit": "standard"},
+        {"method": "GET", "path": "/api/voice-clones/:id", "description": "Get voice clone details", "auth": true, "rateLimit": "standard"},
+        {"method": "PUT", "path": "/api/voice-clones/:id", "description": "Update voice clone", "auth": true, "rateLimit": "standard"},
+        {"method": "DELETE", "path": "/api/voice-clones/:id", "description": "Soft-delete voice clone", "auth": true, "rateLimit": "standard"},
+        {"method": "POST", "path": "/api/voice-clones/:id/samples", "description": "Upload voice sample to clone", "auth": true, "rateLimit": "voiceClone (15 RPM)"},
+        {"method": "DELETE", "path": "/api/voice-clones/:id/samples/:sampleId", "description": "Delete voice sample", "auth": true, "rateLimit": "standard"}
+      ]
+    },
+    {
+      "group": "Billing",
+      "handler": "billingWorker",
+      "endpoints": [
+        {"method": "GET", "path": "/api/subscriptions", "description": "Get current subscription", "auth": true, "rateLimit": "standard"},
+        {"method": "POST", "path": "/api/subscriptions/create", "description": "Create/upgrade subscription", "auth": true, "rateLimit": "standard"},
+        {"method": "POST", "path": "/api/subscriptions/cancel", "description": "Cancel subscription", "auth": true, "rateLimit": "standard"},
+        {"method": "POST", "path": "/api/billing/webhook/stripe", "description": "Stripe webhook handler", "auth": false, "rateLimit": "standard"},
+        {"method": "GET", "path": "/api/billing/invoices", "description": "List invoices (paginated)", "auth": true, "rateLimit": "standard"},
+        {"method": "GET", "path": "/api/billing/invoices/:id", "description": "Get invoice details", "auth": true, "rateLimit": "standard"},
+        {"method": "GET", "path": "/api/wallet", "description": "Get wallet balance and transactions", "auth": true, "rateLimit": "standard"}
+      ]
+    },
+    {
+      "group": "Admin",
+      "handler": "adminWorker",
+      "endpoints": [
+        {"method": "GET", "path": "/api/admin/users", "description": "List all users (paginated)", "auth": true, "role": "admin", "rateLimit": "admin"},
+        {"method": "GET", "path": "/api/admin/users/:id", "description": "Get user details", "auth": true, "role": "admin", "rateLimit": "admin"},
+        {"method": "PATCH", "path": "/api/admin/users/:id", "description": "Update user (ban, role change)", "auth": true, "role": "admin", "rateLimit": "admin"},
+        {"method": "GET", "path": "/api/admin/analytics", "description": "Get platform analytics", "auth": true, "role": "admin", "rateLimit": "admin"},
+        {"method": "GET", "path": "/api/admin/analytics/tts", "description": "TTS usage analytics", "auth": true, "role": "admin", "rateLimit": "admin"},
+        {"method": "GET", "path": "/api/admin/system/health", "description": "System health check", "auth": true, "role": "admin", "rateLimit": "admin"}
+      ]
+    },
+    {
+      "group": "Categories",
+      "handler": "novelWorker",
+      "endpoints": [
+        {"method": "GET", "path": "/api/categories", "description": "List all categories", "auth": false, "rateLimit": "standard"},
+        {"method": "POST", "path": "/api/categories", "description": "Create category", "auth": true, "role": "admin", "rateLimit": "admin"}
+      ]
+    },
+    {
+      "group": "Health",
+      "handler": "appWorker",
+      "endpoints": [
+        {"method": "GET", "path": "/api/health", "description": "Basic health check", "auth": false, "rateLimit": "none"}
+      ]
+    }
+  ],
+  "sharedZodSchemas": {
+    "pagination": {
+      "cursor": "z.string().optional()",
+      "limit": "z.coerce.number().int().min(1).max(100).default(20)"
+    },
+    "error": {
+      "code": "z.string()",
+      "message": "z.string()",
+      "details": "z.any().optional()"
+    },
+    "id": "z.string().min(1, 'ID is required')",
+    "timestamp": "z.number().int().positive()"
+  },
+  "rateLimitTiers": {
+    "tts": {"rpm": 15, "description": "TTS generation and voice cloning — strictest tier"},
+    "voiceClone": {"rpm": 15, "description": "Voice cloning operations"},
+    "standard": {"rpm": 60, "description": "General API access"},
+    "strict": {"rpm": 10, "description": "Auth operations (sign-up, password reset)"},
+    "admin": {"rpm": 300, "description": "Admin operations"},
+    "none": {"rpm": -1, "description": "No rate limit (health check)"}
+  },
+  "errorResponses": {
+    "400": {"code": "BAD_REQUEST", "message": "Invalid request body or parameters"},
+    "401": {"code": "UNAUTHORIZED", "message": "Authentication required"},
+    "403": {"code": "FORBIDDEN", "message": "Insufficient permissions"},
+    "404": {"code": "NOT_FOUND", "message": "Resource not found"},
+    "409": {"code": "CONFLICT", "message": "Resource already exists or state conflict"},
+    "429": {"code": "RATE_LIMITED", "message": "Too many requests", "retryAfter": "seconds"},
+    "500": {"code": "INTERNAL_ERROR", "message": "An unexpected error occurred"}
+  },
+  "outputFile": ".design/audit-architecture/reports/api-designer.json"
+}

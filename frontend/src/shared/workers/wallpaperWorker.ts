@@ -97,7 +97,7 @@ let dpr = 1;
 let lastFrameMs = 0;
 let running = false;
 let rafId: number | null = null;
-let colors = { accent: '#47d6ca', accent2: '#4f7cff', accent3: '#f3b86b' };
+let colors = { accent: '#38e8d0', accent2: '#4f7cff', accent3: '#f3b86b' };
 let elapsedTime = 0;
 
 // Scene objects
@@ -421,10 +421,10 @@ const drawBackground = () => {
 
   const baseGrad = ctx.createLinearGradient(0, 0, width * 0.7, height);
   if (isDark) {
-    baseGrad.addColorStop(0, '#060a12');
-    baseGrad.addColorStop(0.35, '#0a0f1a');
-    baseGrad.addColorStop(0.7, '#0c1420');
-    baseGrad.addColorStop(1, '#080e18');
+    baseGrad.addColorStop(0, '#0a0e14');
+    baseGrad.addColorStop(0.35, '#0a0e14');
+    baseGrad.addColorStop(0.7, '#0a0e14');
+    baseGrad.addColorStop(1, '#0a0e14');
   } else {
     baseGrad.addColorStop(0, '#f0f4fa');
     baseGrad.addColorStop(0.35, '#eaf1f8');

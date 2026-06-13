@@ -2,7 +2,6 @@ import { DEFAULT_UI_BRAND_THEME, UI_BRAND_THEME_CONFIGS, resolveUiBrandThemeId, 
 
 export type UiThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedUiThemeMode = 'light' | 'dark';
-export type UiMotionLevel = 'off' | 'balanced' | 'rich';
 
 /**
  * SSR-safe theme application helpers.
@@ -19,7 +18,6 @@ export type UiMotionLevel = 'off' | 'balanced' | 'rich';
  */
 
 export const DEFAULT_UI_THEME_MODE: UiThemeMode = 'dark';
-export const DEFAULT_UI_MOTION_LEVEL: UiMotionLevel = 'rich';
 export const DEFAULT_UI_FONT_SCALE = 1.0;
 
 const setDatasetValue = (element: HTMLElement, key: string, value: string | null): void => {
@@ -102,27 +100,12 @@ const snapshotThemeState = (body: HTMLElement, root: HTMLElement) => ({
   rootVfBrandTheme: root.dataset.vfBrandTheme || null,
 });
 
-const snapshotMotionState = (body: HTMLElement) => ({
-  bodyMotion: body.dataset.motion || null,
-  bodyVfMotionOff: body.classList.contains('vf-motion-off'),
-  bodyVfMotionBalanced: body.classList.contains('vf-motion-balanced'),
-  bodyVfMotionRich: body.classList.contains('vf-motion-rich'),
-});
-
 export const resolveUiThemeMode = (value: string | null | undefined): UiThemeMode => {
   const token = String(value || '').trim().toLowerCase();
   if (token === 'light' || token === 'dark' || token === 'system') {
     return token;
   }
   return DEFAULT_UI_THEME_MODE;
-};
-
-export const resolveUiMotionLevel = (value: string | null | undefined): UiMotionLevel => {
-  const token = String(value || '').trim().toLowerCase();
-  if (token === 'off' || token === 'balanced' || token === 'rich') {
-    return token;
-  }
-  return DEFAULT_UI_MOTION_LEVEL;
 };
 
 export const resolveUiFontScale = (value: string | null | undefined): number => {
@@ -229,26 +212,6 @@ export const applyBrandThemeToDocument = (
   };
 };
 
-export const applyMotionLevelToDocument = (
-  doc: Pick<Document, 'body'>,
-  motionLevel: UiMotionLevel,
-): (() => void) => {
-  const body = doc.body;
-  const previous = snapshotMotionState(body);
-
-  setDatasetValue(body, 'motion', motionLevel);
-  body.classList.toggle('vf-motion-off', motionLevel === 'off');
-  body.classList.toggle('vf-motion-balanced', motionLevel === 'balanced');
-  body.classList.toggle('vf-motion-rich', motionLevel === 'rich');
-
-  return () => {
-    setDatasetValue(body, 'motion', previous.bodyMotion);
-    body.classList.toggle('vf-motion-off', previous.bodyVfMotionOff);
-    body.classList.toggle('vf-motion-balanced', previous.bodyVfMotionBalanced);
-    body.classList.toggle('vf-motion-rich', previous.bodyVfMotionRich);
-  };
-};
-
 export const applyStaticModeToDocument = (
   doc: Pick<Document, 'body'>,
   staticMode: boolean,
@@ -273,7 +236,5 @@ export const applyFontScaleToDocument = (
 };
 
 export const readUiThemeModeFromStorage = (value: string | null | undefined): UiThemeMode => resolveUiThemeMode(value);
-
-export const readUiMotionLevelFromStorage = (value: string | null | undefined): UiMotionLevel => resolveUiMotionLevel(value);
 
 export const readUiBrandThemeFromStorage = (value: string | null | undefined): UiBrandThemeId => resolveUiBrandThemeId(value || DEFAULT_UI_BRAND_THEME);

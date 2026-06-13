@@ -1,0 +1,237 @@
+{
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "featureName": "V-Flow AI Full Re-Architecture",
+  "personas": [
+    {
+      "name": "End User (Writer/Content Creator)",
+      "description": "Creates novels, generates TTS audio, manages voice clones, publishes content",
+      "goals": ["Generate high-quality TTS audio", "Create and manage voice clones", "Write and publish novels", "Manage billing and subscription"]
+    },
+    {
+      "name": "Admin",
+      "description": "Manages platform, monitors usage, handles support",
+      "goals": ["Monitor system health", "Manage users and content", "View analytics", "Handle support tickets"]
+    },
+    {
+      "name": "Developer",
+      "description": "Maintains and extends the platform",
+      "goals": ["Clean modular architecture", "CI/CD pipeline", "Observability and debugging", "Cost optimization"]
+    }
+  ],
+  "userStories": [
+    {
+      "id": "US-1",
+      "story": "As a writer, I want to create and write novels using the editor, so that I can produce and publish my work.",
+      "acceptanceCriteria": [
+        "Given I am authenticated, when I navigate to the novel editor, I can create a new novel",
+        "Given I have a novel, when I edit chapters, my progress is auto-saved",
+        "Given I have completed a novel, when I publish it, it becomes publicly accessible"
+      ]
+    },
+    {
+      "id": "US-2",
+      "story": "As a writer, I want to generate TTS audio from my text, so that I can create audiobook versions.",
+      "acceptanceCriteria": [
+        "Given I have text content, when I request TTS generation, audio is created within reasonable time",
+        "Given I have TTS audio, when 7 days pass, the audio is automatically deleted",
+        "Given I reach 15 RPM limit, when I submit another request, I receive a rate limit response"
+      ]
+    },
+    {
+      "id": "US-3",
+      "story": "As a writer, I want to create and manage voice clones, so that my TTS audio uses my chosen voice.",
+      "acceptanceCriteria": [
+        "Given I am authenticated, when I upload voice samples, a voice clone is created",
+        "Given I have voice clones, when I select one for TTS, the output uses that voice",
+        "Given I reach 15 RPM limit, when I clone another voice, I receive a rate limit response"
+      ]
+    },
+    {
+      "id": "US-4",
+      "story": "As a writer, I want to sign in with Google or email, so that I can access my account easily.",
+      "acceptanceCriteria": [
+        "Given I am a new user, when I sign in with Google, my account is created automatically",
+        "Given I am a returning user, when I sign in with email, I use better-auth",
+        "Given I have an account, when I manage my profile, changes are saved immediately"
+      ]
+    },
+    {
+      "id": "US-5",
+      "story": "As a writer, I want to manage my subscription and billing, so that I can access premium features.",
+      "acceptanceCriteria": [
+        "Given I am authenticated, when I view my subscription, I see my current plan and usage",
+        "Given I want to upgrade, when I complete payment, my plan is updated immediately"
+      ]
+    },
+    {
+      "id": "US-6",
+      "story": "As an admin, I want to view platform usage analytics, so that I can make informed decisions.",
+      "acceptanceCriteria": [
+        "Given I am an admin, when I view the dashboard, I see key metrics",
+        "Given I view analytics, when I filter by date range, the data updates appropriately"
+      ]
+    }
+  ],
+  "entities": [
+    "User",
+    "Session",
+    "Account",
+    "Verification",
+    "UserProfile",
+    "Wallet",
+    "Transaction",
+    "Subscription",
+    "Novel",
+    "Chapter",
+    "TTSJob",
+    "TTSAudio",
+    "VoiceClone",
+    "VoiceSample",
+    "BillingInvoice",
+    "BillingReceipt",
+    "ApiKey",
+    "RateLimitLog",
+    "ContentTag",
+    "Category",
+    "AnalyticsEvent"
+  ],
+  "actions": [
+    "signUp", "signIn", "signOut", "manageProfile",
+    "createNovel", "editNovel", "publishNovel", "deleteNovel",
+    "createChapter", "editChapter", "deleteChapter",
+    "generateTTS", "getTTSStatus", "listTTSAudio", "deleteTTSAudio",
+    "createVoiceClone", "listVoiceClones", "deleteVoiceClone",
+    "subscribe", "cancelSubscription", "updatePaymentMethod",
+    "viewBillingHistory", "downloadInvoice",
+    "viewAnalytics", "manageUsers", "manageContent",
+    "uploadToR2", "getPresignedUrl", "deleteFromR2"
+  ],
+  "nfrs": [
+    {
+      "category": "Performance",
+      "requirement": "TTS generation must complete within 30 seconds for 1000-character text",
+      "priority": "high"
+    },
+    {
+      "category": "Performance",
+      "requirement": "Page load must be < 2s on landing page (SSR), < 1s on SPA pages (client-side)",
+      "priority": "high"
+    },
+    {
+      "category": "Scalability",
+      "requirement": "Architecture must scale from free tier to 10M+ users without re-architecture",
+      "priority": "critical"
+    },
+    {
+      "category": "Scalability",
+      "requirement": "Rate limiting at 15 RPM per user for TTS and voice cloning",
+      "priority": "high"
+    },
+    {
+      "category": "Security",
+      "requirement": "OWASP Top 10 compliance, secure auth, input validation, rate limiting",
+      "priority": "critical"
+    },
+    {
+      "category": "Cost",
+      "requirement": "Free tier viable for up to 1K users, $0 cost for personal use, $150/mo at 10M+",
+      "priority": "critical"
+    },
+    {
+      "category": "Storage",
+      "requirement": "TTS audio stored for 7 days only, automatic TTL",
+      "priority": "high"
+    },
+    {
+      "category": "Reliability",
+      "requirement": "Zero-downtime deployments, automated CI/CD",
+      "priority": "high"
+    },
+    {
+      "category": "Compatibility",
+      "requirement": "Turso native (no D1), Cloudflare native rate limiting, Vertex AI REST only",
+      "priority": "critical"
+    },
+    {
+      "category": "SEO",
+      "requirement": "Landing page full SSR with complete SEO metadata, structured data, sitemap",
+      "priority": "high"
+    }
+  ],
+  "integrations": [
+    {
+      "name": "better-auth",
+      "purpose": "Authentication (email + Google OAuth)",
+      "type": "library",
+      "critical": true
+    },
+    {
+      "name": "Turso / libsql",
+      "purpose": "Primary database",
+      "type": "external",
+      "critical": true
+    },
+    {
+      "name": "Cloudflare R2",
+      "purpose": "File storage: audio, images, watermark assets, billing receipts",
+      "type": "external",
+      "critical": true
+    },
+    {
+      "name": "Cloudflare KV",
+      "purpose": "Session cache, rate limit counters, feature flags",
+      "type": "external",
+      "critical": true
+    },
+    {
+      "name": "Cloudflare Queues",
+      "purpose": "Async TTS job processing",
+      "type": "external",
+      "critical": true
+    },
+    {
+      "name": "Cloudflare Rate Limiting",
+      "purpose": "Native rate limiting (15 RPM TTS/VC)",
+      "type": "external",
+      "critical": true
+    },
+    {
+      "name": "Vertex AI REST API",
+      "purpose": "TTS generation, Gemini models (REST only, no gRPC)",
+      "type": "external",
+      "critical": true
+    },
+    {
+      "name": "Google Cloud (3 projects)",
+      "purpose": "Auto-region TTS routing with RPM tracking",
+      "type": "external",
+      "critical": true
+    },
+    {
+      "name": "Stripe",
+      "purpose": "Subscription billing and payment processing",
+      "type": "external",
+      "critical": false
+    },
+    {
+      "name": "Resend",
+      "purpose": "Transactional emails",
+      "type": "external",
+      "critical": false
+    }
+  ],
+  "permissionModel": {
+    "type": "role-based",
+    "roles": ["user", "admin", "superadmin"],
+    "defaultRole": "user"
+  },
+  "dataOwnershipModel": {
+    "type": "user-owned",
+    "exceptions": ["analytics_events (system-owned)", "content_tags (shared)"]
+  },
+  "deletionPolicy": {
+    "type": "soft-delete",
+    "exceptions": ["TTS audio (hard-delete after 7 days TTL)", "sessions (hard-delete on expiry)"]
+  },
+  "outputDir": ".design/audit-architecture/"
+}

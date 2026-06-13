@@ -376,11 +376,7 @@ export const normalizeSettings = (input: unknown): GenerationSettings => {
     preserveDubVoiceTone: typeof value.preserveDubVoiceTone === 'boolean'
       ? value.preserveDubVoiceTone
       : DEFAULT_SETTINGS.preserveDubVoiceTone,
-  uiMotionLevel:
-    value.uiMotionLevel === 'off' || value.uiMotionLevel === 'balanced' || value.uiMotionLevel === 'rich'
-      ? value.uiMotionLevel
-    : (DEFAULT_SETTINGS.uiMotionLevel || 'rich'),
-    multiSpeakerEnabled: typeof value.multiSpeakerEnabled === 'boolean'
+  multiSpeakerEnabled: typeof value.multiSpeakerEnabled === 'boolean'
       ? value.multiSpeakerEnabled
       : DEFAULT_SETTINGS.multiSpeakerEnabled,
     backendApiKey: typeof value.backendApiKey === 'string' ? value.backendApiKey.trim() : DEFAULT_SETTINGS.backendApiKey,

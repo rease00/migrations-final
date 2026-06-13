@@ -1,0 +1,35 @@
+{
+  "sessionId": "browser-audit-20260611-1430",
+  "timestamp": "2026-06-11T14:30:00.000Z",
+  "projectRoot": "c:\\Users\\rease\\Desktop\\vflowai",
+  "devServerUrl": "http://localhost:3100",
+  "stack": {
+    "frontend": "React 19 + React Router v7 (SSR) + Vite 6 + Tailwind CSS 4",
+    "state": "Zustand",
+    "ui": "Radix UI + Framer Motion",
+    "validation": "Zod",
+    "backend": "Cloudflare Workers",
+    "auth": "better-auth",
+    "database": "Drizzle + libsql (Turso/D1)"
+  },
+  "viewportBreakpoints": {
+    "mobile": {"width": 375, "height": 812, "label": "Mobile (iPhone X)"},
+    "tablet": {"width": 768, "height": 1024, "label": "Tablet (iPad)"},
+    "desktop": {"width": 1280, "height": 800, "label": "Desktop"}
+  },
+  "authCredentials": {
+    "email": "admin1@vflowai.com",
+    "password": "rease1999"
+  },
+  "targetPages": [
+    "/",
+    "/landing",
+    "/app/login",
+    "/legal",
+    "/billing"
+  ],
+  "auditDir": ".audit/browser/",
+  "reportsDir": ".audit/browser/reports/",
+  "artifactsDir": ".audit/browser/artifacts/",
+  "screenshotsDir": ".audit/browser/screenshots/"
+}

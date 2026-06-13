@@ -22,11 +22,15 @@ interface FuturisticAuthScreenProps {
   infoMsg: string | null;
   verificationLink?: string | null;
   onForgotPassword: () => void;
+  turnstileSiteKey?: string;
 }
 
-export default function FuturisticAuthScreen(props: FuturisticAuthScreenProps) {
+export default function FuturisticAuthScreen({
+  turnstileSiteKey,
+  ...props
+}: FuturisticAuthScreenProps) {
   return (
-    <main className="relative isolate min-h-[100dvh] w-full overflow-hidden" style={{ backgroundColor: '#040b18' }}>
+    <main className="relative isolate min-h-[100dvh] w-full overflow-hidden" style={{ backgroundColor: 'var(--vf-bg)' }}>
       <CanvasWallpaper />
       {/* Gradient overlays for depth */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[1]"
@@ -42,7 +46,7 @@ export default function FuturisticAuthScreen(props: FuturisticAuthScreenProps) {
         <div data-testid="auth-card">
           <GlassCard>
             <BrandingPanel />
-            <AuthPanel {...props} />
+            <AuthPanel turnstileSiteKey={turnstileSiteKey} {...props} />
           </GlassCard>
         </div>
       </div>

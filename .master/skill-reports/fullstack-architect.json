@@ -1,0 +1,65 @@
+{
+  "skill": "fullstack-architect",
+  "score": 85,
+  "criticalCount": 5,
+  "highCount": 12,
+  "mediumCount": 8,
+  "lowCount": 4,
+  "topIssues": [
+    "Monolith Worker split into 5 domain-specific deploy units: 3 domain Workers + 2 background Workers + Pages Functions as primary compute — reduces blast radius",
+    "JsonTable anti-pattern across 12+ tables replaced with typed columns: 21 tables designed with FK constraints, proper indexes, and composite keys",
+    "Firebase removed — consolidated to better-auth only with Drizzle adapter; Google OAuth preserved",
+    "Vertex AI gRPC replaced with REST-only API calls; 3 GCP project API keys for auto-region TTS routing",
+    "7-day audio TTL enforced via R2 lifecycle policies + DB expiresAt flags + cron cleanup (6h interval)",
+    "AppScreen enum routing replaced with React Router v7 declarative routing — SSR landing + SPA app hybrid",
+    "Rate limiting moved from software/DB to Cloudflare native — 5 tiers (TTS/VC:15, Standard:60, Strict:10, Admin:300, Health:none)",
+    "Wallet extracted from user_profiles into separate wallet + transactions tables",
+    "account_profiles merged into user_profile — single consolidated profile table",
+    "Environment separation designed: local/staging/production with distinct wrangler configs and secret management",
+    "39 API endpoints designed across 8 groups with full Zod validation schemas",
+    "8 Zustand stores designed with typed actions and selectors",
+    "8 deploy units total: 3 Pages Functions + 3 domain Workers + 2 background Workers (was 7 monolith Workers + Pages)",
+    "Cost-optimized architecture: free tier viable for 1K users, $0 personal, ~$150/mo at 10M+",
+    "Dead code hunt mapped: AppScreen, Firebase SDK, gRPC deps, duplicate routes, unused feature modules"
+  ],
+  "outputFile": ".design/audit-architecture/ARCHITECTURE_AUDIT.md",
+  "artifacts": {
+    "requirements": ".design/audit-architecture/requirements.json",
+    "reports": [
+      ".design/audit-architecture/reports/requirements-parser.json",
+      ".design/audit-architecture/reports/data-modeler.json",
+      ".design/audit-architecture/reports/api-designer.json",
+      ".design/audit-architecture/reports/frontend-planner.json",
+      ".design/audit-architecture/reports/deployment-planner.json",
+      ".design/audit-architecture/reports/diagram-composer.json",
+      ".design/audit-architecture/reports/roadmap-writer.json"
+    ],
+    "artifacts": [
+      ".design/audit-architecture/artifacts/diagrams.md",
+      ".design/audit-architecture/artifacts/api-spec.md",
+      ".design/audit-architecture/artifacts/zod-schemas.ts"
+    ],
+    "architectureAudit": ".design/audit-architecture/ARCHITECTURE_AUDIT.md"
+  },
+  "phaseEffort": {
+    "phase1": "3-4 weeks (Foundation & Cleanup)",
+    "phase2": "3-4 weeks (Core Architecture Split)",
+    "phase3": "3-4 weeks (Polish, Security & Scale)",
+    "total": "10-14 weeks (full-time team of 2-3)"
+  },
+  "domainSplitProposal": {
+    "pagesWorkers": 3,
+    "domainWorkers": 3,
+    "backgroundWorkers": 2,
+    "totalDeployUnits": 8
+  },
+  "keyMetrics": {
+    "apiEndpoints": 39,
+    "databaseTables": 21,
+    "zustandStores": 8,
+    "rateLimitTiers": 5,
+    "r2Buckets": 3,
+    "gcpProjects": 3,
+    "deployUnits": 8
+  }
+}

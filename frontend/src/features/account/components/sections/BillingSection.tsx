@@ -8,6 +8,7 @@ import {
 } from '../AccountShared';
 import { Loader2, ExternalLink, CreditCard, Sparkles } from 'lucide-react';
 import { BillingProfileSaveState } from '../../model/types';
+import { cn } from '@/ui/cn';
 
 interface BillingSectionProps {
   isDarkUi: boolean;
@@ -77,11 +78,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
         <button
           type="button"
           onClick={() => { if (typeof window !== 'undefined') window.location.href = '/app/billing'; }}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition-all hover:-translate-y-0.5 active:translate-y-0 shadow-sm ${
-            isDarkUi 
-              ? 'border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:border-white/20 hover:text-white' 
-              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900'
-          }`}
+          className={cn('inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition-all hover:-translate-y-0.5 active:translate-y-0 shadow-sm', isDarkUi ? 'border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:border-white/20 hover:text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900')}
         >
           <CreditCard size={14} className="opacity-70" />
           View Plans
@@ -90,11 +87,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
           <button
             type="button"
             onClick={() => setShowSubscriptionModal(true)}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all hover:-translate-y-0.5 active:translate-y-0 shadow-[0_0_20px_-5px_rgba(255,255,255,0.15)] ${
-              isDarkUi
-                ? 'bg-white text-black hover:bg-slate-200'
-                : 'bg-slate-900 text-white hover:bg-slate-800'
-            }`}
+            className={cn('inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all hover:-translate-y-0.5 active:translate-y-0 shadow-[0_0_20px_-5px_rgba(255,255,255,0.15)]', isDarkUi ? 'bg-white text-black hover:bg-slate-200' : 'bg-slate-900 text-white hover:bg-slate-800')}
           >
             <Sparkles size={14} />
             Upgrade Plan
@@ -104,11 +97,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
           type="button"
           onClick={() => void handleOpenBillingPortal()}
           disabled={isOpeningBillingPortal || !canManageBilling}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 shadow-sm ${
-            isDarkUi 
-              ? 'border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:border-white/20 hover:text-white' 
-              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900'
-          }`}
+          className={cn('inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 shadow-sm', isDarkUi ? 'border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:border-white/20 hover:text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900')}
         >
           {isOpeningBillingPortal ? (
             <Loader2 size={14} className="animate-spin" />
@@ -121,101 +110,79 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Plan Governance Dashboard */}
-        <div className={`relative overflow-hidden rounded-2xl border p-5 transition-all duration-300 ${
-          isDarkUi 
-            ? 'border-white/10 bg-[#0a0a0c]/60 backdrop-blur-md hover:border-white/20 hover:shadow-[0_8px_30px_rgba(0,0,0,0.5)]' 
-            : 'border-slate-200 bg-white/80 backdrop-blur-md hover:border-slate-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]'
-        }`}>
+        <div className={cn('relative overflow-hidden rounded-2xl border p-5 transition-all duration-300', isDarkUi ? 'border-white/10 bg-[#0a0a0c] hover:border-white/20 hover:shadow-[0_8px_30px_rgba(0,0,0,0.5)]' : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]')}>
           <div className="flex items-center justify-between gap-3">
-            <span className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-cyan-400' : 'text-cyan-600'}`}>
+            <span className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-cyan-400' : 'text-cyan-600')}>
               Subscription Lifecycle
             </span>
           </div>
           
           <div className="mt-4 flex flex-col gap-4">
             <div>
-              <div className={`text-xl font-semibold tracking-tight text-vf-text`}>{planName}</div>
+              <div className="text-xl font-semibold tracking-tight text-vf-text">{planName}</div>
               <div className="flex items-center gap-2 mt-1.5">
                  {summary.subscription.active ? (
-                   <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all ${
-                     isDarkUi ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                   }`}>
+                   <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all', isDarkUi ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700')}>
                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                      {humanizeToken(summary.subscription.status || 'Active')}
                    </span>
                  ) : (
-                   <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all ${
-                     isDarkUi ? 'border-white/10 bg-white/5 text-slate-400' : 'border-slate-200 bg-slate-100 text-slate-600'
-                   }`}>
+                   <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all', isDarkUi ? 'border-white/10 bg-white/5 text-slate-400' : 'border-slate-200 bg-slate-100 text-slate-600')}>
                      <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
                      {humanizeToken(summary.subscription.status || 'Inactive')}
                    </span>
                  )}
-                 <span className={`text-xs font-medium tracking-wide ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>
+                 <span className={cn('text-xs font-medium tracking-wide', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>
                    Member since {formatDate(summary.subscription.startedAt)}
                  </span>
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className={`p-4 rounded-xl border transition-all ${
-                isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50'
-              }`}>
-                <div className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Next Renewal</div>
-                <div className={`text-sm font-semibold truncate mt-1 text-vf-text`}>{renewalHeadline || 'Monthly Cycle'}</div>
-                <div className={`text-xs mt-0.5 ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>{renewalDetail || 'Auto-renewal active'}</div>
+              <div className={cn('p-4 rounded-xl border transition-all', isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50')}>
+                <div className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>Next Renewal</div>
+                <div className="text-sm font-semibold truncate mt-1 text-vf-text">{renewalHeadline || 'Monthly Cycle'}</div>
+                <div className={cn('text-xs mt-0.5', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>{renewalDetail || 'Auto-renewal active'}</div>
               </div>
-              <div className={`p-4 rounded-xl border transition-all ${
-                isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50'
-              }`}>
-                <div className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Standard Rate</div>
-                <div className={`text-sm font-semibold mt-1 text-vf-text`}>{isPaidPlan ? formatCurrencyInr(summary.plan.pricing.recurringInr || 0) : 'Gratis Tier'}</div>
-                <div className={`text-xs mt-0.5 ${isDarkUi ? 'text-slate-500' : 'text-slate-400'}`}>Billed securely</div>
+              <div className={cn('p-4 rounded-xl border transition-all', isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50')}>
+                <div className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>Standard Rate</div>
+                <div className="text-sm font-semibold mt-1 text-vf-text">{isPaidPlan ? formatCurrencyInr(summary.plan.pricing.recurringInr || 0) : 'Gratis Tier'}</div>
+                <div className={cn('text-xs mt-0.5', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>Billed securely</div>
               </div>
             </div>
           </div>
         </div>
 
         {/* Financial Logistics */}
-        <div className={`relative overflow-hidden rounded-2xl border p-5 transition-all duration-300 ${
-          isDarkUi 
-            ? 'border-white/10 bg-[#0a0a0c]/60 backdrop-blur-md hover:border-white/20 hover:shadow-[0_8px_30px_rgba(0,0,0,0.5)]' 
-            : 'border-slate-200 bg-white/80 backdrop-blur-md hover:border-slate-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]'
-        }`}>
+        <div className={cn('relative overflow-hidden rounded-2xl border p-5 transition-all duration-300', isDarkUi ? 'border-white/10 bg-[#0a0a0c] hover:border-white/20 hover:shadow-[0_8px_30px_rgba(0,0,0,0.5)]' : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]')}>
           <div className="flex items-center justify-between gap-3">
-             <span className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-cyan-400' : 'text-cyan-600'}`}>
+             <span className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-cyan-400' : 'text-cyan-600')}>
                Payment Logistics
              </span>
              {recurringBenefit > 0 && (
-               <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border transition-all ${
-                 isDarkUi ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400 shadow-sm' : 'border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm'
-               }`}>
+               <span className={cn('text-xs font-semibold px-2.5 py-0.5 rounded-full border transition-all', isDarkUi ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400 shadow-sm' : 'border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm')}>
                  {recurringBenefit}% Benefit
                </span>
              )}
           </div>
           <div className="mt-4">
-             <div className={`text-xl font-semibold tracking-tight text-vf-text`}>
+             <div className="text-xl font-semibold tracking-tight text-vf-text">
                {paymentMethodLabel}
              </div>
-             <p className={`mt-1.5 text-xs ${isDarkUi ? 'text-slate-500' : 'text-slate-400'} leading-relaxed tracking-tight`}>
+             <p className={cn('mt-1.5 text-xs leading-relaxed tracking-tight', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>
                 {summary.paymentMethod?.expMonth 
                   ? `Active through ${String(summary.paymentMethod.expMonth).padStart(2, '0')}/${summary.paymentMethod.expYear}.`
                   : 'Payment credentials managed via encrypted vault.'}
              </p>
 
              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div className={`p-4 rounded-xl border transition-all ${
-                  isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50'
-                }`}>
-                  <div className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Region Origin</div>
-                  <div className={`text-sm font-semibold truncate mt-1 text-vf-text`}>{summary.billing.billingCountry || 'International'}</div>
+                <div className={cn('p-4 rounded-xl border transition-all', isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50')}>
+                  <div className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>Region Origin</div>
+                  <div className="text-sm font-semibold truncate mt-1 text-vf-text">{summary.billing.billingCountry || 'International'}</div>
                 </div>
-                <div className={`p-4 rounded-xl border transition-all ${
-                  isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50'
-                }`}>
-                  <div className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>Ledger Currency</div>
-                  <div className={`text-sm font-semibold truncate mt-1 text-vf-text`}>{summary.billing.currencyMode || 'INR'}</div>
+                <div className={cn('p-4 rounded-xl border transition-all', isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50')}>
+                  <div className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>Ledger Currency</div>
+                  <div className="text-sm font-semibold truncate mt-1 text-vf-text">{summary.billing.currencyMode || 'INR'}</div>
                 </div>
              </div>
           </div>
@@ -223,29 +190,21 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
       </div>
 
       {/* Billing Profile Infrastructure */}
-      <div className={`relative overflow-hidden rounded-2xl border p-5 md:p-6 transition-all duration-300 mt-4 ${
-        isDarkUi 
-          ? 'border-white/10 bg-[#0a0a0c]/60 backdrop-blur-md hover:border-white/20 hover:shadow-[0_8px_30px_rgba(0,0,0,0.5)]' 
-          : 'border-slate-200 bg-white/80 backdrop-blur-md hover:border-slate-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]'
-      }`}>
+      <div className={cn('relative overflow-hidden rounded-2xl border p-5 md:p-6 transition-all duration-300 mt-4', isDarkUi ? 'border-white/10 bg-[#0a0a0c] hover:border-white/20 hover:shadow-[0_8px_30px_rgba(0,0,0,0.5)]' : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]')}>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div>
-            <span className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-cyan-400' : 'text-cyan-600'}`}>
+            <span className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-cyan-400' : 'text-cyan-600')}>
               Registry Update
             </span>
-            <h3 className={`mt-1.5 text-lg font-semibold tracking-tight text-vf-text`}>
+            <h3 className="mt-1.5 text-lg font-semibold tracking-tight text-vf-text">
               Billing Identity
             </h3>
-            <p className={`mt-0.5 text-xs ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>
+            <p className={cn('mt-0.5 text-xs', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>
               Details used for automated invoice generation.
             </p>
           </div>
           <div className="flex items-center gap-2.5">
-             <span className={`text-xs font-semibold transition-all ${
-               billingProfileStatusTone === 'success' 
-                 ? 'text-emerald-400' 
-                 : (billingProfileStatusTone === 'warning' ? 'text-amber-400' : 'text-slate-400')
-             }`}>
+             <span className={cn('text-xs font-semibold transition-all', billingProfileStatusTone === 'success' ? 'text-emerald-400' : (billingProfileStatusTone === 'warning' ? 'text-amber-400' : 'text-slate-400'))}>
                {billingProfileStatusMessage}
              </span>
              {billingProfileSaveState === 'saving' && (
@@ -257,7 +216,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
         <div className="grid gap-4 sm:grid-cols-2">
           {BILLING_PROFILE_FIELDS.map((field) => (
             <div key={field.key} className={field.fullWidth ? 'sm:col-span-2' : ''}>
-              <label htmlFor={`billing-${field.key}`} className={`block text-xs font-medium ${isDarkUi ? 'text-slate-300' : 'text-slate-700'} mb-2 px-1`}>
+              <label htmlFor={`billing-${field.key}`} className={cn('block text-xs font-medium mb-2 px-1', isDarkUi ? 'text-slate-300' : 'text-slate-700')}>
                 {field.label}
               </label>
               <input
@@ -268,18 +227,14 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
                 value={billingProfileDraft[field.key] || ''}
                 disabled={!canEditBillingProfile || billingProfileSaveState === 'saving'}
                 onChange={(e) => handleBillingProfileFieldChange(field.key, e.target.value)}
-                className={`w-full h-10 rounded-xl border px-3.5 text-sm transition-all focus:ring-1 outline-none ${
-                  isDarkUi 
-                    ? 'border-white/10 bg-[#070708] text-white placeholder:text-slate-700 focus:border-cyan-500/50 focus:ring-cyan-500/30' 
-                    : 'border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:border-cyan-600 focus:ring-cyan-600/30'
-                } disabled:opacity-40`}
+                className={cn('w-full h-10 rounded-xl border px-3.5 text-sm transition-all focus:ring-1 outline-none disabled:opacity-40', isDarkUi ? 'border-white/10 bg-[#070708] text-white placeholder:text-slate-700 focus:border-cyan-500/50 focus:ring-cyan-500/30' : 'border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:border-cyan-600 focus:ring-cyan-600/30')}
               />
             </div>
           ))}
         </div>
         
         <div className="mt-6 pt-5 border-t border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-           <p className={`text-xs ${isDarkUi ? 'text-slate-500' : 'text-slate-400'} max-w-md leading-relaxed`}>
+           <p className={cn('text-xs max-w-md leading-relaxed', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>
               Changes to your billing identity will be applied to all future invoices. 
               Existing invoices remain locked for compliance.
            </p>
@@ -294,18 +249,14 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
       {/* Invoice Intelligence Hub */}
       <div className="space-y-4 pt-4">
         <div className="flex items-center justify-between gap-2.5">
-          <h3 className={`text-xs font-semibold uppercase tracking-wider ${isDarkUi ? 'text-slate-400' : 'text-slate-500'}`}>
+          <h3 className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>
             Recent Invoices
           </h3>
           {invoices.length > 4 && (
             <button
               type="button"
               onClick={() => setShowAllInvoices((prev) => !prev)}
-              className={`shrink-0 border px-3 py-1.5 text-xs font-semibold rounded-lg transition-all hover:-translate-y-0.5 active:translate-y-0 shadow-sm ${
-                isDarkUi 
-                  ? 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white' 
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-950'
-              }`}
+              className={cn('shrink-0 border px-3 py-1.5 text-xs font-semibold rounded-lg transition-all hover:-translate-y-0.5 active:translate-y-0 shadow-sm', isDarkUi ? 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-950')}
             >
               {showAllInvoices ? 'Collapse' : `All ${invoices.length}`}
             </button>
@@ -314,9 +265,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
 
         <div className="grid gap-2">
           {visibleInvoices.length === 0 ? (
-            <div className={`rounded-xl border p-5 text-center text-xs font-medium ${
-              isDarkUi ? 'border-white/5 bg-white/[0.01] text-slate-600' : 'border-slate-100 bg-slate-50 text-slate-400'
-            }`}>
+            <div className={cn('rounded-xl border p-5 text-center text-xs font-medium', isDarkUi ? 'border-white/5 bg-white/[0.01] text-slate-600' : 'border-slate-100 bg-slate-50 text-slate-400')}>
               No invoices available.
             </div>
           ) : (

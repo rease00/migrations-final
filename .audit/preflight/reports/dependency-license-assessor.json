@@ -1,0 +1,74 @@
+{
+  "agent": "dependency-license-assessor",
+  "score": 54,
+  "rating": "MEDIUM",
+  "findings": [
+    {
+      "id": "DEP-001",
+      "severity": "CRITICAL",
+      "category": "vulnerability",
+      "title": "vitest < 3.2.6 — Critical CVE (CVSS 9.8)",
+      "package": "vitest@3.2.6",
+      "cve": "GHSA-5xrq-8626-4rwp",
+      "description": "When Vitest UI server is listening, arbitrary files can be read and executed. CVSS 9.8 Critical.",
+      "impact": "If Vitest UI is enabled in any environment, arbitrary file read/execution is possible. Supply chain risk in CI/CD.",
+      "fix": "Update vitest to 3.2.6 or later.",
+      "remediationCommand": "npm install vitest@3.2.6 --save-dev"
+    },
+    {
+      "id": "DEP-002",
+      "severity": "HIGH",
+      "category": "vulnerability",
+      "title": "uuid < 11.1.1 — Buffer bounds check missing (CVSS 7.5)",
+      "package": "uuid (<11.1.1, transitive via gaxios)",
+      "cve": "GHSA-w5hq-g745-h8pq",
+      "description": "Missing buffer bounds check in uuid v3/v5/v6. CVSS 7.5 High.",
+      "impact": "Potential out-of-bounds write leading to data corruption or denial of service.",
+      "fix": "Update transitive dep via gaxios or override uuid to 11.1.1+.",
+      "remediationCommand": "npm audit fix"
+    },
+    {
+      "id": "DEP-003",
+      "severity": "MEDIUM",
+      "category": "vulnerability",
+      "title": "esbuild <= 0.24.2 — Dev server request smuggling (CVSS 5.3)",
+      "package": "esbuild (<=0.24.2, transitive via drizzle-kit)",
+      "cve": "GHSA-67mh-4wv8-2f99",
+      "description": "esbuild allows any website to send requests to the dev server and read responses.",
+      "impact": "Affects dev workflow only, not production. Malicious site could read files during development.",
+      "fix": "Update drizzle-kit to 0.18.1+ which uses patched esbuild.",
+      "remediationCommand": "npm install drizzle-kit@0.18.1 --save-dev"
+    },
+    {
+      "id": "DEP-004",
+      "severity": "MEDIUM",
+      "category": "hygiene",
+      "title": "Drizzle ORM pre-1.0 versions — breaking change risk",
+      "package": "drizzle-orm@^0.45.2, drizzle-kit@^0.31.10",
+      "cve": null,
+      "description": "Both drizzle-orm and drizzle-kit are pre-1.0. The `^` range allows auto-updates within 0.x which can include breaking changes.",
+      "impact": "Future npm install could silently pull breaking changes in Drizzle, breaking database queries.",
+      "fix": "Pin to exact versions: remove `^` prefix from drizzle-orm and drizzle-kit.",
+      "remediationCommand": "Edit package.json"
+    },
+    {
+      "id": "DEP-005",
+      "severity": "LOW",
+      "category": "hygiene",
+      "title": "677 total dependencies — large supply chain surface",
+      "package": "N/A (project-wide)",
+      "cve": null,
+      "description": "677 total dependencies (204 prod + 411 dev + 191 optional). Large dependency surface for supply chain attacks.",
+      "impact": "Each dependency is a potential vector for malicious code injection. 191 optional deps could be reduced.",
+      "fix": "Run `depcheck` to find unused deps. Audit optional dependencies (191 packages) for removal candidates.",
+      "remediationCommand": "npx depcheck"
+    }
+  ],
+  "summary": {
+    "critical": 1,
+    "high": 1,
+    "medium": 2,
+    "low": 1,
+    "total": 5
+  }
+}

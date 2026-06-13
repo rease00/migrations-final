@@ -175,68 +175,22 @@ export function useAiTools({
       if (files.length <= 0) return;
       setIsStudioImporting(true);
       try {
-        const { extractNovelTextFromFile } =
-          await import("@services/novelImportService");
-        const settled = await Promise.allSettled(
-          files.map(async (file) => {
-            const extracted = await extractNovelTextFromFile(file, "auto");
-            return { file, extracted };
-          }),
-        );
-
         const importedChunks: string[] = [];
-        const failures: string[] = [];
-        let aiFallbackCount = 0;
-
-        for (const item of settled) {
-          if (item.status === "fulfilled") {
-            const fileName =
-              String(item.value.file.name || "Imported File").trim() ||
-              "Imported File";
-            const rawText = String(item.value.extracted.rawText || "").trim();
-            if (!rawText) {
-              failures.push(`${fileName}: empty text`);
-              continue;
-            }
-            if (item.value.extracted.diagnostics?.usedAiFallback) {
-              aiFallbackCount += 1;
-            }
-            importedChunks.push(`===== ${fileName} =====\n${rawText}`);
-          } else {
-            const reason = item.reason as { message?: string } | undefined;
-            const message = toUserFriendlySystemMessage(
-              reason?.message || "Import failed",
-              "Import failed",
-            );
-            failures.push(message);
-          }
+        for (const file of files) {
+          const text = await file.text();
+          const fileName = file.name.replace(/\.[^.]+$/, '');
+          importedChunks.push(`===== ${fileName || "Imported File"} =====\n${text}`);
         }
-
-        if (importedChunks.length <= 0) {
-          throw new Error(
-            failures[0] ||
-              "No readable text was extracted from the selected files.",
-          );
-        }
-
         const mergedImport = importedChunks.join("\n\n");
         setText((previous) => {
           const current = String(previous || "").trim();
           return current ? `${current}\n\n${mergedImport}` : mergedImport;
         });
         setStudioEditorMode("raw");
-
         showToast(
-          `Imported ${importedChunks.length}/${files.length} file(s)${aiFallbackCount > 0 ? `, AI extracted ${aiFallbackCount}` : ""}.`,
+          `Imported ${importedChunks.length}/${files.length} file(s).`,
           "success",
         );
-
-        if (failures.length > 0) {
-          showToast(
-            `Skipped ${failures.length} file(s): ${failures[0]}`,
-            "info",
-          );
-        }
       } catch (error: any) {
         showToast(
           toUserFriendlySystemMessage(

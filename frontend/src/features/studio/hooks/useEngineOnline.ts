@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
+import { useShallow } from 'zustand/react/shallow';
 import { useRuntimeStore } from '@/features/studio/stores/useRuntimeStore';
 import { GenerationSettings, VoiceOption } from '@/types';
 import { getEngineDisplayName } from '@services/engineDisplay';
@@ -45,7 +46,17 @@ export function useEngineOnline({
     managedActiveEngine,
     setManagedActiveEngine,
     setTtsRuntimeStatus,
-  } = useStudioStore();
+  } = useStudioStore(
+    useShallow((s) => ({
+      settings: s.settings,
+      setSettings: s.setSettings,
+      engineSwitchInProgress: s.engineSwitchInProgress,
+      setEngineSwitchInProgress: s.setEngineSwitchInProgress,
+      managedActiveEngine: s.managedActiveEngine,
+      setManagedActiveEngine: s.setManagedActiveEngine,
+      setTtsRuntimeStatus: s.setTtsRuntimeStatus,
+    }))
+  );
 
   const { runtimeVoiceCatalogs } = useRuntimeStore();
 

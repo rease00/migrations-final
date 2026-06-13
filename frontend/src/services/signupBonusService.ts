@@ -4,7 +4,7 @@
  */
 
 import { db } from '../server/db/drizzleClient';
-import { users as userProfiles, transactions } from '../server/db/schema';
+import { wallets, transactions } from '../server/db/schema';
 import { eq, and, sql } from 'drizzle-orm';
 
 const SIGNUP_BONUS_VF = 1000;
@@ -31,23 +31,23 @@ export async function creditSignupBonus(uid: string): Promise<{ credited: boolea
 
     // 2. Perform credit operation in a single atomic transaction
     return await db.transaction(async (tx) => {
-      // Get current profile
-      const profile = await tx.select({ vffBalance: userProfiles.vffBalance })
-        .from(userProfiles)
-        .where(eq(userProfiles.uid, uid))
+      // Get current wallet
+      const wallet = await tx.select({ vffBalance: wallets.vffBalance })
+        .from(wallets)
+        .where(eq(wallets.uid, uid))
         .get();
 
-      if (!profile) {
-        throw new Error(`User profile not found for uid: ${uid}`);
+      if (!wallet) {
+        throw new Error(`Wallet not found for uid: ${uid}`);
       }
 
       // Update balance
-      await tx.update(userProfiles)
+      await tx.update(wallets)
         .set({
-          vffBalance: sql`${userProfiles.vffBalance} + ${SIGNUP_BONUS_VF}`,
+          vffBalance: sql`${wallets.vffBalance} + ${SIGNUP_BONUS_VF}`,
           updatedAt: now,
         })
-        .where(eq(userProfiles.uid, uid))
+        .where(eq(wallets.uid, uid))
         .run();
 
       // Record transaction

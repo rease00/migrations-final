@@ -1,6 +1,6 @@
 
 import * as S from "@radix-ui/react-switch";
-import { forwardRef } from "react";
+import React, { forwardRef } from "react";
 import { cn } from "./cn";
 
 type SwitchSize = "sm" | "md";
@@ -25,7 +25,7 @@ const thumbSizes: Record<SwitchSize, string> = {
   md: "h-4.5 w-4.5 data-[state=checked]:translate-x-[22px]",
 };
 
-export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
+export const Switch = React.memo(forwardRef<HTMLButtonElement, SwitchProps>(
   function Switch(
     { checked, onCheckedChange, disabled, size = "md", className, ...rest },
     ref,
@@ -38,7 +38,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
         {...(disabled != null && { disabled })}
         className={cn(
           "relative inline-flex shrink-0 cursor-pointer items-center rounded-full",
-          "bg-[var(--glass-bg-2)] data-[state=checked]:bg-[var(--aurora-2)]",
+          "bg-[var(--glass-bg-2)] data-[state=checked]:bg-[var(--aurora-2)] data-[state=checked]:shadow-[0_0_8px_rgba(124,92,255,0.3)]",
           "outline-none focus-visible:ring-2 focus-visible:ring-[var(--aurora-2)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--vf-color-bg)]",
           "transition-colors duration-200",
           "disabled:cursor-not-allowed disabled:opacity-50",
@@ -57,4 +57,4 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
       </S.Root>
     );
   },
-);
+));

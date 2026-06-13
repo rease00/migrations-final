@@ -1,0 +1,36 @@
+{
+  "agent": "state-cartographer",
+  "totalStores": 12,
+  "stores": [
+    {"name":"useUiStore","file":"features/workspace/stores/useUiStore.ts","keyCount":16,"issues":["Broad store with 16 state keys mixing theme, layout, and UI state — consider splitting into useThemeStore and useLayoutStore","Theme state duplicates what should be in cookies/loader data","Reads localStorage at module scope — unsafe for SSR/Worker isolate without guard"]},
+    {"name":"useStudioStore (v1)","file":"features/studio/stores/useStudioStore.ts","keyCount":5,"issues":["Small focused store — GOOD","Missing devtools middleware","No persist middleware for generation history data"]},
+    {"name":"studioStore (v2)","file":"features/studio/v2/studioStore.ts","keyCount":5,"issues":["Well-scoped ephemeral store — GOOD","Generation state that is ephemeral (audio URL) doesn't need persistence — correct design"]},
+    {"name":"useAudioStore","file":"features/studio/stores/useAudioStore.ts","keyCount":6,"issues":["Manages generatedAudioUrl, liveAudioChunks, studioQueueState — multiple concerns","Studio queue state persists to localStorage via side effect in setStudioQueueState — tight coupling to storage","Could be split: audio state + queue state"]},
+    {"name":"useRuntimeStore","file":"features/studio/stores/useRuntimeStore.ts","keyCount":4,"issues":["Well-scoped — telemetry, voice catalogs, backend health. GOOD design"]},
+    {"name":"useAuthStore","file":"features/auth/stores/useAuthStore.ts","keyCount":3,"issues":["CRITICAL: Server auth state (user, session) managed in Zustand — should be loader-driven","Store duplicates session data already available via better-auth cookies","No error handling for network failures in async actions","Missing loading state for bootstrapSession","Devtools middleware present — GOOD"]},
+    {"name":"useCharacterStore","file":"features/characters/stores/useCharacterStore.ts","keyCount":4,"issues":["Reads/writes localStorage directly alongside Zustand — dual state management concern","Has retry logic (runD1WriteWithRetry) inside store — business logic in state layer","Over 300 lines for character management — could be service + smaller store"]},
+    {"name":"readerStore (v2)","file":"features/reader/v2/readerStore.ts","keyCount":8,"issues":["Well-designed with clear separation between track, transport, and settings","Good JSDoc design notes — references PlayerDock and MiniPlayer as consumers","Missing devtools middleware","Ephemeral audio state correctly not persisted"]},
+    {"name":"settingsStore (v2)","file":"features/settings/v2/settingsStore.ts","keyCount":6,"issues":["Clean interface with section and sub-settings object","Missing persist middleware — settings should survive reload","Missing devtools middleware","Good use of partial updates via patch objects"]},
+    {"name":"useAssistantStore","file":"features/assistant/stores/useAssistantStore.ts","keyCount":7,"issues":["Manages chat state, AI suggestions, and draft data — single responsibility OK","Missing devtools middleware","Chat history growth in memory could be an issue — consider cap"]},
+    {"name":"useBillingStore","file":"features/billing/stores/useBillingStore.ts","keyCount":6,"issues":["Small focused store — GOOD","No devtools middleware","Billing state should consider persist for coupon codes"]},
+    {"name":"useProfileStore","file":"features/profile/stores/useProfileStore.ts","keyCount":5,"issues":["Fetches server data directly — profile/entitlements should come from loader","300+ lines combining API calls and state management","Missing loading/error state for API actions"]}
+  ],
+  "globalIssues": [
+    "CRITICAL: No persist middleware on 10/12 stores — settings, preferences, and billing coupon codes disappear on reload",
+    "CRITICAL: Auth store holds server state (user session) that should be loader-driven — causes flash of unauthenticated content",
+    "HIGH: 4 stores fetch or compute server data (useAuthStore, useProfileStore, useCharacterStore, useAudioStore) — should use loaders or SWR pattern",
+    "MEDIUM: 11/12 stores missing devtools middleware — debugging production issues difficult",
+    "MEDIUM: useUiStore and useAudioStore both manage UI state that partially overlaps — consider merging audio session keys into uiStore",
+    "LOW: All stores use functional update pattern for setters — GOOD practice, consistent"
+  ],
+  "recommendations": [
+    "Add persist middleware to settingsStore, uiStore theme fields, billingStore couponCode",
+    "Move server state (user, entitlements, profile) from Zustand to React Router loaders",
+    "Add devtools middleware to all stores for production debugging",
+    "Split useUiStore into useThemeStore (theme/brand/motion) and useLayoutStore (sidebar/tabs/modals)",
+    "Split useAudioStore into useAudioSessionStore (generated URL, chunks) and useQueueStore (studio queue)",
+    "Add error states (error: string | null) and loading states to all stores with async actions",
+    "Define Zustand store types in shared types file with z.infer pattern for consistency"
+  ],
+  "score": 65
+}

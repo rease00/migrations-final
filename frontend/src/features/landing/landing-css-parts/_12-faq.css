@@ -27,7 +27,7 @@
   transition: border-color .2s;
 }
 .lp-faq-item[open] {
-  border-color: rgba(71,214,202,.18);
+  border-color: rgba(56,232,208,.18);
 }
 
 .lp-faq-item__q {

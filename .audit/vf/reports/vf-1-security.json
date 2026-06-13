@@ -1,0 +1,85 @@
+{
+  "agent": "vf-1-security",
+  "phase": 1,
+  "archetype": "security",
+  "xssRisks": [
+    {
+      "file": "frontend/src/features/landing/PublicLandingPage.tsx",
+      "line": 108,
+      "issue": "dangerouslySetInnerHTML with JSON.stringify(softwareStructuredData) — hardcoded trusted data, low risk",
+      "fix": "No action needed; content is hardcoded JSON-LD"
+    },
+    {
+      "file": "frontend/src/features/landing/PublicLandingPage.tsx",
+      "line": 112,
+      "issue": "dangerouslySetInnerHTML with JSON.stringify(faqStructuredData) — hardcoded trusted data, low risk",
+      "fix": "No action needed; content is hardcoded JSON-LD"
+    },
+    {
+      "file": "frontend/src/features/landing/components/SeoMetaTags.tsx",
+      "line": 196,
+      "issue": "dangerouslySetInnerHTML with dynamic seo data — verify seo prop is never user-supplied",
+      "fix": "Add runtime validation that seo data originates from trusted sources only"
+    }
+  ],
+  "hardcodedSecrets": [
+    {
+      "file": "frontend/wrangler.jsonc",
+      "line": 150,
+      "issue": "TURNSTILE_SITE_KEY hardcoded as '0x4AAAAAAASTAGINGKEY0000' in preview environment",
+      "fix": "Use `wrangler secret put TURNSTILE_SITE_KEY` instead of hardcoding in wrangler.jsonc"
+    }
+  ],
+  "csrfIssues": [
+    {
+      "file": "frontend/src/components/auth/AuthPanel.tsx",
+      "issue": "No CSRF token in login/signup form. Auth endpoints rely on Turnstile + Authorization header only",
+      "fix": "Add CSRF token to auth forms or verify better-auth provides built-in CSRF protection"
+    },
+    {
+      "file": "frontend/src/app/routes/RouteLoginScreen.tsx",
+      "issue": "No CSRF token in login form submission handler",
+      "fix": "Include CSRF token from server-rendered meta or cookie in login request headers"
+    }
+  ],
+  "targetBlankIssues": [
+    {
+      "file": "frontend/src/features/account/components/sections/BillingSection.tsx",
+      "line": 313,
+      "fix": "Add rel='noopener noreferrer' (currently only has 'noreferrer')"
+    },
+    {
+      "file": "frontend/src/components/auth/AuthPanel.tsx",
+      "line": 151,
+      "fix": "Add rel='noopener noreferrer' (currently only has 'noreferrer')"
+    },
+    {
+      "file": "apps/studio/src/features/account/components/sections/BillingSection.tsx",
+      "line": 364,
+      "fix": "Add rel='noopener noreferrer' (currently only has 'noreferrer')"
+    }
+  ],
+  "sensitiveStorageIssues": [
+    {
+      "file": "frontend/src/services/gemini/geminiTtsService.ts",
+      "line": 885,
+      "issue": "Voice clone data ('vf_clones') stored in localStorage — voice characteristics = biometric PII",
+      "fix": "Encrypt voice clone data before storing in localStorage, or store only references and fetch from server"
+    },
+    {
+      "file": "frontend/src/app/routes/RouteLoginScreen.tsx",
+      "line": 37,
+      "issue": "User email ('vf_saved_login_email') stored in localStorage — PII",
+      "fix": "Use sessionStorage instead of localStorage for email convenience"
+    }
+  ],
+  "recommendations": [
+    "Add Content-Security-Policy header to the public/_headers file as fallback for non-SSR responses",
+    "Add rel='noopener' alongside rel='noreferrer' on all target='_blank' links",
+    "Audit voice clone storage (vf_clones) — consider encrypting biometric data in localStorage",
+    "Add CSRF token verification to auth endpoints for defense-in-depth beyond Turnstile",
+    "Remove hardcoded TURNSTILE_SITE_KEY from wrangler.jsonc preview env — use secrets",
+    "Add X-Content-Type-Options: nosniff to the _headers file for all HTML routes"
+  ],
+  "score": 82
+}

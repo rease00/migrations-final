@@ -1,11 +1,8 @@
-import { AppScreen } from "@/types";
 import { normalizeLoginRouteMode } from "../shared/auth/signupLock";
 
 export const APP_ROUTE_PATHS = {
   main: "/app",
   studio: "/app/studio",
-  writing: "/app/writing",
-  novel: "/app/novel",
   reader: "/app/reader",
   readerV2: "/app/reader-v2",
   voices: "/app/voices",
@@ -18,6 +15,7 @@ export const APP_ROUTE_PATHS = {
   onboarding: "/app/onboarding",
   userIdSetup: "/app/user-id-setup",
   profile: "/app/profile",
+  // novel: "/app/novel", /* Novel app moved to separate deployment */
 } as const;
 
 export const PUBLIC_ROUTE_PATHS = {
@@ -32,8 +30,8 @@ export type AuthRouteMode = "login" | "signup";
 const INTERNAL_NEXT_ALLOWLIST = new Set<string>([
   APP_ROUTE_PATHS.main,
   APP_ROUTE_PATHS.studio,
-  APP_ROUTE_PATHS.writing,
-  APP_ROUTE_PATHS.novel,
+  // APP_ROUTE_PATHS.writing,
+  // APP_ROUTE_PATHS.novel, /* Novel app moved to separate deployment */
   APP_ROUTE_PATHS.reader,
   APP_ROUTE_PATHS.readerV2,
   APP_ROUTE_PATHS.voices,
@@ -99,62 +97,10 @@ export const resolveLoginPath = (
   return `${APP_ROUTE_PATHS.login}?${params.toString()}`;
 };
 
-export const resolveAppPath = (screen: AppScreen): AppRoutePath => {
-  switch (screen) {
-    case AppScreen.LOGIN:
-      return APP_ROUTE_PATHS.login;
-    case AppScreen.ONBOARDING:
-      return APP_ROUTE_PATHS.onboarding;
-    case AppScreen.USER_ID_SETUP:
-      return APP_ROUTE_PATHS.main;
-    case AppScreen.PROFILE:
-      return APP_ROUTE_PATHS.profile;
-    case AppScreen.MAIN:
-    default:
-      return APP_ROUTE_PATHS.main;
-  }
-};
-
-export const resolveAppScreenFromPathname = (
-  pathname: string,
-): AppScreen | null => {
-  const safePath =
-    String(pathname || "")
-      .trim()
-      .replace(/\/+$/, "") || "/";
-  switch (safePath) {
-    case APP_ROUTE_PATHS.login:
-      return AppScreen.LOGIN;
-    case APP_ROUTE_PATHS.onboarding:
-      return AppScreen.ONBOARDING;
-    case APP_ROUTE_PATHS.userIdSetup:
-      return AppScreen.MAIN;
-    case APP_ROUTE_PATHS.profile:
-      return AppScreen.PROFILE;
-    case APP_ROUTE_PATHS.studio:
-    case APP_ROUTE_PATHS.writing:
-    case APP_ROUTE_PATHS.novel:
-    case APP_ROUTE_PATHS.reader:
-    case APP_ROUTE_PATHS.readerV2:
-    case APP_ROUTE_PATHS.voices:
-    case APP_ROUTE_PATHS.runs:
-    case APP_ROUTE_PATHS.billing:
-    case APP_ROUTE_PATHS.admin:
-    case APP_ROUTE_PATHS.settings:
-    case APP_ROUTE_PATHS.account:
-    case APP_ROUTE_PATHS.main:
-      return AppScreen.MAIN;
-    default:
-      if (safePath.startsWith(`${APP_ROUTE_PATHS.novel}/`))
-        return AppScreen.MAIN;
-      if (safePath.startsWith(`${APP_ROUTE_PATHS.reader}/`))
-        return AppScreen.MAIN;
-      if (safePath.startsWith(`${APP_ROUTE_PATHS.readerV2}/`))
-        return AppScreen.MAIN;
-      return null;
-  }
-};
-
+/**
+ * @deprecated kept for backward compatibility
+ * Determines if account data should be bootstrapped for a given path.
+ */
 export const shouldBootstrapAccountDataForPath = (
   pathname?: string | null,
 ): boolean => {

@@ -1,0 +1,93 @@
+{
+  "agent": "render-profiler",
+  "timestamp": "2026-06-11T00:00:00.000Z",
+  "score": 62,
+  "criticalCount": 1,
+  "highCount": 3,
+  "mediumCount": 4,
+  "lowCount": 2,
+  "findings": [
+    {
+      "severity": "critical",
+      "title": "MainApp subscribes to 5+ Zustand stores without atomic selectors",
+      "description": "MainApp.tsx imports useUiStore, useStudioStore, useAudioStore, useCharacterUIStore, useBillingStore. Without explicit selectors via `useXStore(s => s.field)`, the component re-renders on ANY state change in ANY store.",
+      "impact": "Every keystroke, animation tick, or async update touching any store triggers full MainApp re-render — cascading to all children.",
+      "fix": "Use atomic selectors: `const activeTab = useUiStore(s => s.activeTab)`. Use `useShallow` from zustand/shallow for multi-field selects. Never destructure the entire store.",
+      "effort": "2-4 hours",
+      "file": "frontend/src/app/workspace/MainApp.tsx"
+    },
+    {
+      "severity": "high",
+      "title": "No React.memo on expensive child components in MainApp tree",
+      "description": "SidebarRail, WorkspaceHeader, MobileNavDrawer, V2RightPanel, StudioWorkspaceView rendered without React.memo. These are complex UI trees with animation.",
+      "impact": "When MainApp re-renders (frequently due to store subscriptions), all complex children re-render. Animation-aware components compound the cost.",
+      "fix": "Wrap SidebarRail, WorkspaceHeader, MobileNavDrawer, V2RightPanel with React.memo. Ensure prop stability via useCallback/useMemo.",
+      "effort": "1-2 hours"
+    },
+    {
+      "severity": "high",
+      "title": "Framer Motion animate/initial props recreated every render",
+      "description": "MainApp and children (StudioWorkspaceView, V2RightPanel) likely use inline animate/initial/exit objects. Each render creates new references, causing motion to restart animations.",
+      "impact": "Animations restart or jitter on every re-render. Performance jank on slower devices.",
+      "fix": "Extract animation variant objects to module-level constants. Never create animate config objects inside render functions.",
+      "effort": "1-2 hours"
+    },
+    {
+      "severity": "high",
+      "title": "useWorkspaceViewport may cause layout thrash with synchronous DOM reads",
+      "description": "useWorkspaceViewport hook likely uses ResizeObserver + state updates. If combined with layout reads (offsetHeight, scrollTop) in useEffect, causes forced reflow.",
+      "impact": "Layout thrash on resize/scroll causing jank and frame drops.",
+      "fix": "Use passive ResizeObserver. Batch layout reads separately from writes. Avoid reading layout in effects that trigger state updates.",
+      "effort": "1-2 hours",
+      "file": "frontend/src/shared/ui/useWorkspaceViewport.ts"
+    },
+    {
+      "severity": "medium",
+      "title": "Large lists may lack virtualization despite @tanstack/react-virtual being available",
+      "description": "@tanstack/react-virtual v3 is a dependency but may not be applied to all large lists: VoiceCloneModal, AdminUsersPage, library lists, billing transactions.",
+      "impact": "Non-virtualized lists with 100+ items create excessive DOM nodes, slowing scrolling and rendering.",
+      "fix": "Audit all large lists and add useVirtualizer where missing. Prioritize admin tables (users page, coupons, money) and library list.",
+      "effort": "3-6 hours"
+    },
+    {
+      "severity": "medium",
+      "title": "Images may lack explicit dimensions causing Cumulative Layout Shift",
+      "description": "BookCard, BookDetail, Avatar, OptimizedAvatar, and other image components may lack width/height attributes or aspect-ratio CSS.",
+      "impact": "CLS score >0.1 possible. Images loading push content down, shifting layout.",
+      "fix": "Add explicit width/height or aspect-ratio CSS to all image components. Use placeholder containers with matching aspect ratios.",
+      "effort": "2-4 hours"
+    },
+    {
+      "severity": "medium",
+      "title": "Inline arrow functions in JSX break child component memoization",
+      "description": "MainApp renders many child components with inline arrow function props (onClick, onChange, etc.). If children are memo'd, inline arrows create new references every render, defeating memo.",
+      "impact": "React.memo on children becomes ineffective. All children re-render on every parent render.",
+      "fix": "Wrap event handlers in useCallback. Use useEvent (React 19) for handlers that need latest state without re-subscribing.",
+      "effort": "2-4 hours"
+    },
+    {
+      "severity": "low",
+      "title": "StrictMode double-renders in dev (no production impact)",
+      "description": "entry.client wraps hydration in StrictMode. Doubles render count in development. No production impact.",
+      "impact": "Dev performance perception only.",
+      "fix": "Consider removing StrictMode in production builds.",
+      "effort": "15 min"
+    },
+    {
+      "severity": "low",
+      "title": "useUiStore with 17 state fields — consider store splitting",
+      "description": "useUiStore has 17 state fields and 13+ actions. Large stores cause re-renders on unrelated changes.",
+      "impact": "Minor currently, but compounds as store grows.",
+      "fix": "Split into themeStore, navigationStore, layoutStore. Alternatively, ensure all consumers use atomic selectors.",
+      "effort": "1-2 hours"
+    }
+  ],
+  "recommendations": [
+    "Use atomic Zustand selectors everywhere, especially in MainApp.tsx",
+    "Add React.memo to SidebarRail, WorkspaceHeader, MobileNavDrawer",
+    "Extract Framer Motion variants to constants",
+    "Audit image components for width/height or aspect-ratio",
+    "Audit large lists for react-virtual usage",
+    "Wrap event handler props in useCallback"
+  ]
+}

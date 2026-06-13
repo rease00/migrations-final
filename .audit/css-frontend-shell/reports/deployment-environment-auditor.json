@@ -1,0 +1,80 @@
+{
+  "agent": "deployment-environment-auditor",
+  "scores": { "wranglerConfig": 45, "bindings": 55, "secrets": 60, "buildDeploy": 40, "d1Migrations": 50, "cicd": 30, "routesDomains": 35, "ssrConfig": 80, "overall": 48 },
+  "wranglerConfigs": [
+    {
+      "file":"frontend/wrangler.jsonc","name":"v-flow-ai","compatibilityDate":"2026-04-18","hasNodeCompat":true,"bindingCount":11,
+      "issues":[
+        "Rate limiting uses deprecated top-level array format",
+        "GCP credentials set as empty-string vars — should be secrets",
+        "15 hardcoded vars — many should be managed as secrets"
+      ]
+    },
+    {
+      "file":"apps/landing/wrangler.jsonc","name":"v-flow-ai-landing","compatibilityDate":"2026-04-18","hasNodeCompat":true,"bindingCount":3,
+      "issues":[
+        "Missing global_fetch_strictly_public flag that frontend/studio have",
+        "5 R2 buckets referenced in src/lib/r2-native.ts but NONE declared in wrangler",
+        "No KV namespace for rate limiting state"
+      ]
+    },
+    {
+      "file":"apps/studio/wrangler.jsonc","name":"v-flow-ai","compatibilityDate":"2026-04-18","hasNodeCompat":true,"bindingCount":11,
+      "issues":[
+        "CRITICAL: Worker name 'v-flow-ai' conflicts with frontend/wrangler.jsonc",
+        "COPY-PASTE: Exact copy of frontend/wrangler.jsonc — same routes, same bindings",
+        "Route conflict: shares v-flow-ai.com/*, www.v-flow-ai.com/*, app.v-flow-ai.com/*, dev.v-flow-ai.com/*"
+      ]
+    }
+  ],
+  "missingBindings": [
+    {"app":"apps/landing","binding":"VF_NOVEL_STORAGE (R2)","usedIn":["apps/landing/src/lib/r2-native.ts:36,115"],"declared":false},
+    {"app":"apps/landing","binding":"AUDIO_BUCKET (R2)","usedIn":["apps/landing/src/lib/r2-native.ts:37,118"],"declared":false},
+    {"app":"apps/landing","binding":"BILLING_RECEIPTS (R2)","usedIn":["apps/landing/src/lib/r2-native.ts:38,121"],"declared":false},
+    {"app":"apps/landing","binding":"VF_WATERMARKS (R2)","usedIn":["apps/landing/src/lib/r2-native.ts:39,124"],"declared":false},
+    {"app":"apps/landing","binding":"VF_ARTIFACTS (R2)","usedIn":["apps/landing/src/lib/r2-native.ts:40,127"],"declared":false}
+  ],
+  "secretIssues": [
+    {"severity":"high","issue":"GCP credentials stored as empty-string vars in frontend/wrangler.jsonc — should be secrets","files":["frontend/wrangler.jsonc"]},
+    {"severity":"medium","issue":".env files git-ignored (good) but no .env.example — developers must infer secrets","files":[".gitignore"]},
+    {"severity":"low","issue":"No secrets documentation for landing or studio apps","files":[]}
+  ],
+  "deployPipelineIssues": [
+    {"severity":"critical","issue":"CI/CD uses `wrangler pages deploy` but wrangler config is Workers + Assets — should use `wrangler deploy`","files":[".github/workflows/deploy.yml","frontend/wrangler.jsonc"]},
+    {"severity":"high","issue":"No CI/CD pipeline for apps/landing or apps/studio","files":[]},
+    {"severity":"medium","issue":"Node version mismatch: deploy.yml uses 22, frontend CI uses 20","files":["frontend/.github/workflows/ci.yml"]}
+  ],
+  "migrationIssues": [
+    {"severity":"high","issue":"apps/landing has no drizzle.config.ts or drizzle/migrations directory","files":["apps/landing/"]},
+    {"severity":"medium","issue":"frontend and studio share same drizzle config but only frontend has migrations directory"},
+    {"severity":"low","issue":"No migration step in CI/CD — schema changes require manual application"}
+  ],
+  "ciIssues": [
+    {"severity":"critical","issue":"Deploy command uses wrong target (Pages vs Workers) — will fail or deploy wrong platform"},
+    {"severity":"high","issue":"No CI/CD for landing or studio apps"},
+    {"severity":"medium","issue":"cache-dependency-path only points to frontend/package-lock.json"},
+    {"severity":"low","issue":"No preview/staging deploys for PR branches"}
+  ],
+  "routeConflicts": [
+    {"severity":"critical","apps":["frontend","apps/studio"],"routes":["v-flow-ai.com/*","www.v-flow-ai.com/*","app.v-flow-ai.com/*","dev.v-flow-ai.com/*"],"detail":"frontend and studio have IDENTICAL route patterns. Studio should only handle app.v-flow-ai.com/*."},
+    {"severity":"high","apps":["frontend","apps/landing"],"routes":["v-flow-ai.com/*","www.v-flow-ai.com/*"],"detail":"Both route same root domain — must coordinate which worker is active."}
+  ],
+  "ssrIssues": [
+    {"severity":"low","issue":"apps/studio react-router.config.ts has ssr:true but comments say 'SPA mode' — hybrid pattern works but confusing","files":["apps/studio/react-router.config.ts"]},
+    {"severity":"info","issue":"All entry files exist and are correctly structured for CF Workers + RR v7 SSR target"},
+    {"severity":"info","issue":"Build output (build/server/index.js + build/client/) aligns with wrangler config expectations"}
+  ],
+  "criticalIssues": [
+    "apps/studio/wrangler.jsonc is exact copy of frontend/wrangler.jsonc — same name 'v-flow-ai', same routes. Will cause deployment conflicts.",
+    "CI/CD deploy command `wrangler pages deploy` targets Pages but config is Workers + Assets — should use `wrangler deploy`",
+    "No CI/CD pipeline exists for apps/landing or apps/studio — only legacy frontend has CI"
+  ],
+  "warnings": [
+    "Rate limiting format inconsistent: frontend/studio use deprecated top-level array, landing uses newer object format",
+    "No cloudflare-env.d.ts generated for any app — binding access uses `env: any` with no type safety",
+    "GCP credentials as empty-string vars — should be removed and set as secrets",
+    "Drizzle migration step absent from CI/CD and npm deploy scripts",
+    "compatibility_date 2026-04-18 is ~2 months old across all 3 wrangler configs"
+  ],
+  "score": 48
+}

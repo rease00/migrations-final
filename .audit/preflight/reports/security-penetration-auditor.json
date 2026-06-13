@@ -1,0 +1,80 @@
+{
+  "agent": "security-penetration-auditor",
+  "score": 62,
+  "rating": "MEDIUM",
+  "findings": [
+    {
+      "id": "SEC-001",
+      "severity": "MEDIUM",
+      "cwe": "CWE-79",
+      "title": "CSP includes 'unsafe-inline' in script-src, weakening XSS protection",
+      "location": "frontend/app/entry.server.tsx:82",
+      "description": "Content-Security-Policy header has 'unsafe-inline' in the script-src directive alongside the nonce-based approach. This provides a bypass path for XSS in older browsers.",
+      "impact": "Browsers that fall back to 'unsafe-inline' (older Safari, some mobile browsers) can bypass CSP entirely, allowing arbitrary script execution if an XSS vulnerability exists.",
+      "fix": "Remove 'unsafe-inline' from script-src directive. The nonce + 'strict-dynamic' approach covers all supported browsers.",
+      "codeSnippet": "`script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https: http: 'unsafe-inline'`"
+    },
+    {
+      "id": "SEC-002",
+      "severity": "MEDIUM",
+      "cwe": "CWE-89",
+      "title": "Raw table name strings in db.delete bypass Drizzle parameterization",
+      "location": "frontend/src/shared/storage/bookStorage.ts:85,89,91",
+      "description": "Calls to `db.delete('books', String(bookId))`, `db.delete('audioChunks', chunk.id)`, and `db.delete('playbackState', String(bookId))` use raw string table names instead of Drizzle ORM typed references.",
+      "impact": "Bypasses Drizzle's type checking and parameterization guarantees. Could allow SQL injection if table names or column values contain user-controlled input.",
+      "fix": "Replace raw string calls with typed Drizzle syntax: `db.delete(schema.books).where(eq(schema.books.id, bookId))`.",
+      "codeSnippet": "await db.delete('books', String(bookId));"
+    },
+    {
+      "id": "SEC-003",
+      "severity": "LOW",
+      "cwe": "CWE-200",
+      "title": "Error messages may leak internal details in production",
+      "location": "frontend/src/server/middleware/apiWrapper.ts:323-325",
+      "description": "The API error handler returns `error.message` directly in 500 responses, which may include stack traces or internal details.",
+      "impact": "Attackers could gain insight into internal architecture, file paths, and schema details through verbose error messages.",
+      "fix": "Return generic error message in production and log full details server-side.",
+      "codeSnippet": "return Response.json({ error: errorMessage }, { status: 500, headers: corsHeaders });"
+    },
+    {
+      "id": "SEC-004",
+      "severity": "LOW",
+      "cwe": "CWE-312",
+      "title": "GEMINI_API_KEY referenced in server admin service source code",
+      "location": "frontend/src/server/admin/service.ts:1096",
+      "description": "Server admin service references `process.env.GEMINI_API_KEY`. While server-side only, hardcoded env var names in source create risk if environment config leaks.",
+      "impact": "Low risk currently. If code is accidentally bundled client-side or env vars misconfigured, the key could leak.",
+      "fix": "Verify this env var is never imported in client bundles. Use Cloudflare Workers secrets via env.GEMINI_API_KEY instead of process.env.",
+      "codeSnippet": "process.env.GEMINI_API_KEY"
+    },
+    {
+      "id": "SEC-005",
+      "severity": "LOW",
+      "cwe": "CWE-862",
+      "title": "Dev UID header bypass could be enabled in production",
+      "location": "frontend/src/server/admin/service.ts:419",
+      "description": "The `VF_DEV_UID_HEADER_ENABLED` env var controls a dev-only auth bypass mechanism. If accidentally enabled in production, complete auth bypass is possible.",
+      "impact": "If enabled in production, any request with the dev UID header would bypass authentication, allowing complete account takeover.",
+      "fix": "Add a production guard that hard-fails if VF_DEV_UID_HEADER_ENABLED is true in production. Ensure this variable is explicitly unset in production wrangler.jsonc.",
+      "codeSnippet": "process.env.VF_DEV_UID_HEADER_ENABLED"
+    },
+    {
+      "id": "SEC-006",
+      "severity": "LOW",
+      "cwe": "CWE-209",
+      "title": "VITE_ prefixed env vars are client-exposed by Vite",
+      "location": "frontend/src/vite-env.d.ts:4-20",
+      "description": "Multiple VITE_ prefixed environment variables are declared. All VITE_* variables are bundled into client-side code by Vite by design.",
+      "impact": "While intentional for most vars (Firebase API key is public by design), any accidental secret in a VITE_ var would be visible in client JS bundles.",
+      "fix": "Review all VITE_ prefixed vars to confirm none contain sensitive values. Move any secrets to server-only env vars or Cloudflare Workers secrets.",
+      "codeSnippet": "readonly VITE_FIREBASE_API_KEY: string\nreadonly VITE_ADMIN_LOGIN_EMAIL: string"
+    }
+  ],
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 4,
+    "total": 6
+  }
+}

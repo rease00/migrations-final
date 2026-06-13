@@ -1,0 +1,58 @@
+{
+  "agent": "vf-1-tests",
+  "phase": 1,
+  "archetype": "tests",
+  "totalTestFiles": 127,
+  "totalComponentFiles": 194,
+  "coverageRatio": 0.2,
+  "untestedComponents": [
+    {"file":"src/features/workspace/stores/useUiStore.ts","recommendation":"Add contract tests"},
+    {"file":"src/features/characters/stores/useCharacterStore.ts","recommendation":"Add contract tests"},
+    {"file":"src/features/studio/stores/useRuntimeStore.ts","recommendation":"Add contract tests"},
+    {"file":"src/features/studio/stores/useAudioStore.ts","recommendation":"Add contract tests"},
+    {"file":"src/features/profile/stores/useProfileStore.ts","recommendation":"Add contract tests"},
+    {"file":"src/features/billing/stores/useBillingStore.ts","recommendation":"Add contract tests"},
+    {"file":"src/features/auth/stores/useAuthStore.ts","recommendation":"Add contract tests for auth state"},
+    {"file":"src/features/assistant/stores/useAssistantStore.ts","recommendation":"Add contract tests"},
+    {"file":"src/ui/Button.tsx","recommendation":"Add render tests for variants"},
+    {"file":"src/ui/Dialog.tsx","recommendation":"Add render tests for open/close"},
+    {"file":"src/ui/Select.tsx","recommendation":"Add render tests for options"},
+    {"file":"src/components/AudioPlayer.tsx","recommendation":"Integration test for play/pause/seek"},
+    {"file":"src/features/studio/v2/StudioShellV2.tsx","recommendation":"Integration test for generation lifecycle"}
+  ],
+  "testQualityIssues": [
+    {"file":"frontend/tests/a11y.test.ts","issue":"Entire test body commented out — zero a11y coverage","fix":"Implement or remove"},
+    {"file":"frontend/vitest.config.ts","issue":"No jsdom environment — components use renderToStaticMarkup only","fix":"Add environment: 'jsdom' + @testing-library/react"},
+    {"file":"frontend/vitest.config.ts","issue":"No setupFiles — no global mocks","fix":"Add setupFiles with fetch/polyfill mocks"},
+    {"file":"frontend/package.json","issue":"Missing @testing-library/react dependency","fix":"Add dev dependency"},
+    {"file":"frontend/tests/studioStore.test.ts","issue":"Missing error state test","fix":"Add test for setError"},
+    {"file":"frontend/tests/studioStore.test.ts","issue":"Missing loading/progress state test","fix":"Add test for setProgress bounds"},
+    {"file":"frontend/tests/billingCatalogParity.test.ts","issue":"Hardcoded INR values — fragile","fix":"Extract pricing to config, test for shape"}
+  ],
+  "missingEdgeCases": [
+    {"component":"studioStore","missingCase":"Error state — generation failure"},
+    {"component":"settingsStore","missingCase":"Validation errors on invalid input"},
+    {"component":"httpClient","missingCase":"Network failure, timeout"},
+    {"component":"marketingLanding","missingCase":"Unsupported browser"}
+  ],
+  "missingIntegrationTests": [
+    "Sign-up → verification → onboarding → first studio session",
+    "Login → session restore → workspace → generate → play",
+    "Billing checkout → Stripe → subscription → premium features",
+    "Voice cloning: upload → submit → progress → preview",
+    "Settings change → persist → reload → restore",
+    "Network failure during generation → retry → success"
+  ],
+  "testResults": {"passing":0,"failing":0,"total":127},
+  "recommendations": [
+    "Install @testing-library/react + jsdom for component testing",
+    "Add vitest setup file with global DOM mocks",
+    "Write tests for 11 untested Zustand stores — start with useAuthStore",
+    "Write hook tests for useStudioGenerate and useTtsRequest",
+    "Add component render tests for 5 core UI primitives",
+    "Implement 3 integration test files for critical flows",
+    "Set up coverage thresholds in vitest.config.ts",
+    "Target: 60% file coverage, 80% store coverage for alpha launch"
+  ],
+  "score": 45
+}

@@ -1,0 +1,50 @@
+{
+  "agent": "vf-1-scanner",
+  "phase": 1,
+  "archetype": "scanner",
+  "apps": [
+    {
+      "name": "frontend",
+      "tsxFiles": 217,
+      "tsFiles": 335,
+      "totalFiles": 552,
+      "entryPoints": ["entry.client.tsx", "entry.server.tsx", "entry.worker.ts", "root.tsx", "routes.ts"],
+      "routes": 32,
+      "routeCategories": {"pages": 20, "api": 12}
+    },
+    {
+      "name": "apps/studio",
+      "tsxFiles": 200,
+      "tsFiles": 324,
+      "totalFiles": 524,
+      "entryPoints": ["entry.client.tsx", "entry.server.tsx", "entry.worker.ts", "root.tsx", "routes.ts"],
+      "routes": 27,
+      "routeCategories": {"pages": 17, "api": 10}
+    },
+    {
+      "name": "apps/landing",
+      "tsxFiles": 120,
+      "tsFiles": 195,
+      "totalFiles": 315,
+      "entryPoints": ["entry.client.tsx", "entry.server.tsx", "entry.worker.ts", "root.tsx", "routes.ts"],
+      "routes": 11,
+      "routeCategories": {"pages": 7, "api": 4}
+    }
+  ],
+  "totalReactFiles": 537,
+  "totalTsFiles": 854,
+  "totalFiles": 1391,
+  "totalComponents": 350,
+  "totalPages": 44,
+  "entryPoints": [
+    {"app":"frontend","files":["entry.client.tsx","entry.server.tsx","entry.worker.ts","root.tsx","routes.ts"]},
+    {"app":"apps/studio","files":["entry.client.tsx","entry.server.tsx","entry.worker.ts","root.tsx","routes.ts"]},
+    {"app":"apps/landing","files":["entry.client.tsx","entry.server.tsx","entry.worker.ts","root.tsx","routes.ts"]}
+  ],
+  "componentHierarchy": "root.tsx → FullAppProviders (UserProvider, NotificationProvider, ThemeWatcher) → Outlet → Public/Layout routes → AuthGuard → App shell with StudioShellV2, AccountCommandCenter, AdminPanel etc.",
+  "fileStructureIssues": [
+    "frontend has a flat src/ with many feature folders but no clear domain boundary between app/ and src/",
+    "apps/studio and apps/landing follow similar structure to frontend/ — some code duplication possible"
+  ],
+  "score": 85
+}

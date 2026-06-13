@@ -1,0 +1,30 @@
+{
+  "agent": "vf-2-docs",
+  "phase": 2,
+  "archetype": "docs",
+  "apiDocumentation": {
+    "exists": false,
+    "formats": [],
+    "note":"No OpenAPI/Swagger specs found — API contracts are implicit in Zod schemas"
+  },
+  "workerReadmes": [],
+  "jsdocCoverage": {
+    "serverRateLimit.ts":"✅ Excellent — full JSDoc with usage examples",
+    "rateLimitConfig.ts":"✅ Good — documented",
+    "piiFields.ts":"✅ Good — documented",
+    "retryHelper.ts":"✅ Good — documented",
+    "regionRouter.ts":"✅ Good — documented",
+    "billing/":"⚠️ Partial",
+    "auth/":"❌ None",
+    "tts/":"❌ None",
+    "services/":"⚠️ Partial"
+  },
+  "recommendations": [
+    "Add JSDoc to all exported server functions",
+    "Add worker README files explaining purpose and routes",
+    "Add env var documentation (types and descriptions)",
+    "Generate OpenAPI spec from Zod schemas",
+    "Document rate limit configuration and limits"
+  ],
+  "score": 50
+}

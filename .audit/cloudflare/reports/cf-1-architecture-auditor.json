@@ -1,0 +1,244 @@
+{
+  "agentId": "CF-1",
+  "agentName": "architecture-auditor",
+  "timestamp": "2026-06-11T18:00:00.000Z",
+  "serviceUtilizationScore": 62,
+  "services": {
+    "workers": {
+      "status": "used",
+      "count": 4,
+      "notes": "3 app workers (monolith, landing, studio) + 1 infra (site-lock). Monolith handles SSR+API+Queue+RateLimiting+Cron+Scheduled. Landing and studio are minimal SSR-only."
+    },
+    "r2": {
+      "status": "used",
+      "count": 5,
+      "buckets": ["vf-novel-storage", "vf-audio-storage", "vf-billing-receipts", "vf-watermarks", "vf-artifacts"],
+      "notes": "Native R2 wrapper (r2-native.ts) implemented. S3 SDK compatibility layer still exists in r2.ts with PutObjectCommand check."
+    },
+    "kv": {
+      "status": "used",
+      "count": 1,
+      "namespace": "CACHE",
+      "notes": "Used for Vertex AI token caching in tts-consumer.ts. Also available for general caching but Cache API not used for SSR."
+    },
+    "queues": {
+      "status": "used",
+      "count": 1,
+      "queue": "vf-tts-jobs",
+      "dlq": "vf-tts-jobs-dlq",
+      "notes": "Consumer implemented in tts-consumer.ts. Handles 5 job types: tts:batch, novel:import, billing:webhook, studio:cleanup, watermark:apply."
+    },
+    "rateLimiting": {
+      "status": "used",
+      "count": 6,
+      "limiters": ["TTS_LIMITER", "VOICE_CLONE_LIMITER", "API_LIMITER", "ADMIN_LIMITER", "AUTH_LIMITER", "PUBLIC_LIMITER"],
+      "notes": "All 6 configurable limiters used. Per-user keying via X-User-Id header. This consumes the full quota of free configurable limiters."
+    },
+    "smartPlacement": {
+      "status": "used",
+      "workers": ["v-flow-ai", "v-flow-ai-landing", "v-flow-ai-studio"],
+      "notes": "Enabled on all 3 app workers. Zero-config, free with Workers Paid plan."
+    },
+    "durableObjects": {
+      "status": "notUsed",
+      "configured": false,
+      "notes": "No DO binding in wrangler.jsonc. Removed from previous audit iteration."
+    },
+    "d1": {
+      "status": "notUsed",
+      "configured": false,
+      "remnants": true,
+      "notes": "D1 binding removed from wrangler.jsonc. Code remnants exist: runD1WriteWithRetry in useCharacterStore.ts, d1Rows variable in api.v2.admin.ts, D1 table references in api.v2.ops.ts."
+    },
+    "hyperdrive": {
+      "status": "notUsed",
+      "notes": "Not configured. Could benefit Turso connection pooling in Workers."
+    },
+    "workersAI": {
+      "status": "notUsed",
+      "notes": "Not configured. Current architecture uses Vertex AI REST for all AI/ML tasks."
+    },
+    "tailWorkers": {
+      "status": "notUsed",
+      "notes": "No Tail Worker or Trace Worker configured. Observability gap."
+    },
+    "cacheApi": {
+      "status": "partial",
+      "notes": "ETag-based caching via applyCacheHeaders in entry.server.tsx. No Cache API (cache.put/cache.match) or Cache Tags usage for SSR pages."
+    },
+    "imageResizing": {
+      "status": "partial",
+      "notes": "Available via /cdn-cgi/image/ but not systematically used."
+    },
+    "polish": {
+      "status": "enabled",
+      "notes": "Cloudflare Polish enabled (automatic image optimization)."
+    },
+    "turnstile": {
+      "status": "configuredNotVerified",
+      "notes": "TURNSTILE_SITE_KEY present in wrangler.jsonc vars. Test key (1x00000000000000000000AA) used. Full client-side integration needs verification. Build files show turnstileToken in sign-in/sign-up calls."
+    },
+    "waitingRoom": {
+      "status": "notUsed",
+      "notes": "Not needed at current scale."
+    },
+    "zaraz": {
+      "status": "notUsed",
+      "notes": "Not configured."
+    },
+    "argoSmartRouting": {
+      "status": "notUsed",
+      "notes": "Not configured."
+    },
+    "analyticsEngine": {
+      "status": "notUsed",
+      "notes": "Workers Analytics Engine not configured. Missing observability for billing metering and usage tracking."
+    }
+  },
+  "zombieConfigs": [],
+  "orphanCode": [
+    {
+      "id": "OC-1",
+      "severity": "high",
+      "file": "frontend/src/features/characters/stores/useCharacterStore.ts",
+      "issue": "runD1WriteWithRetry function exists and is called at lines 291 and 319, but D1 binding is not configured in wrangler.jsonc",
+      "impact": "These write operations silently fail or throw at runtime if code path executes",
+      "recommendation": "Remove runD1WriteWithRetry calls or replace with Turso-based persistence"
+    },
+    {
+      "id": "OC-2",
+      "severity": "low",
+      "file": "frontend/app/routes/api.v2.admin.ts",
+      "issue": "Variable named d1Rows at line 561 despite querying Turso/libsql database",
+      "impact": "Naming confusion, no functional impact",
+      "recommendation": "Rename to 'rows' or 'records' for clarity"
+    },
+    {
+      "id": "OC-3",
+      "severity": "low",
+      "file": "frontend/app/routes/api.v2.ops.ts",
+      "issue": "Comment notes reference D1 tables for voice clone artifacts and job records",
+      "impact": "Outdated documentation comments",
+      "recommendation": "Update comments to reference Turso/libsql tables"
+    }
+  ],
+  "legacySdkUsage": [
+    {
+      "id": "LSU-1",
+      "severity": "medium",
+      "file": "frontend/src/lib/r2.ts",
+      "issue": "Compatibility wrapper that checks for S3 SDK command constructor names (PutObjectCommand, HeadObjectCommand, GetObjectCommand). Also checks isR2Configured using R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY env vars.",
+      "impact": "S3 SDK package import already removed (not in package.json deps), but wrapper code implies S3-compatible callers exist. ~500KB bundle savings already realized.",
+      "recommendation": "Remove the S3 compatibility wrapper entirely. All callers should use native r2.novel/r2.audio API directly."
+    }
+  ],
+  "ssrScore": 75,
+  "ssrNotes": [
+    "Shell-flush streaming via renderToReadableStream with onShellReady — good TTFB",
+    "SPA route optimization: /app/* routes serve static index.html (avoids unnecessary SSR)",
+    "SPA exceptions: /app/login is SSR-rendered for public page",
+    "Missing: Cache API for SSR page caching. Currently using ETag-based caching only.",
+    "Backup flow: falls through to SSR handler if ASSETS.fetch fails"
+  ],
+  "securityHeaderScore": 90,
+  "securityHeaderNotes": [
+    "CSP with nonces — implemented in entry.server.tsx with strict-dynamic",
+    "HSTS — max-age=31536000; includeSubDomains; preload",
+    "X-Frame-Options: DENY — clickjacking protection",
+    "X-Content-Type-Options: nosniff — MIME sniffing prevention",
+    "Referrer-Policy: strict-origin-when-cross-origin",
+    "Permissions-Policy: restrictive (camera, microphone, geolocation disabled)",
+    "_headers file at frontend/public/_headers has redundant security headers",
+    "Turnstile allowed in CSP (challenges.cloudflare.com) — good",
+    "frame-src includes 'self' + challenges.cloudflare.com — good for Turnstile"
+  ],
+  "bundleSizeNotes": [
+    "Monolith Worker includes: React SSR + all API routes (7 route files) + queue consumer + all service modules",
+    "Estimated ~5MB bundle due to monolith approach",
+    "Worker 128MB memory limit is fine but code-split workers would reduce deploy surface",
+    "Native R2 wrapper (r2-native.ts) has zero bundle impact vs S3 SDK"
+  ],
+  "topIssues": [
+    {
+      "rank": 1,
+      "id": "CF1-I1",
+      "severity": "critical",
+      "title": "D1 code remnants in active code paths",
+      "detail": "runD1WriteWithRetry in useCharacterStore.ts calls D1-style operations but D1 binding is removed from wrangler.jsonc. Will throw at runtime.",
+      "recommendation": "Remove D1 code or replace with Turso/libsql persistence"
+    },
+    {
+      "rank": 2,
+      "id": "CF1-I2",
+      "severity": "high",
+      "title": "S3 SDK compatibility wrapper still present",
+      "detail": "r2.ts has S3 command-name checks (PutObjectCommand etc.). While the actual @aws-sdk/client-s3 dependency is gone, the wrapper implies there may still be callers using S3-style API.",
+      "recommendation": "Verify all callers use native R2 API, then remove r2.ts compatibility layer"
+    },
+    {
+      "rank": 3,
+      "id": "CF1-I3",
+      "severity": "high",
+      "title": "Cache API not used for SSR caching",
+      "detail": "SSR pages use ETag-based validation only. Cache API + Cache Tags could drastically improve TTFB for public landing pages.",
+      "recommendation": "Implement Cache API with Cache Tags for SSR landing pages"
+    },
+    {
+      "rank": 4,
+      "id": "CF1-I4",
+      "severity": "high",
+      "title": "No Workers Analytics Engine",
+      "detail": "Missing usage tracking, billing metering, and observability. Critical before hitting paid tiers.",
+      "recommendation": "Set up Workers Analytics Engine for billing metering and Worker CPU tracking"
+    },
+    {
+      "rank": 5,
+      "id": "CF1-I5",
+      "severity": "medium",
+      "title": "Monolith Worker handles too many responsibilities",
+      "detail": "Single Worker handles SSR, API, Queue consumer, Rate limiting, Cron, Static assets. Any route change re-deploys everything.",
+      "recommendation": "Plan Worker split: auth, billing, queue consumer as separate Workers"
+    },
+    {
+      "rank": 6,
+      "id": "CF1-I6",
+      "severity": "medium",
+      "title": "KV used as cache but has eventual consistency",
+      "detail": "KV CACHE namespace used for Vertex token caching. For SSR page caching, KV's eventual consistency could serve stale content.",
+      "recommendation": "Use Cache API for SSR pages, keep KV for config/settings/token cache only"
+    },
+    {
+      "rank": 7,
+      "id": "CF1-I7",
+      "severity": "medium",
+      "title": "Turnstile integration may be incomplete",
+      "detail": "TURNSTILE_SITE_KEY is configured as test key in wrangler.jsonc vars. Build files show turnstileToken in sign-in/sign-up calls but actual Turnstile widget rendering not verified.",
+      "recommendation": "Verify Turnstile widget is rendered on login/signup forms. Replace test key with real key before production."
+    },
+    {
+      "rank": 8,
+      "id": "CF1-I8",
+      "severity": "medium",
+      "title": "Rate limiting consumes all 6 free limiters",
+      "detail": "All 6 configurable rate limiters are in use. No room for new limiters on free/paid tier without removing existing ones.",
+      "recommendation": "Consolidate if possible (e.g., merge ADMIN_LIMITER and API_LIMITER)"
+    },
+    {
+      "rank": 9,
+      "id": "CF1-I9",
+      "severity": "low",
+      "title": "_headers file has redundant security headers",
+      "detail": "X-Content-Type-Options, X-Frame-Options, and HSTS are set in both the _headers file and entry.worker.ts. Duplication can cause confusion.",
+      "recommendation": "Consolidate: set edge-level headers in _headers, Worker-level overrides in entry.worker.ts"
+    },
+    {
+      "rank": 10,
+      "id": "CF1-I10",
+      "severity": "low",
+      "title": "Missing Hyperdrive for Turso connection pooling",
+      "detail": "Turso database accessed via @libsql/client/web HTTP. Hyperdrive could provide connection pooling and reduce cold-start latency.",
+      "recommendation": "Evaluate Hyperdrive for Turso connectivity improvement"
+    }
+  ],
+  "score": 62
+}

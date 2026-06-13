@@ -1,0 +1,90 @@
+{
+  "skill": "api-documentation",
+  "sessionId": "master-20260611-full",
+  "timestamp": "2026-06-11T12:00:00.000Z",
+  "score": 78,
+  "criticalCount": 2,
+  "highCount": 10,
+  "mediumCount": 5,
+  "lowCount": 3,
+  "topIssues": [
+    "30+ endpoints lack Zod validation schemas — using ad-hoc asString/asNumber coercion instead of typed parsing — ~38% Zod coverage (20/52 endpoints have typed validation)",
+    "No Zod schemas for Studio, AI, Library, and most Admin/Publishing endpoints — request/response shapes must be inferred from handler code (undocumented contracts)",
+    "TTS BOLA security gap: GET /api/v2/tts/v2/jobs/{jobId} does not verify job ownership — any authenticated user can access any job's audio",
+    "No pagination metadata (cursor/nextCursor) documented on list endpoints beyond basic limit parameter",
+    "API surface spans 12 resource groups across a single Cloudflare Pages Function — dedicated Worker split planned for future phases",
+    "Some response shapes are inferred from code rather than documented via Zod (Studio, AI, Library, Admin groups)",
+    "Dev route (/api/dev/session) disabled in production — correctly returns 404"
+  ],
+  "outputFile": ".docs/api/API_DOCS.md",
+  "generatedAt": "2026-06-11T12:00:00.000Z",
+  "summary": {
+    "totalEndpoints": 52,
+    "workers": 1,
+    "workerType": "Cloudflare Pages Function (React Router v7 SSR)",
+    "zodSchemas": 18,
+    "zodCoveragePercent": 38,
+    "zodCoveredEndpoints": 20,
+    "uncoveredEndpoints": 32,
+    "resourceGroups": 12,
+    "rateLimitTiers": 6,
+    "r2Buckets": 5,
+    "kvNamespaces": 1,
+    "queueProducers": 1,
+    "queueConsumers": 1,
+    "queueDLQ": 1,
+    "durableObjects": 1,
+    "authProvider": "better-auth (cookie-based session token)",
+    "gcpProjects": 3,
+    "aiProvider": "Vertex AI REST (Gemini TTS, Gemini models)",
+    "paymentProvider": "Stripe",
+    "outputsCreated": [
+      ".docs/api/openapi.json — OpenAPI 3.1 spec (components/schemas for all 14 Zod-derived types)",
+      ".docs/api/API_DOCS.md — Human-readable documentation (12 resource groups with examples)",
+      ".docs/api/postman-collection.json — Postman v2.1 collection (all 52 endpoints)",
+      ".docs/api/sequence-diagrams.md — Mermaid sequence diagrams (8 key flows)",
+      ".docs/api/DOCS_INDEX.md — Master index with quick reference table",
+      ".docs/api/discovery.json — Phase 0 discovery metadata",
+      ".docs/api/reports/routes.json — Full route inventory by resource group",
+      ".docs/api/reports/schemas.json — All 18 Zod schemas with field-level documentation",
+      ".docs/api/artifacts/schemas.ts — TypeScript types derived from Zod schemas",
+      ".docs/api/endpoints/{auth,account,billing,tts,studio,voice-clone,publishing,ai,library,admin,ops}.md — Per-resource endpoint docs"
+    ],
+    "endpointGroups": {
+      "auth": 2,
+      "account": 16,
+      "billing": 8,
+      "tts": 7,
+      "studio": 6,
+      "ai": 3,
+      "voice-clone": 5,
+      "publishing": 6,
+      "library": 4,
+      "admin": 7,
+      "ops": 2,
+      "dev": 1
+    }
+  },
+  "securityFindings": [
+    {
+      "severity": "high",
+      "finding": "BOLA: TTS job lookups don't verify ownership — GET /api/v2/tts/v2/jobs/{jobId} returns audio without uid check",
+      "file": "frontend/app/routes/api.v2.tts.ts",
+      "line": 83,
+      "recommendation": "Store uid in CachedJob payload and filter in getCachedJob() or use composite key tts-job:{uid}:{jobId}"
+    },
+    {
+      "severity": "medium",
+      "finding": "No Zod validation for webhook payloads (Stripe signature verified but body not validated against Zod schema)",
+      "file": "frontend/app/routes/api.v2.billing.ts"
+    }
+  ],
+  "recommendations": [
+    "Add Zod schemas for ALL 52 endpoints (currently only 20 have typed validation)",
+    "Fix TTS BOLA by adding uid ownership check to job lookups",
+    "Document cursor-based pagination format in OpenAPI spec for all list endpoints",
+    "Add Zod validation for Studio, AI, Library, Admin endpoint request bodies",
+    "Add Zod schemas for webhook event payloads (even Stripe-verified ones)",
+    "Consider splitting OpenAPI spec into separate files per resource group for maintainability"
+  ]
+}

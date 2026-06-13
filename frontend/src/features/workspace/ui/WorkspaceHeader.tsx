@@ -5,6 +5,7 @@ import { GenerationSettings, ActiveTtsEngineKey } from "@/types";
 import { HoloCircle } from "@/app/workspace/components/HoloCircle";
 import { AppearancePopover } from "./AppearancePopover";
 import { useUiStore } from "@/features/workspace/stores/useUiStore";
+import { useShallow } from "zustand/react/shallow";
 
 const AppearanceOrb = () => (
   <div
@@ -82,15 +83,30 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
     uiFontScale,
     setUiFontScale,
     resolvedTheme,
-  } = useUiStore();
+  } = useUiStore(
+    useShallow((s) => ({
+      uiTheme: s.uiTheme,
+      setUiTheme: s.setUiTheme,
+      uiBrandTheme: s.uiBrandTheme,
+      setUiBrandTheme: s.setUiBrandTheme,
+      uiMotionLevel: s.uiMotionLevel,
+      setUiMotionLevel: s.setUiMotionLevel,
+      uiStaticMode: s.uiStaticMode,
+      setUiStaticMode: s.setUiStaticMode,
+      uiFontScale: s.uiFontScale,
+      setUiFontScale: s.setUiFontScale,
+      resolvedTheme: s.resolvedTheme,
+    }))
+  );
   return (
-    <header className="vf-app-shell-header h-[52px] w-full shrink-0 flex items-center justify-between gap-2 px-3 md:px-6 border-b border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/70 z-40 shadow-[0_4px_30px_rgba(0,0,0,0.1)]">
+    <header className="vf-app-shell-header h-[52px] w-full shrink-0 flex items-center justify-between gap-2 px-3 md:px-6 border-b border-[color:var(--vf-border)]/60 bg-[color:var(--vf-surface)]/90 backdrop-blur-md z-40 shadow-[var(--vf-shadow-soft)]">
       <div className="flex items-center gap-2 md:gap-3">
         {isPhone ? (
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="min-h-[44px] min-w-[44px] p-2.5 rounded-lg hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition flex items-center justify-center"
+            className="min-h-[44px] min-w-[44px] p-2.5 rounded-lg hover:bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] transition-all duration-200 flex items-center justify-center active:scale-95"
             title={isMobileMenuOpen ? "Close Navigation" : "Open Navigation"}
+            aria-label={isMobileMenuOpen ? "Close Navigation" : "Open Navigation"}
             aria-expanded={isMobileMenuOpen}
           >
             <Menu size={20} />
@@ -132,6 +148,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   : "border-[color:var(--vf-accent-tertiary)]/30 shadow-[0_0_10px_var(--vf-accent-tertiary-glow)]"
               }`}
               title={`Change Voice Engine (Current: ${settings.engine === "PRIME" ? "Prime v2" : "Vector"})`}
+              aria-label={`Change Voice Engine (Current: ${settings.engine === "PRIME" ? "Prime v2" : "Vector"})`}
             >
               {engineSwitchInProgress ? (
                 <Loader2 className="h-4 w-4 text-[color:var(--vf-accent-primary)] animate-spin" />
@@ -148,6 +165,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               }
               className="flex items-center gap-2 h-8.5 px-3 rounded-xl bg-[color:var(--vf-surface-soft)]/60 hover:bg-[color:var(--vf-surface-soft)]/80 border border-[color:var(--vf-border)]/50 hover:border-[color:var(--vf-accent-primary)]/30 text-xs font-semibold transition-all cursor-pointer select-none text-[color:var(--vf-text)] animate-fade-in"
               title="Change Voice Synthesis Engine"
+              aria-label="Change Voice Synthesis Engine"
             >
               {engineSwitchInProgress ? (
                 <Loader2 className="h-3.5 w-3.5 text-[color:var(--vf-accent-primary)] animate-spin" />
@@ -176,7 +194,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.95 }}
                 transition={{ duration: 0.15 }}
-                className="absolute right-[-80px] md:right-0 mt-1.5 w-64 bg-[color:var(--vf-surface)] border border-[color:var(--vf-border)]/50 rounded-xl p-1 shadow-2xl z-50 overflow-hidden"
+                className="absolute right-[-80px] md:right-0 mt-1.5 w-64 bg-[color:var(--vf-surface)] border border-[color:var(--vf-border)]/50 rounded-xl p-1 shadow-2xl z-[51] overflow-hidden"
               >
                 {(
                   [

@@ -1,6 +1,6 @@
 import { GenerationSettings, NormalizedSynthesisRequest } from '@/types';
 
-type SynthesisEngine = 'VECTOR' | 'PRIME';
+type SynthesisEngine = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 
 const DEFAULT_TTS_LANGUAGE = 'en-US';
 const TTS_LANGUAGE_FALLBACKS: Record<string, string> = {
@@ -25,6 +25,7 @@ const ENGINE_SPEED_BOUNDS: Record<
 > = {
   PRIME: { min: 0.7, max: 1.3, default: 1.0 },
   VECTOR: { min: 0.7, max: 1.3, default: 1.0 },
+  PRIME_V2: { min: 0.7, max: 1.3, default: 1.0 },
 };
 
 const clampNumber = (value: number, min: number, max: number): number => {
@@ -87,7 +88,8 @@ export const normalizeSynthesisRequest = (input: {
   traceId?: string | undefined;
   requestId?: string | undefined;
 }): NormalizedSynthesisRequest => {
-  const speedBounds = ENGINE_SPEED_BOUNDS[input.engine === 'PRIME' ? 'PRIME' : 'VECTOR'] || ENGINE_SPEED_BOUNDS.PRIME;
+  const engineKey = input.engine === 'PRIME_V2' ? 'PRIME_V2' : input.engine === 'PRIME' ? 'PRIME' : 'VECTOR';
+  const speedBounds = ENGINE_SPEED_BOUNDS[engineKey] || ENGINE_SPEED_BOUNDS.PRIME;
   const text = String(input.text || '').replace(/\s+/g, ' ').trim();
   const voiceId = String(input.voiceId || '').trim();
   const detectedLanguage = input.language

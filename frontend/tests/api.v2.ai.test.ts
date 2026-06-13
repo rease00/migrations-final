@@ -24,14 +24,6 @@ vi.mock("../src/server/db/drizzleClient", () => ({
   getDrizzleDb: () => mockDb,
 }));
 
-vi.mock("../src/server/auth/d1Auth", () => ({
-  verifyFirebaseToken: vi.fn().mockResolvedValue({
-    uid: "test-user-id",
-    email: "test@example.com",
-    displayName: "Test User",
-  }),
-}));
-
 vi.mock("../src/server/auth/better-auth", () => ({
   getBetterAuth: vi.fn(),
   auth: {

@@ -1,0 +1,112 @@
+{
+  "agent": "dependency-scanner",
+  "sessionId": "master-20260611-reaudit-final",
+  "note": "RE-AUDIT — Fresh npm audit",
+  "reauditStatus": "PENDING — Agent results will be appended below",
+  "originalSessionId": "master-20260611-full",
+  "date": "2026-06-11",
+  "scanScope": "frontend/package.json, package-lock.json, node_modules",
+  "npmAuditResults": {
+    "critical": 1,
+    "high": 0,
+    "moderate": 4,
+    "low": 0,
+    "total": 5,
+    "totalDependencies": 677,
+    "prodDependencies": 204,
+    "devDependencies": 411
+  },
+  "findings": [
+    {
+      "id": "DEP-001",
+      "severity": "CRITICAL",
+      "title": "vitest < 3.2.6 — arbitrary file read/execute (GHSA-5xrq-8626-4rwp)",
+      "location": "frontend/package.json (devDependencies)",
+      "description": "vitest version 3.2.6 has a critical vulnerability (CVSS 9.8) where arbitrary files can be read and executed when the Vitest UI server is listening. Dev-only dependency, production is not directly affected, but CI/CD pipelines running vitest --ui are vulnerable.",
+      "cwe": "CWE-862",
+      "cvss": 9.8,
+      "fixAvailable": true,
+      "fix": "npm install vitest@^3.2.6 --save-dev"
+    },
+    {
+      "id": "DEP-002",
+      "severity": "MODERATE",
+      "title": "esbuild <=0.24.2 — dev server request reading (GHSA-67mh-4wv8-2f99)",
+      "location": "frontend/package.json (via drizzle-kit, @esbuild-kit/core-utils)",
+      "description": "esbuild <=0.24.2 (CVSS 5.3) allows any website to send requests to the esbuild dev server and read the response. Affected through drizzle-kit dependency chain.",
+      "cwe": "CWE-346",
+      "cvss": 5.3,
+      "fixAvailable": true,
+      "fix": "Upgrade drizzle-kit to >=0.18.1 (major version bump)."
+    },
+    {
+      "id": "DEP-003",
+      "severity": "MODERATE",
+      "title": "uuid < 11.1.1 — missing buffer bounds check (GHSA-w5hq-g745-h8pq)",
+      "location": "frontend/package.json (via gaxios)",
+      "description": "uuid < 11.1.1 (CVSS 7.5) has missing buffer bounds check in v3/v5/v6. Affects gaxios used for Google API HTTP requests.",
+      "cwe": "CWE-787",
+      "cvss": 7.5,
+      "fixAvailable": true,
+      "fix": "Update gaxios or override uuid resolution to >=11.1.1."
+    },
+    {
+      "id": "DEP-004",
+      "severity": "MODERATE",
+      "title": "gaxios via uuid transitive vulnerability",
+      "location": "frontend/package.json (transitive via google-auth-library)",
+      "description": "gaxios 6.4.0-6.7.1 include vulnerable uuid. Used for Google API client library HTTP requests.",
+      "cwe": "CWE-787",
+      "cvss": 5.0,
+      "fixAvailable": true,
+      "fix": "Same as DEP-003 — override uuid resolution."
+    },
+    {
+      "id": "DEP-005",
+      "severity": "LOW",
+      "title": "Engines field correctly constrained",
+      "location": "frontend/package.json:engines",
+      "description": "Node version constrained to >=20.0.0 <23.0.0, matching CF Workers build requirements.",
+      "cwe": "N/A",
+      "cvss": 0,
+      "fix": "No fix needed."
+    },
+    {
+      "id": "DEP-006",
+      "severity": "LOW",
+      "title": "Mixed dependency pinning strategy (^ ranges + exact versions)",
+      "location": "frontend/package.json",
+      "description": "Most deps use ^ ranges (auto patch/minor updates). Some pinned (clsx, lucide-react, tailwind-merge). Acceptable mix.",
+      "cwe": "N/A",
+      "cvss": 1.0,
+      "fix": "Consider using exact versions for production-critical dependencies."
+    },
+    {
+      "id": "DEP-007",
+      "severity": "LOW",
+      "title": "677 total dependencies — large attack surface",
+      "location": "frontend/package.json",
+      "description": "677 total dependencies. Each is a potential vulnerability vector.",
+      "cwe": "CWE-1104",
+      "cvss": 2.0,
+      "fix": "Run npm prune to remove unused packages. Review optional dependencies (191)."
+    },
+    {
+      "id": "DEP-008",
+      "severity": "LOW",
+      "title": "No abandoned packages detected",
+      "location": "frontend/package.json",
+      "description": "No abandoned packages flagged by npm audit.",
+      "cwe": "N/A",
+      "cvss": 0,
+      "fix": "No fix needed."
+    }
+  ],
+  "summary": {
+    "critical": 1,
+    "high": 0,
+    "moderate": 3,
+    "low": 4,
+    "total": 8
+  }
+}

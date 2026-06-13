@@ -1,0 +1,255 @@
+{
+  "agentId": "CF-4",
+  "agentName": "alternative-comparator",
+  "timestamp": "2026-06-11T18:00:00.000Z",
+  "computeComparison": {
+    "workers": {
+      "coldStart": "<5ms (isolates)",
+      "cpuLimit": "30s (Bundled), 30s (Paid)",
+      "memory": "128MB Bundled, 1-2GB Paid",
+      "runtime": "V8 isolates (limited Node compat)",
+      "npmSupport": "Limited (no node:fs/node:net for most)",
+      "subrequests": "4 (free), 6 (paid)",
+      "priceAt10M": "$5-50/mo",
+      "lockIn": "Very High",
+      "notes": "Fastest cold start, lowest cost, but limited runtime capabilities"
+    },
+    "flyio": {
+      "coldStart": "0 (always-on VM)",
+      "cpuLimit": "Unlimited",
+      "memory": "Up to 32GB",
+      "runtime": "Full Docker",
+      "npmSupport": "Full Node.js",
+      "subrequests": "Unlimited",
+      "priceAt10M": "$15-50/mo",
+      "lockIn": "Low (Docker portable)",
+      "notes": "Great for always-on workloads. Overkill for bursty serverless. No edge proximity."
+    },
+    "bestForProject": "workers",
+    "rationale": "Workers' edge proximity, low cost, and serverless model are ideal for this project's bursty TTS/API workload. Fly.io only wins if you need always-on execution or full Node.js API access."
+  },
+  "storageComparison": {
+    "r2": {
+      "storagePerGB": "$0.015",
+      "egressPerGB": "$0",
+      "classAOps": "$0.09/10K",
+      "globalSpeed": "Excellent (CF edge)",
+      "s3Compatible": true,
+      "freeTier": "10GB + 1M Class A + 10M Class B",
+      "notes": "Winner for active data. $0 egress is decisive."
+    },
+    "backblazeB2": {
+      "storagePerGB": "$0.006",
+      "egressPerGB": "$0.01",
+      "classAOps": "~$0.01/10K",
+      "globalSpeed": "Good (CF partner)",
+      "s3Compatible": true,
+      "freeTier": "10GB",
+      "notes": "60% cheaper storage than R2. Good for cold backup. Slower global access."
+    },
+    "bestForProject": "r2",
+    "rationale": "$0 egress for audio streaming is critical. B2 for cold backup only."
+  },
+  "databaseComparison": {
+    "turso": {
+      "engine": "SQLite (libsql fork)",
+      "edgeLatency": "~30ms (HTTP)",
+      "maxStorage": "9GB free, unlimited paid",
+      "rowReads": "1B/month (free)",
+      "fts5": true,
+      "ormSupport": "Drizzle ORM ✅",
+      "priceAt1M": "$5-10/mo",
+      "priceAt10M": "$20-40/mo",
+      "lockIn": "Low (standard SQLite)"
+    },
+    "d1": {
+      "engine": "SQLite (DucksDB)",
+      "edgeLatency": "~5ms (CF colo)",
+      "maxStorage": "5GB free, 50GB paid",
+      "rowReads": "5M/day (free)",
+      "fts5": "Limited",
+      "ormSupport": "Drizzle ORM ✅",
+      "priceAt1M": "~$15/mo",
+      "priceAt10M": "~$50/mo",
+      "lockIn": "Very High"
+    },
+    "neon": {
+      "engine": "PostgreSQL",
+      "edgeLatency": "~50ms",
+      "maxStorage": "0.5GB free, 200GB paid",
+      "rowReads": "100h compute (free)",
+      "fts5": "N/A (tsvector)",
+      "ormSupport": "Drizzle ORM ✅",
+      "priceAt1M": "~$19/mo",
+      "priceAt10M": "$100+/mo",
+      "lockIn": "Medium"
+    },
+    "bestForProject": "turso",
+    "rationale": "Turso wins decisively: largest free tier (9GB, 1B reads), built-in FTS5 for novel search, standard SQLite portability (no lock-in), lowest cost at all tiers. D1's 50GB max storage is a hard ceiling at scale. Neon is Postgres overkill."
+  },
+  "queueComparison": {
+    "cfQueues": {
+      "freeTier": "1M ops/mo",
+      "latency": "~10ms",
+      "dlq": true,
+      "fifo": false,
+      "maxRetention": "4 days",
+      "priceAt1M": "$0",
+      "notes": "Fine for TTS job processing. 4-day retention is the main limitation."
+    },
+    "sqs": {
+      "freeTier": "1M req/mo",
+      "latency": "~20ms",
+      "dlq": true,
+      "fifo": true,
+      "maxRetention": "14 days",
+      "priceAt1M": "$0.40",
+      "notes": "Better for FIFO ordering and longer retention. More complex auth."
+    },
+    "bestForProject": "cfQueues",
+    "rationale": "CF Queues is sufficient for TTS job processing. FIFO ordering not needed. 4-day retention is fine for TTS jobs (max retry chain < 4 days). Don't overthink it."
+  },
+  "rateLimitingComparison": {
+    "cfRateLimiting": {
+      "location": "Edge (before Worker)",
+      "latency": "0 (pre-request)",
+      "cost": "$0 (6 limiters on Paid)",
+      "flexibility": "Fixed window, pre-defined",
+      "perUserLimits": true,
+      "notes": "Blocks bad traffic before it hits your Worker. Ideal for API protection."
+    },
+    "upstashRedis": {
+      "location": "Edge (via REST)",
+      "latency": "~5-10ms",
+      "cost": "~$0.50/mo",
+      "flexibility": "Sliding window, fully custom",
+      "perUserLimits": true,
+      "notes": "More flexible but adds latency and cost."
+    },
+    "customInApp": {
+      "location": "Inside Worker",
+      "latency": "~0.1ms",
+      "cost": "$0",
+      "flexibility": "Fully custom",
+      "perUserLimits": true,
+      "notes": "Cleanest but doesn't block traffic at edge. Wastes Worker CPU."
+    },
+    "bestForProject": "cfRateLimiting",
+    "rationale": "CF's native rate limiting blocks bad traffic at the edge before it reaches your Worker. Per-user limits with {userId} templates work well. Already implemented with 6 limiters. Don't switch."
+  },
+  "captchaComparison": {
+    "turnstile": {
+      "price": "$0 (free, unlimited)",
+      "privacy": "Excellent (no tracking)",
+      "friction": "None (invisible)",
+      "botDetection": "Good",
+      "notes": "No-brainer. Free, private, zero-friction."
+    },
+    "reCaptcha": {
+      "price": "$0 (1M/mo), $1/1K after",
+      "privacy": "Poor (Google tracks)",
+      "friction": "None (invisible)",
+      "botDetection": "Excellent",
+      "notes": "Better detection but at privacy cost and potential paid tier."
+    },
+    "hCaptcha": {
+      "price": "$0 (free tier), $0.50/1K after",
+      "privacy": "Good",
+      "friction": "None (invisible)",
+      "botDetection": "Good",
+      "notes": "Decent alternative but has paid tiers."
+    },
+    "bestForProject": "turnstile",
+    "rationale": "Turnstile is free, private, and performs at the edge. It's the best choice for this project. Need to ensure full integration on signup/login forms."
+  },
+  "analyticsComparison": {
+    "workersAnalyticsEngine": {
+      "price": "$0 (included)",
+      "latency": "Real-time (edge)",
+      "setupEffort": "1 day",
+      "billingIntegration": "Manual SQL",
+      "notes": "Perfect for billing metering and usage tracking."
+    },
+    "posthog": {
+      "price": "$0 (1M events/mo)",
+      "latency": "~200ms",
+      "setupEffort": "1 day",
+      "billingIntegration": "✅ Built-in",
+      "notes": "Better for product analytics (funnels, user behavior)."
+    },
+    "bestForProject": "both",
+    "rationale": "Use Workers Analytics Engine for billing metering + usage tracking (free, edge-native). Use PostHog for product analytics (funnels, user behavior, A/B testing). They complement each other."
+  },
+  "overallCFScore": 82,
+  "betterOffCF": [
+    {
+      "service": "AI/ML Inference (heavy)",
+      "alternative": "Vertex AI / GCP",
+      "reason": "Workers AI has limited model selection. Vertex AI REST is superior for TTS and Gemini models."
+    },
+    {
+      "service": "Cold backup storage",
+      "alternative": "Backblaze B2",
+      "reason": "60% cheaper raw storage at $0.006/GB vs R2's $0.015/GB. Use for archival backups."
+    },
+    {
+      "service": "Product analytics",
+      "alternative": "PostHog",
+      "reason": "Better user behavior analysis, funnels, and A/B testing capabilities."
+    },
+    {
+      "service": "Full-text search >100K docs",
+      "alternative": "Meilisearch / Typesense",
+      "reason": "Embedded SQLite FTS5 (Turso) hits limits at large scale. Dedicated search engines outperform."
+    }
+  ],
+  "betterOnCF": [
+    {
+      "service": "Compute (Workers)",
+      "reason": "Fastest cold start, cheapest at scale, edge proximity for global users."
+    },
+    {
+      "service": "Object storage (R2)",
+      "reason": "$0 egress is decisive for audio streaming. Edge-cached delivery."
+    },
+    {
+      "service": "Rate Limiting (CF RL)",
+      "reason": "Blocks traffic before Worker, free, pre-configured per-user limits."
+    },
+    {
+      "service": "Queues",
+      "reason": "Good enough for TTS jobs. Tightly integrated with Workers. Free tier generous."
+    },
+    {
+      "service": "CAPTCHA (Turnstile)",
+      "reason": "Free, private, edge-native. Best choice for bot protection."
+    },
+    {
+      "service": "Database (Turso via libsql)",
+      "reason": "Turso + libsql works perfectly with Workers. Larger free tier than D1. FTS5 support."
+    }
+  ],
+  "pushPullRecommendations": [
+    {
+      "direction": "push_to_cf",
+      "service": "Cache API + Cache Tags",
+      "reason": "Currently not using CF's built-in cache for SSR. Huge TTFB improvement for free."
+    },
+    {
+      "direction": "push_to_cf",
+      "service": "Workers Analytics Engine",
+      "reason": "Free usage tracking for billing metering. Critical before hitting paid tiers."
+    },
+    {
+      "direction": "push_to_cf",
+      "service": "Turnstile (full integration)",
+      "reason": "Partially configured. Complete the integration for bot protection."
+    },
+    {
+      "direction": "pull_off_cf",
+      "service": "No significant migrations off CF needed",
+      "reason": "Current architecture is well-suited to CF. The stack (Workers + R2 + Turso + Queues + RL) is well-chosen."
+    }
+  ],
+  "score": 82
+}

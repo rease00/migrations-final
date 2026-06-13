@@ -5,7 +5,6 @@ export const ACCOUNT_TAB_ORDER: AccountTabKey[] = [
   'billing',
   'usage',
   'security',
-  'preferences',
   'support',
 ];
 
@@ -20,7 +19,6 @@ export const normalizeAccountTab = (
   if (token === 'billing' || token === 'plan') return 'billing';
   if (token === 'usage') return 'usage';
   if (token === 'security' || token === 'privacy') return 'security';
-  if (token === 'preferences' || token === 'settings') return 'preferences';
   if (token === 'support' || token === 'help') return 'support';
   if (token === 'activity' || token === 'history') return fallback;
   return fallback;

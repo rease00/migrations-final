@@ -1,0 +1,169 @@
+{
+  "agentId": "CF-5",
+  "agentName": "scale-architect",
+  "timestamp": "2026-06-11T18:00:00.000Z",
+  "tier0Architecture": {
+    "name": "Launch ($0/mo, < 1K users)",
+    "estimatedMonthlyCost": 0,
+    "services": {
+      "workers": "Workers Bundled (100K req/day — ~3K req/user/mo at 1K users)",
+      "r2": "R2 Free (10GB — audio/image storage for novels)",
+      "kv": "KV Free (1GB — Vertex token cache + config)",
+      "queues": "Queues Free (1M ops/mo — TTS job processing)",
+      "rateLimiting": "All 6 limiters — free on Workers Bundled",
+      "database": "Turso Free (9GB DB, 1B row reads/mo)",
+      "turnstile": "Turnstile Free (signup/login bot protection)",
+      "smartPlacement": "Already enabled on all workers",
+      "analyticsEngine": "Not yet configured (should add now — free)"
+    },
+    "canStayAtZero": "Yes, until ~3K DAU or 100K req/day",
+    "architectureNotes": "Current architecture is already at Tier 0. No changes needed for launch. Should add Analytics Engine (free) now for future-proofing."
+  },
+  "tier1Architecture": {
+    "name": "Growth ($5-15/mo, 10K — 100K users)",
+    "estimatedMonthlyCost": "12-17",
+    "upgrades": [
+      "Workers Paid ($5/mo — 10M requests/mo included)",
+      "Smart Placement (free with Workers Paid — already enabled)",
+      "Cache API with Cache Tags (free — better SSR caching, reduce Worker invocations)",
+      "KV Paid (~$0.50/GB — more cache space if needed)",
+      "R2 Paid (~$2/mo if 100GB storage for audio)",
+      "Turso Scale ($5/mo — when writes exceed 25M/month)"
+    ],
+    "totalCost": "$12-17/mo",
+    "architectureNotes": "First paid tier. Workers Paid is the main cost driver. All other upgrades are optional until usage thresholds are reached."
+  },
+  "tier2Architecture": {
+    "name": "Scale ($20-50/mo, 100K — 1M users)",
+    "estimatedMonthlyCost": "20-50",
+    "upgrades": [
+      "Workers Paid ($5/mo — auto-scale, may hit 50M+ req/mo)",
+      "R2 Paid (~$10/mo — 500GB storage for audio)",
+      "Turso Scale ($5-10/mo — 10M row writes)",
+      "Hyperdrive ($0 — 1 DB free, connection pooling for Turso)",
+      "Workers Analytics Engine (free — billing metering critical at this tier)",
+      "Multi-Worker split (auth, billing, queue consumer as separate Workers)"
+    ],
+    "totalCost": "$20-50/mo",
+    "architectureNotes": "Worker split becomes essential at this tier. Each split Worker has its own wrangler config and can be deployed independently."
+  },
+  "tier3Architecture": {
+    "name": "High Scale ($50-150/mo, 1M — 10M users)",
+    "estimatedMonthlyCost": "60-150",
+    "upgrades": [
+      "Workers Paid ($5/mo base — request cost becomes ~$0.30/million beyond 10M)",
+      "Workers Enterprise (if >100M req/mo — custom pricing)",
+      "R2 Paid (~$30/mo — 2TB storage for audio/content)",
+      "Turso Enterprise ($20-40/mo — custom replicas, 100M+ row writes)",
+      "Full Worker split (admin, api, app, auth, billing, landing, novel, studio)",
+      "D1 as hot-read cache (if Turso latency becomes issue at edge)"
+    ],
+    "totalCost": "$60-150/mo",
+    "architectureNotes": "Enterprise tier consideration. At 10M users, Worker request costs dominate. Turso Enterprise custom replicas needed for global writes."
+  },
+  "scalingBottlenecks": [
+    {
+      "id": "SB-1",
+      "severity": "high",
+      "description": "Workers CPU time (30s limit)",
+      "impact": "TTS generation may exceed 30s for long audio. Currently handled via Queues (async) which has its own limits.",
+      "mitigation": "Keep TTS as async queue job. Monitor CPU time. If exceeded, split long-generations into chunks."
+    },
+    {
+      "id": "SB-2",
+      "severity": "high",
+      "description": "Workers subrequest limit (4 per request on Bundled, 6 on Paid)",
+      "impact": "Workers making many upstream requests (R2, Turso, Vertex AI, Stripe) may hit limits.",
+      "mitigation": "Use Promise.all for parallel subrequests. Avoid sequential fetch chains. Consider batch operations."
+    },
+    {
+      "id": "SB-3",
+      "severity": "medium",
+      "description": "KV eventual consistency",
+      "impact": "Cache staleness at scale for Vertex token caching. Token might be invalid before KV is consistent.",
+      "mitigation": "Token caching with short TTL (< 5min) and refresh-on-error logic. Current implementation looks adequate."
+    },
+    {
+      "id": "SB-4",
+      "severity": "medium",
+      "description": "R2 eventual consistency for list operations",
+      "impact": "List operations may return stale data when checking for existing objects.",
+      "mitigation": "Use Turso for metadata indexing. R2 for blob storage only. Already following this pattern."
+    },
+    {
+      "id": "SB-5",
+      "severity": "medium",
+      "description": "Queues max retention (4 days)",
+      "impact": "TTS jobs that cannot be processed within 4 days will be dropped from the queue.",
+      "mitigation": "Ensure retry logic completes within 4 days. Current max_retries=2 with delays < 60s. Fine for normal operation."
+    },
+    {
+      "id": "SB-6",
+      "severity": "critical",
+      "description": "Monolith Worker bundle size",
+      "impact": "Single Worker handles SSR + API + Queue + Cron + Assets. Bundle size ~5MB. Any route change re-deploys everything. Cold start amplified.",
+      "mitigation": "Split into domain Workers before 50K users. Start with: auth Worker, billing Worker, queue consumer Worker."
+    },
+    {
+      "id": "SB-7",
+      "severity": "medium",
+      "description": "6 rate limiters fully consumed",
+      "impact": "No room for additional rate limiters. If new API endpoints need separate rate limiting, existing limiters must be consolidated.",
+      "mitigation": "Merge ADMIN_LIMITER (30rpm) with API_LIMITER (60rpm) using a single 60rpm global limit. Or split monolith to give each Worker its own limiters."
+    },
+    {
+      "id": "SB-8",
+      "severity": "low",
+      "description": "Single GCP region for Vertex AI",
+      "impact": "If us-central1 goes down, TTS feature is completely unavailable.",
+      "mitigation": "3 GCP projects configured but only project 1 has keys. Complete multi-region setup with region failover logic (already partially implemented in tts-router)."
+    }
+  ],
+  "freeTierCliffs": [
+    {
+      "service": "Workers Bundled",
+      "limit": "100K requests/day",
+      "hitAt": "~3K DAU (assuming ~33 req/user/day)",
+      "costAfter": "$0.30/million requests → $0 at 100K/day, ~$2.70/mo at 200K/day",
+      "upgradeTo": "Workers Paid ($5/mo for 10M/month)"
+    },
+    {
+      "service": "R2 Free",
+      "limit": "10GB storage",
+      "hitAt": "~5K audio files at 2MB each or ~100 novels with cover images",
+      "costAfter": "$0.015/GB/mo → $0.15 at 20GB, $1.50 at 100GB",
+      "upgradeTo": "R2 paid tier (no fixed price, usage-based)"
+    },
+    {
+      "service": "KV Free",
+      "limit": "1GB storage, 100K reads/day, 1K writes/day",
+      "hitAt": "~10K users with active token caching",
+      "costAfter": "$0.50/GB/mo + $0.05/million reads",
+      "upgradeTo": "KV paid tier"
+    },
+    {
+      "service": "Queues Free",
+      "limit": "1M operations/month",
+      "hitAt": "~50K TTS jobs/month (each job = 1 write + 1 ack + 1 read)",
+      "costAfter": "$0.40/million operations",
+      "upgradeTo": "Queues paid tier"
+    },
+    {
+      "service": "Turso Free",
+      "limit": "9GB storage, 1B row reads/month, 25M row writes/month",
+      "hitAt": "~100K users with active use. 1B reads is generous.",
+      "costAfter": "$5-10/mo Turso Scale",
+      "upgradeTo": "Turso Scale ($5/mo base)"
+    }
+  ],
+  "monolithSplitRecommendation": "Split the monolith Worker before 50K users. Recommended split order:\n\nPhase 1 (NOW-2 weeks): Extract auth Worker (separate wrangler.jsonc, deploy independently, keeps auth isolated from API changes)\nPhase 2 (1 month): Extract billing Worker (billing API + Stripe webhook handling must be independent for reliability)\nPhase 3 (2 months): Extract queue consumer Worker (tts-consumer.ts as standalone Worker with its own env bindings)\nPhase 4 (3 months): Split remaining API routes by domain (admin, publishing, ops)\n\nAfter split: landing and studio Workers stay as SSR-only. Main v-flow-ai Worker handles remaining API routes + static assets.",
+  "overallScaleReadinessScore": 55,
+  "criticalGaps": [
+    "Monolith Worker must be split before 50K users — this is the single most important architectural change",
+    "Cache API not used for SSR — missing free performance optimization",
+    "Workers Analytics Engine not configured — missing cost observability",
+    "Turnstile integration not verified — potential security gap at scale",
+    "6 rate limiters fully consumed — no room for growth"
+  ],
+  "score": 55
+}

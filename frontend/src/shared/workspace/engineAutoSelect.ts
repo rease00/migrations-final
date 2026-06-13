@@ -1,4 +1,4 @@
-export type ActiveTtsEngineKey = 'PRIME' | 'VECTOR';
+export type ActiveTtsEngineKey = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 
 export interface EngineAutoSelectResult {
   engine: ActiveTtsEngineKey;
@@ -85,7 +85,7 @@ export const loadEnginePreference = (mode: 'single' | 'multi'): ActiveTtsEngineK
     const raw = localStorage.getItem(ENGINE_PREFERENCE_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed?.mode === mode && (parsed?.engine === 'PRIME' || parsed?.engine === 'VECTOR')) {
+    if (parsed?.mode === mode && (parsed?.engine === 'PRIME' || parsed?.engine === 'VECTOR' || parsed?.engine === 'PRIME_V2')) {
       return parsed.engine;
     }
     return null;

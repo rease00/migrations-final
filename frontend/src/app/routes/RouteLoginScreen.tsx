@@ -1,10 +1,11 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useRouteLoaderData } from 'react-router';
 
 import { APP_ROUTE_PATHS, resolveSafeInternalNextPath, type AuthRouteMode } from '../navigation';
 import { sanitizeUiText } from '@/shared/ui/terminology';
 import { useUser } from '@/features/auth/context/UserContext';
 import FuturisticAuthScreen from '@/components/auth/FuturisticAuthScreen';
+import type { RootLoaderData } from '../../../app/root';
 
 interface RouteLoginScreenProps {
   initialMode?: AuthRouteMode;
@@ -13,6 +14,8 @@ interface RouteLoginScreenProps {
 
 export function RouteLoginScreen({ initialMode, nextPath }: RouteLoginScreenProps) {
   const navigate = useNavigate();
+  const rootData = useRouteLoaderData<RootLoaderData>('root');
+  const turnstileSiteKey = rootData?.turnstileSiteKey;
   const { signInWithEmail, signUpWithEmail, signInWithGoogle, requestPasswordReset } = useUser();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,6 +26,7 @@ export function RouteLoginScreen({ initialMode, nextPath }: RouteLoginScreenProp
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [verificationLink, setVerificationLink] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string>('');
 
   useEffect(() => {
     if (initialMode) setMode(initialMode);
@@ -54,11 +58,24 @@ export function RouteLoginScreen({ initialMode, nextPath }: RouteLoginScreenProp
       return;
     }
 
+    // Collect Turnstile token from the rendered widget if not already set via callback.
+    // Falls back to turnstile.getResponse() for the auto-rendered widget.
+    let effectiveToken = turnstileToken;
+    if (!effectiveToken && typeof (window as any).turnstile?.getResponse === 'function') {
+      try {
+        const response = (window as any).turnstile.getResponse();
+        if (response) effectiveToken = response;
+      } catch {
+        // Turnstile API not yet ready — proceed without token (server will reject).
+      }
+    }
+
     setIsLoading(true);
+    let authSucceeded = false;
     try {
       const result = mode === 'signup'
-        ? await signUpWithEmail(email, password, displayName)
-        : await signInWithEmail(email, password);
+        ? await signUpWithEmail(email, password, displayName, effectiveToken)
+        : await signInWithEmail(email, password, effectiveToken);
 
       if (!result.ok) {
         const message = sanitizeUiText(result.error || 'Please check your details and try again.');
@@ -83,8 +100,11 @@ export function RouteLoginScreen({ initialMode, nextPath }: RouteLoginScreenProp
         }
         setInfoMsg('Account created. Verify your email before signing in.');
         setPassword('');
+        setIsLoading(false);
         return;
       }
+
+      authSucceeded = true;
 
       setInfoMsg(mode === 'signup' ? 'Account created successfully.' : 'Signed in successfully.');
       if (mode === 'login') {
@@ -94,11 +114,16 @@ export function RouteLoginScreen({ initialMode, nextPath }: RouteLoginScreenProp
           // Ignore storage errors in restricted contexts
         }
       }
+
+      // Keep loading state active during navigation to avoid a flash
+      // of the interactive form before the next page finishes loading.
       navigate(safeNextPath, { replace: true });
     } catch (error) {
       setErrorMsg(sanitizeUiText(String((error as { message?: unknown } | null)?.message || 'Authentication failed.')));
     } finally {
-      setIsLoading(false);
+      if (!authSucceeded) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -106,17 +131,22 @@ export function RouteLoginScreen({ initialMode, nextPath }: RouteLoginScreenProp
     setErrorMsg(null);
     setInfoMsg(null);
     setIsLoading(true);
+    let authSucceeded = false;
     try {
       const result = await signInWithGoogle();
       if (!result.ok) {
         setErrorMsg(sanitizeUiText(result.error || 'Google sign-in failed.'));
         return;
       }
+      authSucceeded = true;
+      // Keep loading state active during navigation to avoid flash.
       navigate(safeNextPath, { replace: true });
     } catch (error) {
       setErrorMsg(sanitizeUiText(String((error as { message?: unknown } | null)?.message || 'Google sign-in failed.')));
     } finally {
-      setIsLoading(false);
+      if (!authSucceeded) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -150,6 +180,11 @@ export function RouteLoginScreen({ initialMode, nextPath }: RouteLoginScreenProp
     setErrorMsg(null);
     setInfoMsg(null);
     setConfirmPassword('');
+    // Reset Turnstile on mode change so a fresh challenge is issued.
+    setTurnstileToken('');
+    if (typeof (window as any).turnstile?.reset === 'function') {
+      try { (window as any).turnstile.reset(); } catch { /* widget not rendered yet */ }
+    }
   };
 
   return (
@@ -171,6 +206,7 @@ export function RouteLoginScreen({ initialMode, nextPath }: RouteLoginScreenProp
       infoMsg={infoMsg}
       verificationLink={verificationLink}
       onForgotPassword={handleForgotPassword}
+      turnstileSiteKey={turnstileSiteKey}
     />
   );
 }

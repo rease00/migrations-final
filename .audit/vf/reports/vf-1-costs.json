@@ -1,0 +1,50 @@
+{
+  "agent": "vf-1-costs",
+  "phase": 1,
+  "archetype": "cost",
+  "cdpBandwidthCost": {
+    "currentMonthly": 0,
+    "estimatedMonthly": 0,
+    "savings": "Already at $0 on Workers Free tier. Aggressive caching (max-age=31536000) keeps repeat-visit bandwidth near zero.",
+    "recommendation": "Enable Brotli compression in Cloudflare dashboard for ~20% additional bandwidth savings."
+  },
+  "thirdPartyServices": [
+    {
+      "service": "Sentry (Error Tracking)",
+      "cost": "$0 — NOT IMPLEMENTED",
+      "optimization": "⚠️ VITE_SENTRY_DSN env var exists but commented out in .env.example. No @sentry packages installed. Wire Sentry Free tier (5K events/mo)."
+    },
+    {
+      "service": "PostHog (Product Analytics)",
+      "cost": "$0 — NOT IMPLEMENTED",
+      "optimization": "⚠️ VITE_POSTHOG_KEY defined in types but no posthog-js package found. Wire PostHog Free (1M events/mo)."
+    },
+    {
+      "service": "Google Analytics (Traffic Analytics)",
+      "cost": "$0 — NOT IMPLEMENTED",
+      "optimization": "⚠️ VITE_GA_MEASUREMENT_ID defined but no gtag implementation. Consider Cloudflare Web Analytics (free, privacy-first) instead."
+    },
+    {
+      "service": "Cloudflare Turnstile (Bot Protection)",
+      "cost": "$0 — Implemented",
+      "optimization": "✅ Fully implemented on auth pages. 2K widgets/mo free; $0.005/widget after."
+    }
+  ],
+  "fontCosts": {
+    "current": "$0 — All fonts self-hosted as WOFF2 in /public/fonts/. No Google Fonts API calls.",
+    "optimization": "Add size-adjust descriptor to @font-face declarations to prevent CLS from font swap."
+  },
+  "bundleOptimizationSavings": {
+    "estimatedSavings": "~15-25% bandwidth savings vs default single-chunk build",
+    "recommendation": "✅ Manual vendor chunking already implemented (8 groups). Enable Brotli compression for ~20% more savings."
+  },
+  "totalEstimatedMonthlyFrontendCost": 0,
+  "recommendations": [
+    "PRIORITY 1: Wire error tracking (Sentry Free, 5K events/mo) — no observability exists for frontend errors",
+    "PRIORITY 2: Enable Cloudflare Web Analytics (free) — privacy-first analytics",
+    "PRIORITY 3: Add PostHog (Free, 1M events/mo) for product analytics",
+    "PRIORITY 4: Add size-adjust to @font-face declarations to prevent CLS",
+    "PRIORITY 5: Enable Brotli compression in Cloudflare dashboard",
+    "PRIORITY 6: Set up budget alerts on GCP for Vertex AI TTS costs"
+  ]
+}

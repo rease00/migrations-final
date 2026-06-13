@@ -1,12 +1,4 @@
-﻿export enum AppScreen {
-  ONBOARDING = 'ONBOARDING',
-  LOGIN = 'LOGIN',
-  USER_ID_SETUP = 'USER_ID_SETUP',
-  MAIN = 'MAIN',
-  PROFILE = 'PROFILE',
-}
-
-export type TtsEngineKey = 'VECTOR' | 'PRIME';
+﻿export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 export type ActiveTtsEngineKey = TtsEngineKey;
 
 export interface VoiceOption {
@@ -124,7 +116,6 @@ export interface GenerationSettings {
   speakerMapping?: Record<string, string> | undefined;
 
   // Frontend UI preferences
-  uiMotionLevel?: 'off' | 'balanced' | 'rich' | undefined;
   autoPlayGeneratedAudio?: boolean | undefined;
 }
 
@@ -551,9 +542,8 @@ export interface NormalizedSynthesisRequest {
   request_id?: string | undefined;
 }
 
-// ─── VN Token Economy Types ──────────────────────────────────────────
+// ─── Token Economy Types ─────────────────────────────────────────────
 
-export type VnTokenType = 'VN';
 export type TokenType = 'VN' | 'VF' | 'VC';
 
 export type VnTransactionType =

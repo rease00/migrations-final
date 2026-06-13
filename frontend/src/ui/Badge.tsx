@@ -1,4 +1,4 @@
-import { type HTMLAttributes } from "react";
+import React, { type HTMLAttributes } from "react";
 import { cn } from "./cn";
 
 type BadgeVariant = "default" | "success" | "warning" | "danger" | "aurora";
@@ -22,7 +22,7 @@ const sizeClasses: Record<BadgeSize, string> = {
   md: "px-2 py-0.5 text-xs",
 };
 
-export function Badge({
+export const Badge = React.memo(function Badge({
   variant = "default",
   size = "md",
   className,
@@ -32,7 +32,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full font-medium leading-none",
+        "inline-flex items-center rounded-full font-medium leading-none transition-colors duration-200",
         variantClasses[variant],
         sizeClasses[size],
         className,
@@ -42,4 +42,4 @@ export function Badge({
       {children}
     </span>
   );
-}
+});

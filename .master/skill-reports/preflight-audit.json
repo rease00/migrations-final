@@ -1,0 +1,42 @@
+{
+  "skill": "preflight-audit",
+  "score": 64,
+  "rating": "HOLD",
+  "criticalCount": 1,
+  "highCount": 4,
+  "mediumCount": 13,
+  "lowCount": 10,
+  "totalFindings": 28,
+  "estimatedMonthlySavings": "$45.00",
+  "topIssues": [
+    "CRITICAL: vitest < 3.2.6 CVE (CVSS 9.8) — fix available",
+    "HIGH: 30+ SELECT * queries in production paths",
+    "HIGH: Raw string db.delete bypasses Drizzle type safety (SQLi risk)",
+    "HIGH: uuid transitive dep CVE (CVSS 7.5)",
+    "HIGH: Missing <html lang> attribute (WCAG AA failure)",
+    "MEDIUM: CSP includes 'unsafe-inline' weakening XSS protection",
+    "MEDIUM: payloadJson dual-write overhead in migrated tables",
+    "MEDIUM: Incomplete sitemap (only 7 URLs)",
+    "MEDIUM: Missing visible focus indicators for keyboard nav",
+    "MEDIUM: Sync cache clear-all eviction causes write bursts"
+  ],
+  "agentScores": {
+    "security-penetration-auditor": 62,
+    "database-query-profiler": 58,
+    "frontend-a11y-seo-auditor": 74,
+    "dependency-license-assessor": 54,
+    "cost-resource-allocation-auditor": 78
+  },
+  "weightedScore": 64.0,
+  "recommendation": "HOLD — Fix all CRITICAL and HIGH items before deploying",
+  "outputFile": ".audit/preflight/PREFLIGHT_REPORT.md",
+  "reportFiles": [
+    ".audit/preflight/reports/security-penetration-auditor.json",
+    ".audit/preflight/reports/database-query-profiler.json",
+    ".audit/preflight/reports/frontend-a11y-seo-auditor.json",
+    ".audit/preflight/reports/dependency-license-assessor.json",
+    ".audit/preflight/reports/cost-resource-allocation-auditor.json",
+    ".audit/preflight/PREFLIGHT_REPORT.md"
+  ],
+  "completedAt": "2026-06-11T12:00:00.000Z"
+}

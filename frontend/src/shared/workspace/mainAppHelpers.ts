@@ -48,7 +48,7 @@ export const formatMobileAvailableCreditsPercent = (input: {
   return `${percent}%`;
 };
 
-const CANONICAL_ENGINE_TOKENS = new Set<GenerationSettings['engine']>(['VECTOR', 'PRIME']);
+const CANONICAL_ENGINE_TOKENS = new Set<GenerationSettings['engine']>(['VECTOR', 'PRIME', 'PRIME_V2']);
 const LEGACY_ENGINE_TOKEN_MAP: Record<string, GenerationSettings['engine']> = {
   BASIC: 'VECTOR',
   GEMINI: 'PRIME',
@@ -81,7 +81,7 @@ export const normalizeEngineToken = (
   fallback: GenerationSettings['engine'] = 'PRIME'
 ): GenerationSettings['engine'] => {
   const token = resolveEngineToken(value);
-  if (token === 'VECTOR' || token === 'PRIME') return token;
+  if (token === 'VECTOR' || token === 'PRIME' || token === 'PRIME_V2') return token;
   return fallback;
 };
 
@@ -90,7 +90,7 @@ export const normalizeAllowedEngines = (value: unknown): GenerationSettings['eng
   const out = new Set<GenerationSettings['engine']>();
   value.forEach((item) => {
     const normalized = resolveEngineToken(item);
-    if (normalized === 'VECTOR' || normalized === 'PRIME') {
+    if (normalized === 'VECTOR' || normalized === 'PRIME' || normalized === 'PRIME_V2') {
       out.add(normalized);
     }
   });
@@ -112,7 +112,7 @@ export const resolvePrimeAllowedEngines = (input: {
   isPaidBillingPlan?: boolean;
   paidVfBalance?: number;
 }): GenerationSettings['engine'][] => (
-  isPrimeAccessUnlocked(input) ? ['VECTOR', 'PRIME'] : ['VECTOR']
+  isPrimeAccessUnlocked(input) ? ['VECTOR', 'PRIME', 'PRIME_V2'] : ['VECTOR']
 );
 
 export interface EngineSelectorCopy {
@@ -127,5 +127,7 @@ export const getEngineSelectorCopy = (engine: GenerationSettings['engine']): Eng
       ? 'Balanced quality with reliable performance.'
       : engine === 'PRIME'
         ? 'Premium synthesis for natural, polished output.'
-        : 'Voice engine',
+        : engine === 'PRIME_V2'
+          ? 'Next-gen premium synthesis.'
+          : 'Voice engine',
   } as EngineSelectorCopy);

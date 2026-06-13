@@ -16,7 +16,7 @@ import { useStudioStore } from "@/features/studio/stores/useStudioStore";
 import { useAudioStore } from "@/features/studio/stores/useAudioStore";
 import { useCharacterUIStore } from "@/features/characters/stores/useCharacterStore";
 import { useBillingStore } from "@/features/billing/stores/useBillingStore";
-import { AppScreen } from "@/types";
+import { useShallow } from "zustand/react/shallow";
 import { WorkspaceTab as Tab } from "@/features/workspace/model/tabs";
 import { STORAGE_KEYS } from "@/shared/storage/keys";
 import {
@@ -173,11 +173,7 @@ const LiveWallpaper = lazy(() =>
   })),
 );
 
-export function MainApp({
-  setScreen,
-}: {
-  setScreen: (screen: AppScreen) => void;
-}) {
+export function MainApp() {
   const navigate = useNavigate();
   const location = useLocation();
   const pathname = location.pathname;
@@ -289,7 +285,29 @@ export function MainApp({
     setUiMotionLevel,
     uiStaticMode,
     setUiStaticMode,
-  } = useUiStore();
+  } = useUiStore(
+    useShallow((s) => ({
+      activeTab: s.activeTab,
+      setActiveTab: s.setActiveTab,
+      isMobileMenuOpen: s.isMobileMenuOpen,
+      setIsMobileMenuOpen: s.setIsMobileMenuOpen,
+      setShowSettings: s.setShowSettings,
+      initialAdminOpsTab: s.initialAdminOpsTab,
+      resolvedTheme: s.resolvedTheme,
+      uiTheme: s.uiTheme,
+      setUiTheme: s.setUiTheme,
+      uiBrandTheme: s.uiBrandTheme,
+      setUiBrandTheme: s.setUiBrandTheme,
+      uiFontScale: s.uiFontScale,
+      setUiFontScale: s.setUiFontScale,
+      showSettings: s.showSettings,
+      setResolvedTheme: s.setResolvedTheme,
+      uiMotionLevel: s.uiMotionLevel,
+      setUiMotionLevel: s.setUiMotionLevel,
+      uiStaticMode: s.uiStaticMode,
+      setUiStaticMode: s.setUiStaticMode,
+    }))
+  );
   const {
     settings,
     setSettings,
@@ -319,7 +337,38 @@ export function MainApp({
     engineSwitchInProgress,
     managedActiveEngine,
     ttsAccessState,
-  } = useStudioStore();
+  } = useStudioStore(
+    useShallow((s) => ({
+      settings: s.settings,
+      setSettings: s.setSettings,
+      isGenerating: s.isGenerating,
+      progress: s.progress,
+      text: s.text,
+      setText: s.setText,
+      setStudioRailTab: s.setStudioRailTab,
+      isStudioEditorFullscreen: s.isStudioEditorFullscreen,
+      setIsStudioEditorFullscreen: s.setIsStudioEditorFullscreen,
+      studioEditorMode: s.studioEditorMode,
+      setStudioEditorMode: s.setStudioEditorMode,
+      studioDirectorPreview: s.studioDirectorPreview,
+      setStudioDirectorPreview: s.setStudioDirectorPreview,
+      customMusicTrackUpload: s.customMusicTrackUpload,
+      setCustomMusicTrackUpload: s.setCustomMusicTrackUpload,
+      targetLang: s.targetLang,
+      setTargetLang: s.setTargetLang,
+      isAiWriting: s.isAiWriting,
+      setIsAiWriting: s.setIsAiWriting,
+      isStudioImporting: s.isStudioImporting,
+      detectedLang: s.detectedLang,
+      detectedSpeakers: s.detectedSpeakers,
+      previewState: s.previewState,
+      setPreviewState: s.setPreviewState,
+      ttsRuntimeStatus: s.ttsRuntimeStatus,
+      engineSwitchInProgress: s.engineSwitchInProgress,
+      managedActiveEngine: s.managedActiveEngine,
+      ttsAccessState: s.ttsAccessState,
+    }))
+  );
   const {
     generatedAudioUrl,
     audioPlayerAutoplayNonce,
@@ -327,7 +376,16 @@ export function MainApp({
     liveAudioChunks,
     setLiveAudioChunks,
     studioQueueState,
-  } = useAudioStore();
+  } = useAudioStore(
+    useShallow((s) => ({
+      generatedAudioUrl: s.generatedAudioUrl,
+      audioPlayerAutoplayNonce: s.audioPlayerAutoplayNonce,
+      audioPlayerSessionKey: s.audioPlayerSessionKey,
+      liveAudioChunks: s.liveAudioChunks,
+      setLiveAudioChunks: s.setLiveAudioChunks,
+      studioQueueState: s.studioQueueState,
+    }))
+  );
   const {
     speakerVcReferenceMap,
     setSpeakerVcReferenceMap,
@@ -336,14 +394,32 @@ export function MainApp({
     voiceCloneTarget,
     setVoiceCloneTarget,
     isAutoAssigningCast,
-  } = useCharacterUIStore();
+  } = useCharacterUIStore(
+    useShallow((s) => ({
+      speakerVcReferenceMap: s.speakerVcReferenceMap,
+      setSpeakerVcReferenceMap: s.setSpeakerVcReferenceMap,
+      isVoiceCloneModalOpen: s.isVoiceCloneModalOpen,
+      setIsVoiceCloneModalOpen: s.setIsVoiceCloneModalOpen,
+      voiceCloneTarget: s.voiceCloneTarget,
+      setVoiceCloneTarget: s.setVoiceCloneTarget,
+      isAutoAssigningCast: s.isAutoAssigningCast,
+    }))
+  );
   const {
     couponCode,
     setCouponCode,
     setIsRedeemingCoupon,
     setIsBuyingTokenPack,
     selectedTokenPack,
-  } = useBillingStore();
+  } = useBillingStore(
+    useShallow((s) => ({
+      couponCode: s.couponCode,
+      setCouponCode: s.setCouponCode,
+      setIsRedeemingCoupon: s.setIsRedeemingCoupon,
+      setIsBuyingTokenPack: s.setIsBuyingTokenPack,
+      selectedTokenPack: s.selectedTokenPack,
+    }))
+  );
 
   const isGuestSession = Boolean(
     String(user.email || "")
@@ -517,7 +593,7 @@ export function MainApp({
     try {
       await signOutUser();
       setIsMobileMenuOpen(false);
-      setScreen(AppScreen.LOGIN);
+      navigate('/app/login');
       helpers.showToast("Signed out successfully.", "success");
     } catch (error: any) {
       helpers.showToast(error?.message || "Sign out failed.", "error");
@@ -759,7 +835,7 @@ export function MainApp({
         />
         <div
           key={activeTab}
-          className="flex-1 h-full overflow-y-auto flex flex-col z-10 relative bg-transparent studio-scrollbar vf-workspace-panel pb-16 md:pb-0"
+          className="flex-1 h-full overflow-y-auto flex flex-col z-10 relative bg-[color:var(--vf-bg)] studio-scrollbar vf-workspace-panel pb-16 md:pb-0"
           style={
             activeTab === Tab.STUDIO
               ? {

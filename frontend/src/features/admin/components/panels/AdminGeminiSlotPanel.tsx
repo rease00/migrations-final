@@ -23,15 +23,15 @@ export const AdminGeminiSlotPanel: React.FC<AdminGeminiSlotPanelProps> = ({
   canOpsRead,
 }) => {
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+    <section className="rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-4 shadow-[var(--vf-shadow-soft)]">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm font-bold text-gray-800">
-          <Key size={16} className="text-indigo-600" />
+        <div className="flex items-center gap-2 text-sm font-bold text-[color:var(--vf-text)]">
+          <Key size={16} className="text-[color:var(--vf-accent-primary)]" />
           GCP Slot Health
         </div>
       </div>
       {!canOpsRead ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">Missing `ops.read` permission.</div>
+        <div className="rounded-xl border border-[color:var(--vf-accent-warning)]/30 bg-[color:var(--vf-accent-warning)]/10 p-3 text-xs text-[color:var(--vf-accent-warning)]">Missing `ops.read` permission.</div>
       ) : isLoadingGeminiPool ? (
         <div className="inline-flex items-center gap-2 text-xs text-gray-500">
           <Loader2 size={13} className="animate-spin" />
@@ -40,36 +40,36 @@ export const AdminGeminiSlotPanel: React.FC<AdminGeminiSlotPanelProps> = ({
       ) : (
         <div className="space-y-3 text-xs">
           {geminiWarnings.length > 0 && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800">
+            <div className="rounded-xl border border-[color:var(--vf-accent-warning)]/30 bg-[color:var(--vf-accent-warning)]/10 p-3 text-[color:var(--vf-accent-warning)]">
               {geminiWarnings.map((warning: string, index: number) => (
                 <div key={`pool-warning-${index}`}>{sanitizeUiText(String(warning || ''))}</div>
               ))}
             </div>
           )}
           <div className="grid gap-3 md:grid-cols-3">
-            <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
-              <div className="mb-1 font-semibold text-gray-800">Slot Summary</div>
-              <div>Total slots: <strong>{geminiSlotSummary.total}</strong></div>
-              <div>Healthy: <strong>{geminiSlotSummary.healthy}</strong></div>
-              <div>Warnings: <strong>{geminiSlotSummary.warnings}</strong></div>
-              <div>Critical: <strong>{geminiSlotSummary.bad}</strong></div>
+            <div className="rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-3">
+              <div className="mb-1 font-semibold text-[color:var(--vf-text)]">Slot Summary</div>
+              <div className="text-[color:var(--vf-text-muted)]">Total slots: <strong className="text-[color:var(--vf-text)]">{geminiSlotSummary.total}</strong></div>
+              <div className="text-[color:var(--vf-text-muted)]">Healthy: <strong className="text-[color:var(--vf-accent-success)]">{geminiSlotSummary.healthy}</strong></div>
+              <div className="text-[color:var(--vf-text-muted)]">Warnings: <strong className="text-[color:var(--vf-accent-warning)]">{geminiSlotSummary.warnings}</strong></div>
+              <div className="text-[color:var(--vf-text-muted)]">Critical: <strong className="text-[color:var(--vf-accent-danger)]">{geminiSlotSummary.bad}</strong></div>
             </div>
-            <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
-              <div className="mb-1 font-semibold text-gray-800">Backend Snapshot</div>
-              <div>Slots: <strong>{Array.isArray(geminiSlotStatus?.backend?.slots) ? geminiSlotStatus.backend.slots.length : asNumber((geminiSlotStatus?.backend as Record<string, unknown> | undefined)?.slotCount)}</strong></div>
-              <div>Last update: <strong>{formatDate(geminiSlotStatus?.backend?.lastCheckedAt as string || geminiSlotStatus?.backend?.updatedAt as string || geminiSlotStatus?.updatedAt as string || '')}</strong></div>
-              <div>Status: <strong>{String(geminiSlotStatus?.backend?.ok === false ? 'degraded' : 'ok')}</strong></div>
+            <div className="rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-3">
+              <div className="mb-1 font-semibold text-[color:var(--vf-text)]">Backend Snapshot</div>
+              <div className="text-[color:var(--vf-text-muted)]">Slots: <strong className="text-[color:var(--vf-text)]">{Array.isArray(geminiSlotStatus?.backend?.slots) ? geminiSlotStatus.backend.slots.length : asNumber((geminiSlotStatus?.backend as Record<string, unknown> | undefined)?.slotCount)}</strong></div>
+              <div className="text-[color:var(--vf-text-muted)]">Last update: <strong className="text-[color:var(--vf-text)]">{formatDate(geminiSlotStatus?.backend?.lastCheckedAt as string || geminiSlotStatus?.backend?.updatedAt as string || geminiSlotStatus?.updatedAt as string || '')}</strong></div>
+              <div className="text-[color:var(--vf-text-muted)]">Status: <strong className="text-[color:var(--vf-accent-success)]">{String(geminiSlotStatus?.backend?.ok === false ? 'degraded' : 'ok')}</strong></div>
             </div>
-            <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
-              <div className="mb-1 font-semibold text-gray-800">Runtime Snapshot</div>
-              <div>Slots: <strong>{Array.isArray(geminiSlotStatus?.runtime?.slots) ? geminiSlotStatus.runtime.slots.length : asNumber((geminiSlotStatus?.runtime as Record<string, unknown> | undefined)?.slotCount)}</strong></div>
-              <div>Last update: <strong>{formatDate(geminiSlotStatus?.runtime?.lastCheckedAt as string || geminiSlotStatus?.runtime?.updatedAt as string || '')}</strong></div>
-              <div>Status: <strong>{String(geminiSlotStatus?.runtime?.ok === false ? 'degraded' : 'ok')}</strong></div>
+            <div className="rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] p-3">
+              <div className="mb-1 font-semibold text-[color:var(--vf-text)]">Runtime Snapshot</div>
+              <div className="text-[color:var(--vf-text-muted)]">Slots: <strong className="text-[color:var(--vf-text)]">{Array.isArray(geminiSlotStatus?.runtime?.slots) ? geminiSlotStatus.runtime.slots.length : asNumber((geminiSlotStatus?.runtime as Record<string, unknown> | undefined)?.slotCount)}</strong></div>
+              <div className="text-[color:var(--vf-text-muted)]">Last update: <strong className="text-[color:var(--vf-text)]">{formatDate(geminiSlotStatus?.runtime?.lastCheckedAt as string || geminiSlotStatus?.runtime?.updatedAt as string || '')}</strong></div>
+              <div className="text-[color:var(--vf-text-muted)]">Status: <strong className="text-[color:var(--vf-accent-success)]">{String(geminiSlotStatus?.runtime?.ok === false ? 'degraded' : 'ok')}</strong></div>
             </div>
           </div>
-          <div className="overflow-hidden rounded-xl border border-gray-100 bg-white">
+          <div className="overflow-hidden rounded-xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]">
             <table className="min-w-full text-xs">
-              <thead className="bg-gray-50 text-gray-600">
+              <thead className="bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)]">
                 <tr>
                   <th className="px-3 py-2 text-left">Slot</th>
                   <th className="px-3 py-2 text-left">Health</th>
@@ -83,21 +83,21 @@ export const AdminGeminiSlotPanel: React.FC<AdminGeminiSlotPanelProps> = ({
                 {geminiSlotRows.map((slot: any, index: number) => {
                   const tone = slot._tone || 'neutral';
                   const rowClass = tone === 'bad'
-                    ? 'bg-red-50 text-red-800'
+                    ? 'bg-[color:var(--vf-accent-danger)]/10 text-[color:var(--vf-accent-danger)]'
                     : tone === 'warn'
-                      ? 'bg-amber-50 text-amber-800'
+                      ? 'bg-[color:var(--vf-accent-warning)]/10 text-[color:var(--vf-accent-warning)]'
                       : tone === 'ok'
-                        ? 'bg-emerald-50 text-emerald-800'
+                        ? 'bg-[color:var(--vf-accent-success)]/10 text-[color:var(--vf-accent-success)]'
                         : '';
                   return (
-                    <tr key={`${slot.slotId}-${index}`} className={`border-t border-gray-100 ${rowClass}`}>
+                    <tr key={`${slot.slotId}-${index}`} className={`border-t border-[color:var(--vf-border)]/40 ${rowClass}`}>
                       <td className="px-3 py-2">
-                        <div className="font-semibold text-gray-900">{slot.label}</div>
-                        <div className="text-xs text-gray-500">{slot.slotId}</div>
+                        <div className="font-semibold text-[color:var(--vf-text)]">{slot.label}</div>
+                        <div className="text-xs text-[color:var(--vf-text-muted)]">{slot.slotId}</div>
                       </td>
                       <td className="px-3 py-2">
-                        <div>Status: <strong>{slot.status || 'unknown'}</strong></div>
-                        <div>Healthy: <strong>{slot.healthy ? 'Yes' : 'No'}</strong></div>
+                        <div className="text-[color:var(--vf-text-muted)]">Status: <strong className="text-[color:var(--vf-text)]">{slot.status || 'unknown'}</strong></div>
+                        <div className="text-[color:var(--vf-text-muted)]">Healthy: <strong className="text-[color:var(--vf-text)]">{slot.healthy ? 'Yes' : 'No'}</strong></div>
                         <div>In-flight: <strong>{slot.inFlight}</strong></div>
                       </td>
                       <td className="px-3 py-2">

@@ -1,0 +1,73 @@
+{
+  "agent": "routing-analyst",
+  "domain": "frontend",
+  "totalRoutes": 32,
+  "routes": [
+    {"path":"/","component":"landing.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":["No loader — data fetched in useEffect inside component"],"actionIssues":[],"ssrIssues":["Landing page should use loader for SSR SEO data"],"codeSplittingIssues":[]},
+    {"path":"/landing","component":"landing.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/landing/:tab","component":"landing.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/billing","component":"billing.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":["Billing data should be loaded via loader for SSR"],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/legal","component":"legal.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/legal/:slug","component":"legal.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/offline","component":"offline.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/api/v2/billing/*","component":"api.v2.billing.ts","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Empty chunk generated"]},
+    {"path":"/api/v2/tts/*","component":"api.v2.tts.ts","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Empty chunk generated"]},
+    {"path":"/api/v2/publishing/*","component":"api.v2.publishing.ts","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Empty chunk generated"]},
+    {"path":"/api/v2/ai/*","component":"api.v2.ai.ts","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/api/v2/ops/*","component":"api.v2.ops.ts","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Empty chunk generated"]},
+    {"path":"/api/v2/admin/*","component":"api.v2.admin.ts","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/api/v2/voice-clone/*","component":"api.v2.voiceClone.ts","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Empty chunk generated"]},
+    {"path":"/api/v2/library/*","component":"api.v2.library.ts","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/api/auth/*","component":"api.auth.ts","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Chunk is 763KB (193KB gzip) — largest chunk in the bundle"]},
+    {"path":"/reader/*","component":"reader.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/robots.txt","component":"robots[.]txt.ts","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Empty chunk generated"]},
+    {"path":"/sitemap.xml","component":"sitemap[.]xml.ts","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Empty chunk generated"]},
+    {"path":"/app/login","component":"login.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":["SSR login page — ensure no client-only APIs at module scope"],"codeSplittingIssues":[]},
+    {"path":"/library","component":"library.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Chunk is 121KB (40KB gzip)"]},
+    {"path":"/app","component":"app-shell-layout.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Chunk is 52KB (16KB gzip)"]},
+    {"path":"/app/onboarding","component":"onboarding.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/app/user-id-setup","component":"user-id-setup.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/app/profile","component":"profile.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Chunk is 73KB (17KB gzip)"]},
+    {"path":"/app/account","component":"account.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/app/library/:bookId/read","component":"reader-route.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":["Book data should be fetched via loader"],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/app/novel/:bookId/read","component":"reader-route.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":["Book data should be fetched via loader"],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/app/reader/*","component":"reader-redirect.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"/app/reader-v2","component":"reader-v2.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":["Chunk is 11KB (4KB gzip)"]},
+    {"path":"/app/*","component":"workspace-catchall.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]},
+    {"path":"*","component":"legacy-redirect.tsx","hasLoader":false,"hasAction":false,"hasErrorBoundary":false,"isLazyLoaded":false,"loaderIssues":[],"actionIssues":[],"ssrIssues":[],"codeSplittingIssues":[]}
+  ],
+  "dataFetchingIssues": [
+    {"file":"frontend/app/routes/landing.tsx","route":"/landing","issue":"No loader — SEO-critical data fetched client-side via useEffect","fix":"Add loader that fetches marketing/content data server-side for SSR"},
+    {"file":"frontend/app/routes/billing.tsx","route":"/billing","issue":"Billing/pricing plans loaded client-side — hurts SEO and initial render","fix":"Add loader with pricing plan data"},
+    {"file":"frontend/app/routes/reader-route.tsx","route":"/app/library/:bookId/read","issue":"Book content fetched client-side — should use loader for SSR of reader metadata","fix":"Add loader that fetches book metadata server-side"}
+  ],
+  "ssrHydrationIssues": [
+    {"file":"frontend/src/features/landing/PublicLandingPage.tsx","component":"PublicLandingPage","issue":"Uses dangerouslySetInnerHTML for structured data — ensure no SSR/hydration mismatch","fix":"Verify structured data rendering is deterministic"}
+  ],
+  "errorHandlingGaps": [
+    {"route":"/","missing":"ErrorBoundary","recommendation":"Add ErrorBoundary to all top-level routes"},
+    {"route":"/app/*","missing":"ErrorBoundary","recommendation":"Auth guard route needs ErrorBoundary for auth failures"},
+    {"route":"/app/library/:bookId/read","missing":"ErrorBoundary","recommendation":"Reader route needs ErrorBoundary for missing book IDs"},
+    {"route":"/api/auth/*","missing":"errorElement","recommendation":"Auth API route should handle errors gracefully"}
+  ],
+  "navigationIssues": [
+    {"file":"frontend/app/routes.ts","line":0,"issue":"Route /app/login is outside auth guard — loads without shell layout","fix":"Consider moving login inside shell layout for consistent UX"}
+  ],
+  "resourceHintGaps": [
+    {"resource":"fonts","type":"preconnect","recommendation":"Add preconnect hint for Google Fonts or font CDN"},
+    {"resource":"brand-logo.svg","type":"preload","recommendation":"Preload brand logo used in shell layout"}
+  ],
+  "securityIssues": [
+    {"route":"/api/auth/*","issue":"Auth routes lack explicit CSRF protection — ensure better-auth handles this server-side","fix":"Verify better-auth CSRF token validation is active"},
+    {"route":"/api/v2/admin/*","issue":"Admin API routes rely on auth guard — verify role check present in all handlers","fix":"Add explicit admin role check middleware to all admin routes"}
+  ],
+  "recommendations": [
+    {"priority":"high","category":"seo","text":"Add loaders to SSR routes (landing, billing, legal) for server-side data fetching"},
+    {"priority":"high","category":"performance","text":"Add ErrorBoundary to all route components — currently zero routes have them"},
+    {"priority":"high","category":"performance","text":"Split api.auth.ts (763KB chunk) — it's the largest bundle chunk and blocks auth page load"},
+    {"priority":"medium","category":"architecture","text":"Remove empty route chunks (api.v2.ops, api.v2.tts, api.v2.voiceClone, robots, sitemap)"},
+    {"priority":"medium","category":"seo","text":"Add resource hints (preconnect, preload) for critical assets"},
+    {"priority":"low","category":"architecture","text":"Add future RRv8 flags to prepare for migration"}
+  ],
+  "score": 55
+}

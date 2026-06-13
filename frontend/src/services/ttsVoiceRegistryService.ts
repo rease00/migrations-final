@@ -3,7 +3,7 @@ import { ActiveTtsEngineKey, GenerationSettings, VoiceOption } from '@/types';
 import { fetchTtsEngineVoices } from '@/shared/api/gatewayClient';
 
 const normalizeActiveEngine = (engine: GenerationSettings['engine']): ActiveTtsEngineKey =>
-  engine === 'PRIME' ? 'PRIME' : 'VECTOR';
+  engine === 'PRIME_V2' ? 'PRIME_V2' : engine === 'PRIME' ? 'PRIME' : 'VECTOR';
 
 export type RuntimeVoiceCatalogMap = Record<ActiveTtsEngineKey, VoiceOption[]>;
 

@@ -57,11 +57,11 @@ function RouteErrorFallback({ error, className }: RouteErrorFallbackProps) {
       )}
       data-testid="route-error-boundary"
     >
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#151b25] p-6 shadow-2xl">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[var(--vf-surface-soft)] p-6 shadow-2xl">
         <div className="mb-4 flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#47d6ca]"
+            className="inline-block h-2 w-2 shrink-0 rounded-full bg-cyan-400"
           />
           <h1 className="text-base font-semibold text-white">{title}</h1>
         </div>
@@ -70,7 +70,7 @@ function RouteErrorFallback({ error, className }: RouteErrorFallbackProps) {
           home page.
         </p>
         <pre
-          className="max-h-32 overflow-auto rounded-md border border-white/10 bg-[#0d1117] px-3 py-2 text-xs leading-relaxed text-rose-200/80"
+          className="max-h-32 overflow-auto rounded-md border border-white/10 bg-[var(--vf-bg)] px-3 py-2 text-xs leading-relaxed text-rose-200/80"
         >
           {message}
         </pre>
@@ -78,7 +78,7 @@ function RouteErrorFallback({ error, className }: RouteErrorFallbackProps) {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-md border border-[#47d6ca]/30 bg-[#47d6ca]/10 px-3 py-1.5 text-xs font-semibold text-[#47d6ca] transition hover:bg-[#47d6ca]/20"
+            className="rounded-md border border-cyan-400/30 bg-cyan-400/10 px-3 py-1.5 text-xs font-semibold text-cyan-400 transition hover:bg-cyan-400/20"
           >
             Reload
           </button>

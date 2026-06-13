@@ -18,7 +18,7 @@ export function PremiumShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       className="min-h-[100dvh] w-full flex items-center justify-center text-slate-100 p-4 relative overflow-hidden"
-      style={{ background: '#0a0e14' }}
+      style={{ background: 'var(--vf-bg)' }}
     >
       {/* Aurora orb */}
       <div
@@ -26,7 +26,7 @@ export function PremiumShell({ children }: { children: React.ReactNode }) {
         style={{
           position: 'absolute', top: '38%', left: '50%',
           width: '600px', height: '600px', borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(71,214,202,.09) 0%, rgba(79,124,255,.05) 45%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(56,232,208,.09) 0%, rgba(79,124,255,.05) 45%, transparent 70%)',
           pointerEvents: 'none',
           animation: 'vf-err-orb 14s ease-in-out infinite',
         }}
@@ -65,8 +65,8 @@ export function WorkspaceLoadingShell({
       <div
         className="relative w-full rounded-2xl p-6"
         style={{
-          background: '#151b25',
-          border: '1px solid rgba(71,214,202,.15)',
+          background: 'var(--vf-surface-soft)',
+          border: '1px solid rgba(56,232,208,.15)',
           animation: 'vf-err-card-glow 3.5s ease-in-out infinite',
         }}
       >
@@ -80,7 +80,7 @@ export function WorkspaceLoadingShell({
             <span
               style={{
                 width: 7, height: 7, borderRadius: '50%',
-                background: '#47d6ca', flexShrink: 0,
+                background: 'var(--vf-accent-primary)', flexShrink: 0,
                 animation: loading ? 'vf-err-dot 2s ease-in-out infinite' : 'none',
               }}
             />
@@ -93,7 +93,7 @@ export function WorkspaceLoadingShell({
           )}
         </div>
 
-        <p className="text-sm mb-4" style={{ color: '#8a94a6' }}>
+        <p className="text-sm mb-4" style={{ color: 'var(--vf-color-text-muted)' }}>
           {description}
         </p>
 
@@ -122,7 +122,7 @@ export function WorkspaceLoadingShell({
                 href={loginHref}
                 style={{
                   display: 'inline-block', textAlign: 'center', flex: 1,
-                  background: 'linear-gradient(100deg,#47d6ca 0%,#38b2ac 50%,#4f7cff 100%)',
+                  background: 'linear-gradient(100deg,var(--vf-accent-primary) 0%,#38b2ac 50%,var(--vf-accent-secondary) 100%)',
                   backgroundSize: '200% auto',
                   animation: 'vf-err-shimmer 4s linear infinite',
                   border: 'none', borderRadius: 8,
@@ -142,16 +142,16 @@ export function WorkspaceLoadingShell({
                   borderRadius: 8,
                   padding: '.5rem 1.1rem',
                   fontSize: '.875rem', fontWeight: 500,
-                  color: '#8a94a6', cursor: 'pointer', textDecoration: 'none',
+                  color: 'var(--vf-color-text-muted)', cursor: 'pointer', textDecoration: 'none',
                   transition: 'border-color .2s, color .2s',
                 }}
                 onMouseEnter={e => {
-                  (e.currentTarget as HTMLAnchorElement).style.borderColor = 'rgba(71,214,202,.3)';
-                  (e.currentTarget as HTMLAnchorElement).style.color = '#e3e8ef';
+                  (e.currentTarget as HTMLAnchorElement).style.borderColor = 'rgba(56,232,208,.3)';
+                  (e.currentTarget as HTMLAnchorElement).style.color = 'var(--vf-color-text)';
                 }}
                 onMouseLeave={e => {
                   (e.currentTarget as HTMLAnchorElement).style.borderColor = 'rgba(255,255,255,.12)';
-                  (e.currentTarget as HTMLAnchorElement).style.color = '#8a94a6';
+                  (e.currentTarget as HTMLAnchorElement).style.color = 'var(--vf-color-text-muted)';
                 }}
               >
                 {secondaryActionLabel}

@@ -3,8 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "workspaces": [
-    "frontend",
-    "shared"
+    "apps/*",
+    "packages/*",
+    "frontend"
   ],
   "type": "module",
   "engines": {
@@ -50,19 +51,31 @@
     "with:flags": "node scripts/run-with-flags.mjs",
     "test:ci": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 npm --prefix frontend run test:ci",
     "typecheck": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 npm run frontend:typecheck",
-    "lint": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 npm --prefix frontend run lint"
+    "lint": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 npm --prefix frontend run lint",
+    "seed:admin": "npx tsx scripts/seed-admin-better-auth.ts",
+
+    "landing": "npm --prefix apps/landing run",
+    "studio": "npm --prefix apps/studio run",
+    "dev:landing": "npm run landing -- dev",
+    "dev:studio": "npm run studio -- dev",
+    "build:landing": "npm run landing -- build",
+    "build:studio": "npm run studio -- build",
+    "typecheck:landing": "npm run landing -- typecheck",
+    "typecheck:studio": "npm run studio -- typecheck"
   },
   "devDependencies": {
     "@tailwindcss/node": "4.0.9",
     "@tailwindcss/oxide": "4.0.9",
     "@tailwindcss/postcss": "4.0.9",
+    "bcryptjs": "^3.0.3",
     "concurrently": "^9.2.1",
     "cross-env": "^10.1.0",
     "dotenv": "^17.4.2",
     "tailwindcss": "4.0.9"
   },
   "dependencies": {
-    "jose": "^6.2.3"
+    "jose": "^6.2.3",
+    "vitest": "^3.2.6"
   },
   "overrides": {
     "v-flow-ai-studio": {
@@ -72,6 +85,7 @@
     "@protobufjs/utf8": "^1.1.0",
     "postcss": "^8.5.10",
     "fast-xml-parser": "^5.7.0",
-    "tar": "^7.5.10"
+    "tar": "^7.5.10",
+    "uuid": "^11.1.1"
   }
 }

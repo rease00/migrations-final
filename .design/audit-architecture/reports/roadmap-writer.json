@@ -1,0 +1,352 @@
+{
+  "agent": "roadmap-writer",
+  "timestamp": "2026-06-11T12:10:00.000Z",
+  "featureName": "V-Flow AI Full Re-Architecture",
+  "totalEffortEstimate": "10-14 weeks (full-time team of 2-3)",
+  "phases": [
+    {
+      "name": "Phase 1 — Foundation & Cleanup",
+      "duration": "3-4 weeks",
+      "objective": "Establish clean architecture: modular split, database refactor, dependency cleanup, basic infrastructure",
+      "tasks": [
+        {
+          "id": "P1-T1",
+          "description": "Remove Firebase SDK and all Firebase auth dependencies; consolidate to better-auth only",
+          "files": ["frontend/package.json", "shared/schema.ts", "workers/auth/*", "frontend/src/services/auth*"],
+          "effort": "M (4h)",
+          "dependencies": [],
+          "risk": "low",
+          "acceptance": "Firebase imports removed, build passes, auth still works"
+        },
+        {
+          "id": "P1-T2",
+          "description": "Replace @google-cloud/text-to-speech gRPC SDK with Vertex AI REST API calls",
+          "files": ["workers/tts/*", "shared/**/*.ts"],
+          "effort": "L (1d)",
+          "dependencies": [],
+          "risk": "medium",
+          "acceptance": "TTS generates via REST, gRPC SDK removed from dependencies"
+        },
+        {
+          "id": "P1-T3",
+          "description": "Replace all jsonTable anti-patterns with typed columns; add FK constraints",
+          "files": ["shared/schema.ts", "drizzle/migrations/*"],
+          "effort": "XL (2d)",
+          "dependencies": [],
+          "risk": "high",
+          "acceptance": "All jsonTable calls replaced with typed columns, no type errors"
+        },
+        {
+          "id": "P1-T4",
+          "description": "Extract wallet from user_profiles into separate wallet + transactions tables",
+          "files": ["shared/schema.ts", "workers/billing/*", "frontend/src/stores/billingStore*"],
+          "effort": "M (4h)",
+          "dependencies": ["P1-T3"],
+          "risk": "medium",
+          "acceptance": "Wallet data migrated, old columns removed"
+        },
+        {
+          "id": "P1-T5",
+          "description": "Create GCP project usage tracking table and KV-based RPM routing",
+          "files": ["shared/schema.ts", "workers/tts/*", "shared/plans.ts"],
+          "effort": "M (4h)",
+          "dependencies": [],
+          "risk": "medium",
+          "acceptance": "3 GCP projects configured, round-robin routing works"
+        },
+        {
+          "id": "P1-T6",
+          "description": "Remove dead code modules: AppScreen enum, duplicate route patterns, unused components",
+          "files": ["frontend/src/*", "workers/*"],
+          "effort": "L (1d)",
+          "dependencies": [],
+          "risk": "medium",
+          "acceptance": "All dead code identified and removed, no regression"
+        },
+        {
+          "id": "P1-T7",
+          "description": "Implement environment separation: staging/production wrangler configs, .dev.vars, CI/CD",
+          "files": ["wrangler.jsonc", "wrangler.staging.jsonc", ".dev.vars.example", ".github/workflows/*"],
+          "effort": "L (1d)",
+          "dependencies": [],
+          "risk": "low",
+          "acceptance": "3 environments deployable independently"
+        },
+        {
+          "id": "P1-T8",
+          "description": "Set up Cloudflare native rate limiting in wrangler.jsonc for all tiers",
+          "files": ["wrangler.jsonc", "workers/*/wrangler.jsonc"],
+          "effort": "S (2h)",
+          "dependencies": [],
+          "risk": "low",
+          "acceptance": "Rate limits deployed, 429 returned on excess"
+        },
+        {
+          "id": "P1-T9",
+          "description": "Remove D1 dependencies and configurations; confirm Turso native only",
+          "files": ["wrangler.jsonc", "drizzle.config.ts", "shared/schema.ts", "workers/*/wrangler.jsonc"],
+          "effort": "S (2h)",
+          "dependencies": [],
+          "risk": "low",
+          "acceptance": "No D1 bindings in any config, all queries use libsql/Turso"
+        }
+      ]
+    },
+    {
+      "name": "Phase 2 — Core Architecture Split",
+      "duration": "3-4 weeks",
+      "objective": "Split monolith Workers into domain modules, create new Workers, implement core features",
+      "tasks": [
+        {
+          "id": "P2-T1",
+          "description": "Create dedicated Novel Worker: extract novel/chapter CRUD from monolith",
+          "files": ["workers/novel/*", "workers/novel/wrangler.jsonc", "shared/schema.ts"],
+          "effort": "XL (2d)",
+          "dependencies": ["P1-T3", "P1-T6"],
+          "risk": "high",
+          "acceptance": "Novel CRUD deployed as separate Worker, all tests pass"
+        },
+        {
+          "id": "P2-T2",
+          "description": "Create dedicated TTS Worker: extract TTS/voice clone APIs + queue integration",
+          "files": ["workers/tts/*", "workers/tts/wrangler.jsonc", "workers/tts/consumer/*"],
+          "effort": "XL (2d)",
+          "dependencies": ["P1-T2", "P1-T5"],
+          "risk": "high",
+          "acceptance": "TTS Worker handles all /api/tts/* routes, queue consumer processes jobs"
+        },
+        {
+          "id": "P2-T3",
+          "description": "Create dedicated Billing Worker: subscription, Stripe, wallet, invoices",
+          "files": ["workers/billing/*", "workers/billing/wrangler.jsonc"],
+          "effort": "L (1d)",
+          "dependencies": ["P1-T4"],
+          "risk": "medium",
+          "acceptance": "Billing Worker handles all /api/billing/* and /api/subscriptions/*"
+        },
+        {
+          "id": "P2-T4",
+          "description": "Reconfigure Pages deployment: SSR landing + SPA app + separate Workers",
+          "files": ["frontend/react-router.config.ts", "wrangler.jsonc", "frontend/functions/*"],
+          "effort": "L (1d)",
+          "dependencies": ["P2-T1", "P2-T2", "P2-T3"],
+          "risk": "medium",
+          "acceptance": "Landing SSR + app SPA + domain Workers deployed, routing works"
+        },
+        {
+          "id": "P2-T5",
+          "description": "Implement Pages SSR landing page with full SEO (JSON-LD, sitemap, OG tags)",
+          "files": ["frontend/app/routes/_landing/*", "frontend/app/root.tsx", "frontend/app/entry.server.tsx"],
+          "effort": "L (1d)",
+          "dependencies": ["P2-T4"],
+          "risk": "medium",
+          "acceptance": "Landing pages SSR-rendered, Lighthouse SEO score 95+"
+        },
+        {
+          "id": "P2-T6",
+          "description": "Implement SPA shell for /app/* routes with lazy loading and auth gate",
+          "files": ["frontend/app/routes/_app/*", "frontend/app/components/AuthGate*"],
+          "effort": "M (4h)",
+          "dependencies": ["P2-T4"],
+          "risk": "low",
+          "acceptance": "App SPA loads client-side after auth check, bundle splits by route"
+        },
+        {
+          "id": "P2-T7",
+          "description": "Implement auto-region TTS routing with 3 GCP project API keys and RPM tracking",
+          "files": ["workers/tts/region-router*", "workers/tts/consumer/*"],
+          "effort": "M (4h)",
+          "dependencies": ["P1-T5", "P2-T2"],
+          "risk": "medium",
+          "acceptance": "TTS distributed across 3 GCP regions, RPM tracked per project"
+        },
+        {
+          "id": "P2-T8",
+          "description": "Implement 7-day TTS audio TTL: R2 lifecycle policy + DB expiry flag + cleanup cron",
+          "files": ["workers/cron/*", "shared/schema.ts", "workers/cron/wrangler.jsonc"],
+          "effort": "M (4h)",
+          "dependencies": ["P2-T2"],
+          "risk": "low",
+          "acceptance": "Audio auto-deleted after 7 days, cron job runs every 6h"
+        },
+        {
+          "id": "P2-T9",
+          "description": "Create Zustand stores: authStore, novelStore, chapterStore, ttsStore, voiceCloneStore, billingStore, uiStore",
+          "files": ["frontend/src/stores/*"],
+          "effort": "M (4h)",
+          "dependencies": ["P2-T6"],
+          "risk": "low",
+          "acceptance": "All stores created with typed actions and selectors"
+        },
+        {
+          "id": "P2-T10",
+          "description": "Remove AppScreen enum and screen-based routing; replace with React Router v7 declarative routing",
+          "files": ["frontend/src/*", "frontend/app/routes.ts", "frontend/app/routes/*"],
+          "effort": "L (1d)",
+          "dependencies": ["P2-T6"],
+          "risk": "high",
+          "acceptance": "AppScreen removed, all navigation uses React Router, no broken links"
+        }
+      ]
+    },
+    {
+      "name": "Phase 3 — Polish, Security & Scale",
+      "duration": "3-4 weeks",
+      "objective": "Security hardening, observability, testing, cost optimization, production readiness",
+      "tasks": [
+        {
+          "id": "P3-T1",
+          "description": "Security audit and hardening: OWASP Top 10, CORS, CSP, input validation, auth",
+          "files": ["workers/*/src/*", "frontend/app/*", "wrangler.jsonc"],
+          "effort": "XL (2d)",
+          "dependencies": ["P2-T4"],
+          "risk": "medium",
+          "acceptance": "No critical vulnerabilities, CSP implemented, input sanitized"
+        },
+        {
+          "id": "P3-T2",
+          "description": "Add comprehensive error handling: error boundaries, error responses, logging",
+          "files": ["frontend/app/components/ErrorBoundary*", "workers/*/src/errors*", "shared/errors*"],
+          "effort": "L (1d)",
+          "dependencies": ["P2-T4"],
+          "risk": "low",
+          "acceptance": "All errors user-friendly, logged, no unhandled exceptions"
+        },
+        {
+          "id": "P3-T3",
+          "description": "Add loading states: skeletons for all pages, optimistic UI for mutations",
+          "files": ["frontend/app/components/Skeleton*", "frontend/app/routes/**/*.tsx"],
+          "effort": "M (4h)",
+          "dependencies": ["P2-T6"],
+          "risk": "low",
+          "acceptance": "All pages show loading state, no blank screens"
+        },
+        {
+          "id": "P3-T4",
+          "description": "Write unit tests for all stores, API routes, and utility functions",
+          "files": ["frontend/src/stores/*.test.ts", "workers/*/src/*.test.ts", "shared/*.test.ts"],
+          "effort": "XL (3d)",
+          "dependencies": ["P2-T4"],
+          "risk": "medium",
+          "acceptance": "80%+ coverage on critical paths, all tests passing"
+        },
+        {
+          "id": "P3-T5",
+          "description": "Write Playwright E2E tests for auth flow, TTS generation, novel CRUD, billing",
+          "files": ["frontend/tests/e2e/*"],
+          "effort": "L (2d)",
+          "dependencies": ["P3-T4"],
+          "risk": "medium",
+          "acceptance": "E2E tests for all critical user journeys"
+        },
+        {
+          "id": "P3-T6",
+          "description": "Performance optimization: bundle analysis, lazy loading, code splitting, caching",
+          "files": ["vite.config.ts", "frontend/app/routes.ts", "frontend/app/entry.server.tsx"],
+          "effort": "L (1d)",
+          "dependencies": ["P2-T6"],
+          "risk": "low",
+          "acceptance": "Lighthouse scores 90+ on performance, bundle <200KB critical path"
+        },
+        {
+          "id": "P3-T7",
+          "description": "Cost optimization analysis: ensure free tier viability, set budgets, monitor usage",
+          "files": ["infra/cloudflare/*", "COST_STRATEGY.md"],
+          "effort": "M (4h)",
+          "dependencies": [],
+          "risk": "low",
+          "acceptance": "Cost projections documented, budgets alerts configured"
+        },
+        {
+          "id": "P3-T8",
+          "description": "Add accessibility compliance: ARIA labels, focus management, keyboard nav, screen reader testing",
+          "files": ["frontend/app/components/**/*.tsx"],
+          "effort": "L (1d)",
+          "dependencies": ["P2-T6"],
+          "risk": "low",
+          "acceptance": "Lighthouse a11y score 95+, keyboard nav works"
+        },
+        {
+          "id": "P3-T9",
+          "description": "Set up observability: Worker error tracking, KV metrics, Turso query monitoring",
+          "files": ["workers/*/src/monitoring*", "wrangler.jsonc"],
+          "effort": "M (4h)",
+          "dependencies": [],
+          "risk": "low",
+          "acceptance": "Error tracking and dashboards operational"
+        },
+        {
+          "id": "P3-T10",
+          "description": "Final production readiness review: secrets rotation, domain config, SSL, backup strategy",
+          "files": [".github/workflows/*", "wrangler.jsonc", ".dev.vars"],
+          "effort": "M (4h)",
+          "dependencies": ["P3-T1", "P3-T6", "P3-T7"],
+          "risk": "low",
+          "acceptance": "Production readiness checklist verified"
+        }
+      ]
+    }
+  ],
+  "ganttChart": {
+    "title": "V-Flow AI Re-Architecture: Implementation Roadmap",
+    "timeline": "Week 1-10",
+    "phases": [
+      {
+        "phase": "Phase 1 — Foundation & Cleanup",
+        "weeks": "1-4",
+        "tasks": {
+          "P1-T1 Remove Firebase": "Week 1",
+          "P1-T2 Vertex AI REST": "Week 1-2",
+          "P1-T3 jsonTable refactor": "Week 2-3",
+          "P1-T4 Wallet extraction": "Week 3",
+          "P1-T5 GCP routing table": "Week 2",
+          "P1-T6 Dead code cleanup": "Week 1-2",
+          "P1-T7 Environment separation": "Week 3",
+          "P1-T8 Rate limiting config": "Week 3",
+          "P1-T9 Remove D1": "Week 1"
+        }
+      },
+      {
+        "phase": "Phase 2 — Core Architecture Split",
+        "weeks": "4-8",
+        "tasks": {
+          "P2-T1 Novel Worker": "Week 4-5",
+          "P2-T2 TTS Worker": "Week 4-6",
+          "P2-T3 Billing Worker": "Week 5-6",
+          "P2-T4 Pages reconfiguration": "Week 6",
+          "P2-T5 SSR landing + SEO": "Week 6-7",
+          "P2-T6 SPA app shell": "Week 6",
+          "P2-T7 Auto-region TTS": "Week 7",
+          "P2-T8 7-day audio TTL": "Week 7",
+          "P2-T9 Zustand stores": "Week 5-6",
+          "P2-T10 AppScreen removal": "Week 6-7"
+        }
+      },
+      {
+        "phase": "Phase 3 — Polish, Security & Scale",
+        "weeks": "8-12",
+        "tasks": {
+          "P3-T1 Security audit": "Week 8-9",
+          "P3-T2 Error handling": "Week 8",
+          "P3-T3 Loading states": "Week 9",
+          "P3-T4 Unit tests": "Week 9-10",
+          "P3-T5 E2E tests": "Week 10-11",
+          "P3-T6 Performance optimization": "Week 9",
+          "P3-T7 Cost analysis": "Week 8",
+          "P3-T8 Accessibility": "Week 10",
+          "P3-T9 Observability": "Week 10",
+          "P3-T10 Production readiness": "Week 11-12"
+        }
+      }
+    ]
+  },
+  "riskMatrix": [
+    {"risk": "Database schema migration (jsonTable → typed)", "impact": "high", "likelihood": "medium", "mitigation": "Dual-write during migration, rollback script, staging test first"},
+    {"risk": "Worker split introduces routing issues", "impact": "high", "likelihood": "low", "mitigation": "Gradual rollout via route testing, feature flags in KV"},
+    {"risk": "Vertex AI REST API rate limits", "impact": "medium", "likelihood": "medium", "mitigation": "3 GCP projects with round-robin, queue backpressure"},
+    {"risk": "Turso connection pool exhaustion", "impact": "high", "likelihood": "low", "mitigation": "Connection pooling, write queue, embedded replicas for reads"},
+    {"risk": "AppScreen removal breaks navigation", "impact": "high", "likelihood": "low", "mitigation": "Parallel implementation with feature flag, thorough E2E tests"},
+    {"risk": "R2 storage costs grow unbounded", "impact": "medium", "likelihood": "medium", "mitigation": "7-day TTL, lifecycle policies, cost monitoring alerts"}
+  ],
+  "outputFile": ".design/audit-architecture/reports/roadmap-writer.json"
+}

@@ -1,0 +1,40 @@
+{
+  "agent": "component-inspector",
+  "totalComponents": 68,
+  "godComponents": [
+    {"file": "features/library/components/ReaderView.tsx", "lines": 2720, "issue": "Extreme god component — 2720 lines. Handles reading, TTS playback, chapter navigation, scroll sync, token rendering, and audio chunk management. Should be split into reader-core, audio-controls, chapter-nav, and token-renderer."},
+    {"file": "app/workspace/components/StudioControlsPanel.tsx", "lines": 1261, "issue": "God component at 1261 lines. Manages all studio generation controls, voice selection, effect toggles, and output handling. Extract voice-picker, effect-controls, and output-section."},
+    {"file": "features/billing/surface/BillingSurface.tsx", "lines": 1034, "issue": "Large component at 1034 lines. Couples billing UI, payment processing, and history display. Split by billing surface sections."},
+    {"file": "app/workspace/MainApp.tsx", "lines": 908, "issue": "Large component at 908 lines. Central workspace orchestrator. Extract tab-content renderer and modals manager."},
+    {"file": "features/library/components/dock/ScriptDetails.tsx", "lines": 891, "issue": "Large component at 891 lines. Contains script display, editing, and annotation features."},
+    {"file": "features/studio/v2/StudioShellV2.tsx", "lines": 879, "issue": "Large component at 879 lines. Studio v2 shell with complex state orchestration."},
+    {"file": "shared/notifications/NotificationProvider.tsx", "lines": 820, "issue": "Large component at 820 lines. Over-engineered notification system."},
+    {"file": "components/AudioPlayer.tsx", "lines": 674, "issue": "Large component at 674 lines. Mixes audio playback, streaming, drive auth, visualizer, and live chunk handling."}
+  ],
+  "propDrillingInstances": [
+    {"file": "app/workspace/MainApp.tsx", "detail": "onToast and onRefreshEntitlements drilled through 4+ levels of nested components via render props"},
+    {"file": "features/admin/pages/AdminOpsPage.tsx", "detail": "moneySummary drilled through multiple layers as props to sub-panels"},
+    {"file": "features/library/components/ReaderView.tsx", "detail": "Multiple state callbacks and chunk objects passed through deeply nested child components"}
+  ],
+  "rerenderRisks": [
+    {"file": "features/admin/pages/AdminOpsPage.tsx", "detail": "Inline onChange handler: onChange={(e) => setAccountingGroupBy(e.target.value as any)} — creates new function every render"},
+    {"file": "features/admin/pages/AdminSafetyPage.tsx", "detail": "Multiple inline arrow functions in then/catch chains create closures every render"},
+    {"file": "components/AdminPanel.tsx", "detail": "lazy(() => import(...)) with inline .then() callbacks recreate lazy wrappers"},
+    {"file": "features/workspace/ui/AppearancePopover.tsx", "detail": "Inline render prop functions passed to Dialog/Sheet components"},
+    {"file": "features/studio/v2/VoicePickerDrawer.tsx", "detail": "Inline arrow functions in tab onChange and item onClick handlers"}
+  ],
+  "hookViolations": [
+    {"file": "features/studio/v2/StudioShellV2.tsx", "lines": [175, 185], "detail": "Non-null assertions on voice object (voice!.id, voice!.accent) — unsafe if voice is undefined"},
+    {"file": "features/library/services/audioTagParser.ts", "line": 34, "detail": "match[1]! non-null assertion on regex match without guard"},
+    {"file": "server/billing/service.ts", "lines": [582, 689, 691], "detail": "Non-null assertion planRow! used without confirming row exists"},
+    {"file": "server/admin/service.ts", "line": 1392, "detail": "Non-null assertions on data!.role and data!.status"}
+  ],
+  "memoizationGaps": [
+    {"file": "components/AudioPlayer.tsx", "detail": "GoogleDriveIcon component defined as inline const inside AudioPlayer — recreates every render. Extract outside component."},
+    {"file": "features/library/components/BookCard.tsx", "detail": "Pure presentation component receiving object props but not wrapped in React.memo"},
+    {"file": "features/studio/v2/GenerationIndicator.tsx", "detail": "Reads store but has no memo — re-renders even when status unchanged if parent re-renders"},
+    {"file": "shared/ui/BottomTabBar.tsx", "detail": "Receives items array and activeTab but no React.memo"},
+    {"file": "shared/ui/PageTransitions.tsx", "detail": "Animation wrapper — no React.memo, re-renders children on every animation tick check"}
+  ],
+  "score": 62
+}

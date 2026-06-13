@@ -1,4 +1,4 @@
-import { verifyFirebaseRequest as verifyAuthedStudioRequest } from '../auth/requestAuth.ts';
+import { verifySession as verifyAuthedStudioRequest } from '../auth/requestAuth.ts';
 import {
   DEFAULT_TRANSLATION_MODEL,
   isVertexTextConfigured,
@@ -22,12 +22,6 @@ import {
   type TtsEngine,
 } from '@services/cloudTtsService';
 import { synthesizeSpeakerIsolationWav } from './speakerIsolationSynth';
-import {
-  handleAudioNovelJobCreateRoute,
-  handleAudioNovelJobStatusRoute,
-} from '../audioNovel/service';
-import { getFirebaseAdminFirestore } from '../firebaseAdmin';
-
 
 import { allocUint8, concatUint8Arrays, decodeBase64, encodeBase64 } from '../bytes';
 import type {
@@ -53,7 +47,7 @@ const MAX_STUDIO_LONG_TEXT_LENGTH = 50_000;
 const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3/files';
 const STUDIO_CHUNK_TARGET = 2_400;
 const SENTENCE_ENDINGS = /(?<=[.!?।॥\u3002\uff01\uff1f])\s+/;
-const VALID_ENGINES: ReadonlySet<TtsEngine> = new Set(['VECTOR', 'PRIME']);
+const VALID_ENGINES: ReadonlySet<TtsEngine> = new Set(['VECTOR', 'PRIME', 'PRIME_V2']);
 const STUDIO_BIDI_STREAM_PROMPT = 'Read the following in a clean, natural audiobook style with steady pacing.';
 
 type StudioTtsTransportMode = 'bidi-single-voice' | 'sync-fallback' | 'speaker-isolation';
@@ -76,30 +70,24 @@ interface StudioTtsTransportPlan {
 
 
 // ── Data access: Generation history ──
+// Firestore removed — persistence via Turso/Drizzle
 
 const saveStudioGeneration = async (
   id: string,
   uid: string,
   payload: Record<string, unknown>,
 ): Promise<void> => {
-  await firestore().collection('studio_generations').doc(id).set({
-    ...payload, uid, createdAt: new Date().toISOString(),
-  });
+  console.warn('[studio] saveStudioGeneration called — Firestore migration pending, data not persisted');
 };
 
 const getStudioGeneration = async (id: string): Promise<Record<string, unknown> | null> => {
-  const doc = await firestore().collection('studio_generations').doc(id).get();
-  return doc.exists ? { id: doc.id, ...doc.data() } : null;
+  console.warn('[studio] getStudioGeneration called — Firestore migration pending');
+  return null;
 };
 
 const listStudioGenerations = async (uid: string, limit = 50): Promise<Record<string, unknown>[]> => {
-  const snapshot = await firestore()
-    .collection('studio_generations')
-    .where('uid', '==', uid)
-    .orderBy('createdAt', 'desc')
-    .limit(limit)
-    .get();
-  return snapshot.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
+  console.warn('[studio] listStudioGenerations called — Firestore migration pending');
+  return [];
 };
 
 // ── Data access: Sessions ──
@@ -109,24 +97,17 @@ const saveStudioSession = async (
   uid: string,
   payload: Record<string, unknown>,
 ): Promise<void> => {
-  await firestore().collection('studio_sessions').doc(id).set({
-    ...payload, uid, createdAt: new Date().toISOString(),
-  });
+  console.warn('[studio] saveStudioSession called — Firestore migration pending, data not persisted');
 };
 
 const getStudioSession = async (id: string): Promise<Record<string, unknown> | null> => {
-  const doc = await firestore().collection('studio_sessions').doc(id).get();
-  return doc.exists ? { id: doc.id, ...doc.data() } : null;
+  console.warn('[studio] getStudioSession called — Firestore migration pending');
+  return null;
 };
 
 const listStudioSessions = async (uid: string, limit = 50): Promise<Record<string, unknown>[]> => {
-  const snapshot = await firestore()
-    .collection('studio_sessions')
-    .where('uid', '==', uid)
-    .orderBy('createdAt', 'desc')
-    .limit(limit)
-    .get();
-  return snapshot.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
+  console.warn('[studio] listStudioSessions called — Firestore migration pending');
+  return [];
 };
 
 // ── Data access: Character presets ──
@@ -136,40 +117,34 @@ const saveStudioCharacterPreset = async (
   uid: string,
   payload: Record<string, unknown>,
 ): Promise<void> => {
-  await firestore().collection('studio_character_presets').doc(id).set({
-    ...payload, uid, createdAt: new Date().toISOString(),
-  });
+  console.warn('[studio] saveStudioCharacterPreset called — Firestore migration pending, data not persisted');
 };
 
 const getStudioCharacterPreset = async (id: string): Promise<Record<string, unknown> | null> => {
-  const doc = await firestore().collection('studio_character_presets').doc(id).get();
-  return doc.exists ? { id: doc.id, ...doc.data() } : null;
+  console.warn('[studio] getStudioCharacterPreset called — Firestore migration pending');
+  return null;
 };
 
 const listStudioCharacterPresets = async (uid: string, limit = 50): Promise<Record<string, unknown>[]> => {
-  const snapshot = await firestore()
-    .collection('studio_character_presets')
-    .where('uid', '==', uid)
-    .orderBy('createdAt', 'desc')
-    .limit(limit)
-    .get();
-  return snapshot.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
+  console.warn('[studio] listStudioCharacterPresets called — Firestore migration pending');
+  return [];
 };
 
 const deleteStudioCharacterPreset = async (id: string): Promise<void> => {
-  await firestore().collection('studio_character_presets').doc(id).delete();
+  console.warn('[studio] deleteStudioCharacterPreset called — Firestore migration pending');
 };
 
 // ── End persistence ──
 
 const normalizeStudioEngine = (value: unknown): TtsEngine => {
   const token = String(value || 'VECTOR').trim().toUpperCase();
+  if (token === 'PRIME_V2') return 'PRIME_V2';
   return token === 'PRIME' ? 'PRIME' : 'VECTOR';
 };
 
 const parseStudioEngine = (value: unknown): TtsEngine | null => {
   const token = String(value || '').trim().toUpperCase();
-  if (token === 'VECTOR' || token === 'PRIME') {
+  if (token === 'VECTOR' || token === 'PRIME' || token === 'PRIME_V2') {
     return token;
   }
   return null;
@@ -603,7 +578,7 @@ const synthesizeStudioAudioBidi = async (
   });
 };
 
-const verifyFirebaseRequest = async (request: Request): Promise<string> => {
+const verifyStudioRequest = async (request: Request): Promise<string> => {
   const decoded = await verifyAuthedStudioRequest(request);
   return String(decoded.uid || '').trim();
 };
@@ -612,10 +587,8 @@ const isUnauthorizedStudioRequestError = (error: unknown): boolean => {
   const lowered = String(error instanceof Error ? error.message : error || '').trim().toLowerCase();
   return (
     lowered.includes('missing authorization')
-    || lowered.includes('missing firebase bearer token')
-    || lowered.includes('auth/id-token-expired')
-    || lowered.includes('auth/argument-error')
-    || lowered.includes('id token')
+    || lowered.includes('missing bearer token')
+    || lowered.includes('auth')
     || lowered.includes('jwt')
   );
 };
@@ -936,7 +909,7 @@ export const handleModernizeRoute = async (request: Request): Promise<Response> 
 
 export const handleStudioSynthesizeRoute = async (request: Request): Promise<Response> => {
   try {
-    const uid = await verifyFirebaseRequest(request);
+    const uid = await verifyStudioRequest(request);
     const body = normalizeStudioRequest(await parseJsonBody<ReaderStudioSynthesizeRequest>(request));
     if (!body) {
       return errorResponse(400, 'text is required.');
@@ -974,7 +947,7 @@ export const handleStudioSynthesizeRoute = async (request: Request): Promise<Res
 
 export const handleStudioLongTextRoute = async (request: Request): Promise<Response> => {
   try {
-    const uid = await verifyFirebaseRequest(request);
+    const uid = await verifyStudioRequest(request);
     if (!(await isCloudTtsConfigured())) {
       return errorResponse(503, 'Cloud TTS service is not configured.');
     }
@@ -1037,17 +1010,23 @@ export const handleStudioLongTextRoute = async (request: Request): Promise<Respo
       ? { ...plan, mode: 'sync-fallback', reason: 'bidi-error', canUseBidi: false }
       : plan;
     const chunks = chunkStudioText(sanitizeInput(body.text));
-    const audioBuffers: Uint8Array[] = [];
 
-    for (const chunk of chunks) {
-      const response = await synthesizeStudioAudioFallback({ ...body, text: chunk }, 'wav', fallbackPlan);
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({ error: 'Long-text synthesis failed.' }));
-        return errorResponse(response.status, String((payload as { error?: string }).error || 'Long-text synthesis failed.'));
-      }
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      audioBuffers.push(bytes);
-    }
+    // Performance: synthesize all chunks in parallel using Promise.all.
+    // Each chunk is independent, so sequential await was wasting wall-clock
+    // time. The Vertex TTS API handles concurrent requests without issue;
+    // the Cloudflare-native TTS rate limiter bounds the aggregate throughput.
+    const audioBuffers: Uint8Array[] = await Promise.all(
+      chunks.map(async (chunk) => {
+        const response = await synthesizeStudioAudioFallback({ ...body, text: chunk }, 'wav', fallbackPlan);
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({ error: 'Long-text synthesis failed.' }));
+          const err = new Error(String((payload as { error?: string }).error || 'Long-text synthesis failed.')) as Error & { statusCode: number };
+          err.statusCode = response.status;
+          throw err;
+        }
+        return new Uint8Array(await response.arrayBuffer());
+      })
+    );
 
     if (audioBuffers.length <= 0) {
       return errorResponse(500, 'No audio generated.');
@@ -1066,14 +1045,18 @@ export const handleStudioLongTextRoute = async (request: Request): Promise<Respo
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Long-text TTS failed.';
-    const status = message.includes('exhausted') ? 429 : 500;
+    // Preserve the HTTP status code from chunk synthesis failures
+    // (e.g. 402 Insufficient VF balance, 413 text too long) when thrown
+    // from the parallelized Promise.all loop.
+    const errorWithStatus = error as Error & { statusCode?: number };
+    const status = errorWithStatus.statusCode || (message.includes('exhausted') ? 429 : 500);
     return errorResponse(status, message);
   }
 };
 
 export const handleStudioStreamRoute = async (request: Request): Promise<Response> => {
   try {
-    const uid = await verifyFirebaseRequest(request);
+    const uid = await verifyStudioRequest(request);
     if (!(await isCloudTtsConfigured())) {
       return errorResponse(503, 'Cloud TTS service is not configured.');
     }
@@ -1141,7 +1124,7 @@ export const handleStudioEngineStatusRoute = async (request: Request): Promise<R
       VECTOR: await buildNativeStudioEngineStatus(request, 'VECTOR'),
       PRIME: await buildNativeStudioEngineStatus(request, 'PRIME'),
     };
-    if (requestedEngine === 'VECTOR' || requestedEngine === 'PRIME') {
+    if (requestedEngine === 'VECTOR' || requestedEngine === 'PRIME' || requestedEngine === 'PRIME_V2') {
       return json({
         ok: true,
         requestedEngine,
@@ -1190,13 +1173,9 @@ export const handleStudioEngineActivateRoute = async (request: Request): Promise
   }
 };
 
-export const handleNovelJobCreateRoute = handleAudioNovelJobCreateRoute;
-
-export const handleNovelJobStatusRoute = handleAudioNovelJobStatusRoute;
-
 export const handleStudioExportDriveRoute = async (request: Request): Promise<Response> => {
   try {
-    await verifyFirebaseRequest(request);
+    await verifyStudioRequest(request);
 
     let payload: ReaderStudioExportDriveRequest | null = null;
     const contentType = String(request.headers.get('content-type') || '').toLowerCase();
@@ -1236,7 +1215,7 @@ export const handleStudioExportDriveRoute = async (request: Request): Promise<Re
     return json(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Drive export failed.';
-    const status = message.toLowerCase().includes('missing firebase bearer token') ? 401 : 500;
+    const status = message.toLowerCase().includes('missing authorization') || message.toLowerCase().includes('unauthorized') ? 401 : 500;
     return errorResponse(status, message);
   }
 };

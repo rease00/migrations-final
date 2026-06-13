@@ -44,7 +44,7 @@ const ENGINE_STYLE: Record<
 
 const normalizeActiveEngine = (
   engine: GenerationSettings["engine"],
-): ActiveTtsEngineKey => (engine === "PRIME" ? "PRIME" : "VECTOR");
+): ActiveTtsEngineKey => (engine === "PRIME_V2" ? "PRIME_V2" : engine === "PRIME" ? "PRIME" : "VECTOR");
 
 export const EngineLogo = React.memo(function EngineLogo({
   engine,
