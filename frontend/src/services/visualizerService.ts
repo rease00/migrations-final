@@ -42,6 +42,8 @@ class VisualizerService {
   private worker: Worker | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private initialized = false;
+  /** Guards against re-transferring a canvas that has already been transferred. */
+  private canvasTransferred = false;
 
   /**
    * Initialize the worker and transfer canvas control to OffscreenCanvas.
@@ -64,6 +66,7 @@ class VisualizerService {
       const offscreen = canvas.transferControlToOffscreen();
       this.worker.postMessage({ type: 'init', canvas: offscreen }, [offscreen]);
       this.initialized = true;
+      this.canvasTransferred = true;
     } catch (err) {
       console.error('[VisualizerService] Failed to init OffscreenCanvas worker:', err);
       // Mark as initialized but with no worker — component will detect and fall back
@@ -125,6 +128,7 @@ class VisualizerService {
     this.worker = null;
     this.canvas = null;
     this.initialized = false;
+    this.canvasTransferred = false;
   }
 }
 

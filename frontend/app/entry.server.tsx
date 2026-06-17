@@ -75,6 +75,30 @@ const generateNonce = (): string => {
 };
 
 /**
+ * Validate the CSRF token by comparing the `__Host-csrf-token` cookie
+ * with the `x-csrf-token` request header. Returns true if both are
+ * present and match, false otherwise.
+ *
+ * This is the server-side half of the CSRF protection scheme:
+ *   - A non-HTTP-only cookie (`__Host-csrf-token`) is set on every response
+ *   - Client-side JS reads the cookie and includes its value as an
+ *     `X-CSRF-Token` header on mutation requests (POST/PUT/DELETE/PATCH)
+ *   - The server rejects the request if the header and cookie don't match
+ *
+ * Call this BEFORE processing any mutation request body.
+ */
+export function validateCsrfToken(request: Request): boolean {
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const csrfCookieMatch = cookieHeader.match(
+    /(?:^|;\s*)__Host-csrf-token=([^;]+)/,
+  );
+  const csrfCookieValue = csrfCookieMatch ? csrfCookieMatch[1] : null;
+  const csrfHeaderValue = request.headers.get("x-csrf-token");
+  if (!csrfCookieValue || !csrfHeaderValue) return false;
+  return csrfCookieValue === csrfHeaderValue;
+}
+
+/**
  * SSR entry point.
  *
  * Uses `onShellReady` to flush the HTML shell to the network BEFORE all
@@ -162,23 +186,18 @@ export default async function handleRequest(
     // requests). NOT HttpOnly so client JavaScript can read the cookie
     // and include its value in the X-CSRF-Token header on mutation
     // requests (POST, PUT, DELETE, PATCH). The server validates that
-    // the header value matches the cookie value.
+    // the header value matches the cookie value via validateCsrfToken().
     //
     // CSRF validation: for mutation requests (POST/PUT/DELETE/PATCH),
-    // compare the `__Host-csrf-token` cookie with the `x-csrf-token`
-    // header. Reject with 403 if they don't match, preventing CSRF
-    // attacks even if SameSite cookies are bypassed (e.g. via subdomain).
+    // validateCsrfToken() compares the `__Host-csrf-token` cookie with
+    // the `x-csrf-token` header. Reject with 403 if they don't match,
+    // preventing CSRF attacks even if SameSite cookies are bypassed
+    // (e.g. via subdomain).
     const csrfToken = generateNonce(); // Same generation as nonce
     const isSecure = !isDev;
     const mutationMethods = new Set(["POST", "PUT", "DELETE", "PATCH"]);
     if (mutationMethods.has(request.method.toUpperCase())) {
-      const cookieHeader = request.headers.get("Cookie") || "";
-      const csrfCookieMatch = cookieHeader.match(
-        /(?:^|;\s*)__Host-csrf-token=([^;]+)/,
-      );
-      const csrfCookieValue = csrfCookieMatch ? csrfCookieMatch[1] : null;
-      const csrfHeaderValue = request.headers.get("x-csrf-token");
-      if (!csrfCookieValue || !csrfHeaderValue || csrfCookieValue !== csrfHeaderValue) {
+      if (!validateCsrfToken(request)) {
         return new Response("CSRF validation failed", { status: 403 });
       }
     }

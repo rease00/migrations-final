@@ -24,6 +24,9 @@ export default [
   }),
   route("api/v2/tts/*", "routes/api.v2.tts.ts", { id: "api-v2-tts" }),
   route("api/v2/ai/*", "routes/api.v2.ai.ts", { id: "api-v2-ai" }),
+  route("api/v2/ops/frontend-errors", "routes/api.v2.ops.frontendErrors.ts", {
+    id: "api-v2-ops-frontend-errors",
+  }),
   route("api/v2/ops/*", "routes/api.v2.ops.ts", { id: "api-v2-ops" }),
   route("api/v2/admin/*", "routes/api.v2.admin.ts", { id: "api-v2-admin" }),
   route("api/v2/voice-clone/*", "routes/api.v2.voiceClone.ts", {

@@ -36,6 +36,10 @@ const dispatchUnauthorizedEvent = (): void => {
  * Called from the request pipeline on 401 responses.
  */
 const handleGlobalUnauthorized = (): void => {
+  // Avoid redirect loop: if we're already on the login page, don't redirect again
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/app/login')) {
+    return;
+  }
   // Clear auth state
   const { clearAuthState } = useAuthStore.getState();
   clearAuthState();

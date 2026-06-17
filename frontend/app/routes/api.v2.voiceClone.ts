@@ -315,7 +315,7 @@ export const action = apiHandler(
         const balanceRow = balanceResult.rows[0] as { payload_json?: string } | undefined;
         let vcBalance = 0;
         if (balanceRow?.payload_json) {
-          const entitlements = JSON.parse(String(balanceRow.payload_json));
+          const entitlements = safeJsonParse<Record<string, unknown>>(String(balanceRow.payload_json), {});
           vcBalance =
             Number(entitlements.vcSpendableBalance ?? 0) ||
             Number(entitlements.vcFreeBalance ?? 0) +
@@ -499,6 +499,47 @@ export const action = apiHandler(
 
       await writeJobRecord(record);
 
+      // 🔒 Validate sourceAudioBase64/targetAudioBase64 before forwarding to Modal runtime
+      // These originate from user input and must be checked to prevent OOM/DOS attacks.
+      const sourceAudioBase64 = String(
+        rawBody.sourceAudioBase64 ?? rawBody.targetAudioBase64 ?? "",
+      );
+      if (sourceAudioBase64) {
+        // Validate base64 format with regex (allows optional padding = or ==)
+        const base64Regex = /^[A-Za-z0-9+/]*={0,2}$/;
+        const cleanBase64 = sourceAudioBase64.replace(/\s/g, "");
+        if (!cleanBase64 || !base64Regex.test(cleanBase64)) {
+          return respondError(
+            "sourceAudioBase64 contains invalid base64 characters.",
+            400,
+          );
+        }
+        // Validate decoded size (max 25MB)
+        try {
+          const decoded = Buffer.from(cleanBase64, "base64");
+          if (decoded.length > 25 * 1024 * 1024) {
+            return respondError(
+              "sourceAudioBase64 exceeds maximum decoded size of 25MB.",
+              413,
+              {
+                maxSizeMB: 25,
+                actualSizeMB:
+                  Math.round((decoded.length / 1024 / 1024) * 100) / 100,
+              },
+            );
+          }
+        } catch {
+          return respondError(
+            "sourceAudioBase64 is not valid base64-encoded data.",
+            400,
+          );
+        }
+        // Log that audio was passed (not stored — just forwarded to runtime)
+        console.log(
+          `[VoiceClone] sourceAudioBase64 provided for job ${jobId}: ${cleanBase64.length} base64 chars (~${Math.round((cleanBase64.length * 3) / 4 / 1024)} KB decoded)`,
+        );
+      }
+
       const modalPayload = {
         jobId,
         ownerUid: user.uid,
@@ -510,9 +551,7 @@ export const action = apiHandler(
         ),
         language: String(rawBody.language ?? "EN"),
         mode: String(rawBody.mode ?? "vc"),
-        sourceAudioBase64: String(
-          rawBody.sourceAudioBase64 ?? rawBody.targetAudioBase64 ?? "",
-        ),
+        sourceAudioBase64, // already validated above
       };
 
       const adminToken = String(

@@ -30,6 +30,7 @@ const AUDIO_URL_PATTERNS = [
   /\.(wav|mp3|ogg|m4a|flac|webm)$/,
   /r2\.dev/,
   /cloudflarestorage/,
+  /^blob:/,
 ];
 
 // ── Caching Strategies ──────────────────────────────────────────────
