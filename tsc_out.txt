@@ -1,0 +1,246 @@
+﻿app/routes/account.tsx(5,28): error TS2307: Cannot find module './+types/account' or its corresponding type declarations.
+app/routes/api.v2.account.ts(43,45): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(49,45): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(55,55): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(61,51): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(67,58): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(73,58): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(120,51): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(127,48): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(134,60): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(141,47): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.admin.ts(10,10): error TS2300: Duplicate identifier 'SUBSCRIPTION_PLANS'.
+app/routes/api.v2.admin.ts(151,3): error TS2300: Duplicate identifier 'SUBSCRIPTION_PLANS'.
+app/routes/api.v2.admin.ts(420,23): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type 'Readonly<Record<PlanKey, PlanConfig>>'.
+  No index signature with a parameter of type 'string' was found on type 'Readonly<Record<PlanKey, PlanConfig>>'.
+app/routes/api.v2.admin.ts(570,63): error TS2339: Property 'earlyAccess' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(573,30): error TS2339: Property 'maxCharsPerGeneration' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(577,57): error TS2339: Property 'paidVfBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(578,54): error TS2339: Property 'vffBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(579,57): error TS2339: Property 'vcFreeBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(580,60): error TS2339: Property 'vcGrantedBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(581,57): error TS2339: Property 'vcPaidBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(583,30): error TS2339: Property 'vcSpendableBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(587,58): error TS2339: Property 'vfUsed' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(588,62): error TS2339: Property 'generationUsed' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(665,30): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(667,47): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(678,5): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(732,13): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(737,13): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(742,13): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(746,13): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(750,13): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(754,13): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(902,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(918,13): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(926,13): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(940,36): error TS2345: Argument of type '{ uid: string; payload_json: string; }' is not assignable to parameter of type '{ payloadJson: string; }'.
+  Property 'payloadJson' is missing in type '{ uid: string; payload_json: string; }' but required in type '{ payloadJson: string; }'.
+app/routes/api.v2.admin.ts(947,9): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(951,9): error TS2345: Argument of type '{ payloadJson: string; } | null' is not assignable to parameter of type '{ payload_json: string; } | null | undefined'.
+  Property 'payload_json' is missing in type '{ payloadJson: string; }' but required in type '{ payload_json: string; }'.
+app/routes/api.v2.admin.ts(981,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1006,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1030,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1125,30): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1127,47): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1138,5): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1183,51): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1184,58): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1189,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1205,50): error TS2339: Property 'paidVfBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(1208,50): error TS2339: Property 'vffBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(1213,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1220,9): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1228,57): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1229,28): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1247,34): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1249,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1254,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1258,19): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1261,28): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1293,33): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1295,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1307,28): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1322,47): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1327,33): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1330,9): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1343,28): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1389,9): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1438,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1450,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1457,28): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1481,33): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1493,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1523,28): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1541,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1546,28): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1564,7): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.admin.ts(1569,28): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.ai.ts(397,30): error TS2353: Object literal may only specify known properties, and 'rateLimitType' does not exist in type 'HandlerOptions'.
+app/routes/api.v2.billing.ts(60,57): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(220,52): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(221,6): error TS2353: Object literal may only specify known properties, and 'rateLimitType' does not exist in type 'HandlerOptions'.
+app/routes/api.v2.billing.ts(243,11): error TS2345: Argument of type 'ApiHandlerContext' is not assignable to parameter of type '{ waitUntil: (promise: Promise<unknown>) => void; }'.
+  Property 'waitUntil' is missing in type 'ApiHandlerContext' but required in type '{ waitUntil: (promise: Promise<unknown>) => void; }'.
+app/routes/api.v2.billing.ts(247,27): error TS2353: Object literal may only specify known properties, and 'rateLimitType' does not exist in type 'HandlerOptions'.
+app/routes/api.v2.billing.ts(259,11): error TS2559: Type 'ApiHandlerContext' has no properties in common with type '{ waitUntil?: ((p: Promise<unknown>) => void) | undefined; }'.
+app/routes/api.v2.billing.ts(263,27): error TS2353: Object literal may only specify known properties, and 'rateLimitType' does not exist in type 'HandlerOptions'.
+app/routes/api.v2.billing.ts(271,59): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(277,109): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(285,70): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(289,70): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(306,99): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(406,78): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(450,78): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(599,88): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(602,62): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(604,84): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(920,83): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(923,70): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(962,54): error TS2304: Cannot find name 'ErrorCode'.
+app/routes/api.v2.billing.ts(963,8): error TS2353: Object literal may only specify known properties, and 'rateLimitType' does not exist in type 'HandlerOptions'.
+app/routes/api.v2.tts.ts(312,5): error TS2353: Object literal may only specify known properties, and 'rateLimitType' does not exist in type 'HandlerOptions'.
+app/routes/api.v2.tts.ts(512,13): error TS2304: Cannot find name 'db'.
+app/routes/api.v2.tts.ts(526,13): error TS2454: Variable 'audioContent' is used before being assigned.
+app/routes/api.v2.tts.ts(527,13): error TS2454: Variable 'contentType' is used before being assigned.
+app/routes/api.v2.tts.ts(540,13): error TS2454: Variable 'audioContent' is used before being assigned.
+app/routes/api.v2.tts.ts(541,13): error TS2454: Variable 'contentType' is used before being assigned.
+app/routes/api.v2.tts.ts(554,39): error TS2454: Variable 'audioContent' is used before being assigned.
+app/routes/api.v2.tts.ts(555,24): error TS2454: Variable 'contentType' is used before being assigned.
+app/routes/api.v2.tts.ts(557,31): error TS2454: Variable 'contentType' is used before being assigned.
+app/routes/api.v2.tts.ts(622,5): error TS2353: Object literal may only specify known properties, and 'rateLimitType' does not exist in type 'HandlerOptions'.
+app/routes/api.v2.voiceClone.ts(158,20): error TS2352: Conversion of type 'Row[]' to type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }[]' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Row' is missing the following properties from type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }': id, owner_uid, payload_json, created_at, updated_at
+app/routes/api.v2.voiceClone.ts(200,31): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(stmt: InStatement): Promise<ResultSet>', gave the following error.
+    Type 'unknown[]' is not assignable to type 'InArgs | undefined'.
+      Type 'unknown[]' is not assignable to type 'InValue[]'.
+        Type 'unknown' is not assignable to type 'InValue'.
+  Overload 2 of 2, '(sql: string, args?: InArgs | undefined): Promise<ResultSet>', gave the following error.
+    Argument of type '{ sql: string; args: unknown[]; }' is not assignable to parameter of type 'string'.
+app/routes/api.v2.voiceClone.ts(201,20): error TS2352: Conversion of type 'Row[]' to type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }[]' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Row' is missing the following properties from type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }': id, owner_uid, payload_json, created_at, updated_at
+app/routes/api.v2.voiceClone.ts(218,5): error TS2353: Object literal may only specify known properties, and 'rateLimitType' does not exist in type 'HandlerOptions'.
+app/routes/api.v2.voiceClone.ts(601,5): error TS2353: Object literal may only specify known properties, and 'rateLimitType' does not exist in type 'HandlerOptions'.
+app/routes/billing.tsx(6,28): error TS2307: Cannot find module './+types/billing' or its corresponding type declarations.
+app/routes/helpers/billingWebhook.ts(92,77): error TS2345: Argument of type '{ waitUntil?: ((p: Promise<unknown>) => void) | undefined; }' is not assignable to parameter of type '{ waitUntil: (promise: Promise<unknown>) => void; }'.
+  Types of property 'waitUntil' are incompatible.
+    Type '((p: Promise<unknown>) => void) | undefined' is not assignable to type '(promise: Promise<unknown>) => void'.
+      Type 'undefined' is not assignable to type '(promise: Promise<unknown>) => void'.
+app/routes/helpers/billingWebhook.ts(388,19): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(388,52): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(389,24): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(455,19): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(455,52): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(456,24): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(468,38): error TS2339: Property 'subscription' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'subscription' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(473,38): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(473,70): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(474,27): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(525,33): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(525,65): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(526,21): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(584,33): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(584,65): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(585,21): error TS2339: Property 'metadata' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'metadata' does not exist on type '{}'.
+app/routes/helpers/billingWebhook.ts(610,11): error TS2322: Type '"paid"' is not assignable to type '"completed" | "failed" | "pending" | "refunded"'.
+app/routes/helpers/razorpayHelpers.ts(101,23): error TS2323: Cannot redeclare exported variable 'ensureRazorpayPlan'.
+app/routes/helpers/razorpayHelpers.ts(101,23): error TS2393: Duplicate function implementation.
+app/routes/helpers/razorpayHelpers.ts(232,23): error TS2323: Cannot redeclare exported variable 'ensureRazorpayPlan'.
+app/routes/helpers/razorpayHelpers.ts(232,23): error TS2393: Duplicate function implementation.
+app/routes/helpers/razorpayWebhook.ts(282,5): error TS2322: Type '"billing:payment_receipt"' is not assignable to type 'EmailCategory'.
+app/routes/helpers/receiptView.ts(13,56): error TS2307: Cannot find module '../../helpers/billingHelpers' or its corresponding type declarations.
+app/routes/layouts/app-shell-layout.tsx(20,28): error TS2307: Cannot find module './+types/layouts/app-shell-layout' or its corresponding type declarations.
+app/routes/layouts/auth-guard.tsx(8,28): error TS2307: Cannot find module './+types/layouts/auth-guard' or its corresponding type declarations.
+app/routes/legacy-redirect.tsx(6,28): error TS2307: Cannot find module './+types/legacy-redirect' or its corresponding type declarations.
+app/routes/legal.tsx(7,28): error TS2307: Cannot find module './+types/legal' or its corresponding type declarations.
+app/routes/login.tsx(4,28): error TS2307: Cannot find module './+types/login' or its corresponding type declarations.
+app/routes/offline.tsx(4,28): error TS2307: Cannot find module './+types/offline' or its corresponding type declarations.
+app/routes/onboarding.tsx(4,28): error TS2307: Cannot find module './+types/onboarding' or its corresponding type declarations.
+app/routes/profile.tsx(4,28): error TS2307: Cannot find module './+types/profile' or its corresponding type declarations.
+app/routes/user-id-setup.tsx(4,28): error TS2307: Cannot find module './+types/user-id-setup' or its corresponding type declarations.
+app/routes/workspace-admin.tsx(5,28): error TS2307: Cannot find module './+types/workspace-admin' or its corresponding type declarations.
+app/routes/workspace-billing.tsx(5,28): error TS2307: Cannot find module './+types/workspace-billing' or its corresponding type declarations.
+app/routes/workspace-catchall.tsx(4,28): error TS2307: Cannot find module './+types/workspace-catchall' or its corresponding type declarations.
+app/routes/workspace-runs.tsx(5,28): error TS2307: Cannot find module './+types/workspace-runs' or its corresponding type declarations.
+app/routes/workspace-settings.tsx(5,28): error TS2307: Cannot find module './+types/workspace-settings' or its corresponding type declarations.
+app/routes/workspace-studio.tsx(5,28): error TS2307: Cannot find module './+types/workspace-studio' or its corresponding type declarations.
+app/routes/workspace-voices.tsx(5,28): error TS2307: Cannot find module './+types/workspace-voices' or its corresponding type declarations.
+src/server/admin/financeProviders.ts(248,34): error TS2345: Argument of type 'GoogleServiceAccount | null' is not assignable to parameter of type 'GoogleServiceAccount | undefined'.
+  Type 'null' is not assignable to type 'GoogleServiceAccount | undefined'.
+src/server/admin/financeProviders.ts(276,10): error TS18047: 'credentials' is possibly 'null'.
+src/server/admin/financeProviders.ts(524,12): error TS2304: Cannot find name 'safeJsonParse'.
+src/server/studio/service.ts(781,37): error TS2554: Expected 0 arguments, but got 1.
+src/server/studio/service.ts(916,47): error TS2554: Expected 0 arguments, but got 1.
+src/server/vertexTextService.ts(18,7): error TS2451: Cannot redeclare block-scoped variable 'sanitizeText'.
+src/server/vertexTextService.ts(24,42): error TS2304: Cannot find name 'GoogleServiceAccount'.
+src/server/vertexTextService.ts(25,3): error TS2304: Cannot find name 'resolveGoogleCloudProjectId'.
+src/server/vertexTextService.ts(28,42): error TS2304: Cannot find name 'GoogleServiceAccount'.
+src/server/vertexTextService.ts(29,41): error TS2304: Cannot find name 'resolveGoogleCloudLocation'.
+src/server/vertexTextService.ts(32,7): error TS2451: Cannot redeclare block-scoped variable 'sanitizeText'.
+src/server/vertexTextService.ts(96,3): error TS2322: Type 'GeminiGenerateResult' is not assignable to type 'string'.
+src/server/vertexTextService.ts(123,3): error TS2322: Type 'GeminiGenerateResult' is not assignable to type 'string'.
+src/server/voiceClone/consentService.ts(228,7): error TS2322: Type '"consent_withdrawn"' is not assignable to type '"auto_suspended" | "auto_unsuspended" | "password_changed" | "email_changed" | "account_deleted"'.
+src/server/voiceClone/service.ts(497,5): error TS2353: Object literal may only specify known properties, and 'lastUpdated' does not exist in type 'VoiceCloneJobStatusResponse'.
+src/shared/schema.ts(9,8): error TS2307: Cannot find module 'drizzle-orm/sqlite-core' or its corresponding type declarations.
+src/shared/schema.ts(53,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(135,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(154,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(167,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(183,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(201,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(216,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(231,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(250,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(271,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(293,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(309,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(330,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(355,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(376,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(399,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(418,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(445,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(467,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(489,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(516,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(535,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(564,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(600,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(623,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(648,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(671,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(692,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(711,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(743,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(772,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(809,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(841,4): error TS7006: Parameter 't' implicitly has an 'any' type.

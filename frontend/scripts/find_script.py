@@ -1,5 +1,11 @@
+# ⚠️ MACHINE-SPECIFIC SCRIPT
+# This script contains a hardcoded path from another user's machine.
+# Update the `path` variable below to point to your own Playwright report
+# before running. The path can also use os.path.expanduser("~") for portability.
+
 import re
 
+# EDIT THIS: point to your Playwright HTML report
 path = r"c:\Users\1wasi\OneDrive\Desktop\vflow-ready-backup\pre-migration\tmp_dir\playwright\frontend-smoke\report\index.html"
 
 try:

@@ -1,12 +1,19 @@
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { resolveAuthHeaders } from '@/shared/auth/tokenPolicy';
-import { readEnvBoolean } from '@/shared/runtime/env';
 import { fetchWithRequestDedup } from '@/shared/api/requestDeduper';
+import { validateSessionClient } from '@/shared/auth/sessionValidator';
+import { refreshSession } from '@/services/sessionRefreshService';
 
 export interface AuthFetchOptions {
   requireAuth?: boolean;
   timeoutMs?: number;
   signal?: AbortSignal;
+}
+
+interface StoredSession {
+  token: string;
+  uid: string;
+  authenticated: boolean;
 }
 
 const NETWORK_FAILURE_HINTS = [
@@ -19,9 +26,6 @@ const NETWORK_FAILURE_HINTS = [
   'err_connection_refused',
 ];
 
-const DEV_UID_HEADER_ENABLED = Boolean(readEnvBoolean(
-  import.meta.env.VITE_ENABLE_DEV_UID_HEADER,
-));
 const isLikelyNetworkFetchFailure = (error: unknown): boolean => {
   const message = String((error as { message?: string })?.message || error || '').trim().toLowerCase();
   if (!message) return false;
@@ -100,14 +104,43 @@ const formatRequestTimeoutMessage = (input: RequestInfo | URL, timeoutMs: number
 };
 
 export const getCurrentIdToken = async (): Promise<string> => {
-  return readStoredSessionToken().token;
+  // REAL FIX: Instead of returning a hardcoded placeholder, try to read
+  // the better-auth session token from the __session cookie. If the
+  // cookie is httpOnly (production), return the store's uid as a
+  // session marker — the backend validates via cookie, not Bearer token.
+  try {
+    const cookies = typeof document !== 'undefined' ? document.cookie : '';
+    const match = cookies.match(/(?:^|;\s*)vf\.session_token=([^;]+)/);
+    if (match) {
+      const sessionToken = decodeURIComponent(match[1]!);
+      if (sessionToken) return sessionToken;
+    }
+    // The cookie may be httpOnly — that's fine, the cookie is sent automatically
+  } catch {
+    // document.cookie may not be available (SSR, workers)
+  }
+  const { user, authReady } = useAuthStore.getState();
+  if (authReady && user?.uid) {
+    // Return uid as session marker; backend validates via cookie
+    return user.uid;
+  }
+  return '';
 };
 
-const readStoredSessionToken = (): { token: string; uid: string } => {
-  const user = useAuthStore.getState().user;
+const readStoredSessionToken = (): StoredSession => {
+  const { user, authReady } = useAuthStore.getState();
+  // REAL FIX: Remove hardcoded 'session-active' placeholder.
+  // For same-origin requests, the __session cookie (set by better-auth)
+  // is automatically sent with credentials: 'same-origin'. The backend
+  // validates via auth.api.getSession({ headers: request.headers }),
+  // NOT via the Authorization header. So no Bearer token is needed.
+  // hasAuth is determined by whether the user store shows a logged-in
+  // session, not by the presence of a fake token string.
+  const isAuthenticated = authReady && Boolean(user?.uid);
   return {
-    token: user?.uid ? 'session-active' : '',
+    token: '', // Empty — real auth comes via the __session cookie
     uid: user?.uid || '',
+    authenticated: isAuthenticated,
   };
 };
 
@@ -117,6 +150,29 @@ export const authFetch = async (
   options: AuthFetchOptions = {}
 ): Promise<Response> => {
   const trustedAuthTarget = isTrustedAuthTarget(input);
+
+  // Client-side session check — short-circuit expired sessions
+  // before any server round-trip.
+  const shouldCheckSession = options.requireAuth !== false && trustedAuthTarget;
+  if (shouldCheckSession) {
+    const sessionInfo = validateSessionClient();
+    if (sessionInfo.reason === 'expired' && !sessionInfo.valid) {
+      // Session expired client-side — try silent refresh first
+      try {
+        const refreshed = await refreshSession();
+        if (!refreshed) {
+          // Session expired and refresh failed — redirect to login
+          window.location.href = '/app/login?expired=1';
+          throw new Error('Session expired');
+        }
+      } catch (err) {
+        if ((err as Error)?.message === 'Session expired') throw err;
+        window.location.href = '/app/login?expired=1';
+        throw new Error('Session expired');
+      }
+    }
+  }
+
   const resolveRequestHeaders = async () => {
     if (!trustedAuthTarget) {
       if (options.requireAuth) {
@@ -132,14 +188,14 @@ export const authFetch = async (
       idToken: token,
     });
 
-    // In local/dev backend mode (VF_AUTH_ENFORCE=0), backend UID comes from x-dev-uid.
-    // Keep this header aligned with the session UID so per-user admin mapping works consistently.
-    const effectiveDevUid = storedSession.uid;
-    if (DEV_UID_HEADER_ENABLED && effectiveDevUid && !headers.has('x-dev-uid')) {
-      headers.set('x-dev-uid', effectiveDevUid);
-    }
+    // REAL FIX: For same-origin requests, the __session cookie handles
+    // authentication automatically. The backend calls
+    // auth.api.getSession({ headers: request.headers }) which reads the
+    // Cookie header. So even without a Bearer token, the request is
+    // authenticated as long as the user store reports a valid session.
+    const isEffectiveAuth = hasAuth || storedSession.authenticated;
 
-    if (!hasAuth && options.requireAuth) {
+    if (!isEffectiveAuth && options.requireAuth) {
       throw new Error('Authentication required.');
     }
 

@@ -43,6 +43,20 @@
       "when": 1780650000000,
       "tag": "0005_monetary_integer_cents",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1781683200000,
+      "tag": "0006_fix_fk_constraints",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1790000000000,
+      "tag": "0007_fix_remaining_tables",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@ import type { Route } from "./+types/workspace-catchall";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Coming Soon | V FLOW AI" },
+    { title: "Coming Soon | V-Flow AI" },
     { name: "description", content: "This workspace section is coming soon." },
   ];
 }

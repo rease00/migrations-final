@@ -12,6 +12,12 @@
 // would 100% be blocked anyway (CSAM markers, PII dumps, prompt-injection
 // attempts, oversize payloads). For everything else we still rely on
 // Vertex's native `safetySettings` inside the request body.
+//
+// This module never throws — all edge cases return a PolicyFilterResult.
+
+import { createLogger } from '../observability/logger';
+
+const log = createLogger('policy.filter');
 
 export interface PolicyFilterResult {
   ok: boolean;
@@ -78,65 +84,78 @@ export const applyPolicyFilter = (
   text: string,
   options: PolicyFilterOptions = {},
 ): PolicyFilterResult => {
-  const maxLength = options.maxLength ?? 50_000;
-  const minLength = options.minLength ?? 1;
+  try {
+    // Validate input type
+    if (typeof text !== 'string') {
+      log.warn('policy_filter_invalid_input', { type: typeof text });
+      return { ok: false, reason: 'empty', message: 'Text payload must be a string.' };
+    }
 
-  const normalized = normalize(text);
-  if (normalized.length < minLength) {
-    return { ok: false, reason: 'empty', message: 'Text payload is empty.' };
-  }
-  if (normalized.length > maxLength) {
-    return {
-      ok: false,
-      reason: 'too_long',
-      message: `Text exceeds ${maxLength} character limit (${normalized.length}).`,
-    };
-  }
+    const maxLength = options.maxLength ?? 50_000;
+    const minLength = options.minLength ?? 1;
 
-  const lower = normalized.toLowerCase();
-  for (const kw of BLOCKED_KEYWORDS) {
-    if (lower.includes(kw)) {
+    const normalized = normalize(text);
+    if (normalized.length < minLength) {
+      return { ok: false, reason: 'empty', message: 'Text payload is empty.' };
+    }
+    if (normalized.length > maxLength) {
       return {
         ok: false,
-        reason: 'blocked_keyword',
-        message: 'Input contains content that cannot be synthesized.',
+        reason: 'too_long',
+        message: `Text exceeds ${maxLength} character limit (${normalized.length}).`,
       };
     }
-  }
 
-  for (const re of PROMPT_INJECTION_PATTERNS) {
-    if (re.test(normalized)) {
+    const lower = normalized.toLowerCase();
+    for (const kw of BLOCKED_KEYWORDS) {
+      if (lower.includes(kw)) {
+        return {
+          ok: false,
+          reason: 'blocked_keyword',
+          message: 'Input contains content that cannot be synthesized.',
+        };
+      }
+    }
+
+    for (const re of PROMPT_INJECTION_PATTERNS) {
+      if (re.test(normalized)) {
+        return {
+          ok: false,
+          reason: 'prompt_injection',
+          message: 'Input contains a disallowed instruction format.',
+        };
+      }
+    }
+
+    const controlMatches = normalized.match(CONTROL_CHAR_RE);
+    if (controlMatches && controlMatches.length > 4) {
       return {
         ok: false,
-        reason: 'prompt_injection',
-        message: 'Input contains a disallowed instruction format.',
+        reason: 'control_chars',
+        message: 'Input contains disallowed control characters.',
       };
     }
-  }
 
-  const controlMatches = normalized.match(CONTROL_CHAR_RE);
-  if (controlMatches && controlMatches.length > 4) {
-    return {
-      ok: false,
-      reason: 'control_chars',
-      message: 'Input contains disallowed control characters.',
-    };
-  }
-
-  for (const re of PII_PATTERNS) {
-    re.lastIndex = 0;
-    const matches = normalized.match(re);
-    // Single credit-card / SSN / IBAN match is suspicious; require >1 for
-    // account-number runs because the user's text could legitimately include
-    // one of them in a novel.
-    if (matches && (re.source.includes('\\d{3}-\\d{2}-\\d{4}') || matches.length > 1)) {
-      return {
-        ok: false,
-        reason: 'pii_dump',
-        message: 'Input appears to contain personally identifiable information.',
-      };
+    for (const re of PII_PATTERNS) {
+      re.lastIndex = 0;
+      const matches = normalized.match(re);
+      // Single credit-card / SSN / IBAN match is suspicious; require >1 for
+      // account-number runs because the user's text could legitimately include
+      // one of them in a novel.
+      if (matches && (re.source.includes('\\d{3}-\\d{2}-\\d{4}') || matches.length > 1)) {
+        return {
+          ok: false,
+          reason: 'pii_dump',
+          message: 'Input appears to contain personally identifiable information.',
+        };
+      }
     }
-  }
 
-  return { ok: true, normalizedText: normalized };
+    return { ok: true, normalizedText: normalized };
+  } catch (err) {
+    log.error('policy_filter_unexpected_error', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return { ok: false, reason: 'blocked_keyword', message: 'Content policy check failed unexpectedly.' };
+  }
 };

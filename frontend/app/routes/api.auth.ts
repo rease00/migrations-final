@@ -1,15 +1,13 @@
 import { type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
-import { db } from "../../src/server/db/drizzleClient";
-import {
-  users,
-  user as authUser,
-  session as sessionTable,
-  account as accountTable,
-} from "../../src/server/db/schema";
-import { eq } from "drizzle-orm";
+import { getTursoClient } from "@/shared/db/client";
+import { queryRow } from "@/shared/db/queries";
 import { auth } from "../../src/server/auth/better-auth";
+import { respondError } from "../../src/server/middleware/response";
+import { getEnv } from "../../src/server/utils/env";
 
-const USER_PROFILE_CACHE = { 'Cache-Control': 'private, max-age=30, s-maxage=0' };
+const USER_PROFILE_CACHE = {
+  "Cache-Control": "private, max-age=30, s-maxage=0",
+};
 
 const handleMe = async (request: Request) => {
   const session = await auth.api.getSession({
@@ -23,20 +21,21 @@ const handleMe = async (request: Request) => {
     );
   }
 
-  const profile = await db
-    .select({
-      uid: users.uid,
-      email: users.email,
-      displayName: users.displayName,
-      photoUrl: users.photoUrl,
-      isAdmin: users.isAdmin,
-      role: users.role,
-      status: users.status,
-      plan: users.plan,
-    })
-    .from(users)
-    .where(eq(users.uid, session.user.id))
-    .get();
+  const db = getTursoClient();
+  const profile = await queryRow<{
+    uid: string;
+    email: string;
+    display_name: string | null;
+    photo_url: string | null;
+    is_admin: number | null;
+    role: string | null;
+    status: string | null;
+    plan: string | null;
+  }>(
+    db,
+    "SELECT uid, email, display_name, photo_url, is_admin, role, status, plan FROM user_profiles WHERE uid = ? LIMIT 1",
+    [session.user.id],
+  );
 
   if (!profile) {
     return Response.json(
@@ -47,46 +46,23 @@ const handleMe = async (request: Request) => {
 
   return Response.json({
     ok: true,
-    user: {
-      uid: profile.uid,
-      email: profile.email,
-      displayName: profile.displayName,
-      photoURL: profile.photoUrl,
-      isAdmin: profile.isAdmin,
-      role: profile.role,
-      status: profile.status,
-      plan: profile.plan,
+    data: {
+      user: {
+        uid: profile.uid,
+        email: profile.email,
+        displayName: profile.display_name,
+        photoURL: profile.photo_url,
+        isAdmin: profile.is_admin,
+        role: profile.role,
+        status: profile.status,
+        plan: profile.plan,
+      },
     },
   });
 };
 
-// ─── Sign-in Rate Limiter (in-memory, per-worker-instance) ──────────
-// Protects the auto-provisioning intercept from brute-force / credential
-// stuffing by rate-limiting sign-in attempts per IP before they reach
-// better-auth's handler or hit the database.
-// NOTE: This is per-Isolate — restarting the worker resets the counter.
-// For production, pair with Cloudflare Rate Limiting (declarative) or
-// a Durable Object-based limiter for persistent rate tracking.
-const signInRateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const SIGN_IN_RATE_LIMIT = 10; // max attempts
-const SIGN_IN_RATE_WINDOW_MS = 60_000; // per 60 seconds
-
-const checkSignInRateLimit = (ip: string): boolean => {
-  const now = Date.now();
-  const entry = signInRateLimitMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    signInRateLimitMap.set(ip, { count: 1, resetAt: now + SIGN_IN_RATE_WINDOW_MS });
-    return true;
-  }
-  if (entry.count >= SIGN_IN_RATE_LIMIT) {
-    return false;
-  }
-  entry.count++;
-  return true;
-};
-
 // ─── Minimal Password Strength Validation ───────────────────────────
-const MIN_PASSWORD_LENGTH = 8;
+const MIN_PASSWORD_LENGTH = 12;
 
 const validatePassword = (password: string): string | null => {
   if (!password || password.length < MIN_PASSWORD_LENGTH) {
@@ -97,18 +73,10 @@ const validatePassword = (password: string): string | null => {
 
 const handleSignInIntercept = async (request: Request) => {
   try {
-    // Extract client IP for rate limiting (Cloudflare Worker header or fallback)
-    const clientIp =
-      request.headers.get("cf-connecting-ip") ||
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip") ||
-      "unknown";
-
-    // Rate limit check before any DB work
-    if (!checkSignInRateLimit(clientIp)) {
-      console.warn(`[RateLimit] Sign-in throttled for IP ${clientIp}`);
-      return;
-    }
+    // Only auto-create accounts in dev mode
+    // In production, better-auth handles the full sign-in flow with email verification
+    const isDev = getEnv("NODE_ENV") === "development" || !getEnv("NODE_ENV");
+    if (!isDev) return;
 
     const cloned = request.clone();
     const body = await cloned.json().catch(() => null);
@@ -120,39 +88,51 @@ const handleSignInIntercept = async (request: Request) => {
     const password = String(body.password || "");
 
     if (email && password) {
+
       // Validate password strength before any DB or better-auth call
       const passwordError = validatePassword(password);
       if (passwordError) {
-        console.warn(`[SignIn] Password validation failed for ${email}: ${passwordError}`);
+        console.warn(
+          `[SignIn] Password validation failed for ${email}: ${passwordError}`,
+        );
         // Don't block — better-auth will handle validation. Just log the warning.
       }
+      const db = getTursoClient();
       // Check if user exists in the Better Auth user table (not user_profiles)
-      const existingAuthUser = await db
-        .select()
-        .from(authUser)
-        .where(eq(authUser.email, email))
-        .get();
-
-      // Check if user profile already exists with this email
-      const existingProfile = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, email))
-        .get();
+      // and if user profile already exists with this email — parallelized since they're independent.
+      // HOT PATH — Called on every sign-in attempt. Should use prepared statement
+      // when migrating to Drizzle ORM: db.select().from(user).where(eq(user.email, email))
+      const [existingAuthUser, existingProfile] = await Promise.all([
+        queryRow<{ id: string; email: string }>(
+          db,
+          "SELECT id, email FROM user WHERE email = ? LIMIT 1",
+          [email],
+        ),
+        queryRow<{
+          uid: string;
+          email: string;
+          role: string | null;
+          is_admin: number | null;
+        }>(
+          db,
+          "SELECT uid, email, role, is_admin FROM user_profiles WHERE email = ? LIMIT 1",
+          [email],
+        ),
+      ]);
 
       // Determine admin status without hardcoded emails in source.
       // Admin emails are read from the ADMIN_EMAILS env var (comma-separated).
       // If not configured, falls back to an empty list — meaning no auto-admin
       // promotion. Set ADMIN_EMAILS in production to your admin addresses.
       // Stored profile admins (role === "admin") are always respected.
-      const adminEmailsEnv = (process.env.ADMIN_EMAILS || "")
+      const adminEmailsEnv = (getEnv("ADMIN_EMAILS") || "")
         .split(",")
         .map((e) => e.trim().toLowerCase())
         .filter(Boolean);
       const isAdmin =
         adminEmailsEnv.includes(email) ||
         (existingProfile
-          ? existingProfile.role === "admin" || existingProfile.isAdmin === true
+          ? existingProfile.role === "admin" || existingProfile.is_admin === 1
           : false);
 
       if (!existingAuthUser) {
@@ -177,45 +157,46 @@ const handleSignInIntercept = async (request: Request) => {
           });
 
         const uid =
-          res?.user?.id ||
-          `dev_user_${email.replace(/[^a-zA-Z0-9]/g, "_")}`;
+          res?.user?.id || `dev_user_${email.replace(/[^a-zA-Z0-9]/g, "_")}`;
 
         if (!existingProfile) {
           // Seed the user_profiles table if not present
-          await db
-            .insert(users)
-            .values({
-              uid: uid,
-              email: email,
-              displayName: isAdmin ? "Super Admin" : "Local Dev User",
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              role: isAdmin ? "admin" : "user",
-              plan: "free",
-              isAdmin: isAdmin,
-              status: "active",
-              introOfferClaimed: 0,
-            })
-            .run();
+          const now = new Date().toISOString();
+          await db.execute({
+            sql: "INSERT INTO user_profiles (uid, email, display_name, created_at, updated_at, role, plan, is_admin, status, intro_offer_claimed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            args: [
+              uid,
+              email,
+              isAdmin ? "Super Admin" : "Local Dev User",
+              now,
+              now,
+              isAdmin ? "admin" : "user",
+              "free",
+              isAdmin ? 1 : 0,
+              "active",
+              0,
+            ],
+          });
         }
       } else {
         // If auth user already exists, verify we have a user profile record
         if (!existingProfile) {
-          await db
-            .insert(users)
-            .values({
-              uid: existingAuthUser.id,
-              email: email,
-              displayName: isAdmin ? "Super Admin" : "Local Dev User",
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              role: isAdmin ? "admin" : "user",
-              plan: "free",
-              isAdmin: isAdmin,
-              status: "active",
-              introOfferClaimed: 0,
-            })
-            .run();
+          const now = new Date().toISOString();
+          await db.execute({
+            sql: "INSERT INTO user_profiles (uid, email, display_name, created_at, updated_at, role, plan, is_admin, status, intro_offer_claimed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            args: [
+              existingAuthUser.id,
+              email,
+              isAdmin ? "Super Admin" : "Local Dev User",
+              now,
+              now,
+              isAdmin ? "admin" : "user",
+              "free",
+              isAdmin ? 1 : 0,
+              "active",
+              0,
+            ],
+          });
         }
       }
     }
@@ -224,12 +205,69 @@ const handleSignInIntercept = async (request: Request) => {
   }
 };
 
+/**
+ * Add a non-HTTP-only companion cookie (vf_session_meta) so the client
+ * can check session expiry without a server round-trip.
+ */
+async function addSessionMetaCookie(request: Request, response: Response): Promise<Response> {
+  // Only process auth responses (sign-in, sign-up, session refresh)
+  const url = new URL(request.url);
+  const isAuthAction = url.pathname.includes('/auth/');
+  if (!isAuthAction) return response;
+
+  // Check if better-auth set a session token (successful auth)
+  const setCookie = response.headers.get('Set-Cookie');
+  if (!setCookie?.includes('vf.session_token')) return response;
+
+  // Try to get session info to determine expiry
+  try {
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (session?.session?.expiresAt) {
+      const expiresAt = new Date(session.session.expiresAt).getTime();
+      const maxAge = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+      const meta = JSON.stringify({
+        uid: session.user.id,
+        exp: expiresAt,
+      });
+      const isDev = getEnv('NODE_ENV') === 'development';
+      const cookie = `vf_session_meta=${encodeURIComponent(meta)}; Path=/; Max-Age=${maxAge}; SameSite=Lax${isDev ? '' : '; Secure'}`;
+      const newHeaders = new Headers(response.headers);
+      newHeaders.append('Set-Cookie', cookie);
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: newHeaders,
+      });
+    }
+  } catch {
+    // Failed to get session — don't block the auth response
+  }
+  return response;
+}
+
+/**
+ * Handle logout: clear the vf_session_meta companion cookie.
+ */
+function clearSessionMetaCookie(response: Response): Response {
+  if (!response.headers.get('Set-Cookie')?.includes('vf.session_token=;')) return response;
+  const newHeaders = new Headers(response.headers);
+  newHeaders.append('Set-Cookie', 'vf_session_meta=; Path=/; Max-Age=0; SameSite=Lax');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: newHeaders,
+  });
+}
+
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
   if (url.pathname.endsWith("/me")) {
     return handleMe(request);
   }
-  return auth.handler(request);
+  // Call better-auth's handler
+  const response = await auth.handler(request);
+  // Add companion cookie for client-side session validation
+  return addSessionMetaCookie(request, response);
 };
 
 /**
@@ -237,21 +275,26 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
  * Returns true if the token is valid, false otherwise.
  */
 async function verifyTurnstileToken(token: string): Promise<boolean> {
-  const secretKey = process.env.TURNSTILE_SECRET_KEY || "";
+  const secretKey = getEnv("TURNSTILE_SECRET_KEY");
   if (!secretKey) {
-    // If no secret key is configured, log a warning and allow the request.
-    // This prevents a hard failure during local development.
-    console.warn("[Turnstile] TURNSTILE_SECRET_KEY not configured — skipping verification");
-    return true;
+    // 🔴 CRITICAL: Fail CLOSED, not open. Without Turnstile, there's no bot protection.
+    // In dev, set TURNSTILE_SECRET_KEY=1 in your env to bypass.
+    console.error(
+      "[Turnstile] TURNSTILE_SECRET_KEY not configured — blocking request",
+    );
+    return false;
   }
   try {
     const formData = new URLSearchParams();
     formData.append("secret", secretKey);
     formData.append("response", token);
-    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method: "POST",
-      body: formData,
-    });
+    const res = await fetch(
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      {
+        method: "POST",
+        body: formData,
+      },
+    );
     const data = await res.json();
     return data.success === true;
   } catch (err) {
@@ -282,9 +325,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       if (turnstileToken) {
         const isValid = await verifyTurnstileToken(turnstileToken);
         if (!isValid) {
-          return Response.json(
-            { ok: false, error: "Bot verification failed. Please try again." },
-            { status: 403 },
+          return respondError(
+            "Bot verification failed. Please try again.",
+            403,
           );
         }
         // Strip the turnstileToken before forwarding to better-auth
@@ -306,5 +349,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   // Auto-provision: intercept sign-in/sign-up to seed DB users
   await handleSignInIntercept(freshReq).catch(() => {});
 
-  return auth.handler(freshReq);
+  const response = await auth.handler(freshReq);
+  return addSessionMetaCookie(request, response);
 };

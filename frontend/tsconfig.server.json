@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.vite.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"]
+  },
+  // Server-side typecheck: includes src/server/, app/routes/, app/api/
+  // that are excluded from the client-side tsconfig.vite.json.
+  "exclude": [
+    "node_modules",
+    "build",
+    "src/features/landing/landingMetadata.ts",
+    "src/shared/api/proxyBackendRequest.ts",
+    "src/shared/auth/apiAuthMiddleware.ts",
+    "src/shared/schema.ts",
+    "src/server/vertexTextService.ts"
+  ]
+}

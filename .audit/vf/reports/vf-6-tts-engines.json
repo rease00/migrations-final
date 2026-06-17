@@ -2,62 +2,71 @@
   "agent": "vf-6-tts-engines",
   "phase": 6,
   "archetype": "comprehensive",
+  "timestamp": "2026-06-14T00:00:00Z",
   "ttsArchitecture": {
-    "primaryEngine":"Vertex AI (Gemini 2.5 Flash TTS via VF_TTS_TEXTTOSPEECH_MODEL)",
-    "models":["gemini-2.5-flash-tts (primary)", "gemini-2.5-flash-lite (reader/translation)"],
-    "engines":["VECTOR", "PRIME", "PRIME_V2"],
-    "audioFormats":["MP3", "WAV", "PCM", "Opus (via transcoding)"],
-    "storage":"R2 (AUDIO_BUCKET for generated audio, VF_ARTIFACTS for artifacts)",
-    "asyncProcessing":"Queue-based via vf-tts-jobs Cloudflare Queue"
-  },
-  "backendFiles": [
-    "frontend/src/server/tts/runtimePolicy.ts — TTS runtime selection logic",
-    "frontend/src/server/workers/tts-consumer.ts — Queue consumer for TTS generation",
-    "frontend/src/server/vertex/regionRouter.ts — Multi-project Vertex AI routing",
-    "frontend/src/server/services/watermark.ts — Audio watermarking",
-    "frontend/src/services/gemini/geminiTtsService.ts — Frontend TTS service"
-  ],
-  "findings": {
-    "strengths": [
-      "Queue-based async TTS generation — prevents request timeouts",
-      "Multi-project Vertex AI routing for redundancy (3 GCP projects)",
-      "R2 bucket storage for generated audio with lifecycle management",
-      "Watermarking service for audio protection",
-      "Multiple audio format support (MP3, WAV, PCM, Opus)",
-      "Voice cloning capabilities with localStorage caching",
-      "SSML support for fine-grained speech control"
+    "primaryProvider": "Vertex AI (Google Cloud) — REST API via multi-key RPM load balancer",
+    "secondaryProviders": "Check cloudTtsService.ts for fallback chain",
+    "vertexRouter": "frontend/src/server/vertex/regionRouter.ts — 3 GCP keys, region selection by cf-ipcountry, RPM quota error catch-and-retry",
+    "ttsServiceFiles": [
+      "frontend/src/services/cloudTtsService.ts",
+      "frontend/src/services/ttsGatewayJobService.ts",
+      "frontend/src/services/ttsLongTextService.ts",
+      "frontend/src/services/ttsVoiceRegistryService.ts",
+      "frontend/src/services/gemini/geminiTtsService.ts",
+      "frontend/src/server/services/tts-router.ts",
+      "frontend/src/server/workers/tts-consumer.ts",
+      "frontend/src/server/vertex/regionRouter.ts"
     ],
-    "issues": [
-      "Voice clone data ('vf_clones') stored in localStorage — biometric PII risk",
-      "No TTS caching strategy for common/repeated phrases — regenerating same audio costs money",
-      "TTS cost tracking not visible — no per-user usage dashboard",
-      "No streaming TTS implementation (SSE/WebSocket) — full-buffer generation only",
-      "No fallback chain if primary Vertex AI region fails — need automatic failover",
-      "Frontend audio player memory management — no cleanup of revoked Object URLs verified",
-      "No audio preloading strategy for seamless playback experience"
-    ]
+    "storage": "R2 with 7-day lifecycle (KV cache 604800s TTL)",
+    "apiRoute": "frontend/app/routes/api.v2.tts.ts — handles synthesize, cache, job status"
   },
-  "costAnalysis": {
-    "currentEstimatedMonthly":"$0-16 (free tier Vertex AI, low usage)",
-    "projected100kUsers":"$2-20/mo (Vertex AI TTS)",
-    "projected1mUsers":"$80-500/mo",
-    "projected10mUsers":"$500-5000/mo",
-    "optimizationLevers":[
-      "Cache common audio generations in R2 + CDN",
-      "Use lower quality/faster models for previews",
-      "Batch TTS requests for longer content",
-      "Implement per-user TTS spending limits"
-    ]
-  },
-  "recommendations": [
-    "Add KV/R2 caching for frequently generated audio (common phrases, user templates)",
-    "Implement streaming TTS via SSE for better perceived latency",
-    "Add automatic failover between Vertex AI regions",
-    "Build TTS usage dashboard for users and admins",
-    "Fix voice clone biometric PII storage — encrypt or server-side only",
-    "Add audio preloading strategy for seamless playback",
-    "Implement per-user TTS spending caps (soft + hard limits)",
-    "Consider cheaper TTS provider for preview/low-quality tier"
+  "findings": [
+    {
+      "severity": "high",
+      "category": "test-coverage",
+      "description": "ZERO tests for TTS: no tests for synthesize function, vertex router key rotation, RPM quota error handling, cache layer, audio format handling, fallback chain",
+      "fix": "Add tests: vertex key selection/rotation, RPM quota catch-and-retry, cache hit/miss, audio format conversion, TTS job lifecycle"
+    },
+    {
+      "severity": "medium",
+      "category": "provider-fallback",
+      "description": "Need to verify TTS has a working fallback chain (Vertex AI → secondary provider → error). If Vertex AI is the only provider configured, it's a single point of failure for TTS",
+      "file": "frontend/src/services/cloudTtsService.ts",
+      "fix": "Implement fallback provider chain: Vertex AI (primary) → ElevenLabs/OpenAI (backup) → error. Test fallback works"
+    },
+    {
+      "severity": "medium",
+      "category": "cost-tracking",
+      "description": "TTS cost tracking per user exists (deductVfFromBalance in api.v2.tts.ts) but no cost monitoring/alerting for provider API bills",
+      "fix": "Add TTS cost tracking: log chars generated per user per day, set per-user monthly limits, alert on cost spikes"
+    },
+    {
+      "severity": "low",
+      "category": "vertex-router",
+      "description": "3-key GCP RPM load balancer in regionRouter.ts is well-architected: selectBestKey, recordKeySuccess/Failure, isRpmQuotaError patterns. Good resilience pattern",
+      "file": "frontend/src/server/vertex/regionRouter.ts",
+      "fix": "None needed — well-architected. Verify all 3 keys are in Cloudflare secrets"
+    },
+    {
+      "severity": "low",
+      "category": "audio-lifecycle",
+      "description": "TTS cache TTL: 604800s (7 days) in KV. R2 lifecycle rules for audio files should also be 7-day delete (as specified in requirements)",
+      "fix": "Verify R2 lifecycle rule is configured: 7-day auto-delete for TTS audio folder"
+    },
+    {
+      "severity": "low",
+      "category": "streaming",
+      "description": "Current TTS uses request-response pattern. No streaming (SSE/WebSocket) for real-time audio playback. Acceptable for current scale",
+      "fix": "Consider SSE streaming for long-form TTS to improve perceived latency"
+    }
   ],
-  "score": 70
+  "costProjections": {
+    "provider": "Vertex AI (primary)",
+    "freeTier_100users_10Kchars": "$0 (Vertex AI free tier: 500K chars/mo per project × 3 keys = 1.5M chars free)",
+    "growth_1Kusers_100Kchars": "$1.60-16/mo (100M chars, depending on model)",
+    "scale_100Kusers_50Kchars": "$80-500/mo (5B chars)",
+    "enterprise_1Musers_30Kchars": "$480-3000/mo (30B chars)"
+  },
+  "score": 70,
+  "summary": "TTS architecture is solid: Vertex AI multi-key RPM load balancer, R2 storage with KV cache, job-based generation. Main gaps: zero test coverage, single provider risk, no cost monitoring/alerting."
 }

@@ -1,0 +1,7 @@
+312|] as const;
+313|
+314|/** Allowed fields for reverse-transaction audit meta */
+315|const ALLOWED_REVERSE_TX_FIELDS = ["reason", "transactionId"] as const;
+316|
+317|/**
+318| * Filter raw input to only allow known fields. Prevents mass-assignment

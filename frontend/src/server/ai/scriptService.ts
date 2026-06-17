@@ -1,4 +1,7 @@
 import { generateTextWithVertex, isVertexTextConfigured } from '../vertexTextService';
+import { createLogger } from '../observability/logger';
+
+const scriptLogger = createLogger('ai.script');
 
 const MAX_SCRIPT_INPUT_CHARS = 15_000;
 const SUPPORTED_EMOTIONS = [
@@ -148,11 +151,13 @@ export const generateReaderScript = async (
 ): Promise<GenerateReaderScriptResult> => {
   const safeText = normalizeWhitespace(input.text);
   if (!safeText) {
+    scriptLogger.error('script_generation_failed', { reason: 'empty_text' });
     throw new Error('text is required.');
   }
 
   const fallback = buildFallbackScript(safeText);
   if (!(await isVertexTextConfigured())) {
+    scriptLogger.warn('vertex_not_configured', { source: 'fallback', charCount: safeText.length });
     return {
       annotatedText: fallback,
       source: 'fallback',
@@ -166,11 +171,17 @@ export const generateReaderScript = async (
       temperature: 0.35,
     });
 
+    const result = normalizeGeneratedScript(generated, safeText);
+    scriptLogger.info('script_generated', { source: 'vertex', charCount: result.length });
     return {
-      annotatedText: normalizeGeneratedScript(generated, safeText),
+      annotatedText: result,
       source: 'vertex',
     };
-  } catch {
+  } catch (error) {
+    scriptLogger.warn('script_generation_fallback', {
+      error: error instanceof Error ? error.message : String(error),
+      fallbackCharCount: fallback.length,
+    });
     return {
       annotatedText: fallback,
       source: 'fallback',

@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
   uidSetupRequired: 'vf_uid_setup_required',
   uiTheme: 'vf_ui_theme',
   uiBrandTheme: 'vf_ui_brand_theme',
+  uiMotion: 'vf_ui_motion',
   uiFontScale: 'vf_ui_font_scale',
   uiStaticMode: 'vf_ui_static_mode',
   studioSidebarMode: 'vf_studio_sidebar_mode',

@@ -1,4 +1,6 @@
-export type ActiveTtsEngineKey = 'VECTOR' | 'PRIME' | 'PRIME_V2';
+import { ALL_ENGINE_IDS, normalizeManagedTtsEngine, type ManagedTtsEngine } from '@/shared/engines';
+
+export type ActiveTtsEngineKey = ManagedTtsEngine;
 
 export interface EngineAutoSelectResult {
   engine: ActiveTtsEngineKey;
@@ -71,22 +73,35 @@ export const resolveEngineAutoSelect = (
   return null;
 };
 
+/**
+ * Save the user's preferred engine to localStorage.
+ * For server-side persistence (KV), callers should additionally persist via the
+ * account preferences API using `getCached`/`setCached` with a `user:engine:pref:{uid}` key.
+ */
 export const saveEnginePreference = (engine: ActiveTtsEngineKey, mode: 'single' | 'multi'): void => {
   try {
     localStorage.setItem(
       ENGINE_PREFERENCE_STORAGE_KEY,
       JSON.stringify({ engine, mode, savedAt: Date.now() })
     );
-  } catch {}
+  } catch { /* localStorage not available */ }
 };
 
+/**
+ * Load the user's preferred engine from localStorage.
+ * Validates that the engine is one of the known engines (ALL_ENGINE_IDS).
+ * Returns `null` if no preference is found or the stored engine is invalid.
+ */
 export const loadEnginePreference = (mode: 'single' | 'multi'): ActiveTtsEngineKey | null => {
   try {
     const raw = localStorage.getItem(ENGINE_PREFERENCE_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed?.mode === mode && (parsed?.engine === 'PRIME' || parsed?.engine === 'VECTOR' || parsed?.engine === 'PRIME_V2')) {
-      return parsed.engine;
+    if (parsed?.mode === mode) {
+      const normalized = normalizeManagedTtsEngine(parsed.engine);
+      if (ALL_ENGINE_IDS.includes(normalized)) {
+        return normalized;
+      }
     }
     return null;
   } catch {

@@ -52,6 +52,8 @@ export function WorkspaceModals({
     setUiBrandTheme,
     uiTheme,
     setUiTheme,
+    uiMotionLevel,
+    setUiMotionLevel,
     uiStaticMode,
     setUiStaticMode,
     resolvedTheme,
@@ -65,6 +67,8 @@ export function WorkspaceModals({
       setUiBrandTheme: s.setUiBrandTheme,
       uiTheme: s.uiTheme,
       setUiTheme: s.setUiTheme,
+      uiMotionLevel: s.uiMotionLevel,
+      setUiMotionLevel: s.setUiMotionLevel,
       uiStaticMode: s.uiStaticMode,
       setUiStaticMode: s.setUiStaticMode,
       resolvedTheme: s.resolvedTheme,
@@ -110,6 +114,8 @@ export function WorkspaceModals({
           setUiBrandTheme={setUiBrandTheme}
           uiTheme={uiTheme}
           setUiTheme={setUiTheme}
+          uiMotionLevel={uiMotionLevel}
+          setUiMotionLevel={setUiMotionLevel}
           resolvedTheme={resolvedTheme}
           uiFontScale={uiFontScale}
           setUiFontScale={setUiFontScale}

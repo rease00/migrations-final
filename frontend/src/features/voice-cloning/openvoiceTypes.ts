@@ -1,9 +1,9 @@
-import type { ClonedVoice } from '@/types';
+import type { ClonedVoice } from "@/types";
 
 export interface OpenVoiceBenchmarkRequest {
-  mode: 'tts' | 'vc' | 'tts_then_vc';
-  runKind: 'warm' | 'cold';
-  seedVcVersion?: 'v1' | 'v2';
+  mode: "tts" | "vc" | "tts_then_vc";
+  runKind: "warm" | "cold";
+  seedVcVersion?: "v1" | "v2";
   durationSec: number;
   language: string;
   text: string;
@@ -81,9 +81,9 @@ export interface OpenVoiceBenchmarkRuntime {
 export interface OpenVoiceBenchmarkResponse {
   ok?: boolean;
   status?: string;
-  mode?: 'tts' | 'vc' | 'tts_then_vc' | string;
-  runKind?: 'warm' | 'cold' | string;
-  seedVcVersion?: 'v1' | 'v2' | string;
+  mode?: "tts" | "vc" | "tts_then_vc" | string;
+  runKind?: "warm" | "cold" | string;
+  seedVcVersion?: "v1" | "v2" | string;
   requestId?: string;
   traceId?: string;
   language?: string;
@@ -158,6 +158,7 @@ export interface OpenVoiceBenchmarkStatusResponse {
   revision?: number | string;
   updatedAt?: string;
   updatedBy?: string;
+  voiceCloneEnabled?: boolean;
   providerStatus?: OpenVoiceProviderRuntimeStatus & {
     key?: string;
     expectedGpuConcurrency?: number;
@@ -194,15 +195,16 @@ export type VoiceCloneBenchmarkCost = OpenVoiceBenchmarkCost;
 export type VoiceCloneBenchmarkArtifact = OpenVoiceBenchmarkArtifact;
 export type VoiceCloneBenchmarkRuntime = OpenVoiceBenchmarkRuntime;
 export type VoiceCloneBenchmarkResponse = OpenVoiceBenchmarkResponse;
-export type VoiceCloneBenchmarkStatusResponse = OpenVoiceBenchmarkStatusResponse;
+export type VoiceCloneBenchmarkStatusResponse =
+  OpenVoiceBenchmarkStatusResponse;
 export type VoiceCloneProviderRuntimeStatus = OpenVoiceProviderRuntimeStatus;
 export type VoiceCloneRuntimeProviderStatus = OpenVoiceRuntimeProviderStatus;
 export type VoiceCloneCloneVoice = OpenVoiceCloneVoice;
 
 export type VoiceCloneStressBenchmarkTarget =
-  | 'VOICE_CLONE_L4_VC'
-  | 'OPENVOICE_L4_VC'
-  | 'GEMINI_FLASH_TTS';
+  | "VOICE_CLONE_L4_VC"
+  | "OPENVOICE_L4_VC"
+  | "GEMINI_FLASH_TTS";
 
 export interface VoiceCloneStressConfig {
   startRpm: number;
@@ -257,7 +259,7 @@ export interface VoiceCloneStressStatusResponse {
   ok: boolean;
   jobId: string;
   benchmarkTarget: VoiceCloneStressBenchmarkTarget | string;
-  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled' | string;
+  status: "queued" | "running" | "completed" | "failed" | "cancelled" | string;
   createdAtMs: number;
   updatedAtMs: number;
   startedAtMs?: number;
@@ -279,14 +281,14 @@ export interface VoiceCloneStressStatusResponse {
 }
 
 const prettyProviderLabel = (value: string): string => {
-  const token = String(value || '').trim();
-  if (!token) return 'Unknown';
-  if (token === 'modal') return 'Modal';
-  return token.replaceAll('_', ' ');
+  const token = String(value || "").trim();
+  if (!token) return "Unknown";
+  if (token === "modal") return "Modal";
+  return token.replaceAll("_", " ");
 };
 
 export const getVoiceCloneProviderDisplayStatus = (
-  status: OpenVoiceBenchmarkStatusResponse | null | undefined
+  status: OpenVoiceBenchmarkStatusResponse | null | undefined,
 ): {
   activeProvider: string;
   activeProviderLabel: string;
@@ -297,66 +299,64 @@ export const getVoiceCloneProviderDisplayStatus = (
   runtimeGpuConcurrency: number;
   concurrencyVerified: boolean;
 } => {
-  const providerPayload = status?.providerStatus && typeof status.providerStatus === 'object' ? status.providerStatus : null;
+  const providerPayload =
+    status?.providerStatus && typeof status.providerStatus === "object"
+      ? status.providerStatus
+      : null;
   const activeProvider = String(
     providerPayload?.key ||
       status?.provider ||
       status?.providerLabel ||
       status?.activeProvider ||
       status?.runtime?.vcProvider ||
-      ''
+      "",
   ).trim();
   const ready = Boolean(
-    providerPayload?.ready ??
-      status?.ready ??
-      status?.supportsVC ??
-      false
+    providerPayload?.ready ?? status?.ready ?? status?.supportsVC ?? false,
   );
   const detail = String(
     providerPayload?.detail ||
       status?.detail ||
       status?.state ||
-      (ready ? 'Ready' : 'Not ready') ||
-      ''
+      (ready ? "Ready" : "Not ready") ||
+      "",
   ).trim();
   const device = String(
-    providerPayload?.device ||
-      status?.runtime?.device ||
-      status?.device ||
-      ''
+    providerPayload?.device || status?.runtime?.device || status?.device || "",
   ).trim();
   const expectedGpuConcurrency = Math.max(
     0,
     Number(
       providerPayload?.expectedGpuConcurrency ??
-      status?.expectedGpuConcurrency ??
-      0
-    ) || 0
+        status?.expectedGpuConcurrency ??
+        0,
+    ) || 0,
   );
   const runtimeGpuConcurrency = Math.max(
     0,
     Number(
       providerPayload?.runtimeGpuConcurrency ??
-      status?.runtimeGpuConcurrency ??
-      0
-    ) || 0
+        status?.runtimeGpuConcurrency ??
+        0,
+    ) || 0,
   );
   const concurrencyVerified = Boolean(
     providerPayload?.concurrencyVerified ??
     status?.concurrencyVerified ??
-    false
+    false,
   );
 
   return {
-    activeProvider: activeProvider || 'unknown',
+    activeProvider: activeProvider || "unknown",
     activeProviderLabel: prettyProviderLabel(activeProvider),
-    readyLabel: ready ? 'Ready' : 'Not ready',
-    detail: detail || 'No runtime details available.',
-    device: device || 'Not available',
+    readyLabel: ready ? "Ready" : "Not ready",
+    detail: detail || "No runtime details available.",
+    device: device || "Not available",
     expectedGpuConcurrency,
     runtimeGpuConcurrency,
     concurrencyVerified,
   };
 };
 
-export const getOpenVoiceProviderDisplayStatus = getVoiceCloneProviderDisplayStatus;
+export const getOpenVoiceProviderDisplayStatus =
+  getVoiceCloneProviderDisplayStatus;

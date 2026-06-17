@@ -115,7 +115,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           <div className="h-8 w-8 rounded-lg overflow-hidden flex items-center justify-center transition-transform hover:scale-105 duration-250 active:scale-95 cursor-pointer shadow">
             <img
               src="/brand-logo.svg"
-              alt="V FLOW AI logo"
+              alt="V-Flow AI logo"
               width={32}
               height={32}
               className="h-full w-full object-contain"
@@ -126,7 +126,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         )}
         <div>
           <h1 className="text-xs md:text-sm font-semibold tracking-wide flex items-center gap-1.5 text-[color:var(--vf-text)]">
-            {isPhone ? "V FLOW AI" : "Studio Workspace"}
+            {isPhone ? "V-Flow AI" : "Studio Workspace"}
             <span className="text-[9px] bg-[color:var(--vf-surface-soft)] text-[color:var(--vf-text-muted)] px-1 py-0.5 rounded font-medium">
               V2
             </span>
@@ -143,16 +143,16 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 setV2HeaderEngineDropdownOpen(!v2HeaderEngineDropdownOpen)
               }
               className={`flex items-center justify-center w-8 h-8 rounded-xl bg-[color:var(--vf-surface-soft)]/60 hover:bg-[color:var(--vf-surface-soft)]/80 border transition-all cursor-pointer select-none text-[color:var(--vf-text)] animate-fade-in ${
-                settings.engine === "PRIME"
+                settings.engine === "PRIME" || settings.engine === "PRIME_V2"
                   ? "border-[color:var(--vf-accent-primary)]/30 shadow-[0_0_10px_var(--vf-accent-primary-glow)]"
                   : "border-[color:var(--vf-accent-tertiary)]/30 shadow-[0_0_10px_var(--vf-accent-tertiary-glow)]"
               }`}
-              title={`Change Voice Engine (Current: ${settings.engine === "PRIME" ? "Prime v2" : "Vector"})`}
+              title={`Change Voice Engine (Current: ${settings.engine === "PRIME" || settings.engine === "PRIME_V2" ? "Prime v2" : "Vector"})`}
               aria-label={`Change Voice Engine (Current: ${settings.engine === "PRIME" ? "Prime v2" : "Vector"})`}
             >
               {engineSwitchInProgress ? (
                 <Loader2 className="h-4 w-4 text-[color:var(--vf-accent-primary)] animate-spin" />
-              ) : settings.engine === "PRIME" ? (
+              ) : settings.engine === "PRIME" || settings.engine === "PRIME_V2" ? (
                 <Sparkles className="h-4 w-4 text-[color:var(--vf-accent-primary)] animate-pulse" />
               ) : (
                 <Zap className="h-4 w-4 text-[color:var(--vf-accent-tertiary)]" />
@@ -169,7 +169,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             >
               {engineSwitchInProgress ? (
                 <Loader2 className="h-3.5 w-3.5 text-[color:var(--vf-accent-primary)] animate-spin" />
-              ) : settings.engine === "PRIME" ? (
+              ) : settings.engine === "PRIME" || settings.engine === "PRIME_V2" ? (
                 <Sparkles className="h-3.5 w-3.5 text-[color:var(--vf-accent-primary)] animate-pulse" />
               ) : (
                 <Zap className="h-3.5 w-3.5 text-[color:var(--vf-accent-tertiary)]" />
@@ -179,7 +179,9 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   ? `Switching...`
                   : settings.engine === "PRIME"
                     ? "Prime v2 (HQ)"
-                    : "Vector (Fast)"}
+                    : settings.engine === "PRIME_V2"
+                      ? "Prime v2 (Enhanced)"
+                      : "Vector (Fast)"}
               </span>
               <ChevronDown
                 className={`h-3 w-3 text-[color:var(--vf-text-muted)] transition-transform duration-200 ${v2HeaderEngineDropdownOpen ? "rotate-180" : ""}`}
@@ -200,15 +202,23 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   [
                     {
                       id: "PRIME",
-                      label: "V FLOW AI Prime v2",
+                      label: "V-Flow AI Prime v2",
                       desc: "HQ neural voice generation",
                       badge: "HQ",
                       icon: Sparkles,
                       color: "text-[color:var(--vf-accent-primary)]",
                     },
                     {
+                      id: "PRIME_V2",
+                      label: "V-Flow AI Prime v2 Enhanced",
+                      desc: "Enhanced neural voice quality",
+                      badge: "HD",
+                      icon: Sparkles,
+                      color: "text-[color:var(--vf-accent-primary)]",
+                    },
+                    {
                       id: "VECTOR",
-                      label: "V FLOW AI Vector",
+                      label: "V-Flow AI Vector",
                       desc: "Ultra fast generation speed",
                       badge: "Fast",
                       icon: Zap,
@@ -249,7 +259,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                           </span>
                           <span
                             className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
-                              opt.id === "PRIME"
+                              opt.id === "PRIME" || opt.id === "PRIME_V2"
                                 ? "bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)]"
                                 : "bg-[color:var(--vf-accent-tertiary-soft)] text-[color:var(--vf-accent-tertiary)]"
                             }`}
@@ -292,8 +302,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           setUiTheme={setUiTheme}
           uiBrandTheme={uiBrandTheme}
           setUiBrandTheme={setUiBrandTheme}
-          uiMotionLevel={uiMotionLevel}
-          setUiMotionLevel={setUiMotionLevel}
           uiStaticMode={uiStaticMode}
           setUiStaticMode={setUiStaticMode}
           uiFontScale={uiFontScale}

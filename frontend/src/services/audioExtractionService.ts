@@ -1,9 +1,23 @@
 import { resolveApiBaseUrl } from '@/shared/api/config';
 import { extractAudioFromVideo as gatewayExtractAudioFromVideo } from '@/shared/api/gatewayClient';
+import { canExtractClientSide, extractAudioClientSide } from '@/services/clientAudioExtractor';
 
 const resolveMediaBackendBaseUrl = (backendUrl?: string): string => resolveApiBaseUrl(backendUrl);
 
 export const extractAudioFromVideo = async (videoFile: File, backendUrl?: string): Promise<Blob> => {
+  // Try client-side extraction first (no upload needed)
+  if (canExtractClientSide(videoFile)) {
+    try {
+      const result = await extractAudioClientSide(videoFile);
+      console.debug('[AudioExtract] Client-side extraction succeeded:', result.durationMs, 'ms');
+      return result.blob;
+    } catch (err) {
+      console.warn('[AudioExtract] Client-side failed, falling back to server:', err);
+      // Fall through to server-side
+    }
+  }
+
+  // Server-side fallback
   const baseUrl = resolveMediaBackendBaseUrl(backendUrl);
 
   try {

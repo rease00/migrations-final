@@ -1,4 +1,5 @@
 import { readEnvValue } from '../../shared/runtime/env';
+import { getEnv } from '../utils/env';
 
 export type StudioMode = 'native' | 'proxy';
 
@@ -9,7 +10,7 @@ const normalizeMode = (value: string): StudioMode => {
 
 export const getStudioMode = (): StudioMode => normalizeMode(
   readEnvValue(
-    process.env.VF_STUDIO_MODE,
+    getEnv('VF_STUDIO_MODE'),
   ) || 'native'
 );
 

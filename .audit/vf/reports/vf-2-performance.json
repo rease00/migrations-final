@@ -1,33 +1,748 @@
 {
-  "agent": "vf-2-performance",
-  "phase": 2,
-  "archetype": "performance",
-  "architecture": {
-    "workers":3,
-    "requestFlow":"Browser → Cloudflare CDN → Worker (SSR/SPA) → External APIs (Vertex AI, Stripe, Turso DB)",
-    "asyncProcessing":"Queue-based TTS generation via vf-tts-jobs queue",
-    "cachingStrategy":"Workers KV (CACHE), aggressive static asset caching (max-age=31536000)"
+  "report": "V-Flow AI Phase 2 — Backend Performance Profiler",
+  "generatedAt": "2026-06-15T00:00:00.000Z",
+  "sourceFiles": [
+    "frontend/app/routes/api.auth.ts",
+    "frontend/app/routes/api.v2.account.ts",
+    "frontend/app/routes/api.v2.admin.ts",
+    "frontend/app/routes/api.v2.ai.ts",
+    "frontend/app/routes/api.v2.billing.ts",
+    "frontend/app/routes/api.v2.ops.ts",
+    "frontend/app/routes/api.v2.tts.ts",
+    "frontend/app/routes/api.v2.voiceClone.ts",
+    "frontend/app/ssrCache.ts",
+    "frontend/app/routes/helpers/billingHelpers.ts",
+    "frontend/app/routes/helpers/billingWebhook.ts",
+    "frontend/src/server/middleware/apiWrapper.ts",
+    "frontend/src/server/middleware/entitlements.ts",
+    "frontend/src/server/middleware/response.ts",
+    "shared/cacheService.ts",
+    "shared/cacheConfig.ts",
+    "shared/cacheKeys.ts",
+    "shared/r2DataLayer.ts",
+    "shared/r2Keys.ts"
+  ],
+  "scores": {
+    "nPlusOnePatterns": 3,
+    "parallelization": 5,
+    "syncComputation": 3,
+    "cachingHeaders": 2,
+    "responseCompression": 1,
+    "serialBottlenecks": 4,
+    "ssrCaching": 6,
+    "kvCacheLayer": 6,
+    "ttsPerformance": 4,
+    "overall": 3
   },
-  "strengths": [
-    "SPA routes skip SSR — reduces Worker CPU time for authenticated pages",
-    "Queue-based TTS generation prevents request timeout for long-running operations",
-    "KV caching for frequently accessed data",
-    "Vertex AI multi-project routing for redundancy and load distribution",
-    "Missing rate limit check returns early before expensive operations"
-  ],
-  "issues": [
-    "SSR routes without loaders waste Worker CPU cycles",
-    "Potential N+1 queries in list endpoints (not verified — needs query analysis)",
-    "No response compression for large JSON payloads",
-    "No cache headers on API responses",
-    "DB connection overhead on every request (Turso libsql connection per request)"
-  ],
-  "recommendations": [
-    "Add response caching headers to GET API endpoints",
-    "Optimize Turso DB connections — use connection pooling",
-    "Add compression for large TTS audio and JSON responses",
-    "Profile Worker CPU time — identify heaviest endpoints",
-    "Consider stale-while-revalidate for KV-cached data"
-  ],
-  "score": 72
+  "findings": {
+    "overview": "The backend API layer uses Cloudflare Pages Functions with React Router v7 loaders/actions. Performance is generally well-structured with some notable optimizations already in place (Promise.all usage, KV caching layer, multi-region failover), but there are significant gaps in response compression, audio streaming, cache header strategy, and serial middleware overhead.",
+
+    "nPlusOneQueryPatterns": {
+      "score": 3,
+      "severity": "medium",
+      "items": [
+        {
+          "id": "N+1-001",
+          "route": "api.v2.admin.ts (loader — user list)",
+          "lines": "900–929",
+          "description": "Admin user listing performs one DB query for users, then separate DB queries for profiles (via D1 rows) and entitlementsList mapped by UID. This is an N+2 pattern (1 users query → 1 batch profiles query → 1 batch entitlements query).",
+          "impact": "Each user list request for N users makes 3 DB round-trips instead of 1. At 50+ users this is ~150-300ms extra latency.",
+          "recommendation": "Consolidate user, profile, and entitlements into a single Drizzle query with joins, or use a single D1 batch query with Promise.all for the two secondary queries (already partially done at L914-929)."
+        },
+        {
+          "id": "N+1-002",
+          "route": "api.v2.voiceClone.ts (action — job list)",
+          "lines": "141–166",
+          "description": "Voice clone job listing queries the DB for all jobs, then iterates over rows with safeJsonParse(row.payload_json) — the payload parsing is sync O(n) per job but not an N+1 DB pattern. Acceptable.",
+          "impact": "Low impact — the DB query is a single SQL fetch. The per-row JSON parse is unavoidable but should be monitored for large payloads.",
+          "recommendation": "No action needed for the DB pattern, but consider deferring payload parsing to on-demand reads if payloads grow large."
+        },
+        {
+          "id": "N+1-003",
+          "route": "api.v2.admin.ts (loader — dashboard summary)",
+          "lines": "724–792",
+          "description": "Dashboard summary runs 5 parallel queries: user count, coupon count, audit count, support conversations, transaction list — all via Promise.all. This is correct and well-optimized.",
+          "impact": "Already optimized — no N+1 here.",
+          "recommendation": "Maintain as-is. Good use of Promise.all."
+        },
+        {
+          "id": "N+1-004",
+          "route": "api.v2.billing.ts (loader — account-summary)",
+          "lines": "56–99",
+          "description": "Account summary uses Promise.all for profile + entitlements fetch (L56-59) and Promise.all for invoices + subscriptions (L79-92). This was explicitly fixed per FIXNEW-20.",
+          "impact": "Already optimized — ~300-500ms saved compared to sequential Stripe API calls.",
+          "recommendation": "Maintain as-is. Add a short-lived private cache for account-summary to avoid hitting Stripe on every page load."
+        }
+      ]
+    },
+
+    "missingParallelization": {
+      "score": 5,
+      "severity": "low",
+      "items": [
+        {
+          "id": "PAR-001",
+          "route": "api.v2.account.ts (loader — bootstrap)",
+          "lines": "38–41",
+          "description": "Bootstrap endpoint calls getAccountProfile(user, { autoBootstrap: true }) which may internally have sequential DB operations. Source not fully inspected.",
+          "impact": "Unknown — needs profiling.",
+          "recommendation": "Audit getAccountProfile() in the account service for sequential DB queries that could run in parallel."
+        },
+        {
+          "id": "PAR-002",
+          "route": "api.v2.voiceClone.ts (action — create job)",
+          "lines": "322–383",
+          "description": "Job creation flow is sequential: write job record → R2 upload → signed URL → consent recording → update record. The R2 write and consent recording could run in parallel since they are independent.",
+          "impact": "Each job creation takes the sum of R2 write (~100-300ms) + consent record (~50ms) + signed URL generation (~50ms) = ~200-400ms total. Parallelizing could cut this by ~25%.",
+          "recommendation": "Run consent recording and R2 upload + signed URL generation in parallel using Promise.all."
+        },
+        {
+          "id": "PAR-003",
+          "route": "api.v2.admin.ts (loader — user detail + entitlements)",
+          "lines": "914–929",
+          "description": "The profiles query and entitlementsList query are already in Promise.all (L914-929). Correct.",
+          "impact": "Already optimized.",
+          "recommendation": "Maintain."
+        },
+        {
+          "id": "PAR-004",
+          "route": "api.v2.billing.ts (action — coupon redeem)",
+          "lines": "430–532",
+          "description": "The redeem flow is inside a DB transaction which by nature must be sequential. Correct.",
+          "impact": "No change needed — transactional integrity requires sequential execution.",
+          "recommendation": "Maintain. Consider using Drizzle batch API if available for non-dependent writes within the transaction."
+        }
+      ]
+    },
+
+    "heavySyncComputation": {
+      "score": 3,
+      "severity": "medium",
+      "items": [
+        {
+          "id": "SYNC-001",
+          "route": "api.v2.tts.ts (loader & action)",
+          "lines": "60–80, 92–108, 258, 513",
+          "description": "Audio content is stored as base64 in KV: encodeBase64() on write and Buffer.from(..., 'base64') on read. For large audio files (e.g., 5MB WAV), this creates ~6.7MB strings in memory. KV has a 25MB per-key limit, so large TTS jobs risk hitting this.",
+          "impact": "Memory pressure on Worker + KV size limit risk. Base64 encoding adds ~33% overhead. Reading large base64 audio from KV on every status poll (L258) is expensive.",
+          "recommendation": "Store audio in R2 instead of KV. KV is designed for small metadata — use R2 for binary audio blobs and store only a reference URL in KV. Add a streaming path that serves audio directly from R2."
+        },
+        {
+          "id": "SYNC-002",
+          "route": "api.v2.admin.ts (getUserEntitlements)",
+          "lines": "333–444",
+          "description": "getUserEntitlements() computes a large entitlement object synchronously for every user profile read, including plan caps, per-engine VF rates, daily/monthly calculations, and wallet balances. This runs per user in listing contexts.",
+          "impact": "For admin user lists of 50-100 users, this sync computation adds 10-50ms per user = 0.5-5s total blocking time.",
+          "recommendation": "Lazy-compute wallet fields (monthlyFreeRemaining, spendableNowByEngine) only when needed. Cache the full entitlement object in KV with 30s TTL (already partially done at middleware level)."
+        },
+        {
+          "id": "SYNC-003",
+          "route": "api.v2.ai.ts (splitLongLine)",
+          "lines": "235–248",
+          "description": "splitLongLine() uses lastIndexOf() in a while loop which can degrade to O(n²) for very long text with no sentence boundaries. Each call traverses the string multiple times.",
+          "impact": "For a 50,000 char input with no periods, worst-case is ~50M char scans.",
+          "recommendation": "Replace with a more efficient chunking algorithm that tracks position rather than slicing strings repeatedly. Use a single-pass approach."
+        },
+        {
+          "id": "SYNC-004",
+          "route": "api.v2.admin.ts (parseJsonRecord, readCollectionRecord, writeCollectionRecord)",
+          "lines": "81–280",
+          "description": "Collection CRUD helpers perform JSON.stringify/parse on every operation. writeCollectionRecord does read-then-write pattern (read existing, merge, write back) — an extra round-trip to D1.",
+          "impact": "Each collection write is 2 D1 round-trips + JSON serialization. At scale, this doubles write latency.",
+          "recommendation": "Use Drizzle's upsert/chaining API to avoid the read-before-write pattern. Or use a JSON_SET approach in a single SQL statement."
+        }
+      ]
+    },
+
+    "cachingHeaders": {
+      "score": 2,
+      "severity": "high",
+      "items": [
+        {
+          "id": "CACHE-001",
+          "route": "api.v2.tts.ts (loader — audio delivery)",
+          "lines": "200–211, 220–232",
+          "description": "Audio endpoints for job result and chunk audio return raw audio without Cache-Control headers. Every request hits the Worker, which reads from KV, decodes base64, and returns the audio.",
+          "impact": "No CDN caching for audio responses. Each audio download goes through the full Worker pipeline. Replays and repeated listens always hit origin.",
+          "recommendation": "Add Cache-Control: public, max-age=31536000, immutable for completed job audio responses. Use ETag headers for cache validation. If using R2, enable public bucket caching."
+        },
+        {
+          "id": "CACHE-002",
+          "route": "api.v2.tts.ts (loader — job status)",
+          "lines": "242–265",
+          "description": "Job status GET endpoint returns full audio data (base64) on every poll but doesn't set Cache-Control. The apiWrapper adds private, max-age=30 as default.",
+          "impact": "Clients poll for status but the response is uncacheable per-user. The base64 audio is included in the status response body, doubling bandwidth.",
+          "recommendation": "Separate job status (no audio) from audio download. Job status can have short private cache. Audio should use a separate URL with aggressive caching. Avoid including base64 audio in JSON status responses."
+        },
+        {
+          "id": "CACHE-003",
+          "route": "api.v2.ai.ts (action — generate-text, analyze-script)",
+          "lines": "254–406",
+          "description": "AI generation endpoints have no caching at all. Identical prompts go to Vertex AI on every request.",
+          "impact": "Redundant Vertex AI calls for identical or similar prompts. Each call costs money and takes 2-10 seconds.",
+          "recommendation": "Add a semantic cache using KV with prompt hash as key. Cache generate-text results for 1 hour for identical prompts. Consider request deduplication for concurrent identical requests."
+        },
+        {
+          "id": "CACHE-004",
+          "route": "api.v2.voiceClone.ts (loader — consent status, provider status)",
+          "lines": "119–138",
+          "description": "Consent status and provider status endpoints have no Cache-Control headers. The apiWrapper's default 30s cache applies but consent status is typically static per session.",
+          "impact": "Minor — consent status changes infrequently but is fetched on every page load.",
+          "recommendation": "Add Cache-Control: private, max-age=60 for consent status. Add Cache-Control: public, max-age=300 for provider status (global)."
+        },
+        {
+          "id": "CACHE-005",
+          "route": "api.v2.ops.ts (health check)",
+          "lines": "106–220",
+          "description": "Health check endpoint has bypassAuth=true but no explicit caching. The apiWrapper adds public, max-age=60 by default. Acceptable.",
+          "impact": "Already reasonable — health checks should reflect near-real-time status.",
+          "recommendation": "Maintain. Consider adding Cache-Control: no-cache for health checks that should reflect real-time status."
+        },
+        {
+          "id": "CACHE-006",
+          "route": "api.v2.billing.ts (loader — account-summary)",
+          "lines": "47–208",
+          "description": "Account summary endpoint makes Stripe API calls on every load. No caching layer.",
+          "impact": "Every page navigation or refresh triggers Stripe API calls (invoices list + subscription detail). Latency of 300-500ms per load even without any data changes.",
+          "recommendation": "Cache the account summary in KV with 30-60s TTL. Invalidate the cache after billing mutations (subscription change, coupon redeem, wallet conversion)."
+        }
+      ]
+    },
+
+    "responseCompression": {
+      "score": 1,
+      "severity": "high",
+      "items": [
+        {
+          "id": "COMPRESS-001",
+          "route": "all API routes (systemic)",
+          "lines": "N/A",
+          "description": "No Content-Encoding is set on any API response. The `respond()` and `respondError()` helpers in response.ts always return Response.json() without compression. Cloudflare Workers can compress responses but it's not configured.",
+          "impact": "JSON responses with entitlements, user lists, billing data, and especially base64 audio in TTS status responses (which can be 5-10MB of text) are transmitted uncompressed. This increases bandwidth costs and latency for end users.",
+          "recommendation": "Enable Cloudflare Auto Minify or implement manual gzip compression via a response transform. For TTS audio delivery, serve compressed audio directly (check if audio/wav can be gzip-compressed). For JSON responses with base64 content, consider removing base64 from JSON and using a separate binary download URL."
+        }
+      ]
+    },
+
+    "serialBottlenecks": {
+      "score": 4,
+      "severity": "medium",
+      "items": [
+        {
+          "id": "SERIAL-001",
+          "route": "apiWrapper.ts (middleware pipeline — all authenticated routes)",
+          "lines": "247–511",
+          "description": "Every authenticated API request runs through this sequential pipeline: 1) CORS headers, 2) Rate limit check (KV read+write), 3) Body size check, 4) Auth session check (better-auth), 5) Lazy profile sync (DB read+write), 6) Entitlements load (DB read with cache), 7) Token limit check (DB read), 8) Route handler, 9) CORS merge, 10) Rate limit headers. Steps 4-7 are all sequential and each may hit the DB.",
+          "impact": "Every authenticated API call makes at least 2-3 DB round trips and one better-auth session check before reaching the route handler. For simple status/notifications endpoints, ~60-70% of total latency is middleware overhead.",
+          "recommendation": "Merge the profile sync and entitlements load into a single DB query (SELECT with all needed columns). Consider caching the better-auth session in KV with 30s TTL. Move the token limit check into the rate limiter or entitlements middleware to avoid an extra DB query."
+        },
+        {
+          "id": "SERIAL-002",
+          "route": "api.v2.tts.ts (action — synthesis)",
+          "lines": "371–459",
+          "description": "TTS synthesis retry loop iterates over GCP keys sequentially. Each failed attempt adds latency. If a key fails with non-RPM error, the loop exits immediately — correct. But RPM-quota failures retry on the next key which costs a full network round trip.",
+          "impact": "In worst case with N keys all RPM-quota exhausted, the request takes N × (Vertex TTS latency + ~500ms overhead). With 3 keys and 2-3s per attempt, worst case is ~9-10s.",
+          "recommendation": "Consider parallel probing: send the synthesis request to the first-choice and second-choice regions simultaneously and use whichever responds first. Add request timeouts per attempt (e.g., 8s per attempt)."
+        },
+        {
+          "id": "SERIAL-003",
+          "route": "api.v2.tts.ts (action — post-synthesis)",
+          "lines": "491–494",
+          "description": "After successful synthesis, token usage recording and KV caching run in Promise.all. Correct.",
+          "impact": "Already parallelized.",
+          "recommendation": "Maintain."
+        },
+        {
+          "id": "SERIAL-004",
+          "route": "api.v2.voiceClone.ts (action — create job, fire-and-forget)",
+          "lines": "406–438",
+          "description": "The Modal voice-clone/start call is fire-and-forget (no await). This is correct — the response is returned immediately while the backend processes asynchronously. Uses ctx.waitUntil pattern? The fetch() result is not captured with waitUntil.",
+          "impact": "Fire-and-forget without waitUntil means the Worker may terminate before the fetch completes if the response is returned and the request completes. The fetch may never actually reach Modal.",
+          "recommendation": "Wrap the fire-and-forget fetch in context.waitUntil() to ensure the background request completes even after the response is sent. Currently it uses .then() which is not reliable in Workers."
+        }
+      ]
+    },
+
+    "ssrCaching": {
+      "score": 6,
+      "severity": "low",
+      "items": [
+        {
+          "id": "SSR-001",
+          "route": "ssrCache.ts (applyCacheHeaders)",
+          "description": "Well-designed utility that sets Cache-Control with s-maxage (default 300s) and stale-while-revalidate (default 86400s). Supports public, private, and no-store visibility modes.",
+          "impact": "Good foundation for SSR page caching.",
+          "recommendation": "Maintain."
+        },
+        {
+          "id": "SSR-002",
+          "route": "ssrCache.ts (generateETag)",
+          "description": "Uses crypto.subtle.digest('SHA-256') to generate ETags. SHA-256 is computationally expensive for large HTML bodies.",
+          "impact": "For large SSR pages (50-100KB HTML), SHA-256 hashing takes ~1-5ms per request. This adds latency to every response, including cache MISSES.",
+          "recommendation": "Consider using a faster hash like SHA-1 or even a 64-bit hash (xxhash or farmhash) for ETag generation. ETags for cache validation don't need cryptographic collision resistance. Alternatively, use a content-length + mtime composite."
+        },
+        {
+          "id": "SSR-003",
+          "route": "ssrCache.ts (usage coverage)",
+          "description": "The SSR cache strategy is only applied in SSR route headers (landing, legal, marketing). API routes don't use these helpers.",
+          "impact": "API routes miss out on the ETag and cache validation capabilities.",
+          "recommendation": "Integrate ssrCache.ts helpers into the apiWrapper middleware for public GET endpoints. Use response body hash as ETag for conditional requests (304 Not Modified)."
+        }
+      ]
+    },
+
+    "kvCacheLayer": {
+      "score": 6,
+      "severity": "low",
+      "items": [
+        {
+          "id": "KV-001",
+          "route": "cacheService.ts",
+          "description": "Well-designed generic cache layer with graceful KV-unavailable fallback, typed getCached<T>(), pattern invalidation with pagination + Promise.all, and warmCache() for pre-population.",
+          "impact": "Good foundation. No cache stampede protection.",
+          "recommendation": "Add cache stampede mitigation: on cache miss, use a 'probabilistic early expiration' approach or a compare-and-swap pattern to prevent multiple concurrent fetchers from all hitting the DB."
+        },
+        {
+          "id": "KV-002",
+          "route": "cacheService.ts (invalidateCachePattern)",
+          "lines": "91–108",
+          "description": "Pattern invalidation paginates through KV list() results and deletes in parallel with Promise.all. Correct but can be slow for large prefixes.",
+          "impact": "For a prefix with 1000+ keys, each page of 100 deletes takes ~100-200ms. May cause long-running invalidations.",
+          "recommendation": "Use KV's list() with larger limit (e.g., 1000). Consider TTL-based expiry instead of proactive deletion for most use cases."
+        },
+        {
+          "id": "KV-003",
+          "route": "cacheConfig.ts",
+          "description": "Reasonable TTLs: 30s for entitlements/profile/admin-check, 7 days for TTS jobs.",
+          "impact": "Good defaults.",
+          "recommendation": "Maintain. Consider making TTLs environment-configurable for testing."
+        },
+        {
+          "id": "KV-004",
+          "route": "entitlements.ts (in-memory cache)",
+          "description": "In-memory entitlement cache with 30s TTL and MAX_CACHE_SIZE=10000 with cleanup. This is a SECOND cache layer in front of the KV cache.",
+          "impact": "Good — in-memory cache avoids KV round-trips for frequent entitlement checks. The 30s TTL means stale entitlements could be served for up to 30s after an admin changes a user's plan.",
+          "recommendation": "Call invalidateEntitlements(uid) when admin updates a user's plan (check if admin route does this). Add a version/sequence number to detect staleness proactively."
+        }
+      ]
+    },
+
+    "ttsPerformance": {
+      "score": 4,
+      "severity": "high",
+      "items": [
+        {
+          "id": "TTS-001",
+          "route": "api.v2.tts.ts (audio storage in KV)",
+          "lines": "45–108",
+          "description": "Audio blobs are stored in KV as base64-encoded strings. KV has a 25MB value size limit. Base64 encoding adds 33% overhead, so effective max audio size is ~18.75MB. Large TTS jobs (long text, high quality) can approach this limit.",
+          "impact": "Risk of KV write failures for large audio. Base64 encode/decode on every read/write adds memory pressure. Audio delivery requires reading from KV, decoding, and then returning.",
+          "recommendation": "Store audio in R2 (unlimited size, binary native). KV should store only metadata and an R2 URL. Serve audio directly from R2 with public URLs or R2 signed URLs for authenticated delivery."
+        },
+        {
+          "id": "TTS-002",
+          "route": "api.v2.tts.ts (no streaming)",
+          "lines": "206–211, 227–232",
+          "description": "Audio delivery returns the full audio as a single Response body. No chunked transfer encoding, no HTTP Range headers, no partial content support.",
+          "impact": "Large audio files must be fully loaded into Worker memory and transmitted as one block. No support for seeking, partial download, or progressive playback.",
+          "recommendation": "Implement HTTP Range request support for audio endpoints. Enable Cloudflare's built-in range request handling by serving audio from R2. Use chunked responses for streaming synthesis results."
+        },
+        {
+          "id": "TTS-003",
+          "route": "api.v2.tts.ts (forwardToBackend)",
+          "lines": "143–186",
+          "description": "Studio TTS endpoints forward requests to an external backend. The forwarder copies request headers (minus sensitive ones), fetches the target, and streams the response. Adds a full network hop.",
+          "impact": "Each studio synthesis adds the external backend round-trip time (~100-500ms) plus processing time. No caching of forwarded responses.",
+          "recommendation": "Cache forwarded responses at the edge using Cloudflare Cache API. If the external backend response is cacheable, store it with appropriate TTL. Monitor this path for migration to cloud-native TTS."
+        },
+        {
+          "id": "TTS-004",
+          "route": "api.v2.tts.ts (region router — sequential failover)",
+          "lines": "371–459",
+          "description": "Multi-region Vertex AI failover tries keys sequentially. Policy block errors abort immediately (correct), RPM errors retry next key (adds latency).",
+          "impact": "Latency per synthesi: best case 1 attempt ~2-3s, worst case 3 attempts ~6-10s.",
+          "recommendation": "Implement concurrent probing: send to primary and secondary region simultaneously, use first success. Add per-attempt timeout (e.g., 6s). Consider a health-checked pool that skips known-failing keys upfront."
+        },
+        {
+          "id": "TTS-005",
+          "route": "api.v2.tts.ts (rate limit check twice)",
+          "lines": "269, 580",
+          "description": "TTS loader and action both declare rateLimitType: 'tts' and enforceTokenLimit: true in the apiHandler options. The rate limit check runs on BOTH loader and action, but the loader (GET) is used for polling status, not for synthesis. This means status polling counts against the TTS rate limit.",
+          "impact": "A user polling TTS job status 15 times in 60 seconds will be rate-limited on both status checks AND new synthesis requests. This can cause false rate limiting during active usage.",
+          "recommendation": "Remove rateLimitType from the TTS loader (status/audio endpoints). Only the action (job creation) needs rate limiting. Status polling should use a separate, higher limit or no limit."
+        }
+      ]
+    },
+
+    "audioForwardingAndCaching": {
+      "score": 3,
+      "severity": "medium",
+      "items": [
+        {
+          "id": "AUDIO-001",
+          "route": "api.v2.tts.ts (forwardToBackend)",
+          "lines": "143–186",
+          "description": "The forwardToBackend function creates a new Headers object, iterates all original headers, checks against SENSITIVE_FORWARD_HEADERS (14 items), and copies allowed headers. This is O(header_count × 14) per forwarded request.",
+          "impact": "Per-forward overhead is small (~0.5ms). Acceptable.",
+          "recommendation": "Consider using a Set for SENSITIVE_FORWARD_HEADERS for O(1) lookup instead of Array.includes()."
+        },
+        {
+          "id": "AUDIO-002",
+          "route": "forwardToBackend (body forwarding)",
+          "lines": "173–180",
+          "description": "Non-GET requests read the full body via request.arrayBuffer() before forwarding. For large audio uploads, this doubles memory usage (request body + forwarded body).",
+          "impact": "For large audio files (e.g., 15MB reference audio), the Worker uses ~30MB of memory for the body alone. Combined with other allocations, this can approach the 128MB Worker memory limit.",
+          "recommendation": "Stream the request body directly to the fetch() call using duplex streaming when available. Avoid buffering the entire body in memory."
+        },
+        {
+          "id": "AUDIO-003",
+          "route": "api.v2.tts.ts (loader — audio response body)",
+          "lines": "200–211",
+          "description": "Audio responses are constructed with `new Uint8Array(job.audioContent)` even though the KV already stored the data as a Buffer. This copies the data unnecessarily.",
+          "impact": "Minor memory waste. Acceptable for most cases.",
+          "recommendation": "Use the stored Buffer directly instead of reconverting to Uint8Array. Avoid redundant type conversions."
+        },
+        {
+          "id": "AUDIO-004",
+          "route": "api.v2.voiceClone.ts (R2 upload)",
+          "lines": "298–334",
+          "description": "Voice clone reference audio is uploaded to R2 from base64. Buffer.from(refAudioBase64, 'base64') decodes the entire audio into memory first.",
+          "impact": "For 15MB audio, the base64 string is ~20MB and the decoded Buffer is 15MB. Peak memory during upload: raw body (~20MB for base64 body) + decoded buffer (15MB) = 35MB for this step alone.",
+          "recommendation": "Stream the base64 decode and R2 upload using TransformStream (base64 → binary) instead of decoding into memory first. Alternatively, accept binary uploads instead of base64 for large files."
+        }
+      ]
+    },
+
+    "adminRoutePerformance": {
+      "score": 4,
+      "severity": "medium",
+      "items": [
+        {
+          "id": "ADMIN-001",
+          "route": "api.v2.admin.ts (loader — dashboard — user list with search)",
+          "lines": "888–964",
+          "description": "User list with search goes through: DB query → map rows → fetch profiles → fetch entitlements → buildAdminUserSummary for each user. The buildAdminUserSummary function calls getUserEntitlements for every user in the list.",
+          "impact": "For a list of 50 users, this involves 1 DB query + 1 D1 batch + entitlements computation × 50 users. Total could be 500ms-2s.",
+          "recommendation": "Pre-compute a lightweight user summary view in the database. Use SQL aggregation to avoid per-user entitlement computation in admin list views."
+        },
+        {
+          "id": "ADMIN-002",
+          "route": "api.v2.admin.ts (action — update user entitlements)",
+          "lines": "1206–1275",
+          "description": "Admin entitlement update: read user → read entitlements → compute new payload → write entitlements → record audit event. Sequential by design.",
+          "impact": "Each update takes ~200-400ms. Acceptable for admin operations.",
+          "recommendation": "No change needed. But ensure the entitlement cache (in-memory + KV) is invalidated after updates. Currently calls invalidateEntitlements implicitly? Check if entitlements.ts cache is cleared."
+        },
+        {
+          "id": "ADMIN-003",
+          "route": "api.v2.admin.ts (loader — dashboard summary — failure analytics)",
+          "lines": "792–810",
+          "description": "The failure analytics section loops over transactions to compute today/last7d/month INR totals and VC failure counts. This is an O(n) sync scan of the transaction list.",
+          "impact": "For large transaction lists (hundreds), this adds noticeable sync computation.",
+          "recommendation": "Move analytics aggregation to SQL (SUM, COUNT, GROUP BY). Avoid loading raw transactions into memory for aggregation."
+        }
+      ]
+    },
+
+    "edgeCaseLargePayloads": {
+      "score": 2,
+      "severity": "high",
+      "description": "Several routes handle potentially large payloads without adequate safeguards or streaming",
+      "items": [
+        {
+          "id": "EDGE-001",
+          "route": "api.v2.billing.ts (action — webhook)",
+          "lines": "215–222",
+          "description": "Stripe webhook handler is wrapped with bypassAuth but uses the standard maxBodyBytes=1MB default. Stripe webhook events can occasionally be large (with many line items).",
+          "impact": "Large Stripe events (>1MB body) will be rejected with 413.",
+          "recommendation": "Override maxBodyBytes to 5MB for the webhook endpoint specifically."
+        },
+        {
+          "id": "EDGE-002",
+          "route": "api.v2.tts.ts (action — max text length)",
+          "lines": "319–333",
+          "description": "TTS input text is limited to 50,000 chars. For extremely long text at the limit, the TTS synthesis call to Vertex AI will be proportionally slow (potentially 30+ seconds for 50K chars).",
+          "impact": "The Worker has a 30s CPU timeout and 100ms free tier CPU time. Long synthesis may trigger 504 Gateway Timeout.",
+          "recommendation": "Add a runtime timeout (AbortSignal with 25s timeout) for the Vertex AI fetch call. Return a 202 Accepted with polling URL for long-running synthesis jobs instead of blocking."
+        },
+        {
+          "id": "EDGE-003",
+          "route": "api.v2.admin.ts (action — upload audio forensic)",
+          "lines": "1433–1490",
+          "description": "Audio forensic upload reads the entire file into memory via formData and processes without streaming. The limit is enforced manually.",
+          "impact": "Large uploads compete for Worker memory alongside other operations.",
+          "recommendation": "Process audio forensics as a streaming pipeline. Consider using R2 as an intermediary: upload to R2 first, then process from R2 stream."
+        }
+      ]
+    },
+
+    "positivePatterns": {
+      "score": 7,
+      "description": "Several performance patterns are well implemented and should be maintained",
+      "items": [
+        {
+          "id": "GOOD-001",
+          "route": "Billing loader (account-summary)",
+          "description": "Uses Promise.all for profile+entitlements and invoices+subscriptions per FIXNEW-20. Explicitly documented optimization in comments."
+        },
+        {
+          "id": "GOOD-002",
+          "route": "apiWrapper",
+          "description": "Automatic Cache-Control header injection based on auth status. Public endpoints get 'public, max-age=60, s-maxage=60'. Authenticated endpoints get 'private, max-age=30'. Mutations get 'no-store'. Handler can override."
+        },
+        {
+          "id": "GOOD-003",
+          "route": "cacheService.ts",
+          "description": "Generic typed cache layer with graceful KV-unavailable fallback. Callers never guard against missing KV binding."
+        },
+        {
+          "id": "GOOD-004",
+          "route": "entitlements.ts",
+          "description": "Dual-layer caching: in-memory Map with 30s TTL + KV cache with 30s TTL. Reduces DB pressure for frequent entitlement reads."
+        },
+        {
+          "id": "GOOD-005",
+          "route": "api.v2.tts.ts",
+          "description": "Multi-region Vertex AI routing with automatic failover. GCP policy block detection stops retries early. RPM-quota errors trigger key rotation."
+        },
+        {
+          "id": "GOOD-006",
+          "route": "api.v2.tts.ts",
+          "description": "Promise.all on post-synthesis operations (token recording + KV caching) runs independent operations in parallel."
+        },
+        {
+          "id": "GOOD-007",
+          "route": "api.v2.voiceClone.ts",
+          "description": "Fire-and-forget Modal invocation allows immediate response while backend processes asynchronously."
+        },
+        {
+          "id": "GOOD-008",
+          "route": "api.v2.admin.ts",
+          "description": "Dashboard summary uses Promise.all for 5+ independent DB queries and D1 queries. Rate limited at 30 req/min."
+        },
+        {
+          "id": "GOOD-009",
+          "route": "apiWrapper.ts",
+          "description": "Rate limiting with KV-backed sliding window and in-memory fallback. Sensible defaults per route type."
+        }
+      ]
+    }
+  },
+
+  "recommendations": {
+    "priority": [
+      {
+        "id": "R1",
+        "priority": "CRITICAL",
+        "category": "audioStorage",
+        "title": "Move TTS audio storage from KV to R2",
+        "description": "KV is designed for small metadata, not multi-MB binary audio blobs. Store audio in R2 and only keep job metadata + audio URL in KV.",
+        "impact": "Eliminates 25MB KV limit risk, reduces memory pressure from base64 encoding, enables direct CDN serving of audio files",
+        "effort": "medium",
+        "files": [
+          "frontend/app/routes/api.v2.tts.ts",
+          "frontend/src/server/middleware/apiWrapper.ts"
+        ]
+      },
+      {
+        "id": "R2",
+        "priority": "CRITICAL",
+        "category": "compression",
+        "title": "Add response compression (gzip/brotli)",
+        "description": "All JSON responses and audio responses should be compressed. Enable Cloudflare Auto Minify or implement manual compression transform.",
+        "impact": "Reduces bandwidth by 60-80% for JSON responses, especially those containing base64 audio. Lower egress costs, faster client rendering.",
+        "effort": "low",
+        "files": [
+          "frontend/src/server/middleware/response.ts",
+          "frontend/src/server/middleware/apiWrapper.ts"
+        ]
+      },
+      {
+        "id": "R3",
+        "priority": "HIGH",
+        "category": "ttsRateLimit",
+        "title": "Remove TTS rate limiting from loader (status polling)",
+        "description": "TTS GET endpoints (status polling, audio download) should not count against the synthesis rate limit. Only the POST job creation action needs rate limiting.",
+        "impact": "Prevents false rate limiting for users actively polling job status. Users can refresh status without consuming synthesis quota.",
+        "effort": "low",
+        "files": ["frontend/app/routes/api.v2.tts.ts"]
+      },
+      {
+        "id": "R4",
+        "priority": "HIGH",
+        "category": "audioStreaming",
+        "title": "Support HTTP Range requests for audio delivery",
+        "description": "Audio endpoints should support Range headers for seekable playback and partial downloads.",
+        "impact": "Enables scrubbing in audio players, reduces first-load latency for long audio files (users can start playing before full download).",
+        "effort": "medium",
+        "files": ["frontend/app/routes/api.v2.tts.ts"]
+      },
+      {
+        "id": "R5",
+        "priority": "HIGH",
+        "category": "ttsSequentialFailover",
+        "title": "Implement concurrent region probing for TTS",
+        "description": "Instead of trying keys sequentially, send requests to primary and secondary regions simultaneously and use the first to succeed.",
+        "impact": "Reduces worst-case TTS latency from N × attempt-time to ~1 × attempt-time. Eliminates sequential failover penalty.",
+        "effort": "medium",
+        "files": ["frontend/app/routes/api.v2.tts.ts"]
+      },
+      {
+        "id": "R6",
+        "priority": "HIGH",
+        "category": "ttsSeparateAudioFromStatus",
+        "title": "Separate job status from audio download in TTS responses",
+        "description": "The job status endpoint includes full base64 audio in the JSON response. Split into status-only endpoint and separate binary audio download endpoint.",
+        "impact": "Reduces status response size from MBs to ~200 bytes. Audio downloads can be cached aggressively. Eliminates base64 overhead on every status poll.",
+        "effort": "medium",
+        "files": ["frontend/app/routes/api.v2.tts.ts"]
+      },
+      {
+        "id": "R7",
+        "priority": "HIGH",
+        "category": "aiSemanticCache",
+        "title": "Add prompt-result caching for AI endpoints",
+        "description": "Cache Vertex AI generate-text results in KV using prompt hash as key. Deduplicate concurrent identical requests.",
+        "impact": "Eliminates redundant AI API calls for identical prompts. Reduces costs and latency. Saves 2-10s per cached request.",
+        "effort": "medium",
+        "files": ["frontend/app/routes/api.v2.ai.ts"]
+      },
+      {
+        "id": "R8",
+        "priority": "HIGH",
+        "category": "adminUserListPerformance",
+        "title": "Optimize admin user listing with aggregation",
+        "description": "Replace per-user entitlement computation in admin list views with SQL aggregation or a pre-computed summary table.",
+        "impact": "Reduces admin user list load time from 500ms-2s to <200ms for 50+ user lists.",
+        "effort": "medium",
+        "files": ["frontend/app/routes/api.v2.admin.ts"]
+      },
+      {
+        "id": "R9",
+        "priority": "MEDIUM",
+        "category": "middlewareOverhead",
+        "title": "Merge profile sync and entitlements load into single DB query",
+        "description": "The apiWrapper middleware does sequential: 1) better-auth session check, 2) profile sync (DB), 3) entitlements load (in-memory cache or DB). Merge steps 2+3 into a single query.",
+        "impact": "Removes 1 DB round-trip per authenticated request (~20-50ms saved). Simplifies the pipeline.",
+        "effort": "low",
+        "files": [
+          "frontend/src/server/middleware/apiWrapper.ts",
+          "frontend/src/server/middleware/entitlements.ts"
+        ]
+      },
+      {
+        "id": "R10",
+        "priority": "MEDIUM",
+        "category": "memoryStreaming",
+        "title": "Stream binary audio base64 decode to R2 in voice clone",
+        "description": "Use TransformStream for base64 → binary conversion instead of decoding the full string into memory before uploading to R2.",
+        "impact": "Reduces peak memory for 15MB audio upload from ~35MB to ~5MB. Improves memory pressure under concurrent uploads.",
+        "effort": "medium",
+        "files": ["frontend/app/routes/api.v2.voiceClone.ts"]
+      },
+      {
+        "id": "R11",
+        "priority": "MEDIUM",
+        "category": "etagPerf",
+        "title": "Use faster hash for ETag generation",
+        "description": "Replace SHA-256 with SHA-1 or a non-cryptographic hash (e.g., xxhash) for SSR ETag generation.",
+        "impact": "Reduces ETag generation time from 1-5ms to <0.1ms for large HTML pages.",
+        "effort": "low",
+        "files": ["frontend/app/ssrCache.ts"]
+      },
+      {
+        "id": "R12",
+        "priority": "MEDIUM",
+        "category": "billingCache",
+        "title": "Cache billing account-summary in KV",
+        "description": "Cache the Stripe-heavy account-summary response in KV with 30-60s TTL. Invalidate on billing mutations.",
+        "impact": "Eliminates Stripe API calls on every page load. Reduces billing page load time from 300-500ms to ~30ms (KV read).",
+        "effort": "low",
+        "files": ["frontend/app/routes/api.v2.billing.ts"]
+      },
+      {
+        "id": "R13",
+        "priority": "MEDIUM",
+        "category": "waitUntil",
+        "title": "Use context.waitUntil for fire-and-forget background tasks",
+        "description": "The voice clone Modal fire-and-forget fetch should use context.waitUntil to prevent premature Worker termination.",
+        "impact": "Ensures background tasks complete reliably. Currently the fetch may be cancelled if the response is returned and the request completes.",
+        "effort": "low",
+        "files": [
+          "frontend/app/routes/api.v2.voiceClone.ts",
+          "frontend/src/server/middleware/apiWrapper.ts"
+        ]
+      },
+      {
+        "id": "R14",
+        "priority": "MEDIUM",
+        "category": "cacheStampede",
+        "title": "Add cache stampede protection to KV cache layer",
+        "description": "Use probabilistic early expiration (XFetch algorithm) or compare-and-swap to prevent multiple concurrent fetchers when a key expires.",
+        "impact": "Prevents DB load spikes when popular cache keys expire simultaneously.",
+        "effort": "medium",
+        "files": ["shared/cacheService.ts"]
+      },
+      {
+        "id": "R15",
+        "priority": "LOW",
+        "category": "forwardHeaders",
+        "title": "Optimize header filtering Set lookup",
+        "description": "Replace SENSITIVE_FORWARD_HEADERS Array.includes() with Set.has() for O(1) lookup.",
+        "impact": "Marginal — saves ~0.1ms per forwarded request.",
+        "effort": "low",
+        "files": ["frontend/app/routes/api.v2.tts.ts"]
+      },
+      {
+        "id": "R16",
+        "priority": "LOW",
+        "category": "audioCopy",
+        "title": "Avoid redundant Uint8Array conversion in audio delivery",
+        "description": "Use stored Buffer directly instead of new Uint8Array() conversion in TTS audio endpoints.",
+        "impact": "Minor memory and CPU savings. More of a code quality improvement.",
+        "effort": "low",
+        "files": ["frontend/app/routes/api.v2.tts.ts"]
+      },
+      {
+        "id": "R17",
+        "priority": "LOW",
+        "category": "webhookBodyLimit",
+        "title": "Increase webhook max body size to 5MB",
+        "description": "Stripe webhook handler should override maxBodyBytes to accommodate large events.",
+        "impact": "Prevents 413 errors on legitimate large Stripe webhook events.",
+        "effort": "low",
+        "files": ["frontend/app/routes/api.v2.billing.ts"]
+      },
+      {
+        "id": "R18",
+        "priority": "LOW",
+        "category": "splitLongLine",
+        "title": "Optimize string splitting algorithm",
+        "description": "Replace O(n²) splitLongLine with a single-pass chunking approach.",
+        "impact": "Improves performance for very long text inputs. Primarily a code quality fix.",
+        "effort": "low",
+        "files": ["frontend/app/routes/api.v2.ai.ts"]
+      }
+    ]
+  },
+
+  "metrics": {
+    "routesAudited": 8,
+    "cacheFilesAudited": 3,
+    "middlewareFilesAudited": 3,
+    "helperFilesAudited": 2,
+    "totalFilesRead": 19,
+    "criticalFindings": 2,
+    "highFindings": 6,
+    "mediumFindings": 8,
+    "lowFindings": 4,
+    "positivePatterns": 9,
+    "recommendations": {
+      "critical": 2,
+      "high": 6,
+      "medium": 6,
+      "low": 4,
+      "total": 18
+    }
+  }
 }

@@ -1,11 +1,7 @@
-/**
- * Entitlements cache — in-memory Map with 30s TTL.
- * Zero KV calls. Instant invalidation on write. Auto-evicts stale entries.
- */
-import { eq } from 'drizzle-orm';
-import { db } from '../db/drizzleClient';
-import { userProfiles } from '../db/schema';
-import { SUBSCRIPTION_PLANS } from '../../../../shared/plans';
+import { getTursoClient } from '@/shared/db/client';
+import { SUBSCRIPTION_PLANS } from '@/shared/plans';
+import { getCached } from '@/shared/cacheService';
+import { getKv } from '@/shared/kv';
 
 export interface CachedEntitlements {
   uid: string;
@@ -30,6 +26,13 @@ export async function getCachedEntitlements(
   uid: string,
   fetcher: () => Promise<CachedEntitlements>
 ): Promise<CachedEntitlements> {
+  // Try KV first — survives cold starts, globally shared
+  const kv = getKv();
+  if (kv) {
+    return getCached(kv, `cache:ent:${uid}`, 30, fetcher);
+  }
+
+  // Fallback: in-memory cache when KV is unavailable
   const hit = cache.get(cacheKey(uid));
   if (hit && hit.expires > Date.now()) return hit.data;
 
@@ -54,16 +57,15 @@ export function invalidateEntitlements(uid: string): void {
 }
 
 export async function buildEntitlements(uid: string): Promise<CachedEntitlements> {
-  const profile = await db.select({
-    role: userProfiles.role,
-    isAdmin: userProfiles.isAdmin,
-    plan: userProfiles.plan,
-    ttsRpm: userProfiles.ttsRpm,
-    monthlyTextLimit: userProfiles.monthlyTextLimit,
-  }).from(userProfiles).where(eq(userProfiles.uid, uid)).get();
+  const db = getTursoClient();
+  const result = await db.execute({
+    sql: 'SELECT role, is_admin, plan, tts_rpm, monthly_text_limit FROM user_profiles WHERE uid = ? LIMIT 1',
+    args: [uid]
+  });
+  const profile = result.rows[0] as { role?: string; is_admin?: number | boolean; plan?: string; tts_rpm?: number; monthly_text_limit?: number } | undefined;
 
   const role = profile?.role || 'user';
-  const isAdmin = profile ? Boolean(profile.isAdmin) : false;
+  const isAdmin = profile ? (profile.is_admin === true || profile.is_admin === 1) : false;
   const plan = profile?.plan || 'free';
 
   const planCfg = SUBSCRIPTION_PLANS[plan as keyof typeof SUBSCRIPTION_PLANS] || SUBSCRIPTION_PLANS.free;
@@ -74,8 +76,8 @@ export async function buildEntitlements(uid: string): Promise<CachedEntitlements
     isAdmin,
     plan,
     monthlyVfLimit: planCfg.monthlyVfLimit,
-    monthlyTextLimit: profile?.monthlyTextLimit ?? planCfg.monthlyTextLimit,
-    ttsRpm: profile?.ttsRpm ?? planCfg.ttsSuccessRpm,
+    monthlyTextLimit: profile?.monthly_text_limit ?? planCfg.monthlyTextLimit,
+    ttsRpm: profile?.tts_rpm ?? planCfg.ttsSuccessRpm,
     maxCharsPerGeneration: planCfg.maxCharsPerGen,
     earlyAccess: planCfg.earlyAccess || false,
   };

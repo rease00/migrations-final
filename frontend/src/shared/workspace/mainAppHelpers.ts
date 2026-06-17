@@ -1,5 +1,7 @@
+import { type ManagedTtsEngine, ALL_ENGINE_IDS } from '@/shared/engines';
 import { getEngineDisplayName } from '@services/engineDisplay';
 import type { GenerationSettings } from '@/types';
+import { getPlanConfig } from '@/shared/plans';
 
 export const PRIME_ACCESS_LOCK_MESSAGE = 'Prime is available on paid subscriptions or with paid token balance.';
 
@@ -48,8 +50,8 @@ export const formatMobileAvailableCreditsPercent = (input: {
   return `${percent}%`;
 };
 
-const CANONICAL_ENGINE_TOKENS = new Set<GenerationSettings['engine']>(['VECTOR', 'PRIME', 'PRIME_V2']);
-const LEGACY_ENGINE_TOKEN_MAP: Record<string, GenerationSettings['engine']> = {
+const CANONICAL_ENGINE_TOKENS = new Set<ManagedTtsEngine>(ALL_ENGINE_IDS);
+const LEGACY_ENGINE_TOKEN_MAP: Record<string, ManagedTtsEngine> = {
   BASIC: 'VECTOR',
   GEMINI: 'PRIME',
   GEMINI_RUNTIME: 'PRIME',
@@ -71,23 +73,23 @@ export const resolveEngineToken = (value: unknown): string => {
   const canonical = normalizeEngineTokenKey(raw);
   const legacy = LEGACY_ENGINE_TOKEN_MAP[canonical];
   if (legacy) return legacy;
-  return CANONICAL_ENGINE_TOKENS.has(canonical as GenerationSettings['engine'])
+  return CANONICAL_ENGINE_TOKENS.has(canonical as ManagedTtsEngine)
     ? canonical
     : raw;
 };
 
 export const normalizeEngineToken = (
   value: unknown,
-  fallback: GenerationSettings['engine'] = 'PRIME'
-): GenerationSettings['engine'] => {
+  fallback: ManagedTtsEngine = 'PRIME'
+): ManagedTtsEngine => {
   const token = resolveEngineToken(value);
   if (token === 'VECTOR' || token === 'PRIME' || token === 'PRIME_V2') return token;
   return fallback;
 };
 
-export const normalizeAllowedEngines = (value: unknown): GenerationSettings['engine'][] => {
+export const normalizeAllowedEngines = (value: unknown): ManagedTtsEngine[] => {
   if (!Array.isArray(value)) return [];
-  const out = new Set<GenerationSettings['engine']>();
+  const out = new Set<ManagedTtsEngine>();
   value.forEach((item) => {
     const normalized = resolveEngineToken(item);
     if (normalized === 'VECTOR' || normalized === 'PRIME' || normalized === 'PRIME_V2') {
@@ -111,16 +113,24 @@ export const resolvePrimeAllowedEngines = (input: {
   hasUnlimitedAccess?: boolean;
   isPaidBillingPlan?: boolean;
   paidVfBalance?: number;
-}): GenerationSettings['engine'][] => (
-  isPrimeAccessUnlocked(input) ? ['VECTOR', 'PRIME', 'PRIME_V2'] : ['VECTOR']
-);
+  planKey?: string;
+}): ManagedTtsEngine[] => {
+  // When a specific plan key is provided, use the plan's exact allowed engines.
+  // This prevents Starter from getting PRIME_V2 (which it shouldn't have).
+  if (input.planKey) {
+    const planConfig = getPlanConfig(input.planKey);
+    return [...planConfig.allowedEngines] as ManagedTtsEngine[];
+  }
+  // Fallback: legacy behavior for callers that don't pass planKey yet.
+  return isPrimeAccessUnlocked(input) ? ['VECTOR', 'PRIME', 'PRIME_V2'] : ['VECTOR'];
+};
 
 export interface EngineSelectorCopy {
   title: string;
   description: string;
 }
 
-export const getEngineSelectorCopy = (engine: GenerationSettings['engine']): EngineSelectorCopy =>
+export const getEngineSelectorCopy = (engine: ManagedTtsEngine): EngineSelectorCopy =>
   ({
     title: getEngineDisplayName(engine),
     description: engine === 'VECTOR'

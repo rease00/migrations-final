@@ -71,6 +71,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
   setShowAllInvoices,
   recurringBenefit,
 }) => {
+  const isLauncherOneTime = planName === 'Launcher';
   return (
     <div className="space-y-4">
       {/* Strategic Action Bar */}
@@ -141,13 +142,22 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
             <div className="grid gap-3 sm:grid-cols-2">
               <div className={cn('p-4 rounded-xl border transition-all', isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50')}>
                 <div className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>Next Renewal</div>
-                <div className="text-sm font-semibold truncate mt-1 text-vf-text">{renewalHeadline || 'Monthly Cycle'}</div>
-                <div className={cn('text-xs mt-0.5', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>{renewalDetail || 'Auto-renewal active'}</div>
+                {isLauncherOneTime ? (
+                  <>
+                    <div className="text-sm font-semibold truncate mt-1 text-vf-text">N/A — One-Time</div>
+                    <div className={cn('text-xs mt-0.5', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>No renewal required</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-sm font-semibold truncate mt-1 text-vf-text">{renewalHeadline || 'Monthly Cycle'}</div>
+                    <div className={cn('text-xs mt-0.5', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>{renewalDetail || 'Auto-renewal active'}</div>
+                  </>
+                )}
               </div>
               <div className={cn('p-4 rounded-xl border transition-all', isDarkUi ? 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]' : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50')}>
-                <div className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>Standard Rate</div>
-                <div className="text-sm font-semibold mt-1 text-vf-text">{isPaidPlan ? formatCurrencyInr(summary.plan.pricing.recurringInr || 0) : 'Gratis Tier'}</div>
-                <div className={cn('text-xs mt-0.5', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>Billed securely</div>
+                <div className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>{isLauncherOneTime ? 'One-Time Purchase' : 'Standard Rate'}</div>
+                <div className="text-sm font-semibold mt-1 text-vf-text">{isLauncherOneTime ? 'One-time — no renewal' : (isPaidPlan ? formatCurrencyInr(summary.plan.pricing.recurringInr || 0) : 'Gratis Tier')}</div>
+                <div className={cn('text-xs mt-0.5', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>{isLauncherOneTime ? 'One-time payment, lifetime access' : 'Billed securely'}</div>
               </div>
             </div>
           </div>

@@ -458,6 +458,12 @@ export const TOKEN_PACK_MATRIX: Record<TokenPackKey, { label: string; vf: number
   pack4: { label: 'Pack 4', vf: 525000, baseInr: 3499 },
   pack5: { label: 'Pack 5', vf: 1200000, baseInr: 4999 },
   pack6: { label: 'Pack 6', vf: 2500000, baseInr: 9999 },
+  primev2_pack1: { label: 'Prime V2 Pack 1', vf: 7000, baseInr: 49 },
+  primev2_pack2: { label: 'Prime V2 Pack 2', vf: 26000, baseInr: 179 },
+  primev2_pack3: { label: 'Prime V2 Pack 3', vf: 118000, baseInr: 799 },
+  primev2_pack4: { label: 'Prime V2 Pack 4', vf: 525000, baseInr: 3499 },
+  primev2_pack5: { label: 'Prime V2 Pack 5', vf: 1200000, baseInr: 4999 },
+  primev2_pack6: { label: 'Prime V2 Pack 6', vf: 2500000, baseInr: 9999 },
 };
 
 export const WORKSPACE_TAB_DETAILS: Record<Tab, string> = {

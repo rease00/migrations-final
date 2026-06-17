@@ -22,6 +22,7 @@ import { SectionCard } from '@/components/SectionCard';
 import { EmptyState } from '@/ui/EmptyState';
 import { useManagedTabs } from '../../shared/ui/tabs';
 import { useConfirmDialog } from '@/ui/useConfirmDialog';
+import { fetchVoiceCloneStatus } from '../voice-cloning/api';
 import type { CharacterProfile, GenerationSettings, VoiceOption, WorkspaceLayoutMode } from '@/types';
 import {
   deriveVoicesInspectorPriority,
@@ -152,6 +153,20 @@ export function VoicesWorkspace({
 }: VoicesWorkspaceProps) {
   const isDesktop = layoutMode === 'desktop';
   const { confirm: confirmAction, ConfirmDialog } = useConfirmDialog();
+
+  // Fetch voice-cloning feature flag
+  const [vcEnabled, setVcEnabled] = useState<boolean>(true);
+  useEffect(() => {
+    let cancelled = false;
+    fetchVoiceCloneStatus({ baseUrl: backendBaseUrl ? backendBaseUrl : undefined })
+      .then((status) => {
+        if (!cancelled) setVcEnabled(status.voiceCloneEnabled !== false);
+      })
+      .catch(() => {
+        if (!cancelled) setVcEnabled(true);
+      });
+    return () => { cancelled = true; };
+  }, [backendBaseUrl]);
 
   const [voiceSearch, setVoiceSearch] = useState('');
   const [voiceFilterGender, setVoiceFilterGender] = useState<'All' | 'Male' | 'Female'>('All');
@@ -601,10 +616,21 @@ export function VoicesWorkspace({
                   {...modeTabs.getTabProps(item.id)}
                   className={`vf-voices-mode-btn ${isActive ? 'vf-voices-mode-btn--active' : ''}`}
                 >
-                  <span className="vf-voices-mode-icon">{item.icon}</span>
+                  <span className="vf-voices-mode-icon">
+                    {item.id === 'clone' && !vcEnabled ? <Lock size={16} /> : item.icon}
+                  </span>
                   <span className="vf-voices-mode-copy">
-                    <span className="vf-voices-mode-label">{item.label}</span>
-                    <span className="vf-voices-mode-detail">{item.detail}</span>
+                    <span className="vf-voices-mode-label">
+                      {item.label}
+                      {item.id === 'clone' && !vcEnabled && (
+                        <span className="ml-1.5 inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                          Not Available
+                        </span>
+                      )}
+                    </span>
+                    <span className="vf-voices-mode-detail">
+                      {item.id === 'clone' && !vcEnabled ? 'Unavailable' : item.detail}
+                    </span>
                   </span>
                 </button>
               );

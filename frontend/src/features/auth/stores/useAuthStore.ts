@@ -24,7 +24,7 @@ interface SessionUser {
 const sessionUserToProfile = (user: SessionUser): UserProfile => ({
   uid: user.id,
   googleId: user.id,
-  name: user.name || user.email || 'V FLOW AI User',
+  name: user.name || user.email || 'V-Flow AI User',
   email: user.email || '',
   role: user.role === 'admin' ? 'admin' : 'user',
   isAdmin: user.role === 'admin',

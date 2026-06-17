@@ -41,16 +41,46 @@ const normalizeSeverity = (severity: FrontendErrorSeverity | undefined): 'info' 
   return 'error';
 };
 
+// Breadcrumb ring buffer for API call tracing
+const MAX_BREADCRUMBS = 50;
+const breadcrumbs: Array<{ ts: string; event: string; meta?: Record<string, unknown> }> = [];
+
+/**
+ * Record a breadcrumb for API call tracing.
+ * Breadcrumbs are included with error reports for debugging context.
+ */
+export function addBreadcrumb(event: string, meta?: Record<string, unknown>): void {
+  breadcrumbs.push({ ts: new Date().toISOString(), event, meta });
+  if (breadcrumbs.length > MAX_BREADCRUMBS) {
+    breadcrumbs.shift();
+  }
+}
+
+/**
+ * Get the current breadcrumb trail for inclusion in error reports.
+ */
+function getBreadcrumbTrail(): Array<{ ts: string; event: string; meta?: Record<string, unknown> }> {
+  return [...breadcrumbs];
+}
+
 export const reportFrontendError = async (payload: FrontendErrorPayload): Promise<void> => {
   if (!isTelemetryEnabled() || !shouldSample()) return;
   const route = typeof window !== 'undefined' ? window.location.pathname : '';
+  const crumbs = getBreadcrumbTrail();
+
+  // Build metadata object — merge payload metadata with breadcrumbs if present
+  let metadata: Record<string, unknown> | undefined = payload.metadata ? { ...payload.metadata } : undefined;
+  if (crumbs.length > 0) {
+    metadata = { ...(metadata || {}), breadcrumbs: crumbs.map(c => ({ ts: c.ts, event: c.event })) };
+  }
+
   const normalized: FrontendErrorPayload = {
     message: String(payload.message || 'Unknown frontend error'),
     ...(payload.route || route ? { route: payload.route || route } : {}),
     ...(payload.component ? { component: payload.component } : {}),
     severity: normalizeSeverity(payload.severity),
     ...(payload.stack ? { stack: payload.stack } : {}),
-    ...(payload.metadata ? { metadata: payload.metadata } : {}),
+    ...(metadata ? { metadata } : {}),
   };
   try {
     await requestJson<{ ok: boolean }>(

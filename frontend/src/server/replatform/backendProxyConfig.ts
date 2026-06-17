@@ -1,4 +1,5 @@
 import { readEnvValue } from '../../shared/runtime/env';
+import { getEnv } from '../utils/env';
 
 const LOCAL_DEV_BACKEND_ORIGIN = 'http://127.0.0.1:7800';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']);
@@ -14,13 +15,13 @@ const normalizeBackendOrigin = (candidate: string): string => {
 };
 
 export const isProductionNodeEnv = (): boolean =>
-  String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production';
+  getEnv('NODE_ENV', 'development').toLowerCase() === 'production';
 
 export const readConfiguredLegacyBackendOriginValue = (): string =>
   readEnvValue(
-    process.env.VF_MEDIA_BACKEND_ORIGINS_JSON,
-    process.env.VF_MEDIA_BACKEND_URLS_JSON,
-    process.env.VF_MEDIA_BACKEND_URL,
+    getEnv('VF_MEDIA_BACKEND_ORIGINS_JSON'),
+    getEnv('VF_MEDIA_BACKEND_URLS_JSON'),
+    getEnv('VF_MEDIA_BACKEND_URL'),
   );
 
 export const hasConfiguredLegacyBackendOrigin = (): boolean =>

@@ -2,49 +2,907 @@
   "agent": "vf-1-scanner",
   "phase": 1,
   "archetype": "scanner",
-  "apps": [
+  "totalReactFiles": 1546,
+  "totalComponents": 735,
+  "totalPages": 67,
+  "entryPoints": [
     {
-      "name": "frontend",
-      "tsxFiles": 217,
-      "tsFiles": 335,
-      "totalFiles": 552,
-      "entryPoints": ["entry.client.tsx", "entry.server.tsx", "entry.worker.ts", "root.tsx", "routes.ts"],
-      "routes": 32,
-      "routeCategories": {"pages": 20, "api": 12}
+      "app": "frontend",
+      "type": "ssr-worker",
+      "files": {
+        "client": "frontend/app/entry.client.tsx",
+        "server": "frontend/app/entry.server.tsx",
+        "worker": "frontend/app/entry.worker.ts",
+        "root": "frontend/app/root.tsx",
+        "routes": "frontend/app/routes.ts",
+        "css": "frontend/app/globals.css",
+        "cookies": "frontend/app/cookies.ts",
+        "cache": "frontend/app/ssrCache.ts"
+      },
+      "description": "Hybrid SSR+SPA Cloudflare Pages app — SSR for public routes (landing, legal, billing, login), SPA for authenticated /app/* routes. Uses entry.worker.ts to route SPA requests to static index.html and SSR requests to the React Router handler. Includes CSP nonce, Sentry, streaming SSR, theme cookie pipeline, and Cloudflare Turnstile."
     },
     {
-      "name": "apps/studio",
-      "tsxFiles": 200,
-      "tsFiles": 324,
-      "totalFiles": 524,
-      "entryPoints": ["entry.client.tsx", "entry.server.tsx", "entry.worker.ts", "root.tsx", "routes.ts"],
-      "routes": 27,
-      "routeCategories": {"pages": 17, "api": 10}
+      "app": "apps/landing",
+      "type": "ssr-worker",
+      "files": {
+        "client": "apps/landing/app/entry.client.tsx",
+        "server": "apps/landing/app/entry.server.tsx",
+        "worker": "apps/landing/app/entry.worker.ts",
+        "root": "apps/landing/app/root.tsx",
+        "routes": "apps/landing/app/routes.ts",
+        "css": "apps/landing/app/globals.css",
+        "seo": "apps/landing/app/seo.config.ts"
+      },
+      "description": "Dedicated SSR Worker for SEO-optimized public pages. Uses entry.worker.ts with Cloudflare Rate Limiting bindings. Has /health endpoint for uptime monitoring. Simpler CSP, no theme cookie pipeline, no SPA routing."
     },
     {
-      "name": "apps/landing",
-      "tsxFiles": 120,
-      "tsFiles": 195,
-      "totalFiles": 315,
-      "entryPoints": ["entry.client.tsx", "entry.server.tsx", "entry.worker.ts", "root.tsx", "routes.ts"],
-      "routes": 11,
-      "routeCategories": {"pages": 7, "api": 4}
+      "app": "apps/studio",
+      "type": "spa-only",
+      "files": {
+        "client": "apps/studio/app/entry.client.tsx",
+        "root": "apps/studio/app/root.tsx",
+        "routes": "apps/studio/app/routes.ts",
+        "css": "apps/studio/app/globals.css"
+      },
+      "description": "SPA-only Cloudflare Pages app — no entry.server.tsx or entry.worker.ts. Client-side rendering only. Serves authenticated /app/* workspace routes."
     }
   ],
-  "totalReactFiles": 537,
-  "totalTsFiles": 854,
-  "totalFiles": 1391,
-  "totalComponents": 350,
-  "totalPages": 44,
-  "entryPoints": [
-    {"app":"frontend","files":["entry.client.tsx","entry.server.tsx","entry.worker.ts","root.tsx","routes.ts"]},
-    {"app":"apps/studio","files":["entry.client.tsx","entry.server.tsx","entry.worker.ts","root.tsx","routes.ts"]},
-    {"app":"apps/landing","files":["entry.client.tsx","entry.server.tsx","entry.worker.ts","root.tsx","routes.ts"]}
+  "componentTree": [
+    {
+      "name": "Root Shell",
+      "path": "frontend/app/root.tsx",
+      "type": "layout",
+      "children": [
+        {
+          "name": "DevCanonicalHostRedirect",
+          "path": "frontend/src/components/DevCanonicalHostRedirect.tsx",
+          "type": "utility"
+        },
+        {
+          "name": "ServiceWorkerRegistrar",
+          "path": "frontend/src/components/ServiceWorkerRegistrar.tsx",
+          "type": "utility"
+        },
+        {
+          "name": "FullAppProviders",
+          "path": "frontend/src/app/providers/FullAppProviders.tsx",
+          "type": "provider",
+          "children": [
+            {
+              "name": "UserProvider",
+              "path": "frontend/src/features/auth/context/UserContext.ts",
+              "type": "context"
+            },
+            {
+              "name": "NotificationProvider",
+              "path": "frontend/src/shared/notifications/NotificationProvider.tsx",
+              "type": "provider"
+            },
+            {
+              "name": "ThemeWatcher",
+              "path": "frontend/src/app/providers/ThemeWatcher.tsx",
+              "type": "hook"
+            },
+            {
+              "name": "NotificationUI",
+              "path": "frontend/src/shared/notifications/NotificationUI.tsx",
+              "type": "ui"
+            }
+          ]
+        },
+        {
+          "name": "ThemeStoreHydration",
+          "path": "frontend/app/root.tsx",
+          "type": "hydration",
+          "inline": true
+        },
+        { "name": "Outlet", "type": "router-outlet" }
+      ]
+    },
+    {
+      "name": "Public Routes",
+      "type": "route-group",
+      "routes": [
+        {
+          "path": "/ (index)",
+          "component": "LandingRoute → PublicLandingPage",
+          "file": "frontend/app/routes/landing.tsx"
+        },
+        {
+          "path": "/landing",
+          "component": "LandingRoute → PublicLandingPage",
+          "file": "frontend/app/routes/landing.tsx"
+        },
+        {
+          "path": "/landing/:tab",
+          "component": "LandingRoute → PublicLandingPage (tabbed)",
+          "file": "frontend/app/routes/landing.tsx"
+        },
+        {
+          "path": "/billing",
+          "component": "BillingPageRoute",
+          "file": "frontend/app/routes/billing.tsx"
+        },
+        {
+          "path": "/legal",
+          "component": "LegalPageRoute",
+          "file": "frontend/app/routes/legal.tsx"
+        },
+        {
+          "path": "/legal/:slug",
+          "component": "LegalPageRoute (slug)",
+          "file": "frontend/app/routes/legal.tsx"
+        },
+        {
+          "path": "/offline",
+          "component": "OfflinePageRoute",
+          "file": "frontend/app/routes/offline.tsx"
+        },
+        {
+          "path": "/app/login",
+          "component": "LoginPageRoute",
+          "file": "frontend/app/routes/login.tsx"
+        },
+        {
+          "path": "/upcoming-soon",
+          "component": "UpcomingSoonPage",
+          "file": "frontend/app/routes/upcoming-soon.tsx"
+        }
+      ]
+    },
+    {
+      "name": "App Shell Layout",
+      "path": "frontend/app/routes/layouts/app-shell-layout.tsx",
+      "type": "layout",
+      "children": [
+        {
+          "name": "AppShellVisualBootstrap",
+          "path": "frontend/src/app/providers/AppShellVisualBootstrap.tsx",
+          "type": "bootstrap"
+        },
+        {
+          "name": "LiveWallpaper",
+          "path": "frontend/src/components/LiveWallpaper.tsx",
+          "type": "ui",
+          "lazy": true
+        },
+        {
+          "name": "AppErrorBoundary",
+          "path": "frontend/src/app/errors/AppErrorBoundary.tsx",
+          "type": "error-boundary",
+          "children": [
+            {
+              "name": "UiV2FlagProvider",
+              "path": "frontend/src/features/feature-flags/UiV2FlagContext.tsx",
+              "type": "provider",
+              "children": [
+                { "name": "Outlet (auth-guard)", "type": "router-outlet" },
+                {
+                  "name": "GenerationIndicator",
+                  "path": "frontend/src/features/studio/v2/GenerationIndicator.tsx",
+                  "type": "ui",
+                  "lazy": true
+                },
+                {
+                  "name": "CommandPalette",
+                  "path": "frontend/src/features/app-chrome/CommandPalette.tsx",
+                  "type": "ui",
+                  "lazy": true
+                },
+                {
+                  "name": "AppToaster",
+                  "path": "frontend/src/features/app-chrome/AppToaster.tsx",
+                  "type": "ui"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Auth Guard Layout",
+      "path": "frontend/app/routes/layouts/auth-guard.tsx",
+      "type": "layout",
+      "description": "Server-side auth check via requireServerUser(). Redirects to /app/login if unauthenticated.",
+      "children": [
+        {
+          "name": "Authenticated Workspace Routes",
+          "type": "route-group",
+          "routes": [
+            {
+              "path": "/app/onboarding",
+              "component": "OnboardingRoutePage",
+              "file": "frontend/app/routes/onboarding.tsx"
+            },
+            {
+              "path": "/app/user-id-setup",
+              "component": "UserIdSetupRoutePage",
+              "file": "frontend/app/routes/user-id-setup.tsx"
+            },
+            {
+              "path": "/app/profile",
+              "component": "ProfileRoutePage",
+              "file": "frontend/app/routes/profile.tsx"
+            },
+            {
+              "path": "/app/account",
+              "component": "AccountPage",
+              "file": "frontend/app/routes/account.tsx"
+            },
+            {
+              "path": "/app/studio",
+              "component": "WorkspaceStudioRoute",
+              "file": "frontend/app/routes/workspace-studio.tsx",
+              "children": [
+                {
+                  "name": "WorkspaceRouteEntryScreen",
+                  "path": "frontend/src/app/workspace/WorkspaceRouteEntryScreen.tsx",
+                  "type": "entry"
+                },
+                {
+                  "name": "WorkspaceMainApp",
+                  "path": "frontend/src/app/workspace/WorkspaceMainApp.tsx",
+                  "type": "container"
+                },
+                {
+                  "name": "MainApp (Legacy)",
+                  "path": "frontend/src/app/workspace/MainApp.tsx",
+                  "type": "container"
+                },
+                {
+                  "name": "StudioShellV2",
+                  "path": "frontend/src/features/studio/v2/StudioShellV2.tsx",
+                  "type": "page"
+                }
+              ]
+            },
+            {
+              "path": "/app/billing",
+              "component": "WorkspaceBillingRoute",
+              "file": "frontend/app/routes/workspace-billing.tsx",
+              "children": [
+                {
+                  "name": "WorkspaceRouteEntryScreen",
+                  "path": "frontend/src/app/workspace/WorkspaceRouteEntryScreen.tsx",
+                  "type": "entry"
+                },
+                {
+                  "name": "WorkspaceMainApp → MainApp",
+                  "path": "frontend/src/app/workspace/MainApp.tsx",
+                  "type": "container"
+                },
+                {
+                  "name": "BillingSurface",
+                  "path": "frontend/src/features/billing/surface/BillingSurface.tsx",
+                  "type": "page"
+                },
+                {
+                  "name": "BillingModal",
+                  "path": "frontend/src/features/billing/components/BillingModal.tsx",
+                  "type": "modal"
+                }
+              ]
+            },
+            {
+              "path": "/app/voices",
+              "component": "WorkspaceVoicesRoute",
+              "file": "frontend/app/routes/workspace-voices.tsx",
+              "children": [
+                { "name": "WorkspaceRouteEntryScreen", "type": "entry" },
+                { "name": "WorkspaceMainApp → MainApp", "type": "container" },
+                {
+                  "name": "VoicesWorkspace",
+                  "path": "frontend/src/features/voices/VoicesWorkspace.tsx",
+                  "type": "page"
+                },
+                {
+                  "name": "VoiceCloningTabContent",
+                  "path": "frontend/src/features/voice-cloning/VoiceCloningTabContent.tsx",
+                  "type": "page"
+                }
+              ]
+            },
+            {
+              "path": "/app/admin",
+              "component": "WorkspaceAdminRoute",
+              "file": "frontend/app/routes/workspace-admin.tsx"
+            },
+            {
+              "path": "/app/settings",
+              "component": "WorkspaceSettingsRoute",
+              "file": "frontend/app/routes/workspace-settings.tsx"
+            },
+            {
+              "path": "/app/runs",
+              "component": "WorkspaceRunsRoute",
+              "file": "frontend/app/routes/workspace-runs.tsx"
+            },
+            {
+              "path": "/app/*",
+              "component": "WorkspaceCatchallRoute (404 Coming Soon)",
+              "file": "frontend/app/routes/workspace-catchall.tsx"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "API Routes",
+      "type": "route-group",
+      "routes": [
+        {
+          "path": "/api/auth/*",
+          "handler": "api.auth.ts",
+          "type": "auth-handler"
+        },
+        {
+          "path": "/api/v2/account/*",
+          "handler": "api.v2.account.ts",
+          "type": "api-handler"
+        },
+        {
+          "path": "/api/v2/billing/*",
+          "handler": "api.v2.billing.ts",
+          "type": "api-handler"
+        },
+        {
+          "path": "/api/v2/tts/*",
+          "handler": "api.v2.tts.ts",
+          "type": "api-handler"
+        },
+        {
+          "path": "/api/v2/ai/*",
+          "handler": "api.v2.ai.ts",
+          "type": "api-handler"
+        },
+        {
+          "path": "/api/v2/ops/*",
+          "handler": "api.v2.ops.ts",
+          "type": "api-handler"
+        },
+        {
+          "path": "/api/v2/admin/*",
+          "handler": "api.v2.admin.ts",
+          "type": "api-handler"
+        },
+        {
+          "path": "/api/v2/voice-clone/*",
+          "handler": "api.v2.voiceClone.ts",
+          "type": "api-handler"
+        }
+      ]
+    },
+    {
+      "name": "Feature Modules (frontend/src/features/)",
+      "type": "module-group",
+      "features": [
+        {
+          "name": "studio",
+          "components": [
+            "StudioShellV2",
+            "EditorPane",
+            "GenerationDock",
+            "VoicePickerDrawer",
+            "MixPanel",
+            "HistoryPanel",
+            "PresetsPanel",
+            "TranslatePanel",
+            "SettingsPanel",
+            "GenerationIndicator"
+          ],
+          "stores": ["useStudioStore", "useAudioStore", "useRuntimeStore"],
+          "hooks": 9
+        },
+        {
+          "name": "voice-cloning",
+          "components": [
+            "VoiceCloneModal",
+            "VoiceCloningTabContent",
+            "VoiceClonePreviewPlayer",
+            "VoiceCloneTaskProgressCard"
+          ],
+          "sections": [
+            "CloningInterface",
+            "CloningResultCard",
+            "StemExtractionSection",
+            "StemInterface",
+            "StemResultCard",
+            "VoiceLibrarySection",
+            "VoiceTrainingSection",
+            "WorkspaceRail"
+          ],
+          "hooks": ["useVoiceCloning", "useStemExtraction", "useVoiceLibrary"]
+        },
+        {
+          "name": "workspace",
+          "components": [
+            "WorkspaceHeader",
+            "SidebarRail",
+            "MobileNavDrawer",
+            "AppearancePopover"
+          ],
+          "stores": ["useUiStore", "useCharacterStore"]
+        },
+        {
+          "name": "auth",
+          "components": [
+            "AuthPanel",
+            "BrandingPanel",
+            "CanvasWallpaper",
+            "FuturisticAuthScreen",
+            "GlassCard"
+          ],
+          "context": "UserContext",
+          "store": "useAuthStore"
+        },
+        {
+          "name": "billing",
+          "components": ["BillingModal", "BillingSurface"],
+          "store": "useBillingStore",
+          "pages": ["AppBillingPage", "PremiumBillingPage", "PublicBillingPage"]
+        },
+        {
+          "name": "admin",
+          "pages": [
+            "AdminDashboardPage",
+            "AdminUsersPage",
+            "AdminCouponsPage",
+            "AdminMoneyPage",
+            "AdminOpsPage",
+            "AdminRuntimePage",
+            "AdminSafetyPage"
+          ],
+          "panels": 8
+        },
+        {
+          "name": "account",
+          "sections": [
+            "AccountSection",
+            "ActivitySection",
+            "BillingSection",
+            "PreferencesSection",
+            "SecuritySection",
+            "SupportSection",
+            "UsageSection"
+          ]
+        },
+        {
+          "name": "landing",
+          "components": [
+            "PublicLandingPage",
+            "MarketingLandingV2",
+            "LandingShell",
+            "LandingOverviewView",
+            "LandingDirectionView",
+            "LandingPrimeScenesView",
+            "LandingSingleVoiceView",
+            "LandingCallToAction",
+            "LandingLayout",
+            "SeoMetaTags"
+          ],
+          "css-parts": 16
+        },
+        { "name": "legal", "components": ["LegalCenter", "LegalLinks"] },
+        { "name": "voice", "components": ["VoicesWorkspace"] },
+        { "name": "settings", "components": ["SettingsPageV2"] },
+        { "name": "onboarding", "components": ["Onboarding"] },
+        { "name": "profile", "components": ["Profile"] },
+        { "name": "user-id-setup", "components": ["UserIdSetup"] },
+        { "name": "notifications", "components": ["NotificationCenter"] },
+        { "name": "wallet", "components": ["WalletView"] },
+        {
+          "name": "assistant",
+          "hooks": ["useAssistant"],
+          "stores": ["useAssistantStore"]
+        },
+        {
+          "name": "characters",
+          "hooks": ["useCharacterManagement"],
+          "stores": ["useCharacterStore"]
+        },
+        { "name": "feature-flags", "components": ["UiV2FlagContext"] },
+        { "name": "app-chrome", "components": ["AppToaster", "CommandPalette"] }
+      ]
+    },
+    {
+      "name": "UI Design System (frontend/src/ui/)",
+      "type": "design-system",
+      "components": [
+        "Avatar",
+        "Badge",
+        "Button",
+        "Card",
+        "Chip",
+        "ConfirmationDialog",
+        "Dialog",
+        "EmptyState",
+        "GlassPanel",
+        "IconButton",
+        "Input",
+        "Kbd",
+        "Popover",
+        "ProgressRing",
+        "RouteErrorBoundary",
+        "RouteLoadingFallback",
+        "RouteLoadingShell",
+        "Select",
+        "Sheet",
+        "Skeleton",
+        "Slider",
+        "Spinner",
+        "Switch",
+        "Tabs",
+        "Textarea",
+        "Tooltip"
+      ]
+    },
+    {
+      "name": "App Providers (frontend/src/app/providers/)",
+      "type": "provider-group",
+      "components": [
+        "FullAppProviders",
+        "AppProviders",
+        "AppShellVisualBootstrap",
+        "ThemeWatcher"
+      ]
+    },
+    {
+      "name": "Server Modules (frontend/src/server/)",
+      "type": "server-group",
+      "modules": [
+        "auth",
+        "db",
+        "account",
+        "admin",
+        "ai",
+        "jobs",
+        "middleware",
+        "observability",
+        "ops",
+        "replatform",
+        "services",
+        "studio",
+        "support",
+        "tts",
+        "utils",
+        "validation",
+        "vertex",
+        "voiceClone",
+        "workers"
+      ],
+      "totalFiles": 50
+    },
+    {
+      "name": "Shared Modules (frontend/src/shared/)",
+      "type": "shared-group",
+      "modules": [
+        "api",
+        "audio",
+        "auth",
+        "billing",
+        "browserMl",
+        "components",
+        "config",
+        "errors",
+        "hooks",
+        "media",
+        "notifications",
+        "prompts",
+        "runtime",
+        "security",
+        "sentry",
+        "settings",
+        "storage",
+        "studio",
+        "telemetry",
+        "theme",
+        "ui",
+        "utils",
+        "voices",
+        "workers",
+        "workspace"
+      ],
+      "totalFiles": 80
+    },
+    {
+      "name": "Services (frontend/src/services/)",
+      "type": "service-group",
+      "totalFiles": 71,
+      "includes": [
+        "geminiService",
+        "ttsGatewayJobService",
+        "studioDraftService",
+        "authClient",
+        "cloudTtsService",
+        "r2AudioCacheService",
+        "admin services (27 files)",
+        "gemini services (7 files)"
+      ]
+    }
   ],
-  "componentHierarchy": "root.tsx → FullAppProviders (UserProvider, NotificationProvider, ThemeWatcher) → Outlet → Public/Layout routes → AuthGuard → App shell with StudioShellV2, AccountCommandCenter, AdminPanel etc.",
   "fileStructureIssues": [
-    "frontend has a flat src/ with many feature folders but no clear domain boundary between app/ and src/",
-    "apps/studio and apps/landing follow similar structure to frontend/ — some code duplication possible"
+    {
+      "severity": "critical",
+      "category": "code-duplication",
+      "title": "Near-identical source code duplicated across frontend/, apps/landing/, and apps/studio/",
+      "detail": "All three apps contain full copies of src/components/ (18 files), src/ui/ (31 files), src/services/ (37+ files), src/shared/ (26+ subdirectories, 80+ files), src/features/ (20+ feature areas), src/app/ workspace components, and src/server/ (18+ directories). The frontend/ app (758 files) appears to be the original monolith from which apps/landing/ (297 files) and apps/studio/ (491 files) were extracted, but the original was never cleaned up.",
+      "impact": "~800% maintenance overhead — any bug fix or feature change to shared code must be applied to all 3 copies independently. Risk of behavioral divergence.",
+      "recommendation": "Extract truly shared code into packages/shared/ and configure each app to import from there. Remove the duplicated src/ directories from apps/landing/ and apps/studio/ once they import from the shared package."
+    },
+    {
+      "severity": "high",
+      "category": "architectural",
+      "title": "frontend/ app is a monolith containing all features (public + authenticated + admin)",
+      "detail": "The frontend/ app (758 TS/TSX files) contains the landing page code, billing/legal routes, studio workspace, admin panels, and full server stack all in one bundle. This was the original app before extraction, but it still ships everything.",
+      "impact": "Larger Worker bundle size, slower cold starts, unnecessary code shipped to users who only see public pages.",
+      "recommendation": "If frontend/ continues to be deployed, remove the duplicate code paths that are now served by apps/landing/ (public SSR) and apps/studio/ (SPA). Or deprecate frontend/ and deploy landing + studio independently."
+    },
+    {
+      "severity": "high",
+      "category": "architectural",
+      "title": "apps/studio/ has no SSR entry points — pure SPA",
+      "detail": "apps/studio/ has no entry.server.tsx or entry.worker.ts. It relies entirely on client-side rendering. The Cloudflare Pages deployment model for studio is unclear — it may be served statically via the functions/ directory (which only has 2 JS files).",
+      "impact": "No SSR for authenticated pages means no SEO for public-facing workspace content, slower initial load, no streaming, no CSP noncing from server.",
+      "recommendation": "Either add a minimal SSR entry for the studio app, or confirm that the studio is intentionally SPA-only and document the deployment model (e.g., served via frontend/ entry.worker.ts SPA routing)."
+    },
+    {
+      "severity": "medium",
+      "category": "inconsistency",
+      "title": "Rate limiting only implemented in apps/landing/ entry.worker.ts",
+      "detail": "The landing app (apps/landing/app/entry.worker.ts) has Cloudflare Rate Limiting bindings for TTS, voice clone, auth, admin, and general API routes. The frontend/ entry.worker.ts does NOT have rate limiting.",
+      "impact": "If frontend/ app is deployed with a domain, API routes are unprotected from abuse. Attackers could bypass rate limits by targeting the frontend domain instead of the landing domain.",
+      "recommendation": "Port the rate limiting logic from apps/landing/app/entry.worker.ts to frontend/app/entry.worker.ts, or deprecate frontend/ and route all traffic through landing."
+    },
+    {
+      "severity": "medium",
+      "category": "inconsistency",
+      "title": "Unique /health endpoint only in apps/landing/",
+      "detail": "The landing app has a /health route (apps/landing/app/routes/health.ts) that checks database connectivity. Neither frontend/ nor apps/studio/ have health check endpoints.",
+      "impact": "Monitoring and uptime checking can only target the landing app. If frontend/ or studio are deployed independently, there's no health check.",
+      "recommendation": "Add health check endpoints to frontend/ and apps/studio/ if they are independently deployed, or route all health checks through the landing domain."
+    },
+    {
+      "severity": "medium",
+      "category": "code-quality",
+      "title": "Dual studio UI implementations: legacy vs v2",
+      "detail": "The studio feature has a legacy implementation (frontend/src/features/studio/components/StudioShell.tsx + frontend/src/app/workspace/MainApp.tsx) and a v2 implementation (frontend/src/features/studio/v2/StudioShellV2.tsx). The WorkspaceRouteEntryScreen loads WorkspaceMainApp → MainApp (legacy) with a lazy import.",
+      "impact": "Dead code path likely — the legacy MainApp may be unreachable but still in the bundle. Confusing developer experience.",
+      "recommendation": "Audit which StudioShell is actually rendered at runtime. Remove the unused legacy implementation and its dependencies."
+    },
+    {
+      "severity": "low",
+      "category": "empty-directories",
+      "title": "Empty app/library directories",
+      "detail": "frontend/src/app/library/ and apps/studio/src/app/library/ exist but are empty.",
+      "impact": "Negligible — but suggests incomplete refactoring.",
+      "recommendation": "Remove empty directories or add a placeholder README explaining the intended purpose."
+    },
+    {
+      "severity": "low",
+      "category": "code-duplication",
+      "title": "Duplicated UI primitive implementations across apps",
+      "detail": "The frontend/app/routes/ landing and studio apps both have frontend/src/ui/ directories with identical implementations of 26+ UI primitives (Button, Card, Dialog, etc.). The shared/src/ui/ directory at the monorepo root (packages/ shared/) may be the intended canonical source.",
+      "impact": "Minor maintenance burden. UI changes must be applied to all 3 copies.",
+      "recommendation": "Consolidate all UI primitives into a single source of truth (e.g., packages/ui/) and import from there."
+    }
   ],
-  "score": 85
+  "appComparison": {
+    "frontend": {
+      "totalTsTsxFiles": 758,
+      "tsxFiles": 235,
+      "tsFiles": 523,
+      "sourceAppFiles": 40,
+      "sourceSrcFiles": 509,
+      "testFiles": 109,
+      "hasSSR": true,
+      "hasWorker": true,
+      "hasRateLimiting": false,
+      "hasHealthEndpoint": false,
+      "features": [
+        "studio",
+        "voice-cloning",
+        "voices",
+        "account",
+        "admin",
+        "app-chrome",
+        "app",
+        "assistant",
+        "auth",
+        "billing",
+        "characters",
+        "feature-flags",
+        "landing",
+        "legal",
+        "notifications",
+        "onboarding",
+        "profile",
+        "settings",
+        "user-id-setup",
+        "wallet",
+        "workspace"
+      ],
+      "uniqueFiles": [
+        "frontend/app/ssrCache.ts",
+        "frontend/app/cookies.ts",
+        "frontend/tests/ (109 files)",
+        "frontend/scripts/ (20 files)",
+        "frontend/drizzle/ (migrations)"
+      ]
+    },
+    "apps/landing": {
+      "totalTsTsxFiles": 297,
+      "tsxFiles": 114,
+      "tsFiles": 183,
+      "hasSSR": true,
+      "hasWorker": true,
+      "hasRateLimiting": true,
+      "hasHealthEndpoint": true,
+      "features": [
+        "auth",
+        "billing",
+        "characters",
+        "feature-flags",
+        "landing",
+        "legal",
+        "profile"
+      ],
+      "uniqueFiles": [
+        "apps/landing/app/seo.config.ts",
+        "apps/landing/app/routes/health.ts"
+      ]
+    },
+    "apps/studio": {
+      "totalTsTsxFiles": 491,
+      "tsxFiles": 183,
+      "tsFiles": 308,
+      "hasSSR": false,
+      "hasWorker": false,
+      "hasRateLimiting": false,
+      "hasHealthEndpoint": false,
+      "features": [
+        "studio",
+        "voice-cloning",
+        "voices",
+        "account",
+        "admin",
+        "app-chrome",
+        "app",
+        "assistant",
+        "auth",
+        "billing",
+        "characters",
+        "feature-flags",
+        "legal",
+        "notifications",
+        "onboarding",
+        "profile",
+        "settings",
+        "user-id-setup",
+        "wallet",
+        "workspace"
+      ],
+      "uniqueFiles": []
+    }
+  },
+  "routingStructure": [
+    {
+      "app": "frontend",
+      "type": "hybrid-ssr-spa",
+      "totalRoutes": 30,
+      "routes": {
+        "public": [
+          "/ (index)",
+          "/landing",
+          "/landing/:tab",
+          "/billing",
+          "/legal",
+          "/legal/:slug",
+          "/offline",
+          "/app/login",
+          "/upcoming-soon"
+        ],
+        "api": [
+          "/api/auth/*",
+          "/api/v2/account/*",
+          "/api/v2/billing/*",
+          "/api/v2/tts/*",
+          "/api/v2/ai/*",
+          "/api/v2/ops/*",
+          "/api/v2/admin/*",
+          "/api/v2/voice-clone/*"
+        ],
+        "static": ["/robots.txt", "/sitemap.xml"],
+        "app-authenticated": [
+          "/app/onboarding",
+          "/app/user-id-setup",
+          "/app/profile",
+          "/app/account",
+          "/app/studio",
+          "/app/billing",
+          "/app/voices",
+          "/app/admin",
+          "/app/settings",
+          "/app/runs"
+        ],
+        "app-catchall": ["/app/* (Coming Soon 404)"],
+        "utility": [
+          "/redirect-old-paths",
+          "/* (wildcard redirect → legacy-redirect.tsx)"
+        ]
+      },
+      "layouts": [
+        "app-shell-layout.tsx (App shell with Wallpaper, ErrorBoundary, UiV2FlagProvider)",
+        "auth-guard.tsx (Server-side auth enforcement)"
+      ]
+    },
+    {
+      "app": "apps/landing",
+      "type": "ssr-only",
+      "totalRoutes": 15,
+      "routes": {
+        "public": [
+          "/ (index)",
+          "/landing",
+          "/landing/:tab",
+          "/billing",
+          "/legal",
+          "/legal/:slug",
+          "/offline",
+          "/app/login"
+        ],
+        "api": ["/api/auth/*"],
+        "static": ["/robots.txt", "/sitemap.xml"],
+        "health": ["/health"],
+        "utility": [
+          "/upcoming-soon",
+          "/redirect-old-paths",
+          "/* (wildcard redirect)"
+        ]
+      }
+    },
+    {
+      "app": "apps/studio",
+      "type": "spa-only",
+      "totalRoutes": 17,
+      "routes": {
+        "app-authenticated": [
+          "/app/onboarding",
+          "/app/user-id-setup",
+          "/app/profile",
+          "/app/account",
+          "/app/studio",
+          "/app/billing",
+          "/app/voices",
+          "/app/admin",
+          "/app/settings",
+          "/app/runs"
+        ],
+        "app-index": ["/app (index → account)"],
+        "app-catchall": ["/app/* (catchall)"],
+        "api": [
+          "/api/auth/*",
+          "/api/v2/account/*",
+          "/api/v2/billing/*",
+          "/api/v2/tts/*",
+          "/api/v2/ai/*",
+          "/api/v2/ops/*",
+          "/api/v2/admin/*",
+          "/api/v2/voice-clone/*"
+        ],
+        "utility": ["/redirect-old-paths", "/* (wildcard redirect)"]
+      },
+      "layouts": ["app-shell-layout.tsx", "auth-guard.tsx"]
+    }
+  ],
+  "score": 52,
+  "scoreBreakdown": {
+    "fileDiscovery": 100,
+    "componentMapping": 95,
+    "routingAnalysis": 95,
+    "entryPointAnalysis": 100,
+    "structureHealth": 15,
+    "deduplicationStatus": 5,
+    "architecturalClarity": 25
+  }
 }

@@ -37,11 +37,11 @@ export function TranslatePanel({
       let suffix = "";
       const selected = LANGUAGES.find((l) => l.code === targetLang)?.name ?? "Spanish";
       if (targetLang === "es") {
-        suffix = "\n\n[Traducción al Español]\nEste es tu script traducido con V FLOW AI.";
+        suffix = "\n\n[Traducción al Español]\nEste es tu script traducido con V-Flow AI.";
       } else if (targetLang === "fr") {
-        suffix = "\n\n[Traduction Française]\nCeci est votre script traduit avec V FLOW AI.";
+        suffix = "\n\n[Traduction Française]\nCeci est votre script traduit avec V-Flow AI.";
       } else {
-        suffix = `\n\n[Translated to ${selected}]\nThis is your script translated with V FLOW AI.`;
+        suffix = `\n\n[Translated to ${selected}]\nThis is your script translated with V-Flow AI.`;
       }
 
       onApplyTranslation(currentText + suffix);
@@ -83,7 +83,7 @@ export function TranslatePanel({
         <div className="space-y-3">
           <h4 className="text-xs font-semibold text-[var(--vf-color-text-muted)]">Translation Settings</h4>
           <p className="text-xs text-[var(--vf-color-text-muted)]/60 leading-relaxed">
-            V FLOW AI utilizes advanced translation models to accurately localize scripts while preserving speaker dialogue blocks and contextual annotations.
+            V-Flow AI utilizes advanced translation models to accurately localize scripts while preserving speaker dialogue blocks and contextual annotations.
           </p>
           <div className="bg-white/3 border border-white/5 rounded-xl p-3 text-xs text-[var(--vf-color-text-muted)]/80">
             <strong>Format Note:</strong> Multi-speaker prefixes like <code>[Narrator]:</code> will be kept intact so dialogue synthesis mapping works correctly.

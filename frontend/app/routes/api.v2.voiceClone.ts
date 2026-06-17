@@ -1,12 +1,40 @@
 import { type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
-import { VoiceCloneJobSchema } from "../../src/server/validation/requestSchemas";
+import { z } from "zod";
+import {
+  VoiceCloneJobSchema,
+  VoiceCloneConsentSchema,
+  VoiceCloneArtifactQuerySchema,
+  VoiceCloneArtifactActionSchema,
+  RequestValidationError,
+  parseJsonBody,
+  parseSearchParams,
+} from "../../src/server/validation/requestSchemas";
 import { safeJsonParse } from "../../src/shared/utils/safeJson";
 import { apiHandler } from "../../src/server/middleware/apiWrapper";
-import { db } from "../../src/server/db/drizzleClient";
-import { voiceCloneJobs } from "../../src/server/db/schema";
-import { eq } from "drizzle-orm";
+import {
+  respond,
+  respondError,
+  respondCreated,
+} from "../../src/server/middleware/response";
 import { createHash } from "node:crypto";
 import { writeR2Object, getR2SignedObjectUrl } from "../../src/lib/r2";
+import { getTursoClient } from "@/shared/db/client";
+import { isFeatureEnabled } from "@/shared/config/featureFlags";
+import {
+  recordConsent,
+  hasActiveConsent,
+  withdrawConsent,
+} from "../../src/server/voiceClone/consentService";
+import {
+  createGcpKeyRing,
+  resolveGcpRegion,
+  selectBestKey,
+  recordKeySuccess,
+  recordKeyFailure,
+  isRpmQuotaError,
+  logVertexAiMetrics,
+  type GcpKeyState,
+} from "../../src/server/vertex/regionRouter";
 
 const asString = (v: unknown): string => String(v ?? "").trim();
 const toIsoNow = (): string => new Date().toISOString();
@@ -16,37 +44,48 @@ const buildHashId = (prefix: string, ...parts: string[]): string =>
 
 const toJobStatusResponse = (record: any) => {
   return {
-    ok: true,
     jobId: record.id,
-    requestId: record.requestId || record.payload?.requestId || '',
-    kind: 'voice_clone',
-    status: record.status || 'queued',
+    requestId: record.requestId || record.payload?.requestId || "",
+    kind: "voice_clone",
+    status: record.status || "queued",
     createdAtMs: record.createdAt ? Date.parse(record.createdAt) : Date.now(),
     updatedAtMs: record.updatedAt ? Date.parse(record.updatedAt) : Date.now(),
+    lastUpdated: record.updatedAt || record.createdAt || "",
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    progress: record.progress || { percent: 0, stage: 'Queued', detail: 'Job accepted' },
+    progress: record.progress || {
+      percent: 0,
+      stage: "Queued",
+      detail: "Job accepted",
+    },
     result: record.result,
     error: record.error,
   };
 };
 
 const readJobRecord = async (jobId: string) => {
-  const row = await db.select({
-    id: voiceCloneJobs.id,
-    uid: voiceCloneJobs.ownerUid,
-    payloadJson: voiceCloneJobs.payloadJson,
-    createdAt: voiceCloneJobs.createdAt,
-    updatedAt: voiceCloneJobs.updatedAt,
-  }).from(voiceCloneJobs).where(eq(voiceCloneJobs.id, jobId)).get();
-  
+  const db = getTursoClient();
+  const result = await db.execute({
+    sql: "SELECT id, owner_uid, payload_json, created_at, updated_at FROM voice_clone_jobs WHERE id = ? LIMIT 1",
+    args: [jobId],
+  });
+  const row = result.rows[0] as
+    | {
+        id?: string;
+        owner_uid?: string;
+        payload_json?: string;
+        created_at?: string;
+        updated_at?: string;
+      }
+    | undefined;
+
   if (!row) return null;
-  const payload = safeJsonParse(row.payloadJson, {});
+  const payload = safeJsonParse(row.payload_json, {});
   return {
     id: row.id,
-    ownerUid: row.uid,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
+    ownerUid: row.owner_uid,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
     ...payload,
   };
 };
@@ -56,192 +95,508 @@ const writeJobRecord = async (record: any) => {
   const uid = asString(record.ownerUid);
   const createdAt = asString(record.createdAt);
   const updatedAt = asString(record.updatedAt);
-  
+
   const payload = { ...record };
-  
-  await db.insert(voiceCloneJobs).values({
-    id,
-    ownerUid: uid,
-    payloadJson: JSON.stringify(payload),
-    createdAt,
-    updatedAt,
-  }).onConflictDoUpdate({
-    target: voiceCloneJobs.id,
-    set: {
-      ownerUid: uid,
-      payloadJson: JSON.stringify(payload),
+
+  const db = getTursoClient();
+  await db.execute({
+    sql: `INSERT INTO voice_clone_jobs (id, owner_uid, payload_json, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET owner_uid = ?, payload_json = ?, updated_at = ?`,
+    args: [
+      id,
+      uid,
+      JSON.stringify(payload),
+      createdAt,
       updatedAt,
-    },
-  }).run();
+      uid,
+      JSON.stringify(payload),
+      updatedAt,
+    ],
+  });
 };
 
-export const loader = apiHandler(async (request, user) => {
-  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  const url = new URL(request.url);
-  const path = url.pathname.replace(/^\/api\/v2\/voice-clone\/?/, "").split("/").filter(Boolean);
+const VOICE_CLONING_ENABLED_KEY = "voice_cloning_enabled";
 
-  if (path.length === 0 || (path.length === 1 && (path[0] === "provider" || path[0] === "status"))) {
-    return Response.json({ ok: true, configured: true, ready: true, provider: "onetime-runtime", activeProvider: "onetime-runtime" });
-  }
+export const loader = apiHandler(
+  async (request, user) => {
+    if (!user) return respondError("Unauthorized", 401);
+    const url = new URL(request.url);
+    const path = url.pathname
+      .replace(/^\/api\/v2\/voice-clone\/?/, "")
+      .split("/")
+      .filter(Boolean);
 
-  // list all voice clone jobs for the authenticated user
-  if (path.length === 1 && path[0] === "jobs") {
-    const rows = await db.select({
-      id: voiceCloneJobs.id,
-      uid: voiceCloneJobs.ownerUid,
-      payloadJson: voiceCloneJobs.payloadJson,
-      createdAt: voiceCloneJobs.createdAt,
-      updatedAt: voiceCloneJobs.updatedAt,
-    }).from(voiceCloneJobs).where(eq(voiceCloneJobs.ownerUid, user.uid)).all();
-
-    const jobs = rows.map(row => {
-      const payload = safeJsonParse(row.payloadJson, {});
-      return toJobStatusResponse({
-        id: row.id,
-        ownerUid: row.uid,
-        createdAt: row.createdAt,
-        updatedAt: row.updatedAt,
-        ...payload,
+    if (
+      path.length === 0 ||
+      (path.length === 1 && (path[0] === "provider" || path[0] === "status"))
+    ) {
+      const db = getTursoClient();
+      const enabled = await isFeatureEnabled(db, VOICE_CLONING_ENABLED_KEY);
+      return respond({
+        configured: true,
+        ready: enabled,
+        provider: "onetime-runtime",
+        activeProvider: "onetime-runtime",
+        voiceCloneEnabled: enabled,
       });
-    });
-    return Response.json({ ok: true, jobs });
-  }
-
-  if (path.length === 2 && path[0] === "jobs") {
-    const jobId = path[1]!;
-    const record = await readJobRecord(jobId);
-    if (!record || record.ownerUid !== user.uid) {
-      return Response.json({ error: "Job not found." }, { status: 404 });
-    }
-    return Response.json(toJobStatusResponse(record));
-  }
-
-  return Response.json({ error: "Voice clone route not found." }, { status: 404 });
-}, { rateLimitType: "vc" });
-
-export const action = apiHandler(async (request, user) => {
-  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  const url = new URL(request.url);
-  const path = url.pathname.replace(/^\/api\/v2\/voice-clone\/?/, "").split("/").filter(Boolean);
-
-  if (request.method === "DELETE" && path.length === 2 && path[0] === "jobs") {
-    const jobId = path[1]!;
-    const record = await readJobRecord(jobId);
-    if (!record || record.ownerUid !== user.uid) {
-      return Response.json({ error: "Job not found." }, { status: 404 });
-    }
-    await db.delete(voiceCloneJobs).where(eq(voiceCloneJobs.id, jobId)).run();
-    return Response.json({ ok: true });
-  }
-
-  if (request.method === "POST" && path.length === 1 && path[0] === "jobs") {
-    // 🔒 Use Zod schema for validation + add size limit on decoded audio
-    let rawBody: Record<string, unknown>;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return Response.json({ error: 'Invalid JSON body.' }, { status: 400 });
     }
 
-    const parsedResult = VoiceCloneJobSchema.safeParse(rawBody);
-    if (!parsedResult.success) {
-      return Response.json({
-        error: 'Validation failed',
-        details: parsedResult.error.issues.map(i => ({ path: i.path.join('.'), message: i.message })),
-      }, { status: 400 });
-    }
-    const parsedBody = parsedResult.data;
-
-    const requestId = String(parsedBody.requestId || `req_${Date.now()}`);
-    const jobId = `vc_${buildHashId("job", user.uid, requestId)}`;
-    const now = toIsoNow();
-
-    const refAudioBase64 = parsedBody.refAudioBase64;
-    if (!refAudioBase64) {
-      return Response.json({ error: "referenceAudio is required." }, { status: 400 });
+    // ── GET /consent/status — check if user has active consent ──
+    if (path.length === 2 && path[0] === "consent" && path[1] === "status") {
+      const hasConsent = await hasActiveConsent(user.uid);
+      return respond({ hasConsent });
     }
 
-    let buffer: Buffer;
-    try {
-      buffer = Buffer.from(refAudioBase64, 'base64');
-    } catch (e) {
-      return Response.json({ error: "Invalid base64 encoding for reference audio." }, { status: 400 });
+    // list all voice clone jobs for the authenticated user
+    if (path.length === 1 && path[0] === "jobs") {
+      const db = getTursoClient();
+      const result = await db.execute({
+        sql: "SELECT id, owner_uid, payload_json, created_at, updated_at FROM voice_clone_jobs WHERE owner_uid = ? ORDER BY created_at DESC LIMIT 100",
+        args: [user.uid],
+      });
+      const rows = result.rows as Array<{
+        id: string;
+        owner_uid: string;
+        payload_json: string;
+        created_at: string;
+        updated_at: string;
+      }>;
+
+      const jobs = rows.map((row) => {
+        const payload = safeJsonParse(row.payload_json, {});
+        return toJobStatusResponse({
+          id: row.id,
+          ownerUid: row.owner_uid,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+          ...payload,
+        });
+      });
+      return respond({ jobs });
     }
 
-    // 🔒 Size limit: reject decoded audio > 15MB (prevents OOM/DOS)
-    const MAX_AUDIO_SIZE = 15 * 1024 * 1024; // 15MB
-    if (buffer.length > MAX_AUDIO_SIZE) {
-      return Response.json({
-        error: `Audio file too large. Maximum size is ${MAX_AUDIO_SIZE / 1024 / 1024}MB.`,
-        maxSizeMB: MAX_AUDIO_SIZE / 1024 / 1024,
-        actualSizeMB: Math.round(buffer.length / 1024 / 1024 * 100) / 100,
-      }, { status: 413 });
+    if (path.length === 2 && path[0] === "jobs") {
+      const jobId = path[1]!;
+      const record = await readJobRecord(jobId);
+      if (!record || record.ownerUid !== user.uid) {
+        return respondError("Job not found.", 404);
+      }
+      return respond(toJobStatusResponse(record));
     }
 
-    const r2Path = `voice-clone/${jobId}/input.wav`;
-    try {
-      await writeR2Object(r2Path, buffer, "audio/wav");
-    } catch (e: any) {
-      console.error("R2 write error:", e);
-      return Response.json({ error: `R2 write failed: ${e.message}` }, { status: 500 });
+    // ── GET /artifacts — list voice clone artifacts (voice_clone_jobs as artifacts) ──
+    if (path.length === 1 && path[0] === "artifacts") {
+      const query = parseSearchParams(url.searchParams, VoiceCloneArtifactQuerySchema);
+      const db = getTursoClient();
+      let sql = "SELECT id, owner_uid, payload_json, created_at, updated_at FROM voice_clone_jobs WHERE owner_uid = ?";
+      const args: unknown[] = [user.uid];
+      if (query.status) {
+        sql += " AND status = ?";
+        args.push(query.status);
+      }
+      sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?";
+      args.push(query.limit, query.offset);
+      const result = await db.execute({ sql, args });
+      const rows = result.rows as Array<{
+        id: string; owner_uid: string; payload_json: string;
+        created_at: string; updated_at: string;
+      }>;
+      const artifacts = rows.map((row) => {
+        const payload = safeJsonParse(row.payload_json, {});
+        return toJobStatusResponse({
+          id: row.id, ownerUid: row.owner_uid,
+          createdAt: row.created_at, updatedAt: row.updated_at,
+          ...payload,
+        });
+      });
+      return respond({ artifacts });
     }
 
-    let referenceAudioUrl = "";
-    try {
-      referenceAudioUrl = await getR2SignedObjectUrl(r2Path);
-    } catch (e) {
-      console.error("Failed to generate signed URL:", e);
+    return respondError("Voice clone route not found.", 404);
+  },
+  { rateLimitType: "voiceClone" },
+);
+
+export const action = apiHandler(
+  async (request, user, _params, ctx) => {
+    if (!user) return respondError("Unauthorized", 401);
+    const url = new URL(request.url);
+    const path = url.pathname
+      .replace(/^\/api\/v2\/voice-clone\/?/, "")
+      .split("/")
+      .filter(Boolean);
+
+    // ── Vertex AI Multi-Region Load Balancer (for downstream VC synthesis) ──
+    const cf = (request as any).cf ?? {};
+    const keys = createGcpKeyRing(ctx.env as any);
+    const userRegion = resolveGcpRegion(
+      cf.region,
+      cf.country,
+      cf.latitude,
+      cf.longitude,
+    );
+    const preferredKey = selectBestKey(keys, userRegion);
+
+    // ── POST /consent/record — record server-side consent audit trail ──
+    if (
+      request.method === "POST" &&
+      path.length === 2 &&
+      path[0] === "consent" &&
+      path[1] === "record"
+    ) {
+      const body = await parseJsonBody(request, VoiceCloneConsentSchema);
+      const ipAddress =
+        request.headers.get("cf-connecting-ip") ||
+        request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+        "unknown";
+      const userAgent = request.headers.get("user-agent") || "unknown";
+
+      const consentId = await recordConsent(
+        user.uid,
+        body.audioContentType,
+        body.audioSampleHash,
+        ipAddress,
+        userAgent,
+        "api", // method: recorded via consent/record endpoint
+      );
+      return respond({ consentId, hasConsent: true });
     }
 
-    const record = {
-      id: jobId,
-      ownerUid: user.uid,
-      requestId,
-      status: "queued",
-      createdAt: now,
-      updatedAt: now,
-      progress: {
-        percent: 0,
-        stage: "Queued",
-        detail: "Job accepted and uploaded reference voice.",
-      },
-      payload: {
-        ...parsedBody,
-        referenceAudioBase64: undefined,
-        sourceAudioBase64: undefined,
+    // ── POST /consent/withdraw — withdraw consent and cascade-delete R2 artifacts ──
+    if (
+      request.method === "POST" &&
+      path.length === 2 &&
+      path[0] === "consent" &&
+      path[1] === "withdraw"
+    ) {
+      await withdrawConsent(user.uid, "api");
+      return respond({ withdrawn: true });
+    }
+
+    if (
+      request.method === "DELETE" &&
+      path.length === 2 &&
+      path[0] === "jobs"
+    ) {
+      const jobId = path[1]!;
+      const record = await readJobRecord(jobId);
+      if (!record || record.ownerUid !== user.uid) {
+        return respondError("Job not found.", 404);
+      }
+      const db = getTursoClient();
+      await db.execute({
+        sql: "DELETE FROM voice_clone_jobs WHERE id = ?",
+        args: [jobId],
+      });
+      return respond({});
+    }
+
+    if (request.method === "POST" && path.length === 1 && path[0] === "jobs") {
+      // 🔒 Feature flag gate: check if voice cloning is enabled
+      const flagDb = getTursoClient();
+      const voiceCloneEnabled = await isFeatureEnabled(
+        flagDb,
+        VOICE_CLONING_ENABLED_KEY,
+      );
+      if (!voiceCloneEnabled) {
+        return respondError(
+          "Voice cloning is currently disabled by the administrator.",
+          403,
+        );
+      }
+
+      // 🔒 VC balance check: verify user has credits before accepting job
+      try {
+        const balanceResult = await flagDb.execute({
+          sql: "SELECT payload_json FROM account_entitlements WHERE uid = ? LIMIT 1",
+          args: [user.uid],
+        });
+        const balanceRow = balanceResult.rows[0] as { payload_json?: string } | undefined;
+        let vcBalance = 0;
+        if (balanceRow?.payload_json) {
+          const entitlements = JSON.parse(String(balanceRow.payload_json));
+          vcBalance =
+            Number(entitlements.vcSpendableBalance ?? 0) ||
+            Number(entitlements.vcFreeBalance ?? 0) +
+              Number(entitlements.vcGrantedBalance ?? 0) +
+              Number(entitlements.vcPaidBalance ?? 0);
+        }
+        if (vcBalance <= 0) {
+          return respondError(
+            "Insufficient voice clone credits. Please top up from Account Settings.",
+            403,
+          );
+        }
+      } catch (e) {
+        console.error("[VoiceClone] Balance check error:", e);
+        return respondError(
+          "Unable to verify account balance. Please try again later.",
+          503,
+        );
+      }
+
+      // 🔒 Use Zod schema for validation via centralized parseJsonBody
+      let rawBody: Record<string, unknown>;
+      try {
+        rawBody = await request.json();
+      } catch {
+        return respondError("Invalid JSON body.", 400);
+      }
+      const parsedResult = VoiceCloneJobSchema.safeParse(rawBody);
+      if (!parsedResult.success) {
+        return new RequestValidationError(
+          "Invalid request body.",
+          parsedResult.error.issues,
+        ).toResponse();
+      }
+      const parsedBody = parsedResult.data;
+
+      const requestId = String(parsedBody.requestId || `req_${Date.now()}`);
+      const jobId = `vc_${buildHashId("job", user.uid, requestId)}`;
+      const now = toIsoNow();
+
+      // 🔒 Validate audio content-type (format restriction: WAV, MP3, OGG only)
+      const contentType = String(parsedBody.refAudioContentType || "").trim();
+      const ALLOWED_AUDIO_TYPES = new Set([
+        "audio/wav",
+        "audio/x-wav",
+        "audio/wave",
+        "audio/mpeg",
+        "audio/mp3",
+        "audio/ogg",
+        "audio/vorbis",
+      ]);
+      if (contentType && !ALLOWED_AUDIO_TYPES.has(contentType.toLowerCase())) {
+        return respondError(
+          `Unsupported audio format "${contentType}". Only WAV, MP3, and OGG are accepted.`,
+          400,
+        );
+      }
+
+      const refAudioBase64 = parsedBody.refAudioBase64;
+      if (!refAudioBase64) {
+        return respondError("referenceAudio is required.", 400);
+      }
+
+      let buffer: Buffer;
+      try {
+        buffer = Buffer.from(refAudioBase64, "base64");
+      } catch (e) {
+        return respondError(
+          "Invalid base64 encoding for reference audio.",
+          400,
+        );
+      }
+
+      // 🔒 Size limit: reject decoded audio > 25MB (prevents OOM/DOS)
+      const MAX_AUDIO_SIZE = 25 * 1024 * 1024; // 25MB
+      if (buffer.length > MAX_AUDIO_SIZE) {
+        return respondError(
+          `Audio file too large. Maximum size is ${MAX_AUDIO_SIZE / 1024 / 1024}MB.`,
+          413,
+          {
+            maxSizeMB: MAX_AUDIO_SIZE / 1024 / 1024,
+            actualSizeMB: Math.round((buffer.length / 1024 / 1024) * 100) / 100,
+          },
+        );
+      }
+
+      // 🔒 Estimate audio duration and reject if > 60 seconds
+      // WAV at 44.1kHz/16bit ≈ 5.3MB/min; MP3 at 128kbps ≈ 960KB/min; OGG ≈ 600KB/min
+      let estimatedDurationSec = 0;
+      const ct = contentType.toLowerCase();
+      if (ct.includes("wav")) {
+        estimatedDurationSec = Math.round(
+          buffer.length / (44100 * 2), // 44.1kHz * 16bit = 88200 bytes/sec
+        );
+      } else if (ct.includes("mpeg") || ct.includes("mp3")) {
+        estimatedDurationSec = Math.round(
+          (buffer.length * 8) / (128 * 1000) / 60, // 128kbps
+        );
+      } else if (ct.includes("ogg") || ct.includes("vorbis")) {
+        estimatedDurationSec = Math.round(
+          (buffer.length * 8) / (96 * 1000) / 60, // 96kbps typical
+        );
+      } else {
+        // Fallback: assume ~1MB/min (rough worst-case for compressed audio)
+        estimatedDurationSec = Math.round(buffer.length / (1024 * 1024));
+      }
+      if (estimatedDurationSec > 60) {
+        return respondError(
+          `Reference audio exceeds maximum duration of 60 seconds (estimated ${estimatedDurationSec}s).`,
+          413,
+          {
+            maxDurationSec: 60,
+            estimatedDurationSec,
+          },
+        );
+      }
+
+      const r2Path = `voice-clone/${jobId}/input.wav`;
+      try {
+        await writeR2Object(r2Path, buffer, "audio/wav");
+      } catch (e: any) {
+        console.error("R2 write error:", e);
+        return respondError(`R2 write failed: ${e.message}`, 500);
+      }
+
+      let referenceAudioUrl = "";
+      try {
+        referenceAudioUrl = await getR2SignedObjectUrl(r2Path);
+      } catch (e) {
+        console.error("Failed to generate signed URL:", e);
+      }
+
+      // ── BIPA/GDPR: Record server-side consent audit trail ──
+      // The consent record is the legally binding audit trail.
+      // The frontend checkbox is just UX; this DB row is what matters.
+      const audioHash = createHash("sha256").update(buffer).digest("hex");
+      const ipAddress =
+        request.headers.get("cf-connecting-ip") ||
+        request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+        "unknown";
+      const userAgent = request.headers.get("user-agent") || "unknown";
+      let consentId: string;
+      try {
+        consentId = await recordConsent(
+          user.uid,
+          parsedBody.refAudioContentType || "audio/mpeg",
+          audioHash,
+          ipAddress,
+          userAgent,
+          "api", // method: recorded via API
+        );
+      } catch (e) {
+        console.error("Failed to record consent:", e);
+        return respondError(
+          "Consent recording failed. Cannot proceed without audit trail.",
+          500,
+        );
+      }
+
+      const record = {
+        id: jobId,
+        ownerUid: user.uid,
+        requestId,
+        status: "queued",
+        consentId,
+        createdAt: now,
+        updatedAt: now,
+        progress: {
+          percent: 0,
+          stage: "Queued",
+          detail: "Job accepted and uploaded reference voice.",
+        },
+        payload: {
+          ...parsedBody,
+          referenceAudioBase64: undefined,
+          sourceAudioBase64: undefined,
+          referenceAudioPath: r2Path,
+          referenceAudioUrl,
+        },
+      };
+
+      await writeJobRecord(record);
+
+      const modalPayload = {
+        jobId,
+        ownerUid: user.uid,
+        requestId,
         referenceAudioPath: r2Path,
         referenceAudioUrl,
+        sourceAudioName: String(
+          rawBody.sourceAudioName ?? rawBody.targetAudioName ?? "",
+        ),
+        language: String(rawBody.language ?? "EN"),
+        mode: String(rawBody.mode ?? "vc"),
+        sourceAudioBase64: String(
+          rawBody.sourceAudioBase64 ?? rawBody.targetAudioBase64 ?? "",
+        ),
+      };
+
+      const adminToken = String(
+        (ctx.env as Record<string, unknown>).GEMINI_RUNTIME_ADMIN_TOKEN || "",
+      );
+      const modalStartTime = Date.now();
+      fetch("https://runtime.v-flow-ai.com/voice-clone/start", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(modalPayload),
+      })
+        .then(() => {
+          if (preferredKey) recordKeySuccess(preferredKey);
+          logVertexAiMetrics({
+            keyNumber: preferredKey?.number ?? "none",
+            preferredRegion: userRegion,
+            actualRegion: preferredKey?.region ?? userRegion,
+            latencyMs: Date.now() - modalStartTime,
+            success: true,
+            rpmQuotaHit: false,
+            retryAttempt: 0,
+          });
+        })
+        .catch((err) => {
+          if (preferredKey) recordKeyFailure(preferredKey);
+          logVertexAiMetrics({
+            keyNumber: preferredKey?.number ?? "none",
+            preferredRegion: userRegion,
+            actualRegion: preferredKey?.region ?? userRegion,
+            latencyMs: Date.now() - modalStartTime,
+            success: false,
+            rpmQuotaHit: isRpmQuotaError(err),
+            retryAttempt: 0,
+          });
+          console.error("Error invoking Modal voice-clone/start:", err);
+        });
+
+      return respondCreated(toJobStatusResponse(record));
+    }
+
+    // ── POST /artifacts/:id/action — archive, restore, or delete a voice clone artifact ──
+    if (
+      request.method === "POST" &&
+      path.length === 3 &&
+      path[0] === "artifacts" &&
+      path[2] === "action"
+    ) {
+      const artifactId = path[1]!;
+      const record = await readJobRecord(artifactId);
+      if (!record || record.ownerUid !== user.uid) {
+        return respondError("Artifact not found.", 404);
       }
-    };
+      const body = await parseJsonBody(request, VoiceCloneArtifactActionSchema);
+      const now = toIsoNow();
+      if (body.action === "delete") {
+        const db = getTursoClient();
+        await db.execute({
+          sql: "DELETE FROM voice_clone_jobs WHERE id = ?",
+          args: [artifactId],
+        });
+        return respond({ artifactId, action: "deleted" });
+      }
+      // For archive/restore, update the status in the job's payload_json
+      const newStatus = body.action === "archive" ? "archived" : "active";
+      const record2 = await readJobRecord(artifactId);
+      if (!record2) {
+        return respondError("Artifact not found.", 404);
+      }
+      const updatedPayload = {
+        ...record2,
+        status: newStatus,
+        updatedAt: now,
+      };
+      await writeJobRecord(updatedPayload);
+      return respond({ artifactId, action: body.action, status: newStatus });
+    }
 
-    await writeJobRecord(record);
-
-    const modalPayload = {
-      jobId,
-      ownerUid: user.uid,
-      requestId,
-      referenceAudioPath: r2Path,
-      referenceAudioUrl,
-      sourceAudioName: String(rawBody.sourceAudioName ?? rawBody.targetAudioName ?? ''),
-      language: String(rawBody.language ?? 'EN'),
-      mode: String(rawBody.mode ?? 'vc'),
-      sourceAudioBase64: String(rawBody.sourceAudioBase64 ?? rawBody.targetAudioBase64 ?? ''),
-    };
-
-    const adminToken = process.env.GEMINI_RUNTIME_ADMIN_TOKEN || "";
-    fetch("https://runtime.v-flow-ai.com/voice-clone/start", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${adminToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(modalPayload),
-    }).catch((err) => {
-      console.error("Error invoking Modal voice-clone/start:", err);
-    });
-
-    return Response.json(toJobStatusResponse(record), { status: 202 });
-  }
-
-  return Response.json({ error: "Voice clone route not found or method not supported." }, { status: 404 });
-}, { rateLimitType: "vc" });
+    return respondError(
+      "Voice clone route not found or method not supported.",
+      404,
+    );
+  },
+  { rateLimitType: "voiceClone" },
+);

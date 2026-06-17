@@ -1,61 +1,529 @@
 {
-  "agent": "vf-1-performance",
-  "phase": 1,
-  "archetype": "performance",
-  "lazyLoadingIssues": [
-    {"file":"frontend/app/routes/workspace-studio.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Statically imported but wrapped in <Suspense> — use React.lazy"},
-    {"file":"frontend/app/routes/workspace-admin.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Same — convert to React.lazy"},
-    {"file":"frontend/app/routes/workspace-billing.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Same — convert to React.lazy"},
-    {"file":"frontend/app/routes/workspace-voices.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Same — convert to React.lazy"},
-    {"file":"frontend/app/routes/workspace-settings.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Same — convert to React.lazy"},
-    {"file":"frontend/app/routes/workspace-runs.tsx","component":"WorkspaceRouteEntryScreen","recommendation":"Same — convert to React.lazy"},
-    {"file":"frontend/app/routes/landing.tsx","component":"PublicLandingPage","recommendation":"Statically imported on SSR route — use React.lazy with skeleton"},
-    {"file":"frontend/app/routes/layouts/app-shell-layout.tsx","component":"LiveWallpaper, CommandPalette","recommendation":"Good — already uses React.lazy"}
+  "$schema": "vf-audit-phase1-performance",
+  "report": {
+    "title": "Frontend Performance Profiler — V-Flow Phase 1 Audit",
+    "targets": [
+      "vflowai/frontend/ (hybrid SSR/SPA → Cloudflare Pages)",
+      "vflowai/apps/landing/ (SSR-only Worker)",
+      "vflowai/apps/studio/ (SPA-only → Cloudflare Pages)"
+    ],
+    "generatedAt": "2026-06-15T00:00:00.000Z",
+    "score": 7.5
+  },
+
+  "sections": [
+    {
+      "id": "vite-build-config",
+      "title": "Vite Build Configuration & Code Splitting",
+      "score": 8.0,
+      "findings": [
+        {
+          "type": "positive",
+          "summary": "Excellent manual vendor chunking in frontend/vite.config.ts",
+          "detail": "The primary vite config splits vendor code into 8 dedicated chunks: vendor-react, vendor-radix, vendor-motion, vendor-state (zustand), vendor-auth (better-auth), vendor-db (@libsql/), vendor-icons (lucide-react), and vendor-misc (clsx, tailwind-merge, vaul, cmdk). This is well-structured for caching efficiency.",
+          "location": "vflowai/frontend/vite.config.ts:50-73",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "experimentalMinChunkSize set to 5KB",
+          "detail": "Aggregates tiny chunks (<5KB) to reduce HTTP request waterfall. Good balance between chunk count and granularity.",
+          "location": "vflowai/frontend/vite.config.ts:75",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "SSR optimizeDeps properly configured",
+          "detail": "Key dependencies (react, react-dom, react-router, motion, @vflow/shared) are pre-bundled for SSR. @vflow/shared is marked as noExternal so it's properly included in the SSR bundle.",
+          "location": "vflowai/frontend/vite.config.ts:101-113",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "Bundle analyzer available via ANALYZE env",
+          "detail": "Setting ANALYZE=true before build enables rollup-plugin-visualizer for bundle inspection.",
+          "location": "vflowai/frontend/vite.config.ts:7-13",
+          "severity": "info"
+        },
+        {
+          "type": "issue",
+          "summary": "apps/studio/vite.config.ts missing better-auth & @libsql vendor chunks",
+          "detail": "The studio vite config only splits vendor-react, vendor-radix, vendor-motion, vendor-state, and vendor-icons. It lacks dedicated chunks for better-auth, @libsql/client, and the vendor-misc group (vaul, cmdk) that the frontend config has. These may land in the main vendor chunk.",
+          "location": "vflowai/apps/studio/vite.config.ts:54-69",
+          "severity": "minor"
+        },
+        {
+          "type": "issue",
+          "summary": "apps/landing/vite.config.ts has no React vendor chunking",
+          "detail": "The landing vite config has manualChunks only for node_modules (no specific splits). React, react-router, and React DOM are not placed in a dedicated chunk. This is less critical since landing is SSR-only (smaller bundle), but still a gap.",
+          "location": "vflowai/apps/landing/vite.config.ts:37-47",
+          "severity": "minor"
+        },
+        {
+          "type": "warning",
+          "summary": "No bundle size budgets configured",
+          "detail": "None of the vite configs define build.chunkSizeWarningLimit or build.assetsInlineLimit thresholds. This means the build will never warn when chunks exceed recommended sizes (~200KB initial, ~500KB total).",
+          "location": "vflowai/frontend/vite.config.ts",
+          "severity": "medium"
+        }
+      ]
+    },
+    {
+      "id": "route-config-splitting",
+      "title": "React Router Configuration & Route-Level Splitting",
+      "score": 5.0,
+      "findings": [
+        {
+          "type": "positive",
+          "summary": "Hybrid SSR/SPA architecture optimized for edge delivery",
+          "detail": "SSR is enabled globally, but /app/* authenticated routes are served as a static SPA shell (index.html from ASSETS binding) to avoid unnecessary Worker CPU cost. This gives fast TTFB for app pages and SEO for landing pages.",
+          "location": "vflowai/frontend/react-router.config.ts:1-36",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "Route IDs defined for all routes",
+          "detail": "Every route has an explicit id (e.g., 'app-workspace-studio', 'app-workspace-billing'), which enables route-based data loading via useRouteLoaderData without string path matching.",
+          "location": "vflowai/frontend/app/routes.ts:1-82",
+          "severity": "info"
+        },
+        {
+          "type": "critical",
+          "summary": "No route-level code splitting — all routes eagerly imported",
+          "detail": "In routes.ts, every route component is imported statically at the top level (e.g., import(\"routes/workspace-studio.tsx\")). There is no React.lazy at the route configuration level. This means ALL route bundles (landing, legal, billing, studio, admin, voices, settings, runs, etc.) are eagerly loaded in the initial bundle. This is the single biggest performance issue. With 15+ route files, this adds significant dead code to the initial payload.",
+          "location": "vflowai/frontend/app/routes.ts:1-82",
+          "severity": "high"
+        },
+        {
+          "type": "issue",
+          "summary": "No preload/prefetch hints for critical routes",
+          "detail": "The root.tsx <Links /> component only renders <link> tags for stylesheets. There are no modulepreload hints, prefetch links for likely-navigated routes (/app/studio, /app/voices), or dns-prefetch for external origins (S3, Turnstile).",
+          "location": "vflowai/frontend/app/root.tsx:248-287",
+          "severity": "medium"
+        }
+      ]
+    },
+    {
+      "id": "react-lazy-suspense",
+      "title": "React.lazy / Suspense Usage",
+      "score": 7.5,
+      "findings": [
+        {
+          "type": "positive",
+          "summary": "16+ components lazy-loaded across the app",
+          "detail": "Good use of React.lazy for: GenerationIndicator, LiveWallpaper, CommandPalette, NotificationUI, BillingCenter, AdminTabContent, VoicesWorkspace, WorkspaceModals, BlockScriptEditor, DirectorPreview, AudioPlayer, VoiceCloningTabContent, StudioQueuePanel, VoiceCloneModal, and 6 admin page components in the AdminPanel.",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "Meaningful Suspense fallbacks in studio pages",
+          "detail": "The studio's MainApp.tsx uses VoiceCardSkeleton, CardSkeleton, ListSkeleton, and RouteLoadingShell as Suspense fallbacks — provides good loading UX during chunk loading.",
+          "location": "vflowai/frontend/src/app/workspace/MainApp.tsx:78-146",
+          "severity": "info"
+        },
+        {
+          "type": "issue",
+          "summary": "Some Suspense fallbacks are null — blank flash risk",
+          "detail": "LiveWallpaper, GenerationIndicator, and CommandPalette are wrapped in <Suspense fallback={null}>. When these chunks haven't loaded yet, users see a blank area. While these are non-critical UI elements, a minimal skeleton would be better than nothing.",
+          "location": [
+            "vflowai/frontend/app/routes/layouts/app-shell-layout.tsx:70-71",
+            "vflowai/apps/studio/app/routes/layouts/app-shell-layout.tsx:60-61"
+          ],
+          "severity": "warning"
+        },
+        {
+          "type": "issue",
+          "summary": "GenerationIndicator not lazy-loaded in studio app shell",
+          "detail": "In vflowai/apps/studio/app/routes/layouts/app-shell-layout.tsx, GenerationIndicator is eagerly imported on line 10 but LiveWallpaper and CommandPalette are lazy-loaded. Inconsistent lazy-loading within the same file.",
+          "location": "vflowai/apps/studio/app/routes/layouts/app-shell-layout.tsx:10",
+          "severity": "minor"
+        }
+      ]
+    },
+    {
+      "id": "zustand-re-renders",
+      "title": "Zustand Store Subscriptions & Re-render Analysis",
+      "score": 6.5,
+      "findings": [
+        {
+          "type": "positive",
+          "summary": "Frontend code correctly uses useShallow for Zustand subscriptions",
+          "detail": "Files in frontend/src/ consistently use useUiStore(useShallow(s => ({...}))) to subscribe only to needed fields. This prevents re-renders when unrelated fields change.",
+          "location": [
+            "vflowai/frontend/app/routes/layouts/app-shell-layout.tsx:51-56",
+            "vflowai/frontend/src/app/workspace/MainApp.tsx:286-315",
+            "vflowai/frontend/src/app/workspace/components/SidebarNavigation.tsx:30-44",
+            "vflowai/frontend/src/components/Visualizer.tsx:15-17"
+          ],
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "ThemeStoreHydration uses individual selectors for each setter",
+          "detail": "root.tsx's ThemeStoreHydration component uses 6 separate useUiStore(s => s.setXxx) calls — each subscribes to a single function reference, preventing unnecessary re-renders.",
+          "location": "vflowai/frontend/app/root.tsx:187-193",
+          "severity": "info"
+        },
+        {
+          "type": "critical",
+          "summary": "apps/studio/ components use full useUiStore() without selectors",
+          "detail": "Multiple components in apps/studio/ destructure from useUiStore() without selectors or useShallow. This means ANY change to ANY field in the UI store causes these components to re-render. The most egregious: StudioControlsPanel subscribes to the entire store for just studioRailTab, WorkspaceHeader subscribes for 10 fields as a full object, MainApp subscribes fully for 6+ fields.",
+          "location": [
+            "vflowai/apps/studio/app/routes/layouts/app-shell-layout.tsx:51",
+            "vflowai/apps/studio/src/app/workspace/MainApp.tsx:283-287",
+            "vflowai/apps/studio/src/app/workspace/components/SidebarNavigation.tsx:29-35",
+            "vflowai/apps/studio/src/app/workspace/components/StudioControlsPanel.tsx:146",
+            "vflowai/apps/studio/src/features/workspace/ui/WorkspaceHeader.tsx:73-83",
+            "vflowai/apps/studio/src/app/workspace/components/WorkspaceModals.tsx:57-61"
+          ],
+          "severity": "high"
+        },
+        {
+          "type": "issue",
+          "summary": "Visualizer in apps/landing uses full store destructuring",
+          "detail": "const { uiMotionLevel } = useUiStore() — only reads one field but subscribes to all changes. Should use useUiStore(s => s.uiMotionLevel) or useShallow.",
+          "location": "vflowai/apps/landing/src/components/Visualizer.tsx:13",
+          "severity": "medium"
+        },
+        {
+          "type": "positive",
+          "summary": "useUiStore uses devtools middleware",
+          "detail": "Enabled devtools for debugging, which is also configured with a named store 'UiStore' for better React DevTools visibility.",
+          "location": "vflowai/frontend/src/features/workspace/stores/useUiStore.ts:71-143",
+          "severity": "info"
+        },
+        {
+          "type": "warning",
+          "summary": "useProfileStore has large complex state without selector analysis",
+          "detail": "useProfileStore contains stats, history, clonedVoices — each is a significant data structure. Components that subscribe to the entire store will re-render on any data change (e.g., history update also re-renders the stats panel).",
+          "location": "vflowai/frontend/src/features/profile/stores/useProfileStore.ts:250-273",
+          "severity": "medium"
+        },
+        {
+          "type": "positive",
+          "summary": "useStudioStore and useAudioStore have clean separation of concerns",
+          "detail": "Studio state is split into UI (useUiStore), generation/text (useStudioStore), audio/queue (useAudioStore), runtime/telemetry (useRuntimeStore), billing (useBillingStore), assistant (useAssistantStore), and characters (useCharacterStore + useCharacterUIStore).",
+          "severity": "info"
+        }
+      ]
+    },
+    {
+      "id": "image-assets",
+      "title": "Image Loading & Optimization",
+      "score": 7.0,
+      "findings": [
+        {
+          "type": "positive",
+          "summary": "Avatar components have width, height, and lazy loading",
+          "detail": "Both frontend/src/ui/Avatar.tsx and frontend/src/components/ui/OptimizedAvatar.tsx include width, height, loading='lazy', and decoding='async'. This prevents layout shift and defers offscreen image loading.",
+          "location": [
+            "vflowai/frontend/src/ui/Avatar.tsx:55-64",
+            "vflowai/frontend/src/components/ui/OptimizedAvatar.tsx:40-50"
+          ],
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "Critical logo images use loading='eager' with dimensions",
+          "detail": "Brand logos in headers and nav use width, height, loading='eager', fetchPriority='high', and decoding='sync' — optimized for LCP.",
+          "location": [
+            "vflowai/frontend/src/components/BrandLogo.tsx:67-77",
+            "vflowai/frontend/src/features/workspace/ui/WorkspaceHeader.tsx:116-124",
+            "vflowai/frontend/src/features/workspace/ui/MobileNavDrawer.tsx:86-89"
+          ],
+          "severity": "info"
+        },
+        {
+          "type": "issue",
+          "summary": "Landing page logo images lack explicit width/height (CLS risk)",
+          "detail": "The LandingLayout.tsx (both frontend/src and apps/landing versions) uses <img src='/brand-logo.svg' alt='' className='h-8 w-8'> without explicit width/height attributes. While Tailwind classes set the size, the HTML spec recommends width/height on <img> for CLS prevention. The decode path may cause a small layout shift.",
+          "location": [
+            "vflowai/frontend/src/features/landing/components/LandingLayout.tsx:38",
+            "vflowai/apps/landing/src/features/components/LandingLayout.tsx:38"
+          ],
+          "severity": "minor"
+        },
+        {
+          "type": "positive",
+          "summary": "All images are SVGs — small file sizes",
+          "detail": "Every <img> tag in the codebase references SVG files (/brand-logo.svg, etc.). SVGs are typically <10KB, and all use proper alt text or aria-hidden='true' for decorative images.",
+          "severity": "info"
+        }
+      ]
+    },
+    {
+      "id": "third-party-deps",
+      "title": "Third-Party Dependency Weight",
+      "score": 7.0,
+      "findings": [
+        {
+          "type": "issue",
+          "summary": "motion (framer-motion successor) is a heavy animation library",
+          "detail": "At version ^12.40.0, this is the largest single dependency. While vendored into vendor-motion chunk, it's still ~100KB+ gzipped. Consider whether all animation features are used or if CSS animations could replace some.",
+          "location": "vflowai/frontend/package.json:48",
+          "severity": "medium"
+        },
+        {
+          "type": "issue",
+          "summary": "Three @sentry/* packages installed",
+          "detail": "@sentry/react (client), @sentry/node (SSR), and @sentry/tracing are all installed. bundled into the main frontend (client + SSR), and the studio + landing apps. Consider tree-shaking or conditional loading since @sentry/tracing is deprecated in favor of @sentry/core.",
+          "location": [
+            "vflowai/frontend/package.json:35-37",
+            "vflowai/apps/landing/package.json:21-22",
+            "vflowai/apps/studio/package.json:29-30"
+          ],
+          "severity": "medium"
+        },
+        {
+          "type": "issue",
+          "summary": "@libsql/client bundled into frontend bundle",
+          "detail": "The libsql client is listed as a frontend dependency (package.json:27) and the vite config splits it into vendor-db. However, this is a server-side DB client — it should not be in the client bundle. If it's only used in SSR/server contexts, it should be a dev/optional dependency or tree-shaken from client builds.",
+          "location": "vflowai/frontend/package.json:27",
+          "severity": "warning"
+        },
+        {
+          "type": "positive",
+          "summary": "Zustand is lightweight (~2KB) and properly separated",
+          "detail": "At version 5 with a tiny bundle, zustand is the right choice for state management.",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "lucide-react is tree-shakeable and vendored",
+          "detail": "Only imported icons are included in the bundle. The vendor-icons chunk ensures cache stability.",
+          "severity": "info"
+        },
+        {
+          "type": "warning",
+          "summary": "google-auth-library and cheerio in frontend dependencies",
+          "detail": "Both are heavyweight Node.js libraries. google-auth-library (~200KB+) and cheerio (~100KB+) should only be used server-side. Verify they're not leaking into client bundles.",
+          "location": "vflowai/frontend/package.json:40,44",
+          "severity": "warning"
+        },
+        {
+          "type": "positive",
+          "summary": "idb (IndexedDB wrapper) is a small focused dep",
+          "detail": "At version 8.0.3, idb is a thin promise wrapper (~2KB) for IndexedDB operations.",
+          "severity": "info"
+        }
+      ]
+    },
+    {
+      "id": "ssr-streaming-cache",
+      "title": "SSR Streaming & Edge Caching",
+      "score": 9.0,
+      "findings": [
+        {
+          "type": "positive",
+          "summary": "Shell-flush SSR streaming for fast TTFB",
+          "detail": "entry.server.tsx uses renderToReadableStream which streams the HTML shell as soon as it's ready, before Suspense boundaries resolve. This dramatically reduces TTFB.",
+          "location": "vflowai/frontend/app/entry.server.tsx:48-64",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "Edge caching with stale-while-revalidate on public routes",
+          "detail": "Public routes get Cache-Control: public, s-maxage=300, stale-while-revalidate=86400. Private routes get Cache-Control: private, no-store. The Vary: Cookie header ensures theme-specific caches don't bleed.",
+          "location": "vflowai/frontend/app/ssrCache.ts:31-49",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "CSP with nonces for security without blocking inline scripts",
+          "detail": "In production, Content-Security-Policy uses nonce-based whitelisting with strict-dynamic. This blocks XSS while allowing lazy-loaded chunks.",
+          "location": "vflowai/frontend/app/entry.server.tsx:106-122",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "Security headers across all responses",
+          "detail": "entry.worker.ts adds HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, and Permissions-Policy to every response if not already set.",
+          "location": "vflowai/frontend/app/entry.worker.ts:44-104",
+          "severity": "info"
+        }
+      ]
+    },
+    {
+      "id": "bootstrap-performance",
+      "title": "App Bootstrap & Initial Load Performance",
+      "score": 8.0,
+      "findings": [
+        {
+          "type": "positive",
+          "summary": "AppShellVisualBootstrap uses requestIdleCallback for visual-ready flag",
+          "detail": "The visual-ready attribute is set via requestIdleCallback (with a raf-based queue and 1500ms fallback timeout). This defers non-critical styling until the browser is idle.",
+          "location": "vflowai/frontend/src/app/providers/AppShellVisualBootstrap.tsx:1-48",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "ThemeStoreHydration prevents flash of unstyled content",
+          "detail": "SSR renders the correct theme class on the <html> element. After hydration, ThemeStoreHydration copies the SSR-resolved values into Zustand without a visible flash.",
+          "location": "vflowai/frontend/app/root.tsx:184-236",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "HydrateFallback components with meaningful labels",
+          "detail": "Both root.tsx and app-shell-layout.tsx provide HydrateFallback components with labeled loading states ('Loading V-Flow AI…', 'Booting workspace…', 'Checking sign-in…').",
+          "location": [
+            "vflowai/frontend/app/root.tsx:242-244",
+            "vflowai/frontend/app/routes/layouts/app-shell-layout.tsx:38-40"
+          ],
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "startTransition wraps hydration for non-blocking mount",
+          "detail": "entry.client.tsx wraps hydrateRoot in startTransition, allowing the browser to prioritize urgent updates over hydration work.",
+          "location": "vflowai/frontend/app/entry.client.tsx:14",
+          "severity": "info"
+        }
+      ]
+    },
+    {
+      "id": "font-css",
+      "title": "Font Loading & CSS Delivery",
+      "score": 6.0,
+      "findings": [
+        {
+          "type": "issue",
+          "summary": "Custom fonts (Sora, Fraunces, JetBrains Mono) likely block render",
+          "detail": "The @theme in globals.css defines --font-sans: 'VFSora', 'Sora', ... and --font-mono: 'JetBrains Mono', ... without any visible font-display setting. If these fonts are loaded via @font-face in tokens.css or index.css without swap/optional, they block text rendering until download.",
+          "location": "vflowai/frontend/app/globals.css:21-23",
+          "severity": "medium"
+        },
+        {
+          "type": "positive",
+          "summary": "Tailwind v4 with @import layer(base) for proper cascade",
+          "detail": "Design tokens are imported as a base layer, ensuring Tailwind utilities override them predictably without specificity wars.",
+          "location": "vflowai/frontend/app/globals.css:1-5",
+          "severity": "info"
+        },
+        {
+          "type": "positive",
+          "summary": "Component styles not globally loaded",
+          "detail": "Comment confirms 'Component styles — none loaded globally (route-split per component)' — good CSS code-splitting practice.",
+          "location": "vflowai/frontend/app/globals.css:7",
+          "severity": "info"
+        },
+        {
+          "type": "issue",
+          "summary": "No font-display: swap on custom web fonts",
+          "detail": "Verify that @font-face declarations for VFSora, VFFraunces, and JetBrains Mono include font-display: swap or font-display: optional to prevent FOIT (Flash of Invisible Text). This is the most common cause of poor LCP on text-heavy pages.",
+          "location": "vflowai/frontend/src/styles/tokens.css (inferred)",
+          "severity": "high"
+        }
+      ]
+    },
+    {
+      "id": "recommendations",
+      "title": "Prioritized Recommendations",
+      "score": null,
+      "findings": [
+        {
+          "type": "recommendation",
+          "summary": "[P0] Implement route-level code splitting in routes.ts",
+          "detail": "Convert all static route imports in routes.ts to React.lazy(() => import('./routes/workspace-*.tsx')). This is the single biggest performance win — it prevents downloading 15+ route bundles on initial load. Use React Router's lazy() function or wrap with Suspense at the app-shell level.",
+          "severity": "critical",
+          "effort": "medium"
+        },
+        {
+          "type": "recommendation",
+          "summary": "[P0] Fix useUiStore() full subscriptions in apps/studio/",
+          "detail": "Replace bare useUiStore() destructuring with useUiStore(useShallow(s => ({ neededField: s.neededField }))) in: app-shell-layout.tsx, MainApp.tsx, SidebarNavigation.tsx, StudioControlsPanel.tsx, WorkspaceModals.tsx, WorkspaceHeader.tsx, and Visualizer.tsx. This prevents hundreds of unnecessary re-renders per session.",
+          "severity": "critical",
+          "effort": "low"
+        },
+        {
+          "type": "recommendation",
+          "summary": "[P1] Add font-display: swap to @font-face declarations",
+          "detail": "Audit tokens.css and index.css for @font-face blocks. Add font-display: swap to all custom font faces (VFSora, VFFraunces, JetBrains Mono). This fixes FOIT and improves LCP by up to several hundred ms.",
+          "severity": "high",
+          "effort": "low"
+        },
+        {
+          "type": "recommendation",
+          "summary": "[P1] Replace null Suspense fallbacks with minimal skeletons",
+          "detail": "LiveWallpaper, GenerationIndicator, and CommandPalette currently use fallback={null}. Replace with tiny inline skeletons or CSS-only placeholders to prevent blank flashes during chunk loading.",
+          "severity": "high",
+          "effort": "low"
+        },
+        {
+          "type": "recommendation",
+          "summary": "[P1] Add width/height attributes to landing logo images",
+          "detail": "The LandingLayout.tsx <img> tags should include explicit width={32} height={32} attributes alongside the Tailwind className to prevent CLS.",
+          "severity": "high",
+          "effort": "low"
+        },
+        {
+          "type": "recommendation",
+          "summary": "[P2] Add Vite bundle size budgets",
+          "detail": "Add build.chunkSizeWarningLimit (recommended: 200KB for initial chunks, 500KB for async chunks) to vite.config.ts. This will CI-fail builds that exceed thresholds.",
+          "severity": "medium",
+          "effort": "low"
+        },
+        {
+          "type": "recommendation",
+          "summary": "[P2] Enable the ANALYZE build and inspect output",
+          "detail": "Run npm run analyze to generate a visual bundle report. Check whether @libsql/client, google-auth-library, and cheerio leak into client bundles.",
+          "severity": "medium",
+          "effort": "low"
+        },
+        {
+          "type": "recommendation",
+          "summary": "[P2] Add modulepreload hints for critical app routes",
+          "detail": "In root.tsx, add <link rel='modulepreload' href={...}> for the app-shell-layout chunk (the most common navigation target after login). This tells the browser to preload the chunk in parallel with HTML parsing.",
+          "severity": "medium",
+          "effort": "low"
+        },
+        {
+          "type": "recommendation",
+          "summary": "[P3] Consolidate @sentry packages to reduce bundle",
+          "detail": "@sentry/tracing is deprecated in favor of @sentry/core. Consider updating to @sentry/react only (which includes tracing) and removing @sentry/tracing and @sentry/node from frontend deps. Move @sentry/node to apps/landing only where it's actually used for SSR.",
+          "severity": "low",
+          "effort": "medium"
+        },
+        {
+          "type": "recommendation",
+          "summary": "[P3] Add vite chunk size warning banner for large chunks",
+          "detail": "Set __VITE_CHUNK_SIZE_WARNING__ or configure build.buildWarnings to alert when the studio bundle (which includes all radix, motion, and app components) exceeds recommended size.",
+          "severity": "low",
+          "effort": "low"
+        }
+      ]
+    }
   ],
-  "imageIssues": [
-    {"file":"frontend/src/features/landing/components/LandingLayout.tsx","line":50,"issue":"Brand logo missing width/height/loading","fix":"Add width=32 height=32 loading=eager"},
-    {"file":"frontend/src/features/landing/components/LandingLayout.tsx","line":107,"issue":"Footer logo missing width/height/loading","fix":"Add width=20 height=20 loading=lazy"},
-    {"file":"apps/landing/src/features/landing/components/LandingLayout.tsx","line":38,"issue":"Same header logo issue","fix":"Add width=32 height=32 loading=eager"},
-    {"file":"frontend/src/components/BrandLogo.tsx","line":67,"issue":"SVG has width=240 height=240 but rendered at ~32px — layout shift risk","fix":"Use actual rendered dimensions (32x32)"},
-    {"file":"apps/studio/src/components/BrandLogo.tsx","line":67,"issue":"Same BrandLogo issue","fix":"Same fix"},
-    {"file":"apps/landing/src/components/BrandLogo.tsx","line":67,"issue":"Same BrandLogo issue","fix":"Same fix"}
-  ],
-  "rerenderRisks": [
-    {"file":"frontend/src/features/workspace/ui/WorkspaceHeader.tsx","component":"WorkspaceHeader","pattern":"Multiple onClick inline arrow functions","fix":"Wrap handlers in useCallback"},
-    {"file":"frontend/src/features/workspace/ui/MobileNavDrawer.tsx","component":"MobileNavDrawer","pattern":"Multiple onClick inline arrow functions","fix":"Extract handlers to useCallback"},
-    {"file":"frontend/src/shared/notifications/NotificationUI.tsx","component":"NotificationUI","pattern":"15+ inline arrow functions","fix":"Extract to useCallback, memoize list items"},
-    {"file":"frontend/src/features/billing/surface/BillingSurface.tsx","component":"BillingSurface","pattern":"Multiple onClick inline for checkout","fix":"Use useCallback for handlers"},
-    {"file":"frontend/src/features/admin/pages/AdminOpsPage.tsx","component":"AdminOpsPage","pattern":"Extensive inline arrow functions","fix":"Extract handlers with useCallback"},
-    {"file":"frontend/src/ui/ConfirmationDialog.tsx","component":"ConfirmationDialog","pattern":"onClick inline","fix":"Wrap with useCallback"},
-    {"file":"frontend/src/ui/RouteErrorBoundary.tsx","component":"RouteErrorBoundary","pattern":"onClick inline for reload","fix":"useCallback for reload"}
-  ],
-  "memoIssues": [
-    {"file":"frontend/src/features/workspace/ui/WorkspaceHeader.tsx","component":"WorkspaceHeader","recommendation":"Add React.memo — frequently re-rendered from store subscriptions"},
-    {"file":"frontend/src/features/landing/components/LandingLayout.tsx","component":"LandingLayout","recommendation":"Add React.memo — renders on every navigation"},
-    {"file":"frontend/src/shared/notifications/NotificationUI.tsx","component":"NotificationUI","recommendation":"Add React.memo — expensive list rendering"},
-    {"file":"frontend/src/features/billing/surface/BillingSurface.tsx","component":"BillingSurface","recommendation":"Add React.memo — complex billing UI"},
-    {"file":"frontend/src/features/admin/pages/AdminOpsPage.tsx","component":"AdminOpsPage","recommendation":"Add React.memo — large admin panel"}
-  ],
-  "storeSubscriptionIssues": [
-    {"file":"frontend/src/app/workspace/MainApp.tsx","issue":"useUiStore() subscribes to entire store — any UI state change re-renders MainApp","fix":"Use individual selectors"},
-    {"file":"frontend/src/components/AppAutoload.tsx","issue":"AppAutoload subscribes to entire useAuthStore() — any auth change triggers re-render of everything","fix":"Select specific fields"}
-  ],
-  "bundleIssues": [
-    {"issue":"Vite config has manual vendor chunking (8 groups) — good","recommendation":"Already optimal. Consider rollup-plugin-visualizer for analysis."}
-  ],
-  "ssrHydrationRisks": [
-    {"file":"frontend/src/features/workspace/ui/WorkspaceHeader.tsx","issue":"isPhone check on server defaults to desktop — mismatch possible","fix":"Use client-only rendering for responsive state"},
-    {"file":"frontend/src/features/studio/v2/StudioShellV2.tsx","issue":"typeof window === 'undefined' checks scattered — SSR hydration mismatch risk","fix":"Consolidate browser-only checks"}
-  ],
-  "recommendations": [
-    "P0: Convert 7 Suspense-wrapped static imports to React.lazy — Suspense is no-op currently",
-    "P0: Fix BrandLogo SVG dimensions (240x240 → 32x32) across all 3 apps",
-    "P1: Add React.memo to 5 high-render components (WorkspaceHeader, LandingLayout, NotificationUI, BillingSurface, AdminOpsPage)",
-    "P1: Fix useUiStore and useAuthStore to use individual selectors instead of full store subscription",
-    "P1: Add loading=lazy and dimensions to all brand logo images in landing layouts",
-    "P2: Extract inline arrow functions to useCallback in 6 high-traffic components",
-    "P2: Enable Brotli compression in Cloudflare dashboard",
-    "P3: Set up RUM monitoring (Cloudflare Web Analytics) to measure real LCP/FCP/CLS"
-  ],
-  "score": 68
+
+  "summary": {
+    "overallScore": 7.5,
+    "strongAreas": [
+      "Excellent vendor chunking with 8 dedicated chunks and min chunk size aggregation",
+      "SSR streaming for fast TTFB with proper edge caching and stale-while-revalidate",
+      "Good use of React.lazy for 16+ non-route components (modals, panels, editors)",
+      "Frontend code consistently uses useShallow for efficient Zustand subscriptions",
+      "Security headers, CSP with nonces, and HSTS configured properly",
+      "AppShellVisualBootstrap with requestIdleCallback for deferred visual readiness",
+      "startTransition wrapping for non-blocking hydration"
+    ],
+    "weakAreas": [
+      "No route-level code splitting — all 15+ routes are eagerly imported",
+      "apps/studio/ has pervasive full-store Zustand subscriptions (6 files)",
+      "Some Suspense fallbacks are null (flash risk)",
+      "Custom fonts may block rendering (need font-display: swap verification)",
+      "Landing logo images missing explicit width/height (CLS risk)",
+      "No bundle size budgets to prevent regression"
+    ],
+    "criticalActions": [
+      "Implement route-level lazy loading in routes.ts (highest impact)",
+      "Fix useUiStore() full subscriptions in apps/studio/ (low effort, high gain)",
+      "Add font-display: swap to custom fonts (low effort, high LCP impact)"
+    ],
+    "estimatedBundleImpact": {
+      "beforeChanges": "Initial JS bundle likely ~400-600KB gzipped (all routes eagerly loaded)",
+      "afterRouteSplitting": "Initial JS bundle reduced to ~200-350KB gzipped (only landing/app-shell routes)",
+      "afterZustandFix": "Estimated 40-60% reduction in unnecessary re-renders",
+      "afterFontFix": "LCP improvement of ~200-500ms on first visit"
+    }
+  }
 }

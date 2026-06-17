@@ -1,9 +1,0 @@
-{
-  "timestamp": "2026-06-12T00:00:00Z",
-  "targetPages": ["all"],
-  "brandTone": "professional AI SaaS - futuristic, dark mode focused",
-  "primaryPersona": "content creator / writer using AI voice and studio tools",
-  "painPoints": ["unknown - full audit requested"],
-  "inspiration": [],
-  "outputDir": ".audit-ui/"
-}

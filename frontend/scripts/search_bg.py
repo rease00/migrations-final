@@ -1,5 +1,11 @@
+# ⚠️ MACHINE-SPECIFIC SCRIPT
+# This script contains a hardcoded path from another user's machine.
+# Update the `path` variable below to point to your own MainApp.tsx
+# before running, or use os.path.expanduser("~") for portability.
+
 import sys
 
+# EDIT THIS: point to your MainApp.tsx file
 path = r"c:\Users\1wasi\OneDrive\Desktop\vflow-ready-backup\pre-migration\frontend\src\app\workspace\MainApp.tsx"
 
 sys.stdout.reconfigure(encoding='utf-8')

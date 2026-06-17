@@ -1,4 +1,5 @@
 import { isRouteErrorResponse, useRouteError } from "react-router";
+import { reportFrontendError } from "../shared/telemetry/frontendErrors";
 import { cn } from "./cn";
 
 interface RouteErrorFallbackProps {
@@ -42,9 +43,29 @@ function RouteErrorFallback({ error, className }: RouteErrorFallbackProps) {
   const title = getErrorTitle(error);
   const message = getErrorMessage(error);
 
+  // Report via telemetry — non-blocking
+  if (typeof window !== "undefined") {
+    const route = window.location.pathname;
+    void reportFrontendError({
+      message: String(message),
+      route,
+      component: "RouteErrorBoundary",
+      severity: "error",
+      metadata: {
+        errorTitle: title,
+        isRouteError: isRouteErrorResponse(error),
+      },
+    });
+  }
+
+  // Structured console log as fallback
   if (typeof console !== "undefined" && error) {
     // eslint-disable-next-line no-console
-    console.error("[route.error]", error);
+    console.error("[route.error]", JSON.stringify({
+      title,
+      message,
+      route: typeof window !== "undefined" ? window.location.pathname : "ssr",
+    }), error);
   }
 
   return (
@@ -72,7 +93,9 @@ function RouteErrorFallback({ error, className }: RouteErrorFallbackProps) {
         <pre
           className="max-h-32 overflow-auto rounded-md border border-white/10 bg-[var(--vf-bg)] px-3 py-2 text-xs leading-relaxed text-rose-200/80"
         >
-          {message}
+          {title === "Server error"
+            ? "A server error occurred. Our team has been notified."
+            : "An unexpected error occurred. Please try again."}
         </pre>
         <div className="mt-5 flex flex-wrap gap-2">
           <button

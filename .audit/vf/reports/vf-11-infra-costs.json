@@ -2,65 +2,129 @@
   "agent": "vf-11-infra-costs",
   "phase": 11,
   "archetype": "comprehensive",
-  "currentMonthlyCosts": {
-    "cloudflare": {
-      "pagesBuilds": 0,
-      "workersRequests": 0,
-      "workersDuration": 0,
-      "r2Storage": 0.08,
-      "r2ClassAOps": 0.23,
-      "r2ClassBOps": 0.18,
-      "kvReads": 0.10,
-      "kvWrites": 0.05,
-      "total": 0.64
+  "score": 72,
+  "summary": "Infrastructure costs are dominated by Vertex AI TTS (88-99% above 1K users). Cloudflare and Turso are cheap.",
+  "currentMonthlyCostBreakdown": {
+    "cloudflareWorkers": { "usage": "Workers Paid plan", "cost": "$5.00" },
+    "tursoDB": { "usage": "Free tier (1GB)", "cost": "$0" },
+    "cloudflareKV": { "usage": "Free tier (<100K reads/day)", "cost": "$0" },
+    "cloudflareR2": { "usage": "Free tier (10GB)", "cost": "$0" },
+    "vertexAI_TTS": { "usage": "Free tier for early users", "cost": "$0-16" },
+    "modalGPU_voiceClone": { "usage": "Per-job GPU", "cost": "~$0.75" },
+    "stripe_fees": { "usage": "2.9% + $0.30 per txn", "cost": "~$3" },
+    "sentry_monitoring": { "usage": "Free tier (5K errors/mo)", "cost": "$0" },
+    "email_provider": { "usage": "Not integrated", "cost": "$0" },
+    "total_current": { "cost": "$5-25/mo" }
+  },
+  "scalingProjections": {
+    "1K_users": {
+      "cf": "$5",
+      "turso": "$0-9",
+      "tts": "$0-16",
+      "stripe": "$53",
+      "total": "$58-83"
     },
-    "external": {
-      "vertexAiTts": 0,
-      "stripe": 3,
-      "emailService": 0.10,
-      "total": 3.10
+    "10K_users": {
+      "cf": "$10",
+      "turso": "$9",
+      "tts": "$160",
+      "stripe": "$530",
+      "total": "$709"
     },
-    "totalMonthly": 3.74
+    "100K_users": {
+      "cf": "$30",
+      "turso": "$29",
+      "tts": "$12,000",
+      "stripe": "$5,300",
+      "total": "$17,359"
+    },
+    "1M_users": {
+      "cf": "$150",
+      "turso": "$250",
+      "tts": "$116,907",
+      "stripe": "$53,000",
+      "total": "$170,307"
+    },
+    "10M_users": {
+      "cf": "$800",
+      "turso": "$2,500",
+      "tts": "$1,169,048",
+      "stripe": "$530,000",
+      "total": "$1,702,348"
+    }
   },
-  "projectedMonthlyCosts": {
-    "1000users": {"cf":5,"external":5,"total":10},
-    "10000users": {"cf":10,"external":15,"total":25},
-    "100000users": {"cf":30,"external":50,"total":80},
-    "1000000users": {"cf":150,"external":300,"total":450},
-    "10000000users": {"cf":800,"external":3000,"total":3800}
-  },
-  "costBreakdown": {
-    "vertexAi":"Primary cost driver at scale — TTS generation costs scale with usage",
-    "stripe":"2.9% + $0.30 per transaction — predictable",
-    "r2":"Storage costs grow with user-generated audio content",
-    "workers":"Minimal unless exceeding 100K req/day per worker"
-  },
-  "findings": {
-    "strengths": [
-      "Currently at $0/mo for most services (free tier)",
-      "Self-hosted fonts save $0 vs Google Fonts",
-      "Aggressive caching reduces CDN bandwidth",
-      "No expensive third-party analytics services wired"
-    ],
-    "issues": [
-      "No cost tracking/monitoring system in place",
-      "No budget alerts configured",
-      "No cost attribution per feature/user",
-      "TTS costs invisible — no tracking of per-user TTS spending",
-      "No spending limits on free users (potential cost abuse)",
-      "No cost anomaly detection (unexpected Vertex AI usage spike)"
-    ]
-  },
-  "recommendations": [
-    "Set up GCP budget alerts for Vertex AI (soft: 50%, hard: 100%)",
-    "Track TTS costs per user — display usage in dashboard",
-    "Implement per-user TTS spending limits (soft cap: warn, hard cap: block)",
-    "Add cost tracking/monitoring dashboard",
-    "Cache TTS audio aggressively to avoid regenerating same content",
-    "Set up Cloudflare usage alerts",
-    "Review R2 lifecycle policies to auto-delete old/draft audio",
-    "Consider D1 instead of Turso if staying on Cloudflare ecosystem",
-    "Run with:flags for builds to avoid OOM on CI/CD"
+  "costDrivers": [
+    {
+      "rank": 1,
+      "service": "Vertex AI TTS",
+      "percentage": "88-99%",
+      "detail": "Dominant cost above 1K users. $0.004-0.016/1K chars. 2x price change doubles total costs",
+      "mitigation": "TTS caching (20-40% savings), cheaper models for preview, negotiate CUDs at 1M+"
+    },
+    {
+      "rank": 2,
+      "service": "Stripe processing",
+      "percentage": "1-8%",
+      "detail": "2.9% + $0.30 per transaction. ₹49 packs have 52% fee ratio",
+      "mitigation": "Raise minimum pack price, annual plans reduce txn count"
+    },
+    {
+      "rank": 3,
+      "service": "Modal GPU (voice clone)",
+      "percentage": "0.5-1.5%",
+      "detail": "Per-job GPU cost. Scales linearly with no cap",
+      "mitigation": "Add daily voice clone limits per user"
+    },
+    {
+      "rank": 4,
+      "service": "Cloudflare infrastructure",
+      "percentage": "<0.5%",
+      "detail": "Workers, KV, R2 all very cheap. Free tier covers early users",
+      "mitigation": "Upgrade to CF Pro ($20) at 1K users for better rate limiting"
+    },
+    {
+      "rank": 5,
+      "service": "Turso database",
+      "percentage": "<0.5%",
+      "detail": "Read/write units. Optimizing SELECT * and N+1 queries reduces cost 40-60%",
+      "mitigation": "Enable embedded replicas (free), optimize queries"
+    }
   ],
-  "score": 55
+  "revenueVsCost": {
+    "1K": { "revenue": "$1,824/mo", "cost": "$58-83/mo", "margin": "95-97%" },
+    "100K": { "revenue": "$182,400/mo", "cost": "$17,359/mo", "margin": "90%" },
+    "1M": { "revenue": "$1,824,000/mo", "cost": "$170,307/mo", "margin": "91%" }
+  },
+  "topRecommendations": [
+    {
+      "priority": "P0",
+      "title": "Implement global TTS daily budget cap",
+      "effort": "2-4 hours",
+      "savings": "Prevents unbounded cost spikes"
+    },
+    {
+      "priority": "P0",
+      "title": "Add GCP billing alerts",
+      "effort": "30 minutes",
+      "savings": "Early warning for Vertex AI overruns"
+    },
+    {
+      "priority": "P1",
+      "title": "TTS output caching in R2",
+      "effort": "4-8 hours",
+      "savings": "20-40% TTS cost reduction from cache hits"
+    },
+    {
+      "priority": "P1",
+      "title": "Enable Turso embedded replicas",
+      "effort": "2 hours",
+      "savings": "Free feature, 3-5x read throughput"
+    },
+    {
+      "priority": "P2",
+      "title": "Negotiate Vertex AI CUDs at 1M+ scale",
+      "effort": "1-2 weeks",
+      "savings": "50-70% discount on committed use"
+    }
+  ]
 }

@@ -35,70 +35,70 @@ interface SeoConfig {
 
 const BASE_URL = 'https://v-flow-ai.com';
 const DEFAULT_OG_IMAGE = `${BASE_URL}/images/og-default.png`;
-const SITE_NAME = 'V FLOW AI';
+const SITE_NAME = 'V-Flow AI';
 const TWITTER_HANDLE = '@vflowai';
 
 const PAGE_SEO: Record<string, SeoConfig> = {
   '/': {
-    title: 'V FLOW AI — AI-Powered Voice & Audio Studio',
-    description: 'Create professional voice experiences, TTS audio, and voice clones with V FLOW AI. AI-powered studio for creators, authors, and publishers.',
+    title: 'V-Flow AI — AI-Powered Voice & Audio Studio',
+    description: 'Create professional voice experiences, TTS audio, and voice clones with V-Flow AI. AI-powered studio for creators, authors, and publishers.',
     canonicalPath: '/',
     ogImage: `${BASE_URL}/images/og-home.png`,
     schemaType: 'Organization',
   },
   '/landing': {
-    title: 'V FLOW AI — Features & Pricing',
-    description: 'Explore V FLOW AI features: Text-to-Speech, Voice Cloning, Audio Studio, Novel Publishing. Start free, scale with your needs.',
+    title: 'V-Flow AI — Features & Pricing',
+    description: 'Explore V-Flow AI features: Text-to-Speech, Voice Cloning, Audio Studio, Novel Publishing. Start free, scale with your needs.',
     canonicalPath: '/landing',
     ogImage: `${BASE_URL}/images/og-features.png`,
     schemaType: 'WebPage',
   },
   '/landing/features': {
-    title: 'V FLOW AI Features — TTS, Voice Cloning & Audio Studio',
+    title: 'V-Flow AI Features — TTS, Voice Cloning & Audio Studio',
     description: 'Full-featured AI voice studio: 100+ voices, real-time TTS, voice cloning, audio watermarking, batch processing, and novel audio publishing.',
     canonicalPath: '/landing/features',
     schemaType: 'WebPage',
   },
   '/landing/pricing': {
-    title: 'V FLOW AI Pricing — Free to Scale Plans',
+    title: 'V-Flow AI Pricing — Free to Scale Plans',
     description: 'Flexible pricing from Free to Scale. Pay-as-you-grow with VF tokens, voice cloning credits, and monthly text limits for every budget.',
     canonicalPath: '/landing/pricing',
     schemaType: 'WebPage',
   },
   '/billing': {
-    title: 'V FLOW AI Billing — Plans & Subscriptions',
-    description: 'Manage your V FLOW AI subscription, view billing history, download receipts, and upgrade your plan.',
+    title: 'V-Flow AI Billing — Plans & Subscriptions',
+    description: 'Manage your V-Flow AI subscription, view billing history, download receipts, and upgrade your plan.',
     canonicalPath: '/billing',
     schemaType: 'WebPage',
     robots: 'noindex, nofollow',
   },
   '/legal': {
-    title: 'V FLOW AI — Legal & Terms',
-    description: 'V FLOW AI terms of service, privacy policy, data processing agreement, and legal compliance information.',
+    title: 'V-Flow AI — Legal & Terms',
+    description: 'V-Flow AI terms of service, privacy policy, data processing agreement, and legal compliance information.',
     canonicalPath: '/legal',
     schemaType: 'WebPage',
   },
   '/legal/privacy': {
-    title: 'V FLOW AI Privacy Policy',
-    description: 'How V FLOW AI collects, uses, and protects your personal data. Our commitment to your privacy and data security.',
+    title: 'V-Flow AI Privacy Policy',
+    description: 'How V-Flow AI collects, uses, and protects your personal data. Our commitment to your privacy and data security.',
     canonicalPath: '/legal/privacy',
     schemaType: 'WebPage',
   },
   '/legal/terms': {
-    title: 'V FLOW AI Terms of Service',
-    description: 'Terms and conditions for using V FLOW AI services, including acceptable use, billing, and intellectual property.',
+    title: 'V-Flow AI Terms of Service',
+    description: 'Terms and conditions for using V-Flow AI services, including acceptable use, billing, and intellectual property.',
     canonicalPath: '/legal/terms',
     schemaType: 'WebPage',
   },
   '/app/login': {
-    title: 'V FLOW AI — Sign In',
-    description: 'Sign in to your V FLOW AI account to access the studio, library, and voice cloning features.',
+    title: 'V-Flow AI — Sign In',
+    description: 'Sign in to your V-Flow AI account to access the studio, library, and voice cloning features.',
     canonicalPath: '/app/login',
     robots: 'noindex, nofollow',
   },
   '/library': {
-    title: 'V FLOW AI — Your Library',
-    description: 'Access your V FLOW AI book library, manage your novel collection, and continue reading where you left off.',
+    title: 'V-Flow AI — Your Library',
+    description: 'Access your V-Flow AI book library, manage your novel collection, and continue reading where you left off.',
     canonicalPath: '/library',
     robots: 'noindex, nofollow',
   },

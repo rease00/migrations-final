@@ -1,25 +1,295 @@
 {
-  "agent": "vf-2-tests",
-  "phase": 2,
-  "archetype": "tests",
-  "totalTestFiles": 127,
-  "backendTestFiles": 15,
-  "integrationTests": 0,
-  "testQualityIssues": [
-    "No Miniflare/worker integration tests found",
-    "No API contract tests for route handlers",
-    "No tests for rate limiting enforcement",
-    "Backend server modules largely untested",
-    "auth, billing, tts services have no unit tests"
+  "phase": "vf-2",
+  "title": "Backend Test Coverage Analysis",
+  "timestamp": "2026-06-15",
+  "scope": "Backend API routes, middleware, auth, webhooks, TTS, and integration tests",
+
+  "test_configuration": {
+    "framework": "vitest ^3.2.6",
+    "e2e_framework": "@playwright/test 1.56.1",
+    "environment": "jsdom (vitest), chromium/tablet/mobile (playwright)",
+    "timeout": "30s (vitest), 120s-300s (playwright)",
+    "pool": "threads, singleThread: true, maxWorkers: 1",
+    "setup_file": "vitest.setup.ts (fetch, localStorage, matchMedia, IntersectionObserver, ResizeObserver mocks)",
+    "test_includes": ["src/**/*.test.{ts,tsx}", "tests/**/*.test.{ts,tsx}"],
+    "coverage_thresholds": {
+      "statements": 10,
+      "branches": 5,
+      "functions": 10,
+      "lines": 10
+    },
+    "test_ci_command": "npm run test:ci (vitest run)",
+    "smoke_scripts": {
+      "e2e:smoke": "playwright test (launch profile)",
+      "e2e:smoke:md": "playwright test (md profile)",
+      "e2e:smoke:full": "playwright test (full profile)"
+    },
+    "miniflare_usage": false,
+    "db_test_helper": "tests/helpers/testDb.ts (in-memory libsql + drizzle)"
+  },
+
+  "api_route_files": [
+    { "path": "frontend/app/routes/api.auth.ts", "lines": 298 },
+    { "path": "frontend/app/routes/api.v2.account.ts", "lines": 145 },
+    { "path": "frontend/app/routes/api.v2.admin.ts", "lines": 1570 },
+    { "path": "frontend/app/routes/api.v2.ai.ts", "lines": 408 },
+    { "path": "frontend/app/routes/api.v2.billing.ts", "lines": 837 },
+    { "path": "frontend/app/routes/api.v2.ops.ts", "lines": 235 },
+    { "path": "frontend/app/routes/api.v2.tts.ts", "lines": 581 },
+    { "path": "frontend/app/routes/api.v2.voiceClone.ts", "lines": 449 }
   ],
-  "recommendations": [
-    "Add Miniflare integration tests for critical worker routes",
-    "Add unit tests for billing service (cancelSubscription, resumeSubscription)",
-    "Add unit tests for rate limiting logic",
-    "Add unit tests for Vertex AI service calls",
-    "Add unit tests for TTS queue consumer",
-    "Add unit tests for auth/PII encryption",
-    "Add unit tests for document storage (R2 operations)"
+  "api_routes_total_lines": 4523,
+  "api_routes_count": 8,
+
+  "api_test_files": [
+    {
+      "path": "frontend/tests/api.auth.test.ts",
+      "lines": 474,
+      "coverage": "Auth route handler, me endpoint, better-auth integration, session mocks"
+    },
+    {
+      "path": "frontend/tests/api.billing.test.ts",
+      "lines": 70,
+      "coverage": "Billing schema validation (checkout, coupon, wallet convert)"
+    },
+    {
+      "path": "frontend/tests/api.studio.test.ts",
+      "lines": 176,
+      "coverage": "Studio session/update/generation schema validation"
+    },
+    {
+      "path": "frontend/tests/api.tts.test.ts",
+      "lines": 77,
+      "coverage": "TTS request schema validation only"
+    },
+    {
+      "path": "frontend/tests/api.v2.admin.test.ts",
+      "lines": 1115,
+      "coverage": "Admin CRUD, RBAC, user provisioning, SQL queries"
+    },
+    {
+      "path": "frontend/tests/api.v2.ai.test.ts",
+      "lines": 265,
+      "coverage": "AI generate-text, script analysis, image generation routes"
+    },
+    {
+      "path": "frontend/tests/api.v2.billing.test.ts",
+      "lines": 774,
+      "coverage": "Stripe checkout, portal session, subscription, wallet, token packs, coupons, webhook mock"
+    },
+    {
+      "path": "frontend/tests/api.v2.tts.test.ts",
+      "lines": 966,
+      "coverage": "TTS v2 sessions, jobs, voice settings, audio result, pagination, error states"
+    },
+    {
+      "path": "frontend/tests/api.v2.voiceClone.test.ts",
+      "lines": 879,
+      "coverage": "Voice clone CRUD, multipart upload, status polling, stress test API"
+    }
   ],
-  "score": 25
+  "api_test_files_total_lines": 4796,
+  "api_test_files_count": 9,
+  "api_route_test_ratio": "1.13x (9 test files for 8 route files)",
+
+  "overall_test_counts": {
+    "unit_test_files": 125,
+    "unit_test_total_lines": 18768,
+    "e2e_smoke_files": 35,
+    "smoke_api_backend_tests": [
+      "ops-api.spec.ts",
+      "v2-ai-smoke.spec.ts",
+      "v2-surfaces-smoke.spec.ts"
+    ]
+  },
+
+  "middleware_coverage": {
+    "apiWrapper.ts": {
+      "lines": 511,
+      "direct_tests": 0,
+      "indirect_coverage": "Mocked in api.v2.admin.test.ts and api.v2.billing.test.ts",
+      "status": "no_dedicated_tests"
+    },
+    "entitlements.ts": {
+      "lines": 75,
+      "direct_tests": 0,
+      "indirect_coverage": "Mocked in api.v2.*.test.ts files",
+      "status": "no_dedicated_tests"
+    },
+    "response.ts": {
+      "lines": 61,
+      "direct_tests": 0,
+      "indirect_coverage": "respondError/respond mocked in api.auth.test.ts and api.v2.billing.test.ts",
+      "status": "no_dedicated_tests"
+    }
+  },
+
+  "auth_logic_coverage": {
+    "better-auth.ts": {
+      "lines": 102,
+      "direct_tests": 0,
+      "indirect_coverage": "Mocked in api.auth.test.ts, api.v2.admin.test.ts, api.v2.*.test.ts",
+      "status": "no_dedicated_tests"
+    },
+    "requestAuth.ts": {
+      "lines": 234,
+      "direct_tests": 0,
+      "indirect_coverage": "Mocked in aiGenerateTextRoute.test.ts (verifySession)",
+      "status": "no_dedicated_tests"
+    },
+    "encryption.ts": {
+      "lines": 155,
+      "direct_tests": 0,
+      "indirect_coverage": "None",
+      "status": "untested"
+    },
+    "piiFields.ts": {
+      "lines": 58,
+      "direct_tests": 0,
+      "indirect_coverage": "None",
+      "status": "untested"
+    },
+    "client_auth_tests": [
+      "authHttpClient.test.ts",
+      "authVerificationHelpers.test.ts",
+      "useAuthStore.test.ts",
+      "auth-panel.test.tsx"
+    ]
+  },
+
+  "webhook_coverage": {
+    "billingWebhook.ts": {
+      "lines": 309,
+      "direct_tests": 0,
+      "indirect_coverage": "Module mocked in api.v2.billing.test.ts — no direct handler tests",
+      "status": "no_direct_tests"
+    },
+    "billingHelpers.ts": {
+      "lines": 457,
+      "direct_tests": 0,
+      "indirect_coverage": "Functions mocked separately in api.v2.billing.test.ts",
+      "status": "no_direct_tests"
+    },
+    "db/billingWebhookEvents.test.ts": {
+      "lines": 120,
+      "coverage": "DB schema tests: INSERT/SELECT with null handling, status transitions",
+      "status": "has_db_tests_no_handler_tests"
+    }
+  },
+
+  "tts_endpoint_coverage": {
+    "api.v2.tts.test.ts": {
+      "lines": 966,
+      "coverage": "Comprehensive route handler tests covering sessions, jobs, audio, errors"
+    },
+    "api.tts.test.ts": {
+      "lines": 77,
+      "coverage": "Schema-only validation tests"
+    },
+    "ttsGatewayJobService.test.ts": {
+      "lines": 210,
+      "coverage": "Gateway job polling logic, delay resolution, progress events"
+    },
+    "ttsLongTextService.test.ts": {
+      "lines": 210,
+      "coverage": "Text chunking, sentence alignment, word windowing"
+    },
+    "ttsVoiceRegistryService.test.ts": {
+      "lines": 120,
+      "coverage": "Voice registry fetch, tier mapping, display labels"
+    },
+    "cloudTtsService.test.ts": {
+      "lines": 120,
+      "coverage": "Cloud TTS bidi chunking, PCM-to-WAV aggregation"
+    }
+  },
+
+  "integration_test_coverage": {
+    "miniflare_tests": 0,
+    "worker_environment_tests": 0,
+    "db_integration_tests": {
+      "count": 6,
+      "files": [
+        "tests/db/accountEntitlements.test.ts",
+        "tests/db/billingWebhookEvents.test.ts",
+        "tests/db/migrations.test.ts",
+        "tests/db/ttsGenerationHistory.test.ts",
+        "tests/db/userProfiles.test.ts",
+        "tests/db/wallets.test.ts"
+      ],
+      "helper": "tests/helpers/testDb.ts (in-memory libsql)"
+    },
+    "e2e_backend_smokes": [
+      "smoke/ops-api.spec.ts (Playwright — checks /api/v2/ops/health, /api/v2/ops/contracts)",
+      "smoke/v2-ai-smoke.spec.ts (Playwright — checks auth rejection for AI endpoints)",
+      "smoke/v2-surfaces-smoke.spec.ts (Playwright — checks v2 surface rendering)"
+    ],
+    "all_api_tests_use_vi_mock": true
+  },
+
+  "error_handler_coverage": {
+    "dedicated_error_handler_tests": 0,
+    "status_check_tests_in_route_tests": {
+      "unauthorized_401": "Tested in aiGenerateTextRoute.test.ts, api.v2.*.test.ts (most routes)",
+      "not_found_404": "Tested in some api.v2.* routes",
+      "method_not_allowed_405": "Tested in api.v2.ai.test.ts and api.v2.tts.test.ts",
+      "validation_400": "Tested implicitly via Zod schema tests"
+    }
+  },
+
+  "coverage_gaps": {
+    "critical": [
+      "No dedicated middleware tests (apiWrapper.ts, response.ts, entitlements.ts)",
+      "No Webhook handler unit tests (billingWebhook.ts — 309 lines untested directly)",
+      "No encryption module tests (encryption.ts — 155 lines, PII data handling)",
+      "No PII fields tests (piiFields.ts — 58 lines)",
+      "No Miniflare/worker integration tests (all API tests use vi.mock)",
+      "Coverage thresholds extremely low (statements 10%, branches 5%, functions 10%, lines 10%)"
+    ],
+    "moderate": [
+      "billingHelpers.ts (457 lines) tested only indirectly via mocked exports",
+      "better-auth.ts initalization logic not tested directly",
+      "requestAuth.ts verifySession function not tested in isolation",
+      "backend server modules (54 server files) have partial or no coverage"
+    ],
+    "minor": [
+      "api.studio.test.ts (176 lines) tests schema only — no route handler tests",
+      "api.billing.test.ts (70 lines) tests schema only",
+      "api.tts.test.ts (77 lines) tests schema only",
+      "Voice clone stress API tested via client-side API calls, not server handler"
+    ]
+  },
+
+  "server_modules_untested": {
+    "total_server_files": 54,
+    "files_without_direct_test_coverage_sample": [
+      "src/server/auth/encryption.ts",
+      "src/server/auth/piiFields.ts",
+      "src/server/db/retryHelper.ts",
+      "src/server/db/schema.ts",
+      "src/server/bytes.ts",
+      "src/server/cfEnv.ts",
+      "src/server/googleCredentials.ts",
+      "src/server/observability/logger.ts",
+      "src/server/replatform/*",
+      "src/server/services/audio-download.ts",
+      "src/server/services/document-storage.ts",
+      "src/server/services/policyFilter.ts",
+      "src/server/services/r2-lifecycle.ts",
+      "src/server/services/watermark*.ts",
+      "src/server/jobs/domainJobStore.ts",
+      "src/server/voiceClone/consentService.ts"
+    ]
+  },
+
+  "scorecard": {
+    "api_route_test_coverage": "A (9 test files / 8 route files, 4796 vs 4523 lines)",
+    "middleware_test_coverage": "F (0 dedicated tests for 647 lines of middleware)",
+    "auth_logic_test_coverage": "D (mocked in routes, no direct tests for 2 of 4 modules)",
+    "webhook_test_coverage": "D (309-line handler never tested directly)",
+    "tts_test_coverage": "B (comprehensive route tests, good service-level tests)",
+    "integration_test_coverage": "D (no miniflare, all vi.mock; DB integration via in-memory libsql is good)",
+    "error_handler_test_coverage": "C (tested implicitly in route handlers, no dedicated tests)",
+    "overall": "C — Strong API route coverage, but middleware, webhooks, auth internals, and integration layer lack direct testing. Coverage thresholds set too low to catch regressions."
+  }
 }

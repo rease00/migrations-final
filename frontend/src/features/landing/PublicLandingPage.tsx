@@ -16,18 +16,18 @@ const landingUrl = 'https://v-flow-ai.com/landing';
 const softwareStructuredData = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'V FLOW AI',
+  name: 'V-Flow AI',
   applicationCategory: 'MultimediaApplication',
   operatingSystem: 'Web',
   url: landingUrl,
   description:
-    'Voice Flow is a web-based voice production workspace. Write scripts, assign AI voices across 30+ languages, direct delivery with prompts, and render final audio in one tool.',
+    'V-Flow AI is a web-based voice production workspace. Write scripts, assign AI voices across 80+ languages, direct delivery with prompts, and render final audio in one tool.',
   brand: {
     '@type': 'Brand',
-    name: 'V FLOW AI',
+    name: 'V-Flow AI',
   },
   featureList: [
-    'Single voice auditions in 30+ languages',
+    'Single voice auditions in 80+ languages',
     'Multi-speaker scene rendering',
     'AI-powered prompt-based direction',
     'Token-based pay-as-you-go billing',
@@ -38,9 +38,9 @@ const softwareStructuredData = {
   },
   offers: {
     '@type': 'Offer',
-    price: '129',
+    price: '139',
     priceCurrency: 'INR',
-    description: 'Launcher plan — 30K VF Credits/month',
+    description: 'Launcher plan — 50K VF Credits (one-time)',
   },
 };
 
@@ -50,10 +50,10 @@ const faqStructuredData = {
   mainEntity: [
     {
       '@type': 'Question',
-      name: 'What is Voice Flow?',
+      name: 'What is V-Flow AI?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Voice Flow is a web-based voice production workspace. You write scripts, assign AI voices, direct delivery with prompts, and review rendered audio — all in one tool.',
+        text: 'V-Flow AI is a web-based voice production workspace. You write scripts, assign AI voices, direct delivery with prompts, and review rendered audio — all in one tool.',
       },
     },
     {
@@ -61,7 +61,7 @@ const faqStructuredData = {
       name: 'What languages are supported?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'The Prime engine supports 30+ languages including English, Hindi, Spanish, Japanese, Arabic, French, German, and more.',
+        text: '80+ languages including English, Hindi, Spanish, Japanese, Arabic, French, German, Russian, Portuguese, Chinese, and more.',
       },
     },
     {
@@ -85,7 +85,7 @@ const faqStructuredData = {
       name: 'Is there a free tier?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Pricing plans start at ₹129/month with credits included. Token top-up packs are also available if you need more without committing to a larger plan.',
+        text: 'Pricing plans start at ₹139 with the Launcher pack. Token top-up packs are also available if you need more without committing to a larger plan.',
       },
     },
     {
@@ -93,7 +93,7 @@ const faqStructuredData = {
       name: 'Who builds this?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'V FLOW AI is a solo-built product focused on doing a few things well rather than promising everything. Updates ship frequently based on real usage.',
+        text: 'V-Flow AI is a solo-built product focused on doing a few things well rather than promising everything. Updates ship frequently based on real usage.',
       },
     },
   ],

@@ -38,7 +38,7 @@ export function LandingShell({ activePage, nextAction, children }: LandingShellP
 
       <header className="lp-header" data-vf-reveal>
         <div className="lp-header__inner">
-          <a href="/landing" className="lp-header__brand" aria-label="V FLOW AI home">
+          <a href="/landing" className="lp-header__brand" aria-label="V-Flow AI home">
             <BrandLogo size="sm" tone="light" />
           </a>
 
@@ -99,7 +99,7 @@ export function LandingShell({ activePage, nextAction, children }: LandingShellP
       <footer className="lp-footer" data-vf-reveal>
         <div className="lp-footer__inner">
           <div className="lp-footer__brand">
-            <a href="/landing" aria-label="V FLOW AI home"><BrandLogo size="md" tone="light" /></a>
+            <a href="/landing" aria-label="V-Flow AI home"><BrandLogo size="md" tone="light" /></a>
             <p className="lp-footer__tagline">
               Voice Flow keeps voice auditions, multi-speaker scenes, and AI direction
               moving in one clean production flow.
@@ -123,7 +123,7 @@ export function LandingShell({ activePage, nextAction, children }: LandingShellP
           </div>
         </div>
         <div className="lp-footer__bottom">
-          <p className="lp-footer__copy">© {new Date().getFullYear()} V FLOW AI. All rights reserved.</p>
+          <p className="lp-footer__copy">© {new Date().getFullYear()} V-Flow AI. All rights reserved.</p>
           <LegalLinks className="justify-start lg:justify-end" linkClassName="lp-footer__link" />
         </div>
       </footer>

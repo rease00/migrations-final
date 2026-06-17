@@ -1,34 +1,290 @@
 {
-  "agent": "vf-2-security",
-  "phase": 2,
-  "archetype": "security",
-  "corsConfig": {
-    "status":"good",
-    "origins":["v-flow-ai.com","www.v-flow-ai.com","app.v-flow-ai.com","staging.v-flow-ai.com","localhost:3100","localhost:3101"],
-    "issues":["No wildcard — origin whitelist is properly restrictive"]
+  "meta": {
+    "report": "VF-2 Security Audit",
+    "phase": 2,
+    "generatedAt": "2026-06-15T12:00:00.000Z",
+    "auditor": "Backend Security Auditor"
   },
-  "securityHeaders": {
-    "status":"good",
-    "headers":["Content-Security-Policy","X-Content-Type-Options","X-Frame-Options","Strict-Transport-Security","Referrer-Policy","Permissions-Policy"],
-    "issues":["CSP header in entry.worker.ts is fallback only — real CSP is set in entry.server.tsx"]
+  "summary": {
+    "totalFindings": 16,
+    "critical": 4,
+    "high": 5,
+    "medium": 5,
+    "low": 2,
+    "info": 0
   },
-  "authIssues": [
-    "KYC document storage in R2 — verify access control",
-    "Voice clone data in localStorage — biometric PII risk",
-    "Auth endpoints rate limited at 10 req/min — good brute-force protection"
+  "findings": [
+    {
+      "id": "SEC-001",
+      "severity": "critical",
+      "category": "missing_auth",
+      "title": "TTS Session Creation Endpoint Allows Unauthenticated Access",
+      "description": "POST /api/v2/tts/v2/sessions creates a TTS session without requiring authentication. The endpoint returns a session key that can be used for subsequent operations. While the apiHandler wrapper is applied (rateLimitType: 'tts', enforceTokenLimit: true), the user object may be undefined since bypassAuth is not set and no explicit user check occurs in the session creation path.",
+      "location": "frontend/app/routes/api.v2.tts.ts:282-290",
+      "code": {
+        "lines": "// 1. POST /api/v2/tts/v2/sessions\nif (pathname === '/api/v2/tts/v2/sessions') {\n  const sessionKey = 'mock-session-' + randomUUID();\n  return respond({\n    sessionKey,\n    expiresAtMs: Date.now() + 3600_000,\n    ttlSeconds: 3600,\n  });\n}",
+        "issue": "No check for user authentication before creating a session. The mock session key pattern makes sessions predictable for unauthenticated users."
+      },
+      "recommendation": "Add a user authentication check before creating TTS sessions. If sessions should work without auth, implement a proper anonymous session with stricter rate limits and shorter TTL."
+    },
+    {
+      "id": "SEC-002",
+      "severity": "critical",
+      "category": "mass_assignment",
+      "title": "Account Profile Update Accepts Raw JSON Without Zod Validation",
+      "description": "The profile update endpoint (POST /api/v2/account/profile) uses request.json().catch(() => ({})) and passes the entire parsed body to upsertAccountProfile without Zod schema validation. This opens the door for mass assignment — a user could inject unexpected fields into the profile. The notification preferences and support message endpoints have the same pattern.",
+      "location": "frontend/app/routes/api.v2.account.ts:124-127",
+      "code": {
+        "lines": "// POST /api/v2/account/profile\nif (subPath === 'profile') {\n  const body = await request.json().catch(() => ({}));\n  const profile = await upsertAccountProfile(user, body);\n  return Response.json({ ok: true, profile });\n}",
+        "issue": "Raw request body passed to upsertAccountProfile without Zod validation. A ProfileUpdateSchema already exists in requestSchemas.ts (line 70) but is not used here."
+      },
+      "recommendation": "Use ProfileUpdateSchema to validate the request body on the profile update endpoint: const body = await parseJsonBody(request, ProfileUpdateSchema);"
+    },
+    {
+      "id": "SEC-003",
+      "severity": "critical",
+      "category": "missing_auth",
+      "title": "Billing Action Handler Structure Bypasses Auth for Non-Webhook Endpoints",
+      "description": "The billing export const action function at line 210 does NOT use apiHandler directly on itself. Instead, it manually wraps sub-handlers. The outer function receives the raw ActionFunctionArgs. While the inner non-webhook handler IS wrapped with apiHandler (and thus gets auth), the webhook handler is also wrapped with a separate apiHandler call with bypassAuth: true. This nested wrapping is fragile and could lead to auth bypass if the code is refactored.",
+      "location": "frontend/app/routes/api.v2.billing.ts:210-837",
+      "code": {
+        "lines": "export const action = async (args: ActionFunctionArgs) => {\n  const url = new URL(args.request.url);\n  const normalizedPath = url.pathname.replace(/\\/$/, '');\n\n  // 1. Webhook - Bypass Auth\n  if (normalizedPath.endsWith('/v2/billing/webhook')) {\n    const handler = apiHandler(async (...) => { return handleStripeWebhook(request, ctx); }, { bypassAuth: true });\n    return handler(args);\n  }\n\n  // 2. All other endpoints - Require Authentication\n  const handler = apiHandler(async (request, user) => {\n    if (!user) { return respondError('Unauthorized', 401); }\n    // ... all other billing routes\n  });\n  return handler(args);\n};",
+        "issue": "The outer action function is NOT wrapped by apiHandler directly. It builds the path decision tree before any auth runs. If a path falls through both if-blocks, it reaches the end of the function without any auth check or response."
+      },
+      "recommendation": "Wrap the entire action function in a single apiHandler call. Use an if/else chain inside a single handler rather than wrapping sub-request handlers individually."
+    },
+    {
+      "id": "SEC-004",
+      "severity": "critical",
+      "category": "idor",
+      "title": "TTS Job Ownership Check Can Be Bypassed When User Is Unauthenticated",
+      "description": "The getCachedJob function accepts an optional uid parameter. When uid is undefined (user is not authenticated), the ownership check on line 64 is completely skipped: if (uid && parsed.uid && parsed.uid !== uid) return undefined. This means an unauthenticated user can access ANY cached TTS job by its jobId. When a job is cached without authentication (uid is set to empty string), the check becomes empty_string !== empty_string which is also false, allowing access.",
+      "location": "frontend/app/routes/api.v2.tts.ts:45-81",
+      "code": {
+        "lines": "async function getCachedJob(key: string, uid?: string): Promise<CachedJob | undefined> {\n  // ...\n  // SECURITY: Verify job ownership. If the stored uid doesn't match the\n  // requesting user, treat the job as not found.\n  if (uid && parsed.uid && parsed.uid !== uid) {\n    return undefined;\n  }\n  // ...\n}",
+        "issue": "When uid is undefined (unauthenticated user), the entire ownership check is skipped. Any cached job can be accessed by its ID."
+      },
+      "recommendation": "Enforce authentication on ALL TTS job access endpoints. If anonymous access is needed, implement a proper anonymous token tied to the client IP/session."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "high",
+      "category": "idor",
+      "title": "No Rate Limiting on Admin Action Handler",
+      "description": "The admin action handler (POST/PATCH/DELETE operations) sets { maxBodyBytes: 15 * 1024 * 1024 } but does NOT include rateLimitType. The admin loader uses ADMIN_RATE_LIMIT_OPTIONS (rateLimitType: 'admin') but the action is missing this protection. An attacker with compromised admin credentials could abuse admin write operations at unlimited speed.",
+      "location": "frontend/app/routes/api.v2.admin.ts:1569",
+      "code": {
+        "lines": "export const action = apiHandler(async (request, user) => {\n  // ... admin write operations\n  // Note: maxBodyBytes is set to 15 MB\n},\n{ maxBodyBytes: 15 * 1024 * 1024 },  // 15 MB for audio uploads\n);",
+        "issue": "Missing rateLimitType on the admin action handler. Compare with the loader which correctly sets ADMIN_RATE_LIMIT_OPTIONS = { rateLimitType: 'admin' }."
+      },
+      "recommendation": "Add rateLimitType: 'admin' to the admin action handler options to match the loader."
+    },
+    {
+      "id": "SEC-006",
+      "severity": "high",
+      "category": "input_validation",
+      "title": "Voice Clone Consent Record Uses Raw JSON Without Zod Schema",
+      "description": "POST /api/v2/voice-clone/consent/record parses the request body with request.json() without any Zod validation. Only audioContentType and audioSampleHash are extracted, but the entire unvalidated body is available. The audioSampleHash check (line 219) only verifies it's a non-empty string.",
+      "location": "frontend/app/routes/api.v2.voiceClone.ts:209-236",
+      "code": {
+        "lines": "let body: Record<string, unknown>;\ntry {\n  body = await request.json();\n} catch {\n  return respondError('Invalid JSON body.', 400);\n}\nconst audioContentType = String(body.audioContentType || 'audio/mpeg').trim();\nconst audioSampleHash = String(body.audioSampleHash || '').trim();\nif (!audioSampleHash) {\n  return respondError('audioSampleHash is required.', 400);\n}",
+        "issue": "No Zod schema validation. The consent record can accept arbitrary fields that may be persisted."
+      },
+      "recommendation": "Create and use a Zod schema for consent recording (e.g., ConsentRecordSchema with audioSampleHash, audioContentType, and consentVersion fields)."
+    },
+    {
+      "id": "SEC-007",
+      "severity": "high",
+      "category": "input_validation",
+      "title": "Account Notification Preferences and Support Messages Lack Zod Validation",
+      "description": "Both POST /api/v2/account/notification-preferences and POST /api/v2/account/support/messages use request.json().catch(() => ({})) without Zod schema validation. While NotificationPreferencesSchema and SupportMessageSchema exist in requestSchemas.ts, they are not used. The raw body is passed directly to the service layer.",
+      "location": "frontend/app/routes/api.v2.account.ts:130-142",
+      "code": {
+        "lines": "// POST /api/v2/account/notification-preferences\nif (subPath === 'notification-preferences') {\n  const body = await request.json().catch(() => ({}));\n  const preferences = await patchNotificationPreferences(user, body);\n  return Response.json({ ok: true, preferences });\n}\n\n// POST /api/v2/account/support/messages\nif (subPath === 'support/messages') {\n  const body = await request.json().catch(() => ({}));\n  const result = await createSupportMessage(user, body);\n  return Response.json({ ok: true, ...result });\n}",
+        "issue": "Missing Zod schema validation for notification preferences and support messages endpoints."
+      },
+      "recommendation": "Use parseJsonBody with NotificationPreferencesSchema and SupportMessageSchema respectively."
+    },
+    {
+      "id": "SEC-008",
+      "severity": "high",
+      "category": "info_leakage",
+      "title": "Internal Error Messages Leaked to Clients in Voice Clone Handler",
+      "description": "In the voice clone action, R2 errors include the error message in the response: respondError(`R2 write failed: ${e.message}`, 500, ...). This leaks internal infrastructure details (R2 bucket names, error messages) to the client in production.",
+      "location": "frontend/app/routes/api.v2.voiceClone.ts:324-327",
+      "code": {
+        "lines": "} catch (e: any) {\n  console.error('R2 write error:', e);\n  return respondError(`R2 write failed: ${e.message}`, 500);\n}",
+        "issue": "Internal error message e.message exposed to the client in production."
+      },
+      "recommendation": "Log the original error server-side and return a generic 'Internal server error' message. Use respondError('Failed to upload reference audio. Please try again.', 500)."
+    },
+    {
+      "id": "SEC-009",
+      "severity": "high",
+      "category": "rate_limiting",
+      "title": "Billing Webhook Endpoint Has No Rate Limiting Protection",
+      "description": "The Stripe webhook handler (POST /api/v2/billing/webhook) has bypassAuth: true and no rate limit type configured. While webhook signature verification prevents forgery, the absence of rate limiting makes the endpoint vulnerable to replay attacks or resource exhaustion from duplicate/payload-heavy requests.",
+      "location": "frontend/app/routes/api.v2.billing.ts:214-222",
+      "code": {
+        "lines": "if (normalizedPath.endsWith('/v2/billing/webhook')) {\n  const handler = apiHandler(\n    async (request, _user, _params, ctx) => {\n      return handleStripeWebhook(request, ctx);\n    },\n    { bypassAuth: true },  // Missing: rateLimitType\n  );\n  return handler(args);\n}",
+        "issue": "No rate limiting on the webhook endpoint. Stripe recommends IP-based rate limiting for webhook endpoints."
+      },
+      "recommendation": "Add rateLimitType: 'api' or create a dedicated 'webhook' rate limit. Also add IP-based rate limiting at the middleware level."
+    },
+    {
+      "id": "SEC-010",
+      "severity": "medium",
+      "category": "mass_assignment",
+      "title": "Admin Coupon Update Uses Spread of User Input Without Field Filtering",
+      "description": "The admin coupon update at line 1392 uses `{ ...before, ...input, updatedAt: nowIso() }` where input is the parsed but potentially malleable body. While AdminCouponUpdateSchema has .strict() validation, the coupon then gets persisted directly to the admin_records collection which may accept additional fields not in the schema.",
+      "location": "frontend/app/routes/api.v2.admin.ts:1392",
+      "code": {
+        "lines": "const coupon = { ...before, ...input, updatedAt: nowIso() } as AnyRecord;\nawait writeCollectionRecord(db, 'coupons', couponId, coupon, true);",
+        "issue": "Spread of unfiltered input onto the coupon object, even with Zod strict(), can introduce unexpected fields into the persistent record if the schema definition drifts from the storage format."
+      },
+      "recommendation": "Explicitly pick only the fields to update from the validated schema, e.g., using a whitelist or object destructuring."
+    },
+    {
+      "id": "SEC-011",
+      "severity": "medium",
+      "category": "sql_injection",
+      "title": "LIKE Query Uses Watermark Metadata Without Escaping",
+      "description": "In the admin audio forensics endpoint (line 1460-1464), the watermark metadata's uid field is used in a LIKE query pattern: `${forensics.metadata.uid}%`. While the uid comes from audio watermark metadata (not direct user input), a crafted audio file with malicious metadata could inject SQL via the LIKE pattern.",
+      "location": "frontend/app/routes/api.v2.admin.ts:1460-1464",
+      "code": {
+        "lines": "const rows = await queryRows<{ uid: string; email: string }>(\n  db,\n  'SELECT uid, email FROM user_profiles WHERE uid LIKE ? LIMIT 1',\n  [`${forensics.metadata.uid}%`],\n);",
+        "issue": "While parameterized (safe from injection), the LIKE pattern with % could be exploited via wildcards. If the uid contains SQL wildcards like %, this could match unintended users."
+      },
+      "recommendation": "Sanitize the uid to remove SQL LIKE wildcards (% and _) before using in a LIKE pattern, or use an exact match query instead."
+    },
+    {
+      "id": "SEC-012",
+      "severity": "medium",
+      "category": "cors",
+      "title": "CORS Reflects Origin From Whitelist but Allows Any With Subdomain Risk",
+      "description": "The middleware CORS handler at line 52-54 falls back to ALLOWED_ORIGINS[0] when the request origin is not in the whitelist. While this prevents wildcard origin reflection, it also means any unrecognized origin gets the first whitelisted origin (https://v-flow-ai.com). This can cause issues with third-party integrations and the fallback behavior is not ideal for all cases.",
+      "location": "frontend/functions/_middleware.js:50-54",
+      "code": {
+        "lines": "function buildCorsHeaders(request) {\n  const requestOrigin = request.headers.get('origin') || '';\n  const allowOrigin = isOriginAllowed(requestOrigin)\n    ? requestOrigin\n    : ALLOWED_ORIGINS[0];\n  return {\n    'Access-Control-Allow-Origin': allowOrigin,\n    // ...\n  };\n}",
+        "issue": "Unrecognized origins default to the first whitelisted origin rather than omitting the ACAO header entirely."
+      },
+      "recommendation": "When the origin is not in the whitelist, omit the Access-Control-Allow-Origin header entirely (return null) rather than defaulting to a specific origin. This tells the browser to block the cross-origin request."
+    },
+    {
+      "id": "SEC-013",
+      "severity": "medium",
+      "category": "rate_limiting",
+      "title": "Middleware Rate Limiter Uses Per-User Keying with Fallback to Anonymous",
+      "description": "In _middleware.js line 109-111, the TTS rate limiter uses env.VF_USER_ID or X-User-Id header as the rate limit key. This is an HTTP header that can be trivially spoofed by clients, allowing an attacker to bypass per-user rate limiting by cycling through different X-User-Id values.",
+      "location": "frontend/functions/_middleware.js:109-111",
+      "code": {
+        "lines": "const userId = useAuthKey\n  ? env.VF_USER_ID || request.headers.get('X-User-Id') || 'anonymous'\n  : 'global';",
+        "issue": "X-User-Id header is client-controlled and can be spoofed. Using it as a rate limit key allows easy bypass."
+      },
+      "recommendation": "Use a combination of session-based user ID and IP address for the rate limit key. Never trust client-provided headers for rate limiting."
+    },
+    {
+      "id": "SEC-014",
+      "severity": "medium",
+      "category": "hardcoded_secret",
+      "title": "Hardcoded Backend URL in TTS Proxy Forwarder",
+      "description": "The forwardToBackend function in api.v2.tts.ts has a hardcoded fallback URL 'https://v-flow-ai-api.1wasim9851229685.workers.dev' that includes a subdomain with what appears to be a user ID. If the environment variable VITE_API_BASE_URL is not set, this hardcoded URL is used.",
+      "location": "frontend/app/routes/api.v2.tts.ts:148-151",
+      "code": {
+        "lines": "const API_BASE = String(\n  env?.VITE_API_BASE_URL ||\n    'https://v-flow-ai-api.1wasim9851229685.workers.dev',\n);",
+        "issue": "Hardcoded URL with apparent personal identifier. Fallback URL may route traffic to an unintended backend in production if the env var is not configured."
+      },
+      "recommendation": "Set VITE_API_BASE_URL in all production environments and either remove the default or set it to a production-safe default. Never hardcode personally-identifying values."
+    },
+    {
+      "id": "SEC-015",
+      "severity": "low",
+      "category": "info_leakage",
+      "title": "Voice Clone Error Responses Leak Internal State on Failure",
+      "description": "Multiple places in the TTS and voice clone handlers pass error messages directly to the response. The apiWrapper's global catch correctly suppresses error messages in production, but individual handlers sometimes leak errors before the wrapper catches them.",
+      "location": "frontend/app/routes/api.v2.tts.ts:534",
+      "code": {
+        "lines": "return respondError(err.message || String(err), 422, {\n  jobId,\n  requestId,\n  status: 'failed',\n});",
+        "issue": "Raw error messages from synthesizers can leak internal provider names, error codes, and timeout details."
+      },
+      "recommendation": "Use a centralized error mapping that translates known error types to user-safe messages. Return a generic 'Generation failed' for unknown errors."
+    },
+    {
+      "id": "SEC-016",
+      "severity": "low",
+      "category": "security_headers",
+      "title": "Content-Security-Policy Header Has Unsafe-Inline for Styles",
+      "description": "The middleware CSP header at line 158 includes 'unsafe-inline' for style-src. While this is common for SSR frameworks that inject inline styles, it weakens the CSP policy significantly.",
+      "location": "frontend/functions/_middleware.js:156-158",
+      "code": {
+        "lines": "headers.set(\n  'Content-Security-Policy',\n  \"default-src 'self'; \" +\n    \"script-src 'self'; \" +\n    \"style-src 'self' 'unsafe-inline'; \" +\n    // ...",
+        "issue": "unsafe-inline for styles allows any CSS injection. Consider using a nonce-based approach similar to what entry.server.tsx likely does."
+      },
+      "recommendation": "Use a nonce-based CSP for styles similar to scripts if the framework supports it. If unsafe-inline is required, document why and consider hash-based CSP for critical inline styles."
+    }
   ],
-  "secretsManagement": {
-    "status":"good",
-    "method":"Cloudflare secrets + env vars",
-    "issues":["TURNSTILE_SITE_KEY hardcoded in wrangler.jsonc preview env"]
+  "goodPractices": {
+    "sqlInjectionDefense": "All user-input SQL queries use parameterized statements with ? placeholders via the queryRow/execute helpers. The ADMIN_SCHEMA constant is compiled at module scope and documented as safe.",
+    "authRequired": "All v2 API routes authenticate through the centralized apiHandler wrapper which calls auth.api.getSession(). The bypassAuth option is only used for webhooks and health endpoints.",
+    "rateLimitingMiddleware": "Rate limiting is enforced at the Pages Functions middleware layer AND the apiHandler layer, providing defense-in-depth.",
+    "sessionSecurity": "Better-auth is configured with OWASP-recommended session refresh (12h), strong password requirements (uppercase, lowercase, numbers, 8+ chars), account lockout after 5 failed attempts, and email verification required.",
+    "corsSecurity": "CORS uses an explicit origin whitelist with exact string matching — no wildcard origins.",
+    "adminAuthorization": "Admin routes use RBAC with role/permission checks (hasPermission function) on every sensitive operation, not just blanket admin checks.",
+    "errorHandling": "The apiWrapper catch handler correctly strips error details in production mode and only returns 'Internal Server Error'. Stacks are logged server-side only.",
+    "secretValidation": "BETTER_AUTH_SECRET is required and validated for minimum length at startup — no silent fallback to a default.",
+    "devBypassProtection": "Dev admin bypass UIDs are explicitly ignored in production with a console warning.",
+    "bodySizeLimits": "Request body size limits are enforced (1 MB default, 15 MB for admin audio uploads).",
+    "auditTrails": "Admin operations (user changes, coupon operations, transactions) are recorded via recordAuditEvent for forensic traceability.",
+    "sensitiveHeaderFiltering": "The TTS proxy's forwardToBackend explicitly strips 14 categories of sensitive headers before forwarding to the external backend."
   },
-  "sqlInjectionRisks": [],
   "recommendations": [
-    "Move TURNSTILE_SITE_KEY from wrangler.jsonc to wrangler secrets",
-    "Add TypeScript interfaces for all env bindings instead of using `any`",
-    "Ensure KYC document R2 bucket has proper access control",
-    "Consolidate entry.worker.ts logic into shared module",
-    "Add consistent error response envelope across all handlers"
-  ],
-  "score": 85
+    {
+      "priority": "P0",
+      "id": "SEC-001, SEC-004",
+      "action": "Enforce authentication on TTS endpoints, especially session creation and job access. Implement proper anonymous session handling if unauthenticated access is required.",
+      "timeline": "Immediate"
+    },
+    {
+      "priority": "P0",
+      "id": "SEC-002, SEC-006, SEC-007",
+      "action": "Add Zod schema validation to ALL public-facing API endpoints that currently parse raw request bodies. Schemas already exist for most endpoints (ProfileUpdateSchema, etc.) — just wire them up.",
+      "timeline": "Immediate"
+    },
+    {
+      "priority": "P0",
+      "id": "SEC-003",
+      "action": "Refactor the billing action handler to use a single apiHandler wrapper instead of nested apiHandler calls. This eliminates the fragile path-matching-then-auth pattern.",
+      "timeline": "Immediate"
+    },
+    {
+      "priority": "P1",
+      "id": "SEC-005",
+      "action": "Add rateLimitType: 'admin' to the admin action handler options. All admin write operations should be rate-limited.",
+      "timeline": "Next sprint"
+    },
+    {
+      "priority": "P1",
+      "id": "SEC-008, SEC-015",
+      "action": "Review all respondError calls to ensure internal error messages are never leaked to clients. Log detailed errors server-side, return generic messages to users.",
+      "timeline": "Next sprint"
+    },
+    {
+      "priority": "P1",
+      "id": "SEC-009",
+      "action": "Add rate limiting to the billing webhook endpoint. Consider using Stripe's recommended IP-based rate limiting.",
+      "timeline": "Next sprint"
+    },
+    {
+      "priority": "P1",
+      "id": "SEC-013",
+      "action": "Replace client-controlled X-User-Id header with authenticated session-based rate limit keys in the middleware.",
+      "timeline": "Next sprint"
+    },
+    {
+      "priority": "P2",
+      "id": "SEC-010, SEC-011, SEC-012, SEC-014, SEC-016",
+      "action": "Address medium/low severity findings: sanitize LIKE query patterns, harden coupon update field picking, improve CORS fallback, remove hardcoded URLs, improve CSP.",
+      "timeline": "Backlog"
+    }
+  ]
 }

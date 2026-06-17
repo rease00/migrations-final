@@ -1,65 +1,297 @@
 {
-  "agent": "vf-1-architecture",
-  "phase": 1,
-  "archetype": "architecture",
-  "godComponents": [
-    {"file":"frontend/src/features/landing/MarketingLandingV2.tsx","lines":510,"name":"MarketingLandingV2","recommendation":"Extract into sub-components: Hero, Features, Demos, HowItWorks, FAQ, Footer"},
-    {"file":"frontend/src/features/studio/v2/StudioShellV2.tsx","lines":870,"name":"StudioShellV2","recommendation":"CRITICAL — extract generation logic to useStudioGeneration hook, extract Header/MobileMenu/RightPanel as separate components"},
-    {"file":"frontend/src/features/voice-cloning/VoiceCloningTabContent.tsx","lines":350,"name":"VoiceCloningTabContent","recommendation":"Extract tab orchestration to hook, split into individual tab page components"}
-  ],
-  "separationConcerns": [
-    {"file":"frontend/src/features/studio/v2/StudioShellV2.tsx","issue":"Local useState duplicates Zustand store — 20+ local fields","fix":"Migrate all shared state to store selectors"},
-    {"file":"frontend/src/features/auth/stores/useAuthStore.ts","issue":"API call logic mixed into Zustand actions","fix":"Move API calls to service layer, keep store as pure state container"},
-    {"file":"frontend/src/features/studio/v2/StudioShellV2.tsx","issue":"Audio synthesis logic inline in component","fix":"Move to useStudioGenerate hook"}
-  ],
-  "stateManagementIssues": [
-    {"issue":"State duplication between useState and Zustand in StudioShellV2","recommendation":"Pick one source of truth per piece of state — most critical antipattern"},
-    {"issue":"useUiStore has 15+ fields — kitchen-sink store","recommendation":"Split into useThemeStore, useLayoutStore, useWorkspaceStore"},
-    {"issue":"useStudioStore has 24 fields — too large","recommendation":"Split into useStudioEditorStore, useStudioGenerationStore, useStudioRuntimeStore, useStudioLayoutStore"},
-    {"issue":"Auth store mixes async side effects with state","recommendation":"Move signIn/signUp/bootStrap to service functions"}
-  ],
-  "folderStructureIssues": [
-    {"issue":"Triplicated UI kit: packages/ui/ + frontend/src/ui/ + apps/studio/src/ui/ (~2800 duplicate lines)","recommendation":"Consolidate into packages/ui/ as single source of truth"},
-    {"issue":"Three separate React Router apps with duplicated route configs","recommendation":"Extract shared API routes into packages/shared-routes/"},
-    {"issue":"Inconsistent feature folder conventions","recommendation":"Standardize: each feature has components/, hooks/, stores/, model/ as needed"}
-  ],
-  "routeArchitecture": {
-    "issues": [
-      "Three near-identical route configs with copy-pasted API routes",
-      "Catch-all uses legacy-redirect → workspace-catchall chain — two hops for 404",
-      "/app/index redirects to account.tsx, also accessible at /app/account — route confusion"
-    ],
-    "recommendation":"Consolidate route configs, extract shared API/proxy routes"
+  "phase": "vf-1",
+  "component": "Frontend Architecture",
+  "timestamp": "2026-06-15T00:00:00Z",
+  "score": 8.5,
+  "summary": "The V-Flow AI frontend is a well-structured, production-grade React Router v7 application with a thoughtful hybrid SSR/SPA architecture. It demonstrates strong separation of concerns via feature modules, consistent state management with Zustand, and robust build optimization. Key strengths include the dual-app SSR/SPA split, granular chunk splitting, and a cohesive theme system. The architecture is mature but shows opportunities in mobile responsiveness patterns, i18n readiness, and some legacy coupling in the workspace layer.",
+
+  "detail_scores": {
+    "component_depth": 7.0,
+    "separation_of_concerns": 9.0,
+    "state_management": 8.5,
+    "folder_organization": 9.0,
+    "ssr_spa_split": 9.5,
+    "mobile_responsiveness": 6.5,
+    "i18n_readiness": 2.0,
+    "build_performance": 8.5
   },
-  "ssrArchitecture": {
-    "issues": [
-      "SPA routes detected via hardcoded string matching (pathname.startsWith('/app/'))",
-      "SPA_EXCEPTIONS set is fragile — new public /app/* routes need manual additions",
-      "entry.server.tsx duplicated across 3 apps with nearly identical logic",
-      "env initialization mutating process.env/globalThis — cross-request contamination risk"
+
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "title": "Hybrid SSR/SPA architecture is production-grade",
+      "category": "positive",
+      "severity": "info",
+      "detail": "The frontend uses a sophisticated SSR/SPA split: React Router v7 with SSR globally enabled, but a Cloudflare Worker (entry.worker.ts) intercepts /app/* routes to serve a static SPA shell from the ASSETS binding while public routes (/, /landing, /legal, /billing, /app/login) are fully SSR-rendered. This gives SEO-optimized SSR for public pages, zero Worker CPU cost for authenticated pages, and fast TTFB via Cloudflare edge cache. The SPA shell is generated via scripts/generate-spa-shell.mjs post-build.",
+      "file": "frontend/react-router.config.ts"
+    },
+    {
+      "id": "ARCH-002",
+      "title": "Three separate deployment targets with shared core",
+      "category": "positive",
+      "severity": "info",
+      "detail": "The architecture spans three deployments: (1) frontend/ — hybrid SSR/SPA for the main app, (2) apps/landing/ — SSR-only Worker for the marketing site, (3) apps/studio/ — SPA-only for the authenticated studio. All share packages/shared/ for schemas, types, and plans. Each has its own vite.config.ts, react-router.config.ts, and wrangler.jsonc. The landing and studio apps maintain parallel src/ directory structures (app, components, contexts, entities, features, lib, server, services, shared, types, ui) that mirror frontend/src/ conventions.",
+      "files": ["apps/landing/src/", "apps/studio/src/", "packages/shared/"]
+    },
+    {
+      "id": "ARCH-003",
+      "title": "Feature-based folder organization is well-executed",
+      "category": "positive",
+      "severity": "info",
+      "detail": "The src/ folder uses a feature-based organization with 20 feature modules under src/features/ (account, admin, app-chrome, assistant, auth, billing, characters, feature-flags, landing, legal, notifications, onboarding, profile, settings, studio, user-id-setup, voice-cloning, voices, wallet, workspace). Each feature module contains its own stores/, components/, hooks/, model/, ui/, and api/ subdirectories as needed. This aligns with Domain-Driven Design principles and keeps concerns co-located. The convention is consistent across all three apps.",
+      "file": "frontend/src/features/"
+    },
+    {
+      "id": "ARCH-004",
+      "title": "Zustand state management with SSR-safe hydration pattern",
+      "category": "positive",
+      "severity": "info",
+      "detail": "State management uses Zustand with 6 stores: useUiStore (73 fields), useStudioStore (82 fields), useAuthStore (16 fields), useAudioStore (7 fields), useRuntimeStore (4 fields), useBillingStore (6 fields), and useCharacterStore. The devtools middleware is used for debug visibility. A standout pattern is the ThemeStoreHydration component in root.tsx that reads root loader data and copies SSR-resolved theme values into the store on first render, preventing flash of unstyled content. Stores use localStorage persistence for UI-only state (sidebarMode, studioRailTab) but avoid it for theme values to ensure SSR compatibility. All stores follow a consistent setter pattern with functional updater support.",
+      "files": [
+        "frontend/src/features/workspace/stores/useUiStore.ts",
+        "frontend/src/features/studio/stores/useStudioStore.ts",
+        "frontend/src/features/studio/stores/useAudioStore.ts",
+        "frontend/src/features/studio/stores/useRuntimeStore.ts",
+        "frontend/src/features/auth/stores/useAuthStore.ts",
+        "frontend/src/features/billing/stores/useBillingStore.ts",
+        "frontend/app/root.tsx"
+      ]
+    },
+    {
+      "id": "ARCH-005",
+      "title": "Manual vendor chunking and bundle optimization",
+      "category": "positive",
+      "severity": "info",
+      "detail": "The Vite config implements sophisticated manualChunks splitting: vendor-react, vendor-radix, vendor-motion, vendor-state, vendor-auth, vendor-db, vendor-icons, vendor-misc. The experimentalMinChunkSize of 5KB aggregates tiny chunks to reduce HTTP request waterfall. Build target is es2022. A servicesAliasPlugin resolves @services/XYZ across multiple search paths. Regular deduplication for react, react-dom, and react-router prevents duplicate instances.",
+      "file": "frontend/vite.config.ts"
+    },
+    {
+      "id": "ARCH-006",
+      "title": "Theme system is sophisticated and well-engineered",
+      "category": "positive",
+      "severity": "info",
+      "detail": "The theme system spans SSR cookie resolution, Zustand hydration, and DOM attribute synchronization. The pipeline: entry.server.tsx parses vf_ui_* cookies into the load context, root loader re-parses defensively, ThemeWatcher syncs Zustand → DOM + cookies, ThemeStoreHydration copies loader data into the store. Theme state includes: themeMode (light/dark/system), resolvedTheme (light/dark), brandTheme (vflow/aurora), motionLevel (off/balanced/rich), fontScale (0/1/2), and staticMode. A cross-tab sync via localStorage storage events keeps state consistent. The entry.server.tsx sets comprehensive CSP with nonces. Vary: Cookie header ensures the edge never serves one user's dark mode to another's light mode.",
+      "files": [
+        "frontend/app/root.tsx",
+        "frontend/app/entry.server.tsx",
+        "frontend/src/shared/theme/",
+        "frontend/src/styles/tokens.css"
+      ]
+    },
+    {
+      "id": "ARCH-007",
+      "title": "Route configuration is descriptive with explicit IDs",
+      "category": "positive",
+      "severity": "info",
+      "detail": "The routes.ts files use React Router v7's flat route config with explicit string IDs for every route (e.g., 'ssr-login', 'app-workspace-studio', 'api-v2-tts'). This enables selective component access via useRouteLoaderData. Routes are clearly grouped: public landing pages, API proxy routes, static assets, auth routes, SPA workspace routes under auth-guard layout, and catch-all/redirect handlers. The app-shell layout nests the auth-guard layout which nests workspace routes — a clean layout abstraction.",
+      "files": [
+        "frontend/app/routes.ts",
+        "frontend/app/routes/layouts/app-shell-layout.tsx",
+        "frontend/app/routes/layouts/auth-guard.tsx"
+      ]
+    },
+    {
+      "id": "ARCH-008",
+      "title": "Mobile responsiveness exists but is inconsistently applied",
+      "category": "opportunity",
+      "severity": "minor",
+      "detail": "The app has a MobileNavDrawer component, a BottomTabBar with md:hidden class, and a useWorkspaceViewport hook that detects phone/tablet/desktop breakpoints (767px/1023px). However, these patterns are not consistently used across the codebase. The isPhone check appears only in MobileNavDrawer and studioMobilePanels initialization. Tailwind responsive classes (md:hidden, etc.) are found only in BottomTabBar. Many features lack responsive layouts. The useWorkspaceViewport hook is imported in MainApp but not consistently leveraged. No CSS media query or grid-based responsive patterns were detected in the source code.",
+      "files": [
+        "frontend/src/shared/ui/useWorkspaceViewport.ts",
+        "frontend/src/shared/ui/BottomTabBar.tsx",
+        "frontend/src/features/workspace/ui/MobileNavDrawer.tsx"
+      ]
+    },
+    {
+      "id": "ARCH-009",
+      "title": "No internationalization (i18n) framework detected",
+      "category": "gap",
+      "severity": "major",
+      "detail": "The codebase has zero i18n infrastructure. No react-intl, i18next, react-i18next, or equivalent library is in the dependencies. All user-facing strings are hardcoded in English. The constants.ts file has a LANGUAGES array with nativeName and rtl flags, suggesting awareness of multilingual use cases for the TTS engine, but no translation mechanism exists for the UI itself. Adding i18n would require significant refactoring across all components.",
+      "files": ["frontend/package.json", "frontend/constants.ts"]
+    },
+    {
+      "id": "ARCH-010",
+      "title": "Component depth is moderate with healthy lazy-loading patterns",
+      "category": "observation",
+      "severity": "info",
+      "detail": "Component depth averages 3-4 levels. Root → Layout → Page → Feature → UI is the typical chain. The app-shell imports multiple lazy-loaded heavy components (LiveWallpaper, CommandPalette, GenerationIndicator) via React.lazy with Suspense boundaries, keeping the initial bundle lean. WorkspaceMainApp uses a preload pattern (preloadWorkspaceMainApp called on auth readiness) then lazy-loads via loadLegacyMainApp. The WorkspaceRouteEntryScreen introduces 3-4 additional Suspense boundaries per workspace route. Some legacy nesting exists in MainApp.tsx with excessive prop drilling and inline component references.",
+      "files": [
+        "frontend/app/routes/layouts/app-shell-layout.tsx",
+        "frontend/src/app/workspace/WorkspaceMainApp.tsx",
+        "frontend/src/app/workspace/MainApp.tsx"
+      ]
+    },
+    {
+      "id": "ARCH-011",
+      "title": "Strong separation of concerns with clean layering",
+      "category": "positive",
+      "severity": "info",
+      "detail": "The codebase is clearly layered: routes/ (thin route handlers) → features/ (domain logic, stores, components, hooks) → shared/ (utilities, config, api client, theme, storage, notifications) → ui/ (atomic UI primitives) → components/ (composite components). The api/ folder provides a typed client layer. The server/ folder handles server-only code (auth, db, tts, middleware, validation, voice clone). The contexts/ folder provides React context providers. The entities/ folder has contracts. The lib/ folder has native bindings. Each layer has a clear responsibility and import boundary.",
+      "files": [
+        "frontend/src/api/",
+        "frontend/src/services/",
+        "frontend/src/server/",
+        "frontend/src/shared/",
+        "frontend/src/ui/"
+      ]
+    },
+    {
+      "id": "ARCH-012",
+      "title": "Security headers and CSP are well-configured",
+      "category": "positive",
+      "severity": "info",
+      "detail": "The entry.server.tsx sets X-Content-Type-Options: nosniff, X-Frame-Options: DENY, HSTS with preload, Referrer-Policy, Permissions-Policy restricting powerful features, and a nonce-based CSP with strict-dynamic for production. The entry.worker.ts adds a second layer of security headers for responses not handled by SSR (API responses get a locked-down CSP with 'none' defaults). Turnstile integration is built-in with CSP nonce trust propagation.",
+      "files": ["frontend/app/entry.server.tsx", "frontend/app/entry.worker.ts"]
+    },
+    {
+      "id": "ARCH-013",
+      "title": "Notifications system is well-factored with tests",
+      "category": "positive",
+      "severity": "info",
+      "detail": "The notification system under shared/notifications/ includes 14 files covering provider, UI, catalog, deepLink, format, policy, store, toastTiming, and types. Multiple test files exist (.test.ts). The NotificationProvider wraps the app in FullAppProviders and lazy-loads NotificationUI. Tests exist for format, policy, provider, and store, indicating good test discipline for infrastructure code.",
+      "file": "frontend/src/shared/notifications/"
+    },
+    {
+      "id": "ARCH-014",
+      "title": "Workspace store is large and potentially over-coupled",
+      "category": "opportunity",
+      "severity": "minor",
+      "detail": "The useUiStore has 73 fields and 18 actions — it's a monolith stores that mixes UI layout state (viewportHeight, sidebarMode, mobileMenuOpen), theme state (uiTheme, resolvedTheme, brandTheme, motionLevel, fontScale), and workspace state (activeTab, mountedWorkspaceTabs, showSettings). While organizationally scoped to 'UI', it has grown beyond that. Similarly, useStudioStore has 82 fields and 28 actions spanning text, settings, generation state, TTS runtime, editor modes, director mode, and panel visibility. Consider splitting these into more granular stores as the app grows.",
+      "files": [
+        "frontend/src/features/workspace/stores/useUiStore.ts",
+        "frontend/src/features/studio/stores/useStudioStore.ts"
+      ]
+    },
+    {
+      "id": "ARCH-015",
+      "title": "@services/ alias creates implicit dependency chain",
+      "category": "opportunity",
+      "severity": "minor",
+      "detail": "The @services/ alias resolves to services/ in frontend/src/services/, frontend/src/features/account/services/, and (for landing/studio) additional paths. This is flexible but makes import resolution non-obvious — the same @services/accountService resolves to different files depending on which app's vite config is active. Could cause confusion when moving code between apps.",
+      "files": [
+        "frontend/vite.config.ts",
+        "apps/landing/vite.config.ts",
+        "apps/studio/vite.config.ts"
+      ]
+    },
+    {
+      "id": "ARCH-016",
+      "title": "Legacy MainApp has tight coupling and prop drilling",
+      "category": "opportunity",
+      "severity": "moderate",
+      "detail": "MainApp.tsx imports over 20 hooks and multiple stores directly. It orchestrates workspace logic, audio generation, billing, character management, AI tools, translation, and more — making it a god component. While this is legacy code (the component is named 'LegacyMainApp' and loaded via lazy import), it still represents a significant maintenance burden. The WorkspaceRouteEntryScreen pattern is the newer approach that provides clean screen-level entry points for each workspace route.",
+      "file": "frontend/src/app/workspace/MainApp.tsx"
+    },
+    {
+      "id": "ARCH-017",
+      "title": "SSR caching strategy is well-considered",
+      "category": "positive",
+      "severity": "info",
+      "detail": "Public routes get public cache-control with s-maxage=300 and stale-while-revalidate=86400. Private routes get private cache-control. The Vary: Cookie header is conditionally appended to public routes to prevent cache poisoning between users with different theme preferences. The entry.server.tsx distinguishes public vs authenticated paths using a PUBLIC_ROUTE_PREFIXES array. The ssrCache.ts helper (applyCacheHeaders) is used for standardized cache header application.",
+      "file": "frontend/app/entry.server.tsx"
+    },
+    {
+      "id": "ARCH-018",
+      "title": "No CSS-in-JS or component-level styling abstraction",
+      "category": "observation",
+      "severity": "info",
+      "detail": "The app uses Tailwind v4 with a globals.css importing tokens.css and index.css. Design tokens are CSS variables in tokens.css with a @theme block in globals.css generating utility classes. Component styles use Tailwind utilities. No CSS Modules, CSS-in-JS (styled-components, emotion, vanilla-extract), or component-level CSS files are used. This keeps the CSS bundle small but makes dynamic styling (runtime theme switching) reliant on CSS variable overrides — which is well handled via the data-vf-resolved-theme attribute.",
+      "file": "frontend/app/globals.css"
+    },
+    {
+      "id": "ARCH-019",
+      "title": "Entry points are clean with hydration optimization",
+      "category": "positive",
+      "severity": "info",
+      "detail": "entry.client.tsx wraps hydration in startTransition for Concurrent Mode compatibility, uses StrictMode, and wraps with Sentry.ErrorBoundary. entry.server.tsx uses renderToReadableStream for streaming SSR with onError tracking and Sentry integration. entry.worker.ts handles the Cloudflare Worker runtime with env initialization, SPA route detection, CORS preflight, and security headers. The worker also generates an SPA shell via scripts/generate-spa-shell.mjs for /app/* routes.",
+      "files": [
+        "frontend/app/entry.client.tsx",
+        "frontend/app/entry.server.tsx",
+        "frontend/app/entry.worker.ts"
+      ]
+    },
+    {
+      "id": "ARCH-020",
+      "title": "Test coverage exists but is concentrated in shared utilities",
+      "category": "observation",
+      "severity": "info",
+      "detail": "Tests are found in shared/notifications/ (store, format, policy, provider, NotificationUI), shared/api/ (config, httpClient), shared/ui/ (tabs, terminology), and features/studio/model/ (generateDock). No tests for route files, most stores, or feature components were detected. The vitest config and Playwright smoke test infrastructure exists but testing scope appears narrow.",
+      "files": ["frontend/vitest.config.ts", "frontend/playwright.config.ts"]
+    }
+  ],
+
+  "architecture_analysis": {
+    "app_overview": "Three separate React Router v7 apps deployed to Cloudflare Pages: frontend/ (hybrid SSR/SPA), apps/landing/ (SSR-only), apps/studio/ (SPA-only). All share packages/shared/.",
+    "routing_pattern": "React Router v7 flat route config with named route IDs. Layout nesting: root → app-shell → auth-guard → workspace routes. Public routes are SSR-rendered, /app/* routes are SPA with static shell served from Cloudflare edge.",
+    "state_architecture": "Zustand with 6 stores (UI, Studio, Auth, Audio, Runtime, Billing). SSR-safe hydration via loader data. localStorage for UI persistence. No Redux or external state sync.",
+    "component_pattern": "Feature-co-located components with shared UI primitives. Heavy lazy-loading at route and component level. Suspense boundaries at layout and workspace entry points.",
+    "build_deploy": "Vite 6 with React Router v7 plugin. Manual vendor chunking. Cloudflare Pages deployment with Workers for SSR. scripts/generate-spa-shell.mjs for SPA shell generation.",
+    "key_strengths": [
+      "Hybrid SSR/SPA split optimized for Cloudflare Workers",
+      "Well-organized feature modules with consistent internal structure",
+      "Sophisticated theme system with SSR hydration",
+      "Comprehensive security headers and CSP with nonces",
+      "Streaming SSR for improved TTFB",
+      "Granular vendor chunk splitting"
     ],
-    "recommendation":"Extract shared SSR entry logic, use allowlist for SSR paths"
-  },
-  "mobileResponsiveness": {
-    "issues": [
-      "StudioShellV2 renders completely different UIs for mobile vs desktop — double maintenance",
-      "MobileNavDrawer and StudioShellV2 both have their own mobile menu overlay — duplicated",
-      "Right panel uses createPortal for mobile, sibling div for desktop in same component",
-      "No SSR-safe responsive patterns — isPhone defaults to desktop on server"
+    "key_opportunities": [
+      "Add i18n framework for multi-language UI",
+      "Improve mobile responsiveness consistency across features",
+      "Refactor large monolithic stores (useUiStore, useStudioStore) into focused slices",
+      "Reduce LegacyMainApp coupling through screen-level route architecture",
+      "Increase test coverage for stores and route files",
+      "Consider replacing @services/ alias with explicit imports"
     ],
-    "recommendation":"CSS-first responsive strategy with Tailwind prefixes"
+    "mermaid_diagram": {
+      "component_tree": "flowchart TD\n  subgraph Apps\n    FE[frontend/ - Hybrid SSR/SPA]\n    LANDING[apps/landing/ - SSR-only]\n    STUDIO[apps/studio/ - SPA-only]\n  end\n\n  subgraph Shared\n    PKG[packages/shared/ - Schema, Types, Plans]\n  end\n\n  subgraph Frontend_Entry\n    EC[entry.client.tsx]\n    ES[entry.server.tsx - SSR Streaming + CSP]\n    EW[entry.worker.ts - CF Worker + SPA Shell]\n  end\n\n  subgraph Routes\n    RT[routes.ts - Flat Config with Named IDs]\n    LAYOUTS[layouts/ - app-shell + auth-guard]\n    PUBLIC[Public: /, /landing, /legal, /billing]\n    AUTH[Auth: /app/login]\n    API[API: /api/v2/*, /api/auth/*]\n    SPA_ROUTES[SPA: /app/studio, voices, billing, admin...]\n  end\n\n  subgraph Features\n    STUDIO_F[features/studio/]\n    AUTH_F[features/auth/]\n    WORKSPACE_F[features/workspace/]\n    BILLING_F[features/billing/]\n    CHARACTERS_F[features/characters/]\n    VOICES_F[features/voices/]\n    VOICE_CLONE[features/voice-cloning/]\n    LANDING_F[features/landing/]\n    ADMIN_F[features/admin/]\n    +13_more[... 20 feature modules]\n  end\n\n  subgraph Stores_Zustand\n    UI_STORE[useUiStore - 73 fields, 18 actions]\n    STUDIO_STORE[useStudioStore - 82 fields, 28 actions]\n    AUTH_STORE[useAuthStore - auth + session]\n    AUDIO_STORE[useAudioStore - audio + queue]\n    RUNTIME_STORE[useRuntimeStore - engine telemetry]\n    BILLING_STORE[useBillingStore - checkout state]\n  end\n\n  FE --> EC\n  FE --> ES\n  FE --> EW\n  FE --> RT\n  FE --> PKG\n  LANDING --> PKG\n  STUDIO --> PKG\n  RT --> LAYOUTS\n  LAYOUTS --> PUBLIC\n  LAYOUTS --> AUTH\n  LAYOUTS --> API\n  LAYOUTS --> SPA_ROUTES\n  LAYOUTS --> STUDIO_F\n  LAYOUTS --> AUTH_F\n  LAYOUTS --> WORKSPACE_F\n  LAYOUTS --> BILLING_F\n  SPA_ROUTES --> STUDIO_STORE\n  SPA_ROUTES --> UI_STORE\n  SPA_ROUTES --> AUTH_STORE\n  SPA_ROUTES --> AUDIO_STORE\n  SPA_ROUTES --> RUNTIME_STORE\n  SPA_ROUTES --> BILLING_STORE",
+      "data_flow": "sequenceDiagram\n  participant User\n  participant CF as Cloudflare Edge\n  participant Worker as CF Worker\n  participant SSR as SSR Handler\n  participant SPA as SPA Shell\n  participant React as React Client\n  participant API as API Routes\n  participant DB as Database\n\n  alt Public Route (/, /landing, /legal)\n    User->>CF: GET /landing\n    CF->>Worker: Request\n    Worker->>SSR: createRequestHandler\n    SSR->>SSR: Parse cookies, generate CSP nonce\n    SSR->>SSR: renderToReadableStream (streaming)\n    SSR-->>CF: Stream HTML with SSR theme\n    CF-->>User: Response with Vary: Cookie\n  else SPA Route (/app/studio)\n    User->>CF: GET /app/studio\n    CF->>Worker: Request\n    Worker->>SPA: Serve static index.html\n    SPA-->>CF: Static shell\n    CF-->>User: HTML shell\n    User->>React: Hydrate\n    React->>API: Fetch data (client-side)\n    API->>DB: Query\n    DB-->>API: Data\n    API-->>React: Response\n  else API Route (/api/v2/tts/*)\n    User->>CF: POST /api/v2/tts/generate\n    CF->>Worker: Request\n    Worker->>SSR: createRequestHandler\n    SSR->>SSR: Auth check, validation\n    SSR->>DB: Business logic\n    DB-->>SSR: Result\n    SSR-->>CF: API Response\n    CF-->>User: JSON\n  end",
+      "folder_structure": "flowchart LR\n  subgraph src\n    api[api/ - Typed client]\n    app[app/ - Workspace, Studio, Providers]\n    components[components/ - Composite UI]\n    contexts[contexts/ - React Contexts]\n    entities[entities/ - Contracts]\n    features[features/ - 20 Domain Modules]\n    lib[lib/ - Native Bindings]\n    server[server/ - Server-only Code]\n    services[services/ - 30+ Service Files]\n    shared[shared/ - Theme, Config, Utils, API, Auth...]\n    styles[styles/ - tokens.css]\n    types[types/ - TypeScript Declarations]\n    ui[ui/ - 20+ Atomic UI Primitives]\n  end\n\n  subgraph features_modules\n    studio[studio/ - TTS Engine, Editor, Director]\n    auth[auth/ - Auth Context, Hooks, Store]\n    workspace[workspace/ - Layout, UI, Tabs]\n    billing[billing/ - Checkout, Catalog, API]\n    landing[landing/ - Marketing Pages, SEO]\n    admin[admin/ - Dashboard, API, Pages]\n  end\n\n  features --> studio\n  features --> auth\n  features --> workspace\n  features --> billing\n  features --> landing\n  features --> admin"
+    }
   },
+
   "recommendations": [
-    "[P0] Consolidate triplicated UI kit — single source of truth in packages/ui/",
-    "[P0] Refactor StudioShellV2 (870 lines) — extract generation, header, mobile menu, panels",
-    "[P0] Split useStudioStore (24 fields) into domain-specific stores",
-    "[P1] Refactor MarketingLandingV2 (510 lines) into section components",
-    "[P1] Consolidate route configs — extract shared API routes",
-    "[P1] Split useUiStore into useThemeStore, useLayoutStore, useWorkspaceStore",
-    "[P2] Move auth API calls out of useAuthStore into service layer",
-    "[P2] Replace imperative isPhone checks with CSS responsive prefixes",
-    "[P2] Extract shared SSR entry logic (CSP, headers) into shared utility",
-    "[P3] Add route-based code-splitting for large features"
-  ],
-  "score": 62
+    {
+      "priority": "high",
+      "title": "Add internationalization framework",
+      "detail": "Integrate i18next/react-i18next or equivalent for UI string localization. Extract all hardcoded English strings into translation JSON files. Add locale detection via cookie or Accept-Language header.",
+      "effort": "XL",
+      "impact": "high"
+    },
+    {
+      "priority": "high",
+      "title": "Refactor large Zustand stores into focused slices",
+      "detail": "Split useUiStore (73 fields) into separate stores: themeStore, layoutStore, workspaceStore. Split useStudioStore (82 fields) into: editorStore, generationStore, ttsRuntimeStore, panelsStore. Use Zustand slices pattern for cohesion.",
+      "effort": "M",
+      "impact": "medium"
+    },
+    {
+      "priority": "medium",
+      "title": "Implement consistent mobile-responsive patterns",
+      "detail": "Create a responsive layout system using Tailwind breakpoints. Extend useWorkspaceViewport usage to all features. Build responsive navigation (BottomTabBar for mobile, SidebarRail for desktop). Audit each feature for mobile layout.",
+      "effort": "L",
+      "impact": "high"
+    },
+    {
+      "priority": "medium",
+      "title": "Migrate LegacyMainApp to screen-level architecture",
+      "detail": "Complete the ongoing migration from LegacyMainApp to WorkspaceRouteEntryScreen pattern. Each workspace route should have its own entry screen component with focused responsibility, reducing prop drilling and hook accumulation in a single component.",
+      "effort": "L",
+      "impact": "medium"
+    },
+    {
+      "priority": "low",
+      "title": "Increase test coverage for stores and routes",
+      "detail": "Add unit tests for Zustand stores (actions and derived state), route loaders/actions, and feature components. Enforce minimum coverage thresholds in vitest config.",
+      "effort": "L",
+      "impact": "medium"
+    },
+    {
+      "priority": "low",
+      "title": "Replace @services/ alias with explicit imports",
+      "detail": "Replace the vite-plugin-services-alias with explicit relative imports or @/services/ paths to eliminate ambiguity between the three app configurations.",
+      "effort": "M",
+      "impact": "low"
+    }
+  ]
 }

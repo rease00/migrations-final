@@ -25,7 +25,7 @@ export function OfflinePageRoute() {
       <WifiOff className="h-16 w-16 text-vf-text-muted" />
       <h1 className="text-2xl font-semibold text-vf-text">You are offline</h1>
       <p className="max-w-md text-sm text-vf-text-muted">
-        Your internet connection was lost. V Flow AI needs a network connection to work.
+        Your internet connection was lost. V-Flow AI needs a network connection to work.
         We'll automatically reconnect when you're back online.
       </p>
       <Button onClick={handleRetry} disabled={retrying}>

@@ -34,6 +34,12 @@ const ENGINE_STYLE: Record<
     ring: "ring-indigo-200/70",
     Icon: Crown,
   },
+  PRIME_V2: {
+    gradient: "from-violet-500 via-purple-500 to-pink-500",
+    glow: "shadow-[0_0_18px_rgba(168,85,247,0.45)]",
+    ring: "ring-purple-200/70",
+    Icon: Crown,
+  },
   VECTOR: {
     gradient: "from-amber-500 via-orange-500 to-red-500",
     glow: "shadow-[0_0_18px_rgba(249,115,22,0.4)]",

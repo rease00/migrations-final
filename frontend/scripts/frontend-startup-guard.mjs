@@ -54,11 +54,11 @@ const inferFrontendMode = async (host, port) => {
       signal: controller.signal,
     });
     const html = String(await response.text().catch(() => ''));
-    if (/turbopack/i.test(html) || /webpack-hmr/i.test(html)) {
-      return 'next-dev';
+    if (/@vite\/client/i.test(html) || /@vite\/plugin/i.test(html)) {
+      return 'vite-dev';
     }
-    if (/\/_next\/static\/chunks\//i.test(html) || /V FLOW AI/i.test(html)) {
-      return 'next-runtime';
+    if (/\/assets\/index-[a-z0-9]+\./i.test(html) || /V-Flow AI/i.test(html)) {
+      return 'vite-runtime';
     }
     return 'frontend-server';
   } catch {

@@ -1,7 +1,4 @@
-import { drizzle } from 'drizzle-orm/libsql';
 import { createClient } from '@libsql/client';
-import * as schema from '../shared/schema';
-import { eq, and } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import dotenv from 'dotenv';
@@ -76,14 +73,13 @@ async function main(): Promise<void> {
   // ── 3. Connect to Turso ─────────────────────────────────────────────
   console.log(`\n🔌 Connecting to database...`);
   const client = createClient({ url, authToken });
-  const db = drizzle(client, { schema });
 
   // ── 4. Check for existing user by email (idempotency) ───────────────
-  const existingUser = await db
-    .select({ id: schema.user.id })
-    .from(schema.user)
-    .where(eq(schema.user.email, adminEmail))
-    .get();
+  const existingUserResult = await client.execute({
+    sql: 'SELECT id FROM user WHERE email = ? LIMIT 1',
+    args: [adminEmail],
+  });
+  const existingUser = existingUserResult.rows[0] as { id: string } | undefined;
 
   const adminUid = existingUser?.id || generateId();
   const isNew = !existingUser;
@@ -96,107 +92,50 @@ async function main(): Promise<void> {
   console.log(`🔐 Hashing password...`);
   const hashedPassword = await bcrypt.hash(adminPassword, 10);
 
+  const now = new Date(Date.now());
+
   // ── 6a. better-auth user table ──────────────────────────────────────
-  await db
-    .insert(schema.user)
-    .values({
-      id: adminUid,
-      name: 'Admin',
-      email: adminEmail,
-      emailVerified: true,
-      role: 'admin',
-      createdAt: new Date(Date.now()),
-      updatedAt: new Date(Date.now()),
-    })
-    .onConflictDoUpdate({
-      target: schema.user.id,
-      set: {
-        name: 'Admin',
-        email: adminEmail,
-        emailVerified: true,
-        role: 'admin',
-        updatedAt: new Date(Date.now()),
-      },
-    });
+  await client.execute({
+    sql: `INSERT INTO user (id, name, email, email_verified, role, created_at, updated_at)
+          VALUES (?, 'Admin', ?, 1, 'admin', ?, ?)
+          ON CONFLICT(id) DO UPDATE SET name = 'Admin', email = excluded.email, email_verified = 1, role = 'admin', updated_at = excluded.updated_at`,
+    args: [adminUid, adminEmail, now, now],
+  });
 
   // ── 6b. better-auth account (email/password provider) ───────────────
-  const existingAccount = await db
-    .select({ id: schema.account.id })
-    .from(schema.account)
-    .where(
-      and(
-        eq(schema.account.userId, adminUid),
-        eq(schema.account.providerId, 'email'),
-      ),
-    )
-    .get();
+  const existingAccountResult = await client.execute({
+    sql: 'SELECT id FROM account WHERE user_id = ? AND provider_id = ? LIMIT 1',
+    args: [adminUid, 'email'],
+  });
+  const existingAccount = existingAccountResult.rows[0] as { id: string } | undefined;
 
   if (existingAccount) {
-    await db
-      .update(schema.account)
-      .set({
-        password: hashedPassword,
-        updatedAt: new Date(Date.now()),
-      })
-      .where(eq(schema.account.id, existingAccount.id))
-      .run();
+    await client.execute({
+      sql: 'UPDATE account SET password = ?, updated_at = ? WHERE id = ?',
+      args: [hashedPassword, now, existingAccount.id],
+    });
     console.log(`   ↳ Updated password for existing email/password account.`);
   } else {
-    await db
-      .insert(schema.account)
-      .values({
-        id: generateId(),
-        accountId: adminEmail,
-        providerId: 'email',
-        userId: adminUid,
-        password: hashedPassword,
-        createdAt: new Date(Date.now()),
-        updatedAt: new Date(Date.now()),
-      })
-      .run();
+    await client.execute({
+      sql: `INSERT INTO account (id, account_id, provider_id, user_id, password, created_at, updated_at)
+            VALUES (?, ?, 'email', ?, ?, ?, ?)`,
+      args: [generateId(), adminEmail, adminUid, hashedPassword, now, now],
+    });
   }
 
   // ── 6c. user_profiles ───────────────────────────────────────────────
+  const nowIso = new Date().toISOString();
   try {
-    await db
-      .insert(schema.users)
-      .values({
-        uid: adminUid,
-        email: adminEmail,
-        displayName: 'Admin',
-        isAdmin: true,
-        role: 'admin',
-        plan: 'scale',
-        status: 'active',
-        ttsRpm: 60,
-        createdAt: new Date(Date.now()).toISOString(),
-        updatedAt: new Date(Date.now()).toISOString(),
-      })
-      .onConflictDoUpdate({
-        target: schema.users.uid,
-        set: {
-          email: adminEmail,
-          displayName: 'Admin',
-          isAdmin: true,
-          role: 'admin',
-          plan: 'scale',
-          updatedAt: new Date(Date.now()).toISOString(),
-        },
-      });
+    await client.execute({
+      sql: `INSERT INTO user_profiles (uid, email, display_name, is_admin, role, plan, status, tts_rpm, created_at, updated_at)
+            VALUES (?, ?, 'Admin', 1, 'admin', 'scale', 'active', 60, ?, ?)
+            ON CONFLICT(uid) DO UPDATE SET email = excluded.email, display_name = 'Admin', is_admin = 1, role = 'admin', plan = 'scale', updated_at = excluded.updated_at`,
+      args: [adminUid, adminEmail, nowIso, nowIso],
+    });
     console.log(`   ✓ Upserted user profile.`);
   } catch (profileErr) {
     console.log(`   ⚠ Profile upsert skipped (already exists, non-critical): ${profileErr instanceof Error ? profileErr.message : profileErr}`);
   }
-
-  // ── 6d. wallets (skip if table doesn't exist yet — needs migration) ──
-  // wallets table was created in schema but may not exist in Turso yet.
-  // Run: cd frontend && npx drizzle-kit push
-
-  // ── 6e. adminRbacAssignments (skip if table doesn't match schema) ──
-  // Skipping — admin works fine without RBAC assignments for basic login.
-
-  // ── 6e. adminRbacAssignments (skip if table doesn't match schema) ──
-  // Skipping — admin works fine without RBAC assignments for basic login.
 
   // ── Done ────────────────────────────────────────────────────────────
   console.log(`\n✅ Admin user seeded successfully!`);

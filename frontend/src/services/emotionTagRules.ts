@@ -1,3 +1,13 @@
+/**
+ * Emotion tag rule parsing for TTS input.
+ *
+ * All parsing functions are PURE and DETERMINISTIC — they can run on
+ * either the client or server. The `_client` / `_server` suffix exports
+ * are named aliases for explicit intent.
+ *
+ * Tree-shakable — import only what you need.
+ */
+
 import { EMOTIONS } from '@/constants';
 
 const normalizeKey = (value: string): string => (
@@ -81,6 +91,8 @@ const FALLBACK_TOKEN_ALIASES: Array<{ token: string; emotion: string }> = [
   { token: 'surpris', emotion: 'Surprised' },
 ];
 
+// ── Core (deterministic — usable from both sides) ────────────────────
+
 export const normalizeEmotionTag = (value: string): string | undefined => {
   const key = normalizeKey(value);
   if (!key) return undefined;
@@ -152,4 +164,20 @@ export const extractEmotionAndCrewTags = (rawTags: string | null | undefined): E
     orderedTags,
   };
 };
+
+// ── Named aliases for explicit intent ────────────────────────────────
+
+/**
+ * Client-side alias for emotion tag parsing.
+ * Identical to `extractEmotionAndCrewTags` — pure, deterministic, tree-shakable.
+ * Use this import on the frontend to make client-side intent explicit.
+ */
+export const parseEmotionTags_client = extractEmotionAndCrewTags;
+
+/**
+ * Server-side alias for emotion tag parsing.
+ * Identical to `extractEmotionAndCrewTags` — pure, deterministic, tree-shakable.
+ * Use this import on the server to make server-side intent explicit.
+ */
+export const parseEmotionTags_server = extractEmotionAndCrewTags;
 

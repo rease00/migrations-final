@@ -1,3 +1,5 @@
+import { scheduleIdle } from '@/shared/utils/idleScheduler';
+
 const DB_NAME = 'vf_studio_drafts';
 const DB_VERSION = 1;
 const STORE_NAME = 'drafts';
@@ -19,16 +21,21 @@ function openDb(): Promise<IDBDatabase> {
 }
 
 export async function saveStudioDraft(text: string, meta?: Record<string, unknown>): Promise<void> {
-  try {
-    const db = await openDb();
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
-    store.put({ text, meta, savedAt: Date.now() }, AUTO_SAVE_KEY);
-    await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch {}
+  // Defer the IndexedDB write to idle time to avoid blocking UI interactions
+  return new Promise((resolve) => {
+    scheduleIdle(async () => {
+      try {
+        const db = await openDb();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        store.put({ text, meta, savedAt: Date.now() }, AUTO_SAVE_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    }, 3000);
+  });
 }
 
 export async function loadStudioDraft(): Promise<{ text: string; meta?: Record<string, unknown>; savedAt: number } | null> {

@@ -12,10 +12,10 @@ describe('Remix Route Metadata', () => {
         location: {} as any,
         matches: [],
       });
-      expect(result).toContainEqual({ title: 'V FLOW AI — Next-Gen Voice Production Studio' });
+      expect(result).toContainEqual({ title: 'V-Flow AI — Next-Gen Voice Production Studio' });
       expect(result).toContainEqual({
         name: 'description',
-        content: 'V FLOW AI helps creators write scripts, assign AI voices across 30+ languages, direct delivery with prompts, and render production-ready audio instantly.',
+        content: 'V-Flow AI helps creators write scripts, assign AI voices across 80+ languages, direct delivery with prompts, and render production-ready audio instantly.',
       });
       expect(result).toContainEqual({ property: 'og:url', content: 'https://v-flow-ai.com/landing' });
     });
@@ -27,7 +27,7 @@ describe('Remix Route Metadata', () => {
         location: {} as any,
         matches: [],
       });
-      expect(result).toContainEqual({ title: 'Single Voice | Voice Flow — V FLOW AI' });
+      expect(result).toContainEqual({ title: 'Single Voice | V-Flow AI' });
       expect(result).toContainEqual({ property: 'og:url', content: 'https://v-flow-ai.com/landing/single-voice' });
     });
 
@@ -38,7 +38,7 @@ describe('Remix Route Metadata', () => {
         location: {} as any,
         matches: [],
       });
-      expect(result).toContainEqual({ title: 'V FLOW AI — Next-Gen Voice Production Studio' });
+      expect(result).toContainEqual({ title: 'V-Flow AI — Next-Gen Voice Production Studio' });
     });
   });
 
@@ -50,7 +50,7 @@ describe('Remix Route Metadata', () => {
         location: {} as any,
         matches: [],
       });
-      expect(result).toContainEqual({ title: 'Pricing & Plans — V FLOW AI' });
+      expect(result).toContainEqual({ title: 'Pricing & Plans — V-Flow AI' });
       expect(result).toContainEqual({ name: 'description', content: 'Affordable credit packs and flexible subscription tiers designed to fit any voice production workload. Scale dynamically from solo creator to large teams.' });
       expect(result).toContainEqual({ property: 'og:url', content: 'https://v-flow-ai.com/billing' });
     });
@@ -64,7 +64,7 @@ describe('Remix Route Metadata', () => {
         location: {} as any,
         matches: [],
       });
-      expect(result).toContainEqual({ title: 'Legal Agreements & Policies — V FLOW AI' });
+      expect(result).toContainEqual({ title: 'Legal Agreements & Policies — V-Flow AI' });
       expect(result).toContainEqual({ property: 'og:url', content: 'https://v-flow-ai.com/legal' });
     });
 
@@ -75,7 +75,7 @@ describe('Remix Route Metadata', () => {
         location: {} as any,
         matches: [],
       });
-      expect(result).toContainEqual({ title: 'Privacy Policy — V FLOW AI Legal Center' });
+      expect(result).toContainEqual({ title: 'Privacy Policy — V-Flow AI Legal Center' });
       expect(result).toContainEqual({ property: 'og:url', content: 'https://v-flow-ai.com/legal/privacy' });
     });
   });

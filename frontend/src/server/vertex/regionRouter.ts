@@ -237,19 +237,28 @@ export function resolveGcpRegion(
 
 // ─── GCP Key Ring ────────────────────────────────────────────────────
 //
-// Manages up to 3 GCP project API keys with per-key RPM tracking.
+// Manages up to 3 GCP project API keys with per-key RPM tracking, health
+// state (consecutive failures / circuit breaker), and automatic failover.
 
-export interface GcpProjectKey {
+export interface GcpKeyState {
   /** GCP project number (numeric ID). */
-  projectId: string;
+  number: string;
   /** Vertex AI API key for this project. */
   apiKey: string;
   /** Primary GCP region for this key. */
   region: string;
   /** RPM counter for the current 1-minute window. */
   rpmUsed: number;
+  /** Maximum RPM allowed for this key. */
+  rpmMax: number;
   /** Timestamp (ms) when the current RPM window started. */
-  lastRpmReset: number;
+  rpmWindowStart: number;
+  /** Timestamp (ms) of the last failure. */
+  lastFailedAt: number;
+  /** Consecutive failure count (reset on success). */
+  consecutiveFailures: number;
+  /** Whether this key is healthy and can be used. */
+  isHealthy: boolean;
 }
 
 /**
@@ -257,102 +266,169 @@ export interface GcpProjectKey {
  *
  * Reads `GCP_PROJECT_1_NUMBER`, `GCP_PROJECT_1_API_KEY`, `GCP_PROJECT_1_REGION`,
  * `GCP_PROJECT_2_*`, `GCP_PROJECT_3_*` etc. from the Worker env bindings.
- *
- * Falls back to `GOOGLE_PROJECT_ID` / `VERTEX_SA_SERVICE_ACCOUNT_JSON` if no
- * numbered keys are configured.
  */
-export function createGcpKeyRing(env: Record<string, string>): GcpProjectKey[] {
-  const keys: GcpProjectKey[] = [];
-
-  for (let i = 1; i <= 3; i++) {
-    const projectId = env[`GCP_PROJECT_${i}_NUMBER`] || '';
-    const apiKey = env[`GCP_PROJECT_${i}_API_KEY`] || '';
-    const region = env[`GCP_PROJECT_${i}_REGION`] || DEFAULT_GCP_REGION;
-
-    if (projectId && apiKey) {
-      keys.push({
-        projectId,
-        apiKey,
-        region,
-        rpmUsed: 0,
-        lastRpmReset: Date.now(),
-      });
-    }
-  }
-
-  return keys.length > 0 ? keys : fallbackKeys(env);
-}
-
-function fallbackKeys(env: Record<string, string>): GcpProjectKey[] {
-  const projectId = env.GOOGLE_PROJECT_ID || 'v-flow-ai-546c3';
-  const apiKey = env.VERTEX_SA_SERVICE_ACCOUNT_JSON || env.GCP_PROJECT_1_API_KEY || '';
+export function createGcpKeyRing(env: {
+  GCP_PROJECT_1_NUMBER?: string;
+  GCP_PROJECT_1_API_KEY?: string;
+  GCP_PROJECT_1_REGION?: string;
+  GCP_PROJECT_2_NUMBER?: string;
+  GCP_PROJECT_2_API_KEY?: string;
+  GCP_PROJECT_2_REGION?: string;
+  GCP_PROJECT_3_NUMBER?: string;
+  GCP_PROJECT_3_API_KEY?: string;
+  GCP_PROJECT_3_REGION?: string;
+}): GcpKeyState[] {
+  const now = Date.now();
   return [
     {
-      projectId,
-      apiKey,
-      region: env.VF_GEMINI_VERTEX_LOCATION || DEFAULT_GCP_REGION,
-      rpmUsed: 0,
-      lastRpmReset: Date.now(),
+      number: env.GCP_PROJECT_1_NUMBER || '',
+      apiKey: env.GCP_PROJECT_1_API_KEY || '',
+      region: env.GCP_PROJECT_1_REGION || 'us-central1',
+      rpmUsed: 0, rpmMax: 1500, rpmWindowStart: now,
+      lastFailedAt: 0, consecutiveFailures: 0, isHealthy: true,
+    },
+    {
+      number: env.GCP_PROJECT_2_NUMBER || '',
+      apiKey: env.GCP_PROJECT_2_API_KEY || '',
+      region: env.GCP_PROJECT_2_REGION || 'europe-west1',
+      rpmUsed: 0, rpmMax: 1500, rpmWindowStart: now,
+      lastFailedAt: 0, consecutiveFailures: 0, isHealthy: true,
+    },
+    {
+      number: env.GCP_PROJECT_3_NUMBER || '',
+      apiKey: env.GCP_PROJECT_3_API_KEY || '',
+      region: env.GCP_PROJECT_3_REGION || 'asia-east1',
+      rpmUsed: 0, rpmMax: 1500, rpmWindowStart: now,
+      lastFailedAt: 0, consecutiveFailures: 0, isHealthy: true,
     },
   ];
 }
 
 /**
- * Select the best GCP project key for the preferred region.
+ * Select the best GCP project key for the target region.
  *
  * Selection strategy (in order):
- *  1. Prefer keys whose region matches `preferredRegion`
- *  2. Among matching keys, pick the one with lowest RPM usage
- *  3. Never exceed 60 RPM per key (conservative safety margin)
- *  4. If all keys are at capacity, return the least-loaded anyway
+ *  1. If `preferredRegion` is given, match against it; otherwise use `userRegion`.
+ *  2. Prefer healthy keys that are not RPM-exhausted.
+ *  3. Among candidates, pick the one with lowest RPM usage.
+ *  4. If all healthy keys are exhausted, return the one with fewest failures.
+ *  5. Auto-recover unhealthy keys after 30s cooldown.
  *
  * Resets RPM counters that have rolled past their 1-minute window.
  */
 export function selectBestKey(
-  keys: GcpProjectKey[],
-  preferredRegion: string,
-): GcpProjectKey | null {
-  if (keys.length === 0) return null;
-
-  // Reset RPM counters for windows that have expired
+  keys: GcpKeyState[],
+  userRegion: string,
+  preferredRegion?: string,
+): GcpKeyState | null {
   const now = Date.now();
+
+  // Reset RPM for expired windows and recover unhealthy keys after cooldown
   for (const key of keys) {
-    if (now - key.lastRpmReset > 60_000) {
+    if (now - key.rpmWindowStart > 60000) {
       key.rpmUsed = 0;
-      key.lastRpmReset = now;
+      key.rpmWindowStart = now;
+    }
+    if (!key.isHealthy && now - key.lastFailedAt > 30000) {
+      key.isHealthy = true;
+      key.consecutiveFailures = 0;
     }
   }
 
-  // Sort: same region first, then by RPM ascending
-  const sorted = [...keys].sort((a, b) => {
-    const aSameRegion = a.region === preferredRegion ? 0 : 1;
-    const bSameRegion = b.region === preferredRegion ? 0 : 1;
-    if (aSameRegion !== bSameRegion) return aSameRegion - bSameRegion;
-    return a.rpmUsed - b.rpmUsed;
+  // 1. Try preferred region, healthy, non-exhausted
+  const targetRegion = preferredRegion || userRegion;
+  const preferred = keys.filter(k =>
+    k.isHealthy && k.region === targetRegion && k.rpmUsed < k.rpmMax
+  ).sort((a, b) => a.rpmUsed - b.rpmUsed);
+  if (preferred.length > 0) return preferred[0] ?? null;
+
+  // 2. Try any healthy, non-exhausted key
+  const available = keys.filter(k =>
+    k.isHealthy && k.rpmUsed < k.rpmMax
+  ).sort((a, b) => {
+    const aMatch = a.region === targetRegion ? 0 : 1;
+    const bMatch = b.region === targetRegion ? 0 : 1;
+    return aMatch - bMatch || a.rpmUsed - b.rpmUsed;
   });
+  if (available.length > 0) return available[0] ?? null;
 
-  // Prefer keys under conservative RPM limit
-  const underLimit = sorted.filter((k) => k.rpmUsed < 60);
-  if (underLimit.length > 0) return underLimit[0] ?? null;
-
-  // All keys exhausted — return least-used (will still work, just risk 429)
-  return sorted[0] ?? null;
+  // 3. All exhausted — return the one with lowest failures
+  return [...keys].sort((a, b) => a.consecutiveFailures - b.consecutiveFailures)[0] ?? null;
 }
 
 /**
  * Get the current RPM usage snapshot across all keys.
  */
-export function getRpmUsageSnapshot(keys: GcpProjectKey[]): Record<string, { rpmUsed: number; timeLeftMs: number }> {
+export function getRpmUsageSnapshot(keys: GcpKeyState[]): Record<string, { rpmUsed: number; rpmMax: number; timeLeftMs: number }> {
   const now = Date.now();
-  const result: Record<string, { rpmUsed: number; timeLeftMs: number }> = {};
+  const result: Record<string, { rpmUsed: number; rpmMax: number; timeLeftMs: number }> = {};
 
   for (const key of keys) {
-    const timeLeftMs = Math.max(0, 60_000 - (now - key.lastRpmReset));
-    result[`${key.projectId}:${key.region}`] = {
+    const timeLeftMs = Math.max(0, 60_000 - (now - key.rpmWindowStart));
+    result[`${key.number}:${key.region}`] = {
       rpmUsed: key.rpmUsed,
+      rpmMax: key.rpmMax,
       timeLeftMs,
     };
   }
 
   return result;
+}
+
+// ─── Key Health Tracking ─────────────────────────────────────────────
+
+/**
+ * Record a successful request against a key.
+ * Resets the failure counter and marks the key healthy.
+ */
+export function recordKeySuccess(key: GcpKeyState): void {
+  key.rpmUsed++;
+  key.isHealthy = true;
+  key.consecutiveFailures = 0;
+}
+
+/**
+ * Record a failed request against a key.
+ * After 3 consecutive failures the key is marked unhealthy (circuit breaker).
+ */
+export function recordKeyFailure(key: GcpKeyState): void {
+  key.lastFailedAt = Date.now();
+  key.consecutiveFailures++;
+  if (key.consecutiveFailures >= 3) {
+    key.isHealthy = false;
+  }
+}
+
+/**
+ * Check whether an error is a Vertex AI rate-limit / quota error.
+ * Supports: RPM exhaustion, generic quota, rate_limit, 429, RESOURCE_EXHAUSTED.
+ */
+export function isRpmQuotaError(error: Error): boolean {
+  const msg = error.message || '';
+  return msg.includes('RPM') || msg.includes('quota') ||
+         msg.includes('rate_limit') || msg.includes('429') ||
+         msg.includes('RESOURCE_EXHAUSTED');
+}
+
+// ─── Metrics ─────────────────────────────────────────────────────────
+
+export interface VertexAiMetrics {
+  keyNumber: string;
+  preferredRegion: string;
+  actualRegion: string;
+  latencyMs: number;
+  success: boolean;
+  rpmQuotaHit: boolean;
+  retryAttempt: number;
+}
+
+/**
+ * Log a structured Vertex AI call metric for observability.
+ */
+export function logVertexAiMetrics(metrics: VertexAiMetrics): void {
+  console.log(JSON.stringify({
+    type: 'vertex-ai-call',
+    ...metrics,
+    timestamp: new Date().toISOString(),
+  }));
 }

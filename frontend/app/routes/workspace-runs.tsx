@@ -6,8 +6,8 @@ import type { Route } from "./+types/workspace-runs";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Runs | V FLOW AI" },
-    { name: "description", content: "Your V FLOW AI job history and queue status." },
+    { title: "Runs | V-Flow AI" },
+    { name: "description", content: "Your V-Flow AI job history and queue status." },
   ];
 }
 

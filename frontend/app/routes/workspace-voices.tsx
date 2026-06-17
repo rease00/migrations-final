@@ -6,8 +6,8 @@ import type { Route } from "./+types/workspace-voices";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Voices | V FLOW AI" },
-    { name: "description", content: "Browse and manage your V FLOW AI voice library." },
+    { title: "Voices | V-Flow AI" },
+    { name: "description", content: "Browse and manage your V-Flow AI voice library." },
   ];
 }
 

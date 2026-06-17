@@ -1,35 +1,826 @@
 {
-  "agent": "vf-2-scanner",
-  "phase": 2,
-  "archetype": "scanner",
-  "services": [
-    {"name":"frontend (v-flow-ai)","files":85,"routes":"All /app/*, /api/v2/*, auth routes","type":"SSR+SPA Worker"},
-    {"name":"landing (v-flow-ai-landing)","files":25,"routes":"v-flow-ai.com/*, www.v-flow-ai.com/*","type":"SSR Worker"},
-    {"name":"studio (v-flow-ai-studio)","files":60,"routes":"/app/studio/*, /api/v2/studio/*","type":"SSR+SPA Worker"}
-  ],
-  "backendModules": [
-    "frontend/src/server/account/", "frontend/src/server/admin/",
-    "frontend/src/server/ai/", "frontend/src/server/auth/",
-    "frontend/src/server/billing/", "frontend/src/server/db/",
-    "frontend/src/server/jobs/", "frontend/src/server/middleware/",
-    "frontend/src/server/observability/", "frontend/src/server/ops/",
-    "frontend/src/server/services/", "frontend/src/server/studio/",
-    "frontend/src/server/support/", "frontend/src/server/tts/",
-    "frontend/src/server/validation/", "frontend/src/server/vertex/",
-    "frontend/src/server/voiceClone/", "frontend/src/server/workers/"
-  ],
-  "totalBackendFiles": 150,
-  "totalRoutes": 44,
-  "wranglerConfigs": [
-    {"file":"frontend/wrangler.jsonc","name":"v-flow-ai","workers_dev":true},
-    {"file":"apps/landing/wrangler.jsonc","name":"v-flow-ai-landing","workers_dev":true},
-    {"file":"apps/studio/wrangler.jsonc","name":"v-flow-ai-studio","workers_dev":true}
-  ],
-  "bindings": {
-    "r2Buckets":["AUDIO_BUCKET","BILLING_RECEIPTS","VF_WATERMARKS","VF_ARTIFACTS","VF_NOVEL_STORAGE"],
-    "kvNamespaces":["CACHE"],
-    "queues":["vf-tts-jobs","vf-tts-jobs-dlq"],
-    "rateLimiters":["TTS_LIMITER","VOICE_CLONE_LIMITER","API_LIMITER","ADMIN_LIMITER","AUTH_LIMITER","PUBLIC_LIMITER"]
+  "report": "V-Flow AI Backend Scanner — Phase 2",
+  "scannedAt": "2026-06-15T00:00:00Z",
+  "scanner": "Backend Scanner (Phase 2)",
+  "projectRoot": "vflowai/",
+
+  "deployments": {
+    "cloudflarePages": {
+      "name": "v-flow-ai",
+      "configPath": "vflowai/frontend/wrangler.jsonc",
+      "main": "build/server/index.js",
+      "compatibilityDate": "2026-04-18",
+      "compatibilityFlags": ["nodejs_compat", "global_fetch_strictly_public"],
+      "assets": { "directory": "build/client", "binding": "ASSETS" },
+      "placement": { "mode": "smart" },
+      "minify": true,
+      "routes": {
+        "pattern": "api.v-flow-ai.com/*",
+        "zone_name": "v-flow-ai.com"
+      },
+      "envs": {
+        "staging": {
+          "name": "v-flow-ai-staging",
+          "route": "staging.v-flow-ai.com"
+        },
+        "production": { "name": "v-flow-ai", "route": "api.v-flow-ai.com" }
+      }
+    },
+    "backupCronWorker": {
+      "name": "v-flow-ai-backup-cron",
+      "configPath": "vflowai/workers/wrangler.jsonc",
+      "main": "backup-cron.ts",
+      "compatibilityDate": "2026-04-18",
+      "compatibilityFlags": ["nodejs_compat"],
+      "triggers": { "crons": ["0 3 * * 0"] },
+      "envs": {
+        "staging": { "name": "v-flow-ai-backup-cron-staging" },
+        "production": { "name": "v-flow-ai-backup-cron" }
+      }
+    }
   },
-  "score": 85
+
+  "cloudflareBindings": {
+    "r2Buckets": [
+      { "binding": "AUDIO_BUCKET", "bucket_name": "vf-audio-storage" },
+      { "binding": "BILLING_RECEIPTS", "bucket_name": "vf-billing-receipts" },
+      { "binding": "VF_WATERMARKS", "bucket_name": "vf-watermarks" },
+      { "binding": "VF_ARTIFACTS", "bucket_name": "vf-artifacts" },
+      { "binding": "R2_BUCKET", "bucket_name": "vflow-payloads" }
+    ],
+    "kvNamespaces": [
+      { "binding": "CACHE", "id": "8d2f7a0a6d1c47ea8cb9a7d2e0862057" }
+    ],
+    "queues": {
+      "producers": [{ "queue": "vf-tts-jobs", "binding": "JOB_QUEUE" }],
+      "consumers": [
+        {
+          "queue": "vf-tts-jobs",
+          "max_batch_size": 1,
+          "max_retries": 2,
+          "dead_letter_queue": "vf-tts-jobs-dlq"
+        }
+      ]
+    },
+    "rateLimiters": [
+      {
+        "name": "TTS_LIMITER",
+        "type": "fixed_window",
+        "limit": 15,
+        "period": 60,
+        "action": "block"
+      },
+      {
+        "name": "VOICE_CLONE_LIMITER",
+        "type": "fixed_window",
+        "limit": 15,
+        "period": 60,
+        "action": "block"
+      },
+      {
+        "name": "API_LIMITER",
+        "type": "fixed_window",
+        "limit": 60,
+        "period": 60,
+        "action": "block"
+      },
+      {
+        "name": "ADMIN_LIMITER",
+        "type": "fixed_window",
+        "limit": 30,
+        "period": 60,
+        "action": "block"
+      },
+      {
+        "name": "AUTH_LIMITER",
+        "type": "fixed_window",
+        "limit": 5,
+        "period": 60,
+        "action": "block"
+      },
+      {
+        "name": "PUBLIC_LIMITER",
+        "type": "fixed_window",
+        "limit": 30,
+        "period": 60,
+        "action": "block"
+      }
+    ]
+  },
+
+  "pagesFunctions": {
+    "middleware": {
+      "path": "vflowai/frontend/functions/_middleware.js",
+      "type": "plain JavaScript (edge layer, cannot import TS)",
+      "responsibilities": [
+        "CORS preflight handling (OPTIONS → 204)",
+        "Rate limit enforcement via Cloudflare native bindings (TTS_LIMITER, VOICE_CLONE_LIMITER, API_LIMITER, ADMIN_LIMITER, AUTH_LIMITER, PUBLIC_LIMITER)",
+        "R2 binding injection into globalThis.__vfRuntimeBindings",
+        "Security headers (CSP, X-Content-Type-Options, X-Frame-Options, HSTS, Referrer-Policy, Permissions-Policy)"
+      ],
+      "corsDuplication": "Allowed origins duplicated from shared/corsOrigins.ts (cannot import TS)",
+      "rateLimiters": {
+        "TTS": "path.startsWith('/api/v2/tts')",
+        "VOICE_CLONE": "path.startsWith('/api/v2/voiceClone') || path.startsWith('/api/v2/voice-clone')",
+        "AUTH": "path.startsWith('/api/auth/')",
+        "ADMIN": "path.startsWith('/api/v2/admin/')",
+        "API": "path.startsWith('/api/')",
+        "PUBLIC": "fallback (non-API, non-static)"
+      }
+    },
+    "catchAllHandler": {
+      "path": "vflowai/frontend/functions/[[path]].js",
+      "type": "React Router v7 SSR handler via virtual:react-router/server-build",
+      "routing": {
+        "SSR routes": [
+          "/",
+          "/landing",
+          "/billing",
+          "/legal",
+          "/app/login",
+          "/library",
+          "/api/*",
+          "/robots.txt",
+          "/sitemap.xml"
+        ],
+        "SPA routes": ["/app/*", "/reader/*"],
+        "static assets": "handled by Pages (matched by extension)"
+      },
+      "architecturalNote": "Replaces the dedicated Worker deployment — everything runs on Cloudflare Pages"
+    }
+  },
+
+  "apiRoutes": [
+    {
+      "file": "vflowai/frontend/app/routes/api.auth.ts",
+      "basePath": "/api/auth/*",
+      "exports": { "loader": true, "action": true },
+      "authScheme": "better-auth",
+      "endpoints": {
+        "GET /api/auth/me": {
+          "handler": "handleMe",
+          "auth": "session required",
+          "description": "Get current user profile from user_profiles table"
+        },
+        "GET /api/auth/*": {
+          "handler": "auth.handler",
+          "auth": "via better-auth",
+          "description": "Better auth built-in routes (sign-in, sign-up, etc.)"
+        },
+        "POST /api/auth/*": {
+          "handler": "auth.handler",
+          "auth": "via better-auth",
+          "description": "Better auth actions + Turnstile bot protection + auto-provision interceptor"
+        }
+      },
+      "features": [
+        "Cloudflare Turnstile integration (sign-up/sign-in bot protection)",
+        "Auto-provision interceptor (dev-mode: seeds user_profiles on sign-in)",
+        "Admin email detection via ADMIN_EMAILS env var",
+        "Password strength validation (min 8 chars)"
+      ]
+    },
+    {
+      "file": "vflowai/frontend/app/routes/api.v2.account.ts",
+      "basePath": "/api/v2/account/*",
+      "exports": { "loader": true, "action": true },
+      "handlerMiddleware": "apiHandler (auth required, bypassAuth: false)",
+      "endpoints": {
+        "GET /api/v2/account/bootstrap": {
+          "handler": "getAccountProfile with autoBootstrap",
+          "auth": true
+        },
+        "GET /api/v2/account/profile": {
+          "handler": "getAccountProfile",
+          "auth": true
+        },
+        "GET /api/v2/account/entitlements": {
+          "handler": "getAccountEntitlements",
+          "auth": true
+        },
+        "GET /api/v2/account/notifications": {
+          "handler": "listNotifications",
+          "auth": true
+        },
+        "GET /api/v2/account/notification-preferences": {
+          "handler": "getNotificationPreferences",
+          "auth": true
+        },
+        "GET /api/v2/account/support/conversations/me": {
+          "handler": "listSupportConversations",
+          "auth": true
+        },
+        "POST /api/v2/account/delete": {
+          "handler": "deleteUserAccount + deleteUserR2Files",
+          "auth": true,
+          "description": "GDPR Art. 17 cascade delete"
+        },
+        "POST /api/v2/account/profile/bootstrap": {
+          "handler": "bootstrapAccountProfile",
+          "auth": true
+        },
+        "POST /api/v2/account/profile": {
+          "handler": "upsertAccountProfile",
+          "auth": true
+        },
+        "POST /api/v2/account/notification-preferences": {
+          "handler": "patchNotificationPreferences",
+          "auth": true
+        },
+        "POST /api/v2/account/support/messages": {
+          "handler": "createSupportMessage",
+          "auth": true
+        }
+      },
+      "serviceImport": "vflowai/frontend/src/server/account/service.ts"
+    },
+    {
+      "file": "vflowai/frontend/app/routes/api.v2.admin.ts",
+      "basePath": "/api/v2/admin/*",
+      "exports": { "loader": true, "action": true },
+      "handlerMiddleware": "apiHandler (auth required, admin RBAC check in handler)",
+      "endpoints": {
+        "GET /api/v2/admin/dashboard-summary": { "auth": "admin" },
+        "GET /api/v2/admin/users": {
+          "auth": "admin",
+          "description": "List/search users"
+        },
+        "GET /api/v2/admin/coupons": {
+          "auth": "admin",
+          "description": "List coupons"
+        },
+        "GET /api/v2/admin/audit": {
+          "auth": "admin",
+          "description": "Audit event log"
+        },
+        "GET /api/v2/admin/audit/:eventId": {
+          "auth": "admin",
+          "description": "Single audit event"
+        },
+        "GET /api/v2/admin/health": {
+          "auth": "admin",
+          "description": "System health check"
+        },
+        "GET /api/v2/admin/system-status": {
+          "auth": "admin",
+          "description": "Full system status"
+        },
+        "GET /api/v2/admin/forensics/:audioId": {
+          "auth": "admin",
+          "description": "Audio forensics analysis"
+        },
+        "GET /api/v2/admin/queues": {
+          "auth": "admin",
+          "description": "Queue status"
+        },
+        "GET /api/v2/admin/support-conversations": {
+          "auth": "admin",
+          "description": "Support conversations"
+        },
+        "GET /api/v2/admin/gemini-pool": {
+          "auth": "admin",
+          "description": "Gemini pool status"
+        },
+        "POST /api/v2/admin/users/:uid/entitlements": {
+          "auth": "admin",
+          "description": "Update user entitlements"
+        },
+        "POST /api/v2/admin/users/:uid/disable": {
+          "auth": "admin",
+          "description": "Disable user"
+        },
+        "POST /api/v2/admin/coupons": {
+          "auth": "admin",
+          "description": "Create coupon"
+        },
+        "POST /api/v2/admin/coupons/:id": {
+          "auth": "admin",
+          "description": "Update coupon"
+        },
+        "POST /api/v2/admin/forensics": {
+          "auth": "admin",
+          "description": "Upload audio for forensics"
+        },
+        "POST /api/v2/admin/reverse-transaction/:txId": {
+          "auth": "admin",
+          "description": "Reverse transaction"
+        },
+        "POST /api/v2/admin/ops/one-time-code": {
+          "auth": "admin",
+          "description": "One-time admin code"
+        }
+      },
+      "features": [
+        "RBAC with role-based permissions (super_admin, support, billing_admin)",
+        "Audit event logging (admin_audit_events table)",
+        "Audio forensics analysis via watermark service",
+        "Coupon CRUD with usage tracking"
+      ]
+    },
+    {
+      "file": "vflowai/frontend/app/routes/api.v2.ai.ts",
+      "basePath": "/api/v2/ai/*",
+      "exports": { "loader": true, "action": true },
+      "handlerMiddleware": "apiHandler (enforceTokenLimit: true, rateLimitType: 'tts')",
+      "endpoints": {
+        "POST /api/v2/ai/generate-text": {
+          "auth": true,
+          "description": "Vertex AI Gemini text generation with system prompt enforcement"
+        },
+        "POST /api/v2/ai/analyze-script": {
+          "auth": true,
+          "description": "Script analysis for TTS (speaker/emotion/pace/cue extraction)"
+        },
+        "POST /api/v2/ai/generate-image": {
+          "auth": true,
+          "description": "Not yet implemented (501)"
+        }
+      },
+      "features": [
+        "Vertex AI multi-project service account rotation (3 GCP projects)",
+        "In-memory access token cache with automatic refresh",
+        "Gemini 2.5 Flash Lite for text + script analysis",
+        "Script format parsing: [Speaker|emotion|pace|cue]: dialogue",
+        "Retry logic (up to 2 retries) for script analysis"
+      ]
+    },
+    {
+      "file": "vflowai/frontend/app/routes/api.v2.billing.ts",
+      "basePath": "/api/v2/billing/*",
+      "exports": { "loader": true, "action": true },
+      "handlerMiddleware": "apiHandler (auth required)",
+      "endpoints": {
+        "GET /api/v2/billing/account-summary": {
+          "auth": true,
+          "description": "Full billing profile, plan, subscription, invoices"
+        },
+        "POST /api/v2/billing/checkout": {
+          "auth": true,
+          "description": "Stripe checkout session (subscription)"
+        },
+        "POST /api/v2/billing/portal": {
+          "auth": true,
+          "description": "Stripe customer portal session"
+        },
+        "POST /api/v2/billing/subscription": {
+          "auth": true,
+          "description": "Create/modify subscription"
+        },
+        "POST /api/v2/billing/cancel": {
+          "auth": true,
+          "description": "Cancel subscription at period end"
+        },
+        "POST /api/v2/billing/coupon/redeem": {
+          "auth": true,
+          "description": "Redeem a coupon code"
+        },
+        "POST /api/v2/billing/wallet/convert": {
+          "auth": true,
+          "description": "Convert VF to VC (voice clone tokens)"
+        },
+        "POST /api/v2/billing/token-pack": {
+          "auth": true,
+          "description": "Purchase VF token pack via Stripe"
+        },
+        "POST /api/v2/billing/vc-token-pack": {
+          "auth": true,
+          "description": "Purchase VC token pack via Stripe"
+        }
+      },
+      "helpers": {
+        "billingHelpers": "vflowai/frontend/app/routes/helpers/billingHelpers.ts",
+        "billingWebhook": "vflowai/frontend/app/routes/helpers/billingWebhook.ts"
+      },
+      "features": [
+        "Stripe integration (checkout, portal, subscriptions, invoices)",
+        "Plan catalog imported from shared/plans.ts",
+        "Idempotency keys for checkout sessions",
+        "Coupon system with redemption tracking",
+        "VF token packs and VC (voice clone) token packs",
+        "Introductory offer (welcome pack)"
+      ]
+    },
+    {
+      "file": "vflowai/frontend/app/routes/api.v2.ops.ts",
+      "basePath": "/api/v2/ops/*",
+      "exports": { "loader": true },
+      "handlerMiddleware": "apiHandler (bypassAuth: true)",
+      "endpoints": {
+        "GET /api/v2/ops/health": {
+          "auth": false,
+          "description": "Health check (DB + KV connectivity, uptime, runtime info)"
+        },
+        "GET /api/v2/ops/contracts": {
+          "auth": false,
+          "description": "Re-platform contract inventory (domain migration status)"
+        }
+      },
+      "features": [
+        "Full health check with DB latency, KV availability, uptime",
+        "Contract inventory tracking migration phases (Phase 2-7)",
+        "Public (no auth required)"
+      ]
+    },
+    {
+      "file": "vflowai/frontend/app/routes/api.v2.tts.ts",
+      "basePath": "/api/v2/tts/*",
+      "exports": { "loader": true, "action": true },
+      "handlerMiddleware": "apiHandler (rateLimitType: 'tts', enforceTokenLimit: true)",
+      "endpoints": {
+        "GET /api/v2/tts/audio/:jobId": {
+          "auth": true,
+          "description": "Get full audio for a completed TTS job"
+        },
+        "GET /api/v2/tts/chunk/:jobId": {
+          "auth": true,
+          "description": "Get audio chunk for streaming"
+        },
+        "GET /api/v2/tts/job/:jobId": {
+          "auth": true,
+          "description": "Get TTS job status"
+        },
+        "POST /api/v2/tts/synthesize": {
+          "auth": true,
+          "description": "Synthesize TTS audio (Gemini 2.5 Flash TTS)"
+        },
+        "POST /api/v2/tts/session/cancel": {
+          "auth": true,
+          "description": "Cancel queued TTS jobs by session"
+        },
+        "POST /api/v2/tts/job/:jobId/cancel": {
+          "auth": true,
+          "description": "Cancel a specific TTS job"
+        }
+      },
+      "features": [
+        "Gemini 2.5 Flash TTS via Vertex AI multi-region routing",
+        "KV caching of TTS jobs (7-day TTL)",
+        "VF token usage tracking and deduction",
+        "Content-aware forward to backend proxy",
+        "Vertex API key ring with multi-project rotation",
+        "Per-region GCP key selection based on cf-ray geo"
+      ]
+    },
+    {
+      "file": "vflowai/frontend/app/routes/api.v2.voiceClone.ts",
+      "basePath": "/api/v2/voice-clone/*",
+      "exports": { "loader": true, "action": true },
+      "handlerMiddleware": "apiHandler (rateLimitType: 'voiceClone')",
+      "endpoints": {
+        "GET /api/v2/voice-clone": {
+          "auth": true,
+          "description": "Voice clone provider status and feature flag"
+        },
+        "GET /api/v2/voice-clone/consent/status": {
+          "auth": true,
+          "description": "Check if user has active consent"
+        },
+        "GET /api/v2/voice-clone/jobs": {
+          "auth": true,
+          "description": "List user's voice clone jobs (last 100)"
+        },
+        "GET /api/v2/voice-clone/jobs/:id": {
+          "auth": true,
+          "description": "Get single voice clone job status"
+        },
+        "POST /api/v2/voice-clone/consent/record": {
+          "auth": true,
+          "description": "Record server-side consent audit trail (BIPA/GDPR)"
+        },
+        "POST /api/v2/voice-clone/jobs": {
+          "auth": true,
+          "description": "Create voice clone job (uploads to R2, dispatches to Modal runtime)"
+        },
+        "DELETE /api/v2/voice-clone/jobs/:id": {
+          "auth": true,
+          "description": "Delete a voice clone job"
+        }
+      },
+      "features": [
+        "BIPA/GDPR consent recording with SHA-256 audio hashing",
+        "R2 storage for reference audio (15MB limit, OOM/DOS protection)",
+        "Zod validation (VoiceCloneJobSchema)",
+        "Feature flag gating (voice_cloning_enabled in DB)",
+        "Modal runtime dispatch for async VC processing",
+        "Vertex AI multi-region load balancing"
+      ]
+    }
+  ],
+
+  "routeCount": {
+    "totalApiFiles": 8,
+    "totalEndpoints": {
+      "api.auth": { "loader": "multiple (*)", "action": "multiple (*)" },
+      "api.v2.account": { "loader": 6, "action": 5 },
+      "api.v2.admin": { "loader": "~14", "action": "~8" },
+      "api.v2.ai": { "loader": 0, "action": 3 },
+      "api.v2.billing": { "loader": 1, "action": 8 },
+      "api.v2.ops": { "loader": 2, "action": 0 },
+      "api.v2.tts": { "loader": 3, "action": "~4" },
+      "api.v2.voiceClone": { "loader": "~4", "action": "~4" }
+    }
+  },
+
+  "middlewareLayer": {
+    "apiWrapper": {
+      "path": "vflowai/frontend/src/server/middleware/apiWrapper.ts",
+      "type": "Higher-order function wrapping all apiHandler route handlers",
+      "responsibilities": [
+        "CORS header injection",
+        "Request body size limit (MAX_BODY_BYTES)",
+        "Rate limiting (dual: Cloudflare native + in-memory fallback)",
+        "Session resolution via better-auth (auth.api.getSession)",
+        "User entitlements lookup + text limit enforcement",
+        "Error handling (stack traces in dev, generic in prod)",
+        "Request logging with requestId"
+      ]
+    },
+    "responseHelpers": {
+      "path": "vflowai/frontend/src/server/middleware/response.ts",
+      "exports": [
+        "respond",
+        "respondError",
+        "respondCreated",
+        "respondNoContent"
+      ],
+      "envelope": "{ ok: boolean, data?: T, error?: string, details?: Record<string, unknown>, meta?: {...} }"
+    },
+    "entitlements": {
+      "path": "vflowai/frontend/src/server/middleware/entitlements.ts",
+      "type": "In-memory cached entitlements (30s TTL, max 10K entries)",
+      "description": "Caches role, isAdmin, plan, monthlyVfLimit, monthlyTextLimit, ttsRpm, maxCharsPerGeneration, earlyAccess"
+    }
+  },
+
+  "authLayer": {
+    "library": "better-auth with Drizzle/libsql adapter",
+    "path": "vflowai/frontend/src/server/auth/better-auth.ts",
+    "features": [
+      "Email/password auth",
+      "Email verification (requireEmailVerification: true)",
+      "Password reset",
+      "Session management",
+      "Trusted origins restrict localhost:3100-3103, :5173, production domains"
+    ],
+    "requestAuth": {
+      "path": "vflowai/frontend/src/server/auth/requestAuth.ts",
+      "exports": [
+        "verifySession",
+        "verifyHeaders",
+        "verifySessionCookie",
+        "requireServerUser",
+        "readBearerToken"
+      ],
+      "devBypass": "x-dev-uid header permanently removed (security hardening)"
+    }
+  },
+
+  "backupCronWorker": {
+    "path": "vflowai/workers/backup-cron.ts",
+    "trigger": "Every Sunday 03:00 UTC",
+    "tables_backed_up": [
+      "users",
+      "session",
+      "account",
+      "verification",
+      "account_entitlements",
+      "wallets",
+      "admin_rbac_assignments"
+    ],
+    "destination": "R2 bucket vflow-payloads/backups/turso/{date}.json.gz",
+    "retention": "90 days (auto-cleanup of older backups)",
+    "compression": "gzip with compression ratio logging"
+  },
+
+  "sharedLayer": {
+    "path": "vflowai/shared/",
+    "packageName": "@v-flow-ai/shared",
+    "files": [
+      {
+        "name": "schema.ts",
+        "type": "Database schema (Drizzle/libsql tables)",
+        "tableCount": 35,
+        "description": "Full schema with 35 tables: users, sessions, accounts, wallets, entitlements, tts history, voice clones, billing, admin, books, etc."
+      },
+      {
+        "name": "types.ts",
+        "type": "TypeScript interfaces",
+        "description": "User, Voice, AudioGeneration, StudioProject, QueueItem, ApiResponse, VoiceOption, ClonedVoice, GenerationSettings, VfUsageStats, UserWalletStats, UserProfile, UserStats, etc."
+      },
+      {
+        "name": "plans.ts",
+        "type": "Subscription plans SSOT",
+        "description": "6 plans (free, launcher, starter, creator, pro, scale), token pack catalog, VF rates, normalization helpers"
+      },
+      {
+        "name": "rateLimitConfig.ts",
+        "type": "Rate limit SSOT",
+        "description": "6 rate limiter definitions matching wrangler.jsonc"
+      },
+      {
+        "name": "corsOrigins.ts",
+        "type": "CORS origins SSOT",
+        "description": "Production + dev origins, preview regex, isOriginAllowed(), buildCorsHeaders()"
+      },
+      {
+        "name": "r2DataLayer.ts",
+        "type": "R2 CRUD helper",
+        "description": "Generic getPayload/putPayload/deletePayload/listPayloads/getPayloadOrFallback"
+      },
+      {
+        "name": "r2Keys.ts",
+        "type": "R2 key schema",
+        "description": "adminRecordKey, auditEventKey, webhookEventKey, billingOpKey, voiceCloneJobKey, studioGenerationKey, ttsHistoryKey, supportConvKey, profileKey, characterKey"
+      },
+      {
+        "name": "cacheConfig.ts",
+        "type": "KV cache TTLs",
+        "description": "ENTITLEMENTS_TTL_S (30), PROFILE_TTL_S (30), ADMIN_CHECK_TTL_S (30), TTS_JOB_TTL_S (7 days)"
+      },
+      {
+        "name": "cacheKeys.ts",
+        "type": "KV cache key patterns",
+        "description": "entitlementCacheKey, profileCacheKey, adminCheckCacheKey, ttsJobCacheKey"
+      },
+      {
+        "name": "cacheService.ts",
+        "type": "Generic KV caching",
+        "description": "getCached, invalidateCache, invalidateCachePattern, warmCache"
+      }
+    ],
+    "referencesExport": "Re-exported by src/server/db/schema.ts, src/server/middleware/apiWrapper.ts"
+  },
+
+  "serverServices": {
+    "count": 55,
+    "keyFiles": [
+      "vflowai/frontend/src/server/account/service.ts",
+      "vflowai/frontend/src/server/admin/service.ts",
+      "vflowai/frontend/src/server/admin/permissions.ts",
+      "vflowai/frontend/src/server/admin/mode.ts",
+      "vflowai/frontend/src/server/admin/financeProviders.ts",
+      "vflowai/frontend/src/server/ai/service.ts",
+      "vflowai/frontend/src/server/ai/scriptService.ts",
+      "vflowai/frontend/src/server/auth/better-auth.ts",
+      "vflowai/frontend/src/server/auth/encryption.ts",
+      "vflowai/frontend/src/server/auth/piiFields.ts",
+      "vflowai/frontend/src/server/auth/requestAuth.ts",
+      "vflowai/frontend/src/server/bytes.ts",
+      "vflowai/frontend/src/server/cfEnv.ts",
+      "vflowai/frontend/src/server/db/retryHelper.ts",
+      "vflowai/frontend/src/server/db/schema.ts",
+      "vflowai/frontend/src/server/googleCredentials.ts",
+      "vflowai/frontend/src/server/jobs/domainJobStore.ts",
+      "vflowai/frontend/src/server/middleware/apiWrapper.ts",
+      "vflowai/frontend/src/server/middleware/entitlements.ts",
+      "vflowai/frontend/src/server/middleware/response.ts",
+      "vflowai/frontend/src/server/observability/logger.ts",
+      "vflowai/frontend/src/server/ops/mode.ts",
+      "vflowai/frontend/src/server/ops/service.ts",
+      "vflowai/frontend/src/server/replatform/accountBillingMode.ts",
+      "vflowai/frontend/src/server/replatform/backendProxyConfig.ts",
+      "vflowai/frontend/src/server/replatform/contracts.ts",
+      "vflowai/frontend/src/server/replatform/runtime.ts",
+      "vflowai/frontend/src/server/services/audio-download.ts",
+      "vflowai/frontend/src/server/services/document-storage.ts",
+      "vflowai/frontend/src/server/services/policyFilter.ts",
+      "vflowai/frontend/src/server/services/r2-lifecycle.ts",
+      "vflowai/frontend/src/server/services/tts-router.ts",
+      "vflowai/frontend/src/server/services/vertex.server.ts",
+      "vflowai/frontend/src/server/services/vf-service.ts",
+      "vflowai/frontend/src/server/services/watermark-service.ts",
+      "vflowai/frontend/src/server/services/watermark.ts",
+      "vflowai/frontend/src/server/studio/service.ts",
+      "vflowai/frontend/src/server/studio/proxy.ts",
+      "vflowai/frontend/src/server/studio/mode.ts",
+      "vflowai/frontend/src/server/studio/contracts.ts",
+      "vflowai/frontend/src/server/studio/speakerIsolationPcm.ts",
+      "vflowai/frontend/src/server/studio/speakerIsolationSynth.ts",
+      "vflowai/frontend/src/server/support/automation.ts",
+      "vflowai/frontend/src/server/tts/runtimePolicy.ts",
+      "vflowai/frontend/src/server/utils/env.ts",
+      "vflowai/frontend/src/server/validation/requestSchemas.ts",
+      "vflowai/frontend/src/server/validation/studioSchemas.ts",
+      "vflowai/frontend/src/server/vertex/regionRouter.ts",
+      "vflowai/frontend/src/server/vertexTextService.ts",
+      "vflowai/frontend/src/server/voiceClone/consentService.ts"
+    ],
+    "categories": {
+      "account": ["service.ts"],
+      "admin": [
+        "service.ts",
+        "permissions.ts",
+        "mode.ts",
+        "financeProviders.ts"
+      ],
+      "ai": ["service.ts", "scriptService.ts"],
+      "auth": [
+        "better-auth.ts",
+        "encryption.ts",
+        "piiFields.ts",
+        "requestAuth.ts"
+      ],
+      "billing": ["(helpers in routes/helpers/)"],
+      "db": ["retryHelper.ts", "schema.ts"],
+      "jobs": ["domainJobStore.ts"],
+      "middleware": ["apiWrapper.ts", "entitlements.ts", "response.ts"],
+      "observability": ["logger.ts"],
+      "ops": ["mode.ts", "service.ts"],
+      "replatform": [
+        "accountBillingMode.ts",
+        "backendProxyConfig.ts",
+        "contracts.ts",
+        "runtime.ts"
+      ],
+      "services": [
+        "audio-download.ts",
+        "document-storage.ts",
+        "policyFilter.ts",
+        "r2-lifecycle.ts",
+        "tts-router.ts",
+        "vertex.server.ts",
+        "vf-service.ts",
+        "watermark-service.ts",
+        "watermark.ts"
+      ],
+      "studio": [
+        "service.ts",
+        "proxy.ts",
+        "mode.ts",
+        "contracts.ts",
+        "speakerIsolationPcm.ts",
+        "speakerIsolationSynth.ts"
+      ],
+      "support": ["automation.ts"],
+      "tts": ["runtimePolicy.ts"],
+      "validation": ["requestSchemas.ts", "studioSchemas.ts"],
+      "vertex": ["regionRouter.ts"],
+      "voiceClone": ["consentService.ts"]
+    }
+  },
+
+  "billingHelpers": {
+    "path": "vflowai/frontend/app/routes/helpers/billingHelpers.ts",
+    "exports": [
+      "asString",
+      "asUpper",
+      "asPositiveInt",
+      "currentIso",
+      "toIso",
+      "stripeReq",
+      "readAccountEntitlements",
+      "writeAccountEntitlements",
+      "writeBillingRecord",
+      "atomicUpdateEntitlementsBalance",
+      "ensureStripeCustomer",
+      "summarizeSubscription",
+      "summarizePaymentMethod",
+      "normalizePlanKey",
+      "applyPercentDiscount",
+      "normalizeOpToken",
+      "BILLING_PROVIDER_STRIPE",
+      "BILLING_PLAN_ROWS",
+      "BILLING_INTRODUCTORY_OFFERS",
+      "IS_DEV_MOCK",
+      "readUserProfile"
+    ]
+  },
+
+  "validation": {
+    "requestSchemas": "vflowai/frontend/src/server/validation/requestSchemas.ts",
+    "schemas": [
+      "TtsJobCreateSchema",
+      "AiGenerateTextSchema",
+      "AiAnalyzeScriptSchema",
+      "VoiceCloneJobSchema",
+      "AccountDeleteSchema",
+      "CheckoutSessionSchema",
+      "CouponRedeemSchema",
+      "PortalSessionSchema",
+      "TokenPackCheckoutSchema",
+      "VcTokenPackCheckoutSchema",
+      "WalletConvertSchema",
+      "AdminUserUpdateSchema",
+      "AdminCouponCreateSchema",
+      "AdminCouponUpdateSchema",
+      "AdminReverseTransactionSchema",
+      "parseJsonBody",
+      "RequestValidationError"
+    ]
+  },
+
+  "architectureSummary": {
+    "backendRuntime": "Cloudflare Pages Functions (React Router v7 SSR handler)",
+    "database": "Turso/libsql with Drizzle ORM (35 tables in shared/schema.ts)",
+    "authProvider": "better-auth with libsql adapter, email/password, email verification",
+    "cacheLayer": "Cloudflare KV (CACHE binding) + in-memory LRU for entitlements",
+    "queueLayer": "Cloudflare Queues (vf-tts-jobs with DLQ vf-tts-jobs-dlq)",
+    "rateLimiting": "Cloudflare Rate Limiting (6 fixed-window limiters) + in-memory fallback in apiWrapper",
+    "objectStorage": "5 R2 buckets (audio, billing receipts, watermarks, artifacts, payloads)",
+    "ttsEngine": "Gemini 2.5 Flash TTS via Vertex AI multi-project/region routing",
+    "voiceClone": "Modal runtime async processing with R2 upload, Vertex AI load balancing",
+    "aiBackend": "Vertex AI (Gemini 2.5 Flash Lite for text + script analysis)",
+    "paymentProvider": "Stripe (checkout, portal, subscriptions, invoices)",
+    "backupStrategy": "Weekly cron backup of 7 core tables to R2 with 90-day retention"
+  }
 }

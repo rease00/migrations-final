@@ -1,0 +1,7 @@
+1481|    path.length === 2 &&
+1482|    path[0] === "actions" &&
+1483|    path[1] === "reverse-transaction"
+1484|  ) {
+1485|    if (!hasPermission(actor, "billing.write"))
+1486|      return Response.json(
+1487|        { error: "Access denied: billing.write permission required." },

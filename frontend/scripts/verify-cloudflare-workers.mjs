@@ -39,12 +39,12 @@ const resolveBrowserApiBase = (...values) => {
 
 const main = () => {
   const browserApiBase = resolveBrowserApiBase(
-    process.env.NEXT_PUBLIC_API_BASE_URL
+    process.env.VITE_API_BASE_URL
   );
 
   if (browserApiBase !== '/api/v1') {
     throw new Error(
-      `Browser API base must remain '/api/v1' so the Next.js control plane stays the single browser entrypoint. Found: ${browserApiBase}`
+      `Browser API base must remain '/api/v1' so the Vite/React Router control plane stays the single browser entrypoint. Found: ${browserApiBase}`
     );
   }
   console.log(`[cloudflare:workers] browser API base verified: ${browserApiBase}`);

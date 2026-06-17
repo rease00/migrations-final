@@ -2,59 +2,71 @@
   "agent": "vf-14-deploy-ready",
   "phase": 14,
   "archetype": "comprehensive",
-  "ciCd": {
-    "detected": false,
-    "note":"No GitHub Actions, GitLab CI, or CI/CD config files detected in project root"
+  "score": 60,
+  "summary": "Deploy pipeline exists via npm scripts and wrangler but lacks CI/CD automation, staging environment, and rollback capability",
+  "deploymentPipeline": {
+    "build": "npm run build (cross-env with V8 flags)",
+    "typecheck": "npm run typecheck (tsconfig.vite.json)",
+    "lint": "npm run lint (ESLint)",
+    "test": "npm run test:ci (Vitest single-thread)",
+    "deploy_frontend": "wrangler pages deploy",
+    "deploy_landing": "wrangler deploy",
+    "deploy_studio": "wrangler pages deploy"
   },
-  "deploymentMethod": "Manual wrangler deploy commands",
-  "environments": {
-    "dev": "workers_dev: true — temporary worker URLs",
-    "staging": "landing worker has staging env in wrangler.jsonc",
-    "production": "workers_dev: true + route patterns to custom domains"
-  },
-  "wranglerConfigs": [
-    {"app":"frontend","envs":["dev"],"secrets":"wrangler secret put"},
-    {"app":"apps/landing","envs":["staging","production"],"routes":true},
-    {"app":"apps/studio","envs":[],"routes":true}
+  "findings": [
+    {
+      "id": "VF14-01",
+      "severity": "HIGH",
+      "title": "No CI/CD pipeline",
+      "detail": "No GitHub Actions, GitLab CI, or any automated pipeline. All deployments are manual via npm scripts",
+      "file": "N/A"
+    },
+    {
+      "id": "VF14-02",
+      "severity": "HIGH",
+      "title": "No staging environment",
+      "detail": "dev/staging/prod separation exists in code but no actual staging deployment pipeline",
+      "file": "N/A"
+    },
+    {
+      "id": "VF14-03",
+      "severity": "HIGH",
+      "title": "No rollback capability",
+      "detail": "No automated rollback on failed deploy. No version pinning",
+      "file": "N/A"
+    },
+    {
+      "id": "VF14-04",
+      "severity": "MEDIUM",
+      "title": "No pre-deploy checks",
+      "detail": "deploy:all runs build + deploy but doesn't gate on typecheck, lint, or tests",
+      "file": "package.json"
+    },
+    {
+      "id": "VF14-05",
+      "severity": "MEDIUM",
+      "title": "No post-deploy health checks",
+      "detail": "After deploy, no automated health check to verify the deployment succeeded",
+      "file": "N/A"
+    },
+    {
+      "id": "VF14-06",
+      "severity": "MEDIUM",
+      "title": "3 separate deploy commands",
+      "detail": "frontend, landing, and studio are deployed independently with no coordination",
+      "file": "package.json"
+    }
   ],
-  "findings": {
-    "strengths": [
-      "Staging environment configured for landing worker",
-      "Custom domain routing with zone_name",
-      "Secret management via wrangler secret put",
-      "Build command configured in package.json"
-    ],
-    "issues": [
-      "No CI/CD pipeline — all deploys are manual",
-      "No pre-deploy checks enforced (typecheck, lint, test)",
-      "No automated rollback capability",
-      "No zero-downtime deployment strategy",
-      "No canary/blue-green deployment capability",
-      "Multi-worker deployment not coordinated (3 separate deploy commands)",
-      "No deployment approval gate for production",
-      "No post-deploy smoke tests",
-      "frontend and studio workers don't have staging/production env separation in wrangler",
-      "No deployment changelog or release notes",
-      "No automated migration running during deploys"
-    ]
+  "ciPhases": {
+    "ci:frontend:phase1": "verify:single → build → typecheck → audit:prod",
+    "ci:frontend:phase2": "phase1 → lint → test:ci",
+    "ci:frontend:phase3": "phase2 → e2e:smoke → perf:lighthouse"
   },
-  "preDeployChecks": {
-    "typecheck":"npm run typecheck — check for errors",
-    "lint":"npm run lint",
-    "build":"npm run build (cross-env NODE_OPTIONS=--max-old-space-size=8192)",
-    "test":"npm run test:ci"
-  },
-  "recommendations": [
-    "P0: Set up CI/CD pipeline (GitHub Actions)",
-    "P0: Add pre-deploy gates: typecheck → lint → test → build",
-    "P1: Add wrangler deploy --dry-run to CI/CD",
-    "P1: Add post-deploy health check verification",
-    "P1: Add staging environment for ALL workers (not just landing)",
-    "P2: Add automated rollback script",
-    "P2: Add deployment changelog",
-    "P2: Add smoke tests run after every deployment",
-    "P3: Implement zero-downtime deployment (staged rollout)",
-    "P3: Add canary deployment for risky changes"
-  ],
-  "score": 30
+  "positiveFindings": [
+    "CI phases defined (phase1/2/3) — just not wired to a CI runner",
+    "Typecheck, lint, and test scripts all exist",
+    "Build uses V8 optimization flags (cross-env NODE_OPTIONS)",
+    "Lighthouse config exists (lighthouserc.json)",
+    "Playwright smoke tests exist"
+  ]
 }

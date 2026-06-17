@@ -1,6 +1,7 @@
 import { resolveApiBaseUrl } from '@/shared/api/config';
 import { extractAudioFromVideo as gatewayExtractAudioFromVideo } from '@/shared/api/gatewayClient';
-import { concatenateAudioBuffersInWorker, audioBufferToWavInWorker } from "../audioWorkerService";
+import { concatenateAudioBuffersInWorker, audioBufferToWavInWorker, decodeAudio } from "../audioWorkerService";
+import { canExtractClientSide, extractAudioClientSide } from '@/services/clientAudioExtractor';
 
 const resolveMediaBackendBaseUrl = (baseUrl?: string): string => {
   return resolveApiBaseUrl(baseUrl || '/api/v1');
@@ -156,7 +157,14 @@ export async function fetchAudioBuffer(url: string): Promise<AudioBuffer> {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const arrayBuffer = await response.arrayBuffer();
     if (!arrayBuffer.byteLength) throw new Error("Empty audio response");
-    return await ctx.decodeAudioData(arrayBuffer);
+    // Offload decodeAudioData to the worker — avoids 10-50ms main-thread blocking
+    const { channels, sampleRate } = await decodeAudio(arrayBuffer);
+    // Reconstruct AudioBuffer on main thread (copyToChannel is near-zero cost)
+    const buffer = ctx.createBuffer(channels.length, channels[0]!.length, sampleRate);
+    for (let i = 0; i < channels.length; i++) {
+      buffer.copyToChannel(channels[i]!, i);
+    }
+    return buffer;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Failed to decode audio from ${url}: ${message}`);
@@ -173,6 +181,19 @@ export async function audioBufferToWav(buffer: AudioBuffer): Promise<Blob> {
 }
 
 export const extractAudioFromVideo = async (videoFile: File, backendUrl?: string): Promise<Blob> => {
+  // Try client-side extraction first (no upload needed)
+  if (canExtractClientSide(videoFile)) {
+    try {
+      const result = await extractAudioClientSide(videoFile);
+      console.debug('[GeminiAudio] Client-side extraction succeeded:', result.durationMs, 'ms');
+      return result.blob;
+    } catch (err) {
+      console.warn('[GeminiAudio] Client-side failed, falling back to server:', err);
+      // Fall through to server-side
+    }
+  }
+
+  // Server-side fallback
   const baseUrl = backendUrl || resolveMediaBackendBaseUrl();
 
   try {

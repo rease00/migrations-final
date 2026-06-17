@@ -9,12 +9,17 @@ import {
   resetLivePlaybackState,
   resolveLivePlaybackSessionKey,
 } from './audioPlayerLiveHelpers';
+import { globalStreamPool } from '@/shared/audio/streamUrlPool';
+import { encodeBase64, decodeBase64 } from '@/services/audioWorkerService';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import {
   connectDriveIdentity,
   getDriveProviderToken,
   reconsentDriveScopes,
 } from '@services/driveAuthService';
+import { authFetch } from '@services/authHttpClient';
+import { useNotifications } from '@/shared/notifications/NotificationProvider';
+import { sanitizeUiText } from '@/shared/ui/terminology';
 
 export interface LiveAudioChunk {
   jobId: string;
@@ -53,27 +58,23 @@ const GoogleDriveIcon = () => (
   </svg>
 );
 
-const base64ToBlobUrl = (audioBase64?: string, contentType?: string): string | null => {
+/**
+ * Async version of base64-to-blob-URL using the Web Worker.
+ * The atob() decode runs off the main thread; blob URL creation is near-zero cost.
+ * Uses the global stream pool for deduplication of identical base64 chunks.
+ */
+const base64ToBlobUrlAsync = async (audioBase64?: string, contentType?: string): Promise<string | null> => {
   const safe = String(audioBase64 || '').trim();
   if (!safe) return null;
   try {
-    const binary = atob(safe);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-    const blob = new Blob([bytes], { type: contentType || 'audio/wav' });
-    return URL.createObjectURL(blob);
+    // Offload atob() to the worker — avoids main-thread string processing
+    const buffer = await decodeBase64(safe);
+    // globalStreamPool accepts ArrayBuffer directly
+    const poolKey = `base64:${safe.length}:${contentType || 'audio/wav'}`;
+    return globalStreamPool.acquire(buffer, poolKey);
   } catch {
     return null;
   }
-};
-
-const arrayBufferToBase64 = (buffer: ArrayBuffer): string => {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i]!);
-  }
-  return btoa(binary);
 };
 
 export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
@@ -103,10 +104,22 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
   const [livePlaybackState, setLivePlaybackState] = useState(() => createLivePlaybackState());
   const [isDownloading, setIsDownloading] = useState(false);
 
+  const { emit } = useNotifications();
+
   const audioRef = useRef<HTMLAudioElement>(null);
   const livePlaybackStateRef = useRef(livePlaybackState);
   const lastAutoplayedLiveIndexRef = useRef(-1);
   const lastConsumedAutoplayNonceRef = useRef(0);
+
+  /**
+   * Preloaded blob URLs for upcoming playback chunks.
+   * Keeps a small buffer of audio blob URLs so the next chunk can play
+   * immediately without waiting for base64 → blob decoding.
+   * Map<chunkIndex, { url: string; revokeOnRelease: boolean }>
+   */
+  const preloadedNextRef = useRef<Map<number, { url: string; revokeOnRelease: boolean }>>(new Map());
+  /** Maximum chunks to preload ahead of the current playing index. */
+  const PRELOAD_WINDOW = 6;
 
   useEffect(() => {
     onStateChange?.({
@@ -124,12 +137,44 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
   const revokeObjectUrls = useCallback((urls: string[]) => {
     urls.forEach((url) => {
       try {
-        URL.revokeObjectURL(url);
+        // Release from the pool first (decrements ref count); if the pool
+        // doesn't track this URL, fall back to direct revoke.
+        if (!globalStreamPool.has(url)) {
+          URL.revokeObjectURL(url);
+        } else {
+          globalStreamPool.release(url);
+        }
       } catch {
         // Ignore invalid or already-revoked object URLs.
       }
     });
   }, []);
+
+  /**
+   * Aggressively preload an audio chunk into the SW cache for offline playback.
+   *
+   * Performs a full GET (not just HEAD) with `force-cache` so the response
+   * is stored in both the browser's HTTP cache and the Service Worker's
+   * `vf-audio-v1` cache. Subsequent plays of the same URL will be served
+   * instantly from the SW cache, even when offline.
+   *
+   * Failures are silently swallowed — the audio will be fetched on-demand
+   * when the user actually plays it.
+   */
+  const preloadAudioChunk = useCallback(async (url: string): Promise<void> => {
+    try {
+      const response = await fetch(url, { method: 'GET', cache: 'force-cache' });
+      if (response.ok && 'caches' in self) {
+        const cache = await caches.open('vf-audio-v1');
+        cache.put(url, response);
+      }
+    } catch {
+      // Prefetch failed silently — will fetch on demand when played
+    }
+  }, []);
+
+  /** Abort controller for cancelling in-flight preloads on pause/unmount. */
+  const audioPreloadAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     livePlaybackStateRef.current = livePlaybackState;
@@ -162,32 +207,121 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
 
   useEffect(() => {
     if (!isLiveStreaming || liveChunks.length === 0) return;
-    const preparedChunks = liveChunks.flatMap((chunk) => {
-      const directUrl = String(chunk.audioObjectUrl || '').trim();
-      const resolvedUrl = directUrl || base64ToBlobUrl(chunk.audioBase64, chunk.contentType);
-      if (!resolvedUrl) return [];
-      const sessionKey = resolveLivePlaybackSessionKey({
-        jobId: chunk.jobId,
-        ...(chunk.sessionEpoch === undefined ? {} : { sessionEpoch: chunk.sessionEpoch }),
-      });
-      if (!sessionKey) {
-        revokeObjectUrls([resolvedUrl]);
-        return [];
+    let cancelled = false;
+    (async () => {
+      const preparedChunks: Array<{
+        index: number;
+        sessionKey: string;
+        url: string;
+        revokeOnRelease: boolean;
+      }> = [];
+      for (const chunk of liveChunks) {
+        const directUrl = String(chunk.audioObjectUrl || '').trim();
+        const resolvedUrl = directUrl || (chunk.audioBase64 ? await base64ToBlobUrlAsync(chunk.audioBase64, chunk.contentType) : null);
+        if (!resolvedUrl) continue;
+        // Aggressively preload direct R2 signed URLs: full GET request with
+        // force-cache pushes the audio data into both the browser HTTP cache
+        // and the Service Worker's vf-audio-v1 cache for instant replay and
+        // offline playback. (PF-023)
+        if (directUrl && !directUrl.startsWith('blob:')) {
+          preloadAudioChunk(directUrl);
+        }
+        const sessionKey = resolveLivePlaybackSessionKey({
+          jobId: chunk.jobId,
+          ...(chunk.sessionEpoch === undefined ? {} : { sessionEpoch: chunk.sessionEpoch }),
+        });
+        if (!sessionKey) {
+          revokeObjectUrls([resolvedUrl]);
+          continue;
+        }
+        preparedChunks.push({
+          index: Math.max(0, Math.floor(Number(chunk.index) || 0)),
+          sessionKey,
+          url: resolvedUrl,
+          revokeOnRelease: true,
+        });
       }
-      return [{
-        index: Math.max(0, Math.floor(Number(chunk.index) || 0)),
-        sessionKey,
-        url: resolvedUrl,
-        revokeOnRelease: true,
-      }];
-    });
-    if (preparedChunks.length <= 0) return;
-    setLivePlaybackState((previousState) => {
-      const appended = appendLivePlaybackChunks(previousState, preparedChunks);
-      revokeObjectUrls(appended.revokedUrls);
-      return appended.state;
-    });
+      if (cancelled || preparedChunks.length <= 0) return;
+      setLivePlaybackState((previousState) => {
+        const appended = appendLivePlaybackChunks(previousState, preparedChunks);
+        revokeObjectUrls(appended.revokedUrls);
+        return appended.state;
+      });
+    })();
+    return () => { cancelled = true; };
   }, [isLiveStreaming, liveChunks, revokeObjectUrls]);
+
+  /**
+   * Preload next audio chunks into blob URLs before they're needed.
+   *
+   * When the live index advances, this effect pre-creates blob URLs for
+   * the next PRELOAD_WINDOW chunks that are already available in the
+   * liveChunks array. This eliminates the base64 → blob decode latency
+   * when the user advances to the next chunk.
+   *
+   * For direct HTTP(S) URLs (signed R2 URLs), performs a full GET preload
+   * into the Service Worker's vf-audio-v1 cache for instant replay and
+   * offline playback.
+   *
+   * Stale preloaded URLs (for chunks before or far ahead of the current
+   * index) are cleaned up automatically.
+   *
+   * Preloading is aborted when the user pauses or navigates away.
+   */
+  useEffect(() => {
+    if (!isLiveStreaming || liveChunks.length === 0 || liveIndex < 0) return;
+
+    let cancelled = false;
+
+    const preloadStart = liveIndex + 1;
+    const preloadEnd = liveIndex + PRELOAD_WINDOW;
+    const preloaded = preloadedNextRef.current;
+
+    // Cancel any in-flight preloads and create a new abort controller
+    audioPreloadAbortRef.current?.abort();
+    const abortController = new AbortController();
+    audioPreloadAbortRef.current = abortController;
+
+    (async () => {
+      // Pre-create blob URLs for upcoming chunks (base64 decode done in worker)
+      for (let idx = preloadStart; idx <= preloadEnd; idx++) {
+        if (cancelled) return;
+        if (preloaded.has(idx)) continue; // Already preloaded
+
+        const chunk = liveChunks.find((c) => c.index === idx);
+        if (!chunk) continue;
+
+        // Direct HTTP(S) URLs: full GET preload into SW cache
+        if (chunk.audioObjectUrl && !chunk.audioObjectUrl.startsWith('blob:')) {
+          preloadAudioChunk(chunk.audioObjectUrl);
+          continue;
+        }
+
+        // Base64 chunks: pre-create blob URL via worker decode to avoid latency
+        const preloadedUrl = await base64ToBlobUrlAsync(chunk.audioBase64, chunk.contentType);
+        if (preloadedUrl) {
+          preloaded.set(idx, { url: preloadedUrl, revokeOnRelease: true });
+        }
+      }
+
+      if (cancelled) return;
+
+      // Clean up stale preloaded URLs — use pool release so ref counts stay correct
+      for (const [storedIndex, entry] of preloaded) {
+        if (storedIndex <= liveIndex || storedIndex > preloadEnd) {
+          if (entry.revokeOnRelease) {
+            globalStreamPool.release(entry.url);
+          }
+          preloaded.delete(storedIndex);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      abortController.abort();
+    };
+  }, [isLiveStreaming, liveChunks, liveIndex, preloadAudioChunk]);
 
   useEffect(() => {
     if (!audioRef.current || !isLiveStreaming) return;
@@ -241,6 +375,16 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
     return () => {
       const reset = resetLivePlaybackState(livePlaybackStateRef.current);
       revokeObjectUrls(reset.revokedUrls);
+      // Cancel any in-flight audio preloads
+      audioPreloadAbortRef.current?.abort();
+      // Clean up any preloaded blob URLs from the preload buffer via pool
+      const preloaded = preloadedNextRef.current;
+      for (const [, entry] of preloaded) {
+        if (entry.revokeOnRelease) {
+          try { globalStreamPool.release(entry.url); } catch { /* no-op */ }
+        }
+      }
+      preloaded.clear();
     };
   }, [revokeObjectUrls]);
 
@@ -250,6 +394,8 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
     if (isPlaying) {
       el.pause();
       setIsPlaying(false);
+      // Cancel in-flight audio preloads when user pauses
+      audioPreloadAbortRef.current?.abort();
       return;
     }
     el.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
@@ -286,12 +432,42 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
     revokeObjectUrls(advanced.revokedUrls);
     livePlaybackStateRef.current = advanced.state;
     setLivePlaybackState(advanced.state);
+
+    // ── Aggressively preload next queued chunk ──────────────────
+    // When advancing to the current chunk, start a full GET fetch of
+    // the next chunk's audio data in the background. This populates
+    // both the browser HTTP cache and the SW vf-audio-v1 cache,
+    // ensuring instant playback and offline availability. (PF-023)
+    const nextQueued = advanced.state.queuedEntries[0];
+    if (nextQueued?.url) {
+      const preloaded = preloadedNextRef.current;
+      if (!preloaded.has(nextQueued.index)) {
+        if (nextQueued.url.startsWith('http') && !nextQueued.url.startsWith('blob:')) {
+          // Preload into SW cache for offline + instant replay
+          preloadAudioChunk(nextQueued.url);
+          // Also create a blob URL (via pool) for instant switching
+          fetch(nextQueued.url, { cache: 'force-cache', mode: 'cors' })
+            .then(async (resp) => {
+              if (!resp.ok) return;
+              const blob = await resp.blob();
+              const blobUrl = globalStreamPool.acquire(blob, `prefetch:${nextQueued.url}`);
+              preloaded.set(nextQueued.index, { url: blobUrl, revokeOnRelease: true });
+            })
+            .catch(() => {});
+        }
+      }
+    }
+
     if (autoplay && advanced.state.currentEntry && audioRef.current) {
-      audioRef.current.src = advanced.state.currentEntry.url;
+      // Use preloaded blob URL if available (faster than signed URL fetch)
+      const currentIdx = advanced.state.currentEntry.index;
+      const preloaded = preloadedNextRef.current.get(currentIdx);
+      const srcUrl = preloaded?.url || advanced.state.currentEntry.url;
+      audioRef.current.src = srcUrl;
       audioRef.current.currentTime = 0;
       audioRef.current.play().catch(() => setIsPlaying(false));
     }
-  }, [revokeObjectUrls]);
+  }, [revokeObjectUrls, preloadAudioChunk]);
 
   const canRender = useMemo(() => Boolean(activeUrl), [activeUrl]);
   const canExportFinalAudio = useMemo(() => Boolean(audioUrl), [audioUrl]);
@@ -310,33 +486,32 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
     if (!activeUrl || isDownloading) return;
     setIsDownloading(true);
     try {
-      // Fetch the audio blob from the active URL
-      const audioResponse = await fetch(activeUrl, { cache: 'no-store' });
+      // Fetch the audio blob from the active URL using authFetch (sends session cookie)
+      const audioResponse = await authFetch(activeUrl, { cache: 'no-store' }, { requireAuth: true });
       if (!audioResponse.ok) throw new Error('Unable to read audio.');
       const audioBuffer = await audioResponse.arrayBuffer();
-      const audioBase64 = arrayBufferToBase64(audioBuffer);
+      // Offload btoa() to the worker — avoids main-thread string processing
+      const audioBase64 = await encodeBase64(audioBuffer);
 
-      // Check authentication
-      const user = useAuthStore.getState().user;
-      if (!user || !user.uid) throw new Error('Not authenticated');
-
-      // Call backend watermark endpoint
+      // Call backend watermark endpoint with auth headers
       const watermarkUrl = `${backendBaseUrl}/studio/tts/download/watermark`;
-      const wmResponse = await fetch(watermarkUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+      const wmResponse = await authFetch(
+        watermarkUrl,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            audioBase64,
+            engine: generationEngine,
+            voiceId: generationVoiceId,
+          }),
         },
-        body: JSON.stringify({
-          audioBase64,
-          engine: generationEngine,
-          voiceId: generationVoiceId,
-        }),
-      });
+        { requireAuth: true },
+      );
 
       if (!wmResponse.ok) {
-        // Fallback to direct download if watermark fails
-        throw new Error('Watermark service unavailable');
+        const errorDetail = await wmResponse.text().catch(() => 'Watermark service unavailable');
+        throw new Error(errorDetail || 'Watermark service unavailable');
       }
 
       const wmBlob = await wmResponse.blob();
@@ -348,20 +523,22 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
-    } catch {
-      // Fallback: direct download without watermark
-      if (activeUrl) {
-        const a = document.createElement('a');
-        a.href = activeUrl;
-        a.download = `vflow_${Date.now()}.mp3`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      }
+    } catch (error) {
+      // REAL FIX: Fail closed — do NOT serve unprotected audio.
+      // Silently falling back to an unwatermarked direct URL defeats
+      // the purpose of the watermark endpoint and leaks unprotected
+      // generated audio.
+      const message = error instanceof Error ? error.message : 'Download failed';
+      emit('custom.message', {
+        message: sanitizeUiText(`Secure download failed: ${message}`),
+        severity: 'error',
+        category: 'system',
+        channel: 'toast',
+      });
     } finally {
       setIsDownloading(false);
     }
-  }, [activeUrl, isDownloading, backendBaseUrl, generationEngine, generationVoiceId]);
+  }, [activeUrl, isDownloading, backendBaseUrl, generationEngine, generationVoiceId, emit]);
 
   const handleSaveToDrive = useCallback(async () => {
     if (!audioUrl || isSavingToDrive) return;

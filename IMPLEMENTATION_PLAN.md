@@ -105,7 +105,7 @@ form-action 'self'
 **Remove** `'unsafe-eval'`. Apply to ALL responses (HTML + API).
 
 ### Task 0.7 — Add security headers to all responses
-**Files:** `entry.worker.ts` or Pages `_middleware.js`
+**Files:** `functions/[[path]].ts` or Pages `_middleware.js`
 **Action:**
 ```
 X-Content-Type-Options: nosniff

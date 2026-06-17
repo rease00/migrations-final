@@ -57,7 +57,7 @@ export default defineConfig(({ ssrBuild }) => ({
               return "vendor-motion";
             if (id.includes("zustand")) return "vendor-state";
             if (id.includes("better-auth")) return "vendor-auth";
-            if (id.includes("drizzle-orm") || id.includes("@libsql/"))
+            if (id.includes("@libsql/"))
               return "vendor-db";
             if (id.includes("lucide-react")) return "vendor-icons";
             if (
@@ -77,7 +77,10 @@ export default defineConfig(({ ssrBuild }) => ({
   },
   define: {},
   resolve: {
-    alias: [{ find: "@", replacement: path.resolve(__dirname, "src") }],
+    alias: [
+      { find: "@", replacement: path.resolve(__dirname, "src") },
+      { find: "@vflow/shared", replacement: path.resolve(__dirname, "../packages/shared") },
+    ],
     dedupe: ["react", "react-dom", "react-router"],
   },
   optimizeDeps: {
@@ -88,9 +91,23 @@ export default defineConfig(({ ssrBuild }) => ({
       "react-router",
       "react-router/dom",
       "motion",
+      "@vflow/shared",
     ],
   },
   ssr: {
+    external: [
+      '@libsql/client',
+      '@libsql/client/web',
+      'drizzle-orm',
+      'better-auth',
+      'stripe',
+      '@sentry/node',
+      'google-auth-library',
+      'resend',
+      'nodemailer',
+      'cheerio',
+    ],
+    noExternal: ['@vflow/shared'],
     optimizeDeps: {
       include: [
         "react",
@@ -99,6 +116,7 @@ export default defineConfig(({ ssrBuild }) => ({
         "react-router",
         "react-router/dom",
         "motion",
+        "@vflow/shared",
       ],
     },
   },

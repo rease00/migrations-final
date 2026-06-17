@@ -148,119 +148,6 @@ export interface DriveConnectionState {
   message: string;
 }
 
-export interface NovelImportExtractDiagnostics {
-  mode: 'txt' | 'pdf_text' | 'image_ai' | 'pdf_ai_fallback' | 'generic_text' | 'generic_ai';
-  warnings: string[];
-  usedAiFallback: boolean;
-}
-
-export interface NovelImportPageStat {
-  page: number;
-  chars: number;
-}
-
-export interface NovelImportChapterPreview {
-  title: string;
-  text: string;
-  startOffset: number;
-  endOffset: number;
-}
-
-export interface NovelProject {
-  id: string;
-  name: string;
-  rootFolderId: string;
-  exportsFolderId?: string | undefined;
-  createdTime?: string | undefined;
-  modifiedTime?: string | undefined;
-}
-
-export interface NovelChapter {
-  id: string;
-  projectId: string;
-  title: string;
-  name: string;
-  index: number;
-  createdTime?: string | undefined;
-  modifiedTime?: string | undefined;
-}
-
-export type MemoryEntryKind = 'character' | 'place';
-
-export interface MemoryEntry {
-  id: string;
-  kind: MemoryEntryKind;
-  sourceName: string;
-  adaptedName: string;
-  locked: boolean;
-  confidence?: number | undefined;
-  notes?: string | undefined;
-  updatedAt: string;
-}
-
-export interface ProjectMemoryLedger {
-  characters: MemoryEntry[];
-  places: MemoryEntry[];
-  chapterSummaries?: ChapterMemorySummary[];
-}
-
-export interface ChapterMemorySummary {
-  chapterId: string;
-  chapterTitle: string;
-  summary: string;
-  newCharacters: string[];
-  newPlaces: string[];
-  updatedAt: string;
-}
-
-export interface ChapterVersionSnapshot {
-  id: string;
-  chapterId: string;
-  timestamp: string;
-  sourceText: string;
-  adaptedText: string;
-  label: string;
-  reason?: string;
-}
-
-export type ChapterAdaptationStatus = 'idle' | 'queued' | 'running' | 'done' | 'failed';
-
-export interface ChapterAdaptationState {
-  chapterId: string;
-  status: ChapterAdaptationStatus;
-  lastAdaptedAt?: string;
-  error?: string;
-}
-
-export type NovelIdeaSource = 'webnovel' | 'pocketnovel';
-
-export interface NovelIdeaCard {
-  id: string;
-  title: string;
-  premise: string;
-  hook: string;
-  conflict: string;
-  twist: string;
-  tone?: string;
-  openingLine?: string;
-}
-
-export interface NovelConversionJob {
-  id: string;
-  type: 'chapter_to_pdf' | 'docx_to_pdf' | 'pdf_to_docx';
-  status: 'idle' | 'running' | 'success' | 'error';
-  message?: string;
-  startedAt: number;
-  completedAt?: number;
-}
-
-export interface NovelConversionResult {
-  job: NovelConversionJob;
-  outputFileName: string;
-  driveFileId?: string;
-  warnings?: string[];
-}
-
 export type StudioQueueItemStatus =
   | 'queued'
   | 'running'
@@ -470,11 +357,6 @@ export interface UserContextType {
   setShowSubscriptionModal: (show: boolean) => void;
   recordTtsUsage: (engine: GenerationSettings['engine'], charCount: number) => void;
 
-  characterLibrary: CharacterProfile[];
-  updateCharacter: (character: CharacterProfile) => void;
-  deleteCharacter: (id: string) => void;
-  getVoiceForCharacter: (name: string) => string | undefined;
-
   signInWithEmail: (email: string, password: string) => Promise<SignInActionResult>;
   signUpWithEmail: (email: string, password: string, displayName?: string) => Promise<SignUpActionResult>;
   resendEmailVerification: (email: string, password: string) => Promise<AuthActionResult>;
@@ -542,66 +424,6 @@ export interface NormalizedSynthesisRequest {
   request_id?: string | undefined;
 }
 
-// ─── Token Economy Types ─────────────────────────────────────────────
-
-export type TokenType = 'VN' | 'VF' | 'VC';
-
-export type VnTransactionType =
-  | 'vn_purchase'
-  | 'chapter_unlock'
-  | 'full_novel_unlock'
-  | 'author_earning'
-  | 'withdrawal'
-  | 'refund'
-  | 'daily_free_unlock';
-
-export interface VnTransaction {
-  id: string;
-  userId: string;
-  type: VnTransactionType;
-  amount: number;
-  tokenType: TokenType;
-  status: 'pending' | 'completed' | 'failed' | 'refunded';
-  timestamp: string;
-  metadata?: {
-    bookId?: string;
-    chapterId?: string;
-    packKey?: string;
-    withdrawalId?: string;
-    razorpayOrderId?: string;
-  };
-}
-
-export type WithdrawalStatus = 'pending' | 'processing' | 'completed' | 'failed';
-
-export interface WithdrawalRequest {
-  id: string;
-  userId: string;
-  vnAmount: number;
-  inrAmount: number;
-  platformFee: number;
-  netAmount: number;
-  bankDetails: {
-    accountNumber: string;
-    ifsc: string;
-    beneficiaryName: string;
-  };
-  status: WithdrawalStatus;
-  createdAt: string;
-  processedAt?: string;
-  completedAt?: string;
-  razorpayPayoutId?: string;
-  error?: string;
-}
-
-export interface ChapterUnlockStatus {
-  chapterId: string;
-  bookId: string;
-  unlocked: boolean;
-  unlockedAt?: string;
-  method?: 'purchase' | 'full_novel' | 'daily_free';
-}
-
 // ─── Unified User Model (Firestore users/{uid}) ─────────────────────
 
 export interface UserBankDetails {
@@ -619,13 +441,10 @@ export interface FirestoreUserDoc {
   email?: string;
   photoURL?: string;
 
-  /** Novel economy additions */
+  /** Wallet balance */
   vnBalance: number;
   kycStatus: KycStatus;
-  referralCode: string;
   bankDetails?: UserBankDetails;
-  signupBonusCredited: boolean;
-  favoriteBooks: string[];
 
   /** Wallet sub-doc reference */
   wallets?: {

@@ -1,4 +1,8 @@
 import { resolveLegacyBackendSummary } from './backendProxyConfig';
+import { getEnv } from '../utils/env';
+import { createLogger } from '../observability/logger';
+
+const replatformLogger = createLogger('replatform.runtime');
 
 export const CANONICAL_API_FAMILIES = Object.freeze({
   account: '/api/v1/account',
@@ -14,15 +18,16 @@ export const CANONICAL_API_FAMILIES = Object.freeze({
 export const LEGACY_PROXY_BASE = '/api/backend';
 
 export const getReplatformRuntimeSummary = () => {
-  const nextRuntime = String(process.env.VF_RUNTIME || 'nodejs').trim() || 'nodejs';
+  const nextRuntime = getEnv('VF_RUNTIME', 'nodejs');
   const backend = resolveLegacyBackendSummary();
+  replatformLogger.info('runtime_summary', { nextRuntime, configured: backend.configured });
 
   return {
     active: true,
     mode: 'cloudflare-native',
     deploymentTarget: 'cloudflare-workers',
     nextRuntime,
-    nodeEnv: String(process.env.NODE_ENV || '').trim() || 'development',
+    nodeEnv: getEnv('NODE_ENV', 'development'),
     cloudflareWorkers: {
       supported: true,
       standaloneOutput: true,

@@ -1,5 +1,6 @@
 import { audioBufferToWav, getAudioContext } from './geminiService';
 import { mergeChunkBuffersWithCrossfade } from './ttsLongTextService';
+import { globalStreamPool } from '@/shared/audio/streamUrlPool';
 
 export const mergeStudioQueueAudioBlobs = async (
   blobs: Blob[],
@@ -24,5 +25,5 @@ export const mergeStudioQueueAudioBlobs = async (
 
 export const buildStudioQueueBlobUrl = (blob: Blob | null | undefined): string | null => {
   if (!blob) return null;
-  return URL.createObjectURL(blob);
+  return globalStreamPool.acquire(blob, `queue-blob:${blob.size}:${blob.type}`);
 };

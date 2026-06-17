@@ -9,7 +9,7 @@ export function ErrorBoundary() {
 }
 
 export function HydrateFallback() {
-  return <RouteLoadingShell label="Loading V FLOW AI…" />;
+  return <RouteLoadingShell label="Loading V-Flow AI…" />;
 }
 
 // Performance: cache the public landing page at the CDN edge for 5 minutes,
@@ -32,26 +32,26 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
   return {
     canonical,
-    siteName: 'V FLOW AI',
+    siteName: 'V-Flow AI',
   };
 }
 
 export const meta: MetaFunction = ({ params, data }) => {
   const tab = params.tab;
   const title = tab === 'single-voice'
-    ? 'Single Voice | Voice Flow — V FLOW AI'
+    ? 'Single Voice | V-Flow AI'
     : tab === 'multi-voice'
-      ? 'Multi-Voice | Voice Flow — V FLOW AI'
-      : 'V FLOW AI — Next-Gen Voice Production Studio';
+      ? 'Multi-Voice | V-Flow AI'
+      : 'V-Flow AI — Next-Gen Voice Production Studio';
 
   const url = tab ? `https://v-flow-ai.com/landing/${tab}` : 'https://v-flow-ai.com/landing';
-  const description = 'V FLOW AI helps creators write scripts, assign AI voices across 30+ languages, direct delivery with prompts, and render production-ready audio instantly.';
+  const description = 'V-Flow AI helps creators write scripts, assign AI voices across 80+ languages, direct delivery with prompts, and render production-ready audio instantly.';
   const ogDescription = 'Write scripts, assign AI voices, direct delivery with prompts, and render production-ready audio in a single tool.';
 
   return [
     { title },
     { name: "description", content: description },
-    { name: "keywords", content: "AI voice, text to speech, voice cloning, audio production, AI studio, voice generator, V FLOW AI" },
+    { name: "keywords", content: "AI voice, text to speech, voice cloning, audio production, AI studio, voice generator, V-Flow AI" },
     { name: "robots", content: "index, follow" },
     { name: "googlebot", content: "index, follow" },
     // OpenGraph SEO

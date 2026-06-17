@@ -15,12 +15,12 @@ const readText = (relativePath: string): string => readFileSync(fileURLToPath(ne
 describe('billing catalog parity', () => {
   it('keeps one canonical catalog with the expected plan and token keys', () => {
     expect(BILLING_PLAN_KEYS).toEqual(['launcher', 'starter', 'creator', 'pro', 'scale']);
-    expect(BILLING_TOKEN_PACK_KEYS).toEqual(['micro', 'standard', 'mega', 'ultra']);
+    expect(BILLING_TOKEN_PACK_KEYS).toEqual(['pack1', 'pack2', 'pack3', 'pack4', 'pack5', 'pack6', 'primev2_pack1', 'primev2_pack2', 'primev2_pack3', 'primev2_pack4', 'primev2_pack5', 'primev2_pack6']);
     expect(BILLING_VC_PACK_KEYS).toEqual(['starter', 'standard', 'growth', 'pro', 'scale']);
     expect(BILLING_PLAN_ROWS.map((row) => row.name)).toEqual(['Launcher', 'Starter', 'Creator', 'Pro', 'Scale']);
-    expect(BILLING_PLAN_ROWS.map((row) => row.firstCycleInr)).toEqual([129, 450, 1499, 2999, 4500]);
-    expect(BILLING_PLAN_ROWS.map((row) => row.recurringInr)).toEqual([129, 428, 1424, 2699, 3825]);
-    expect(BILLING_TOKEN_PACK_ROWS.map((row) => row.label)).toEqual(['Micro', 'Standard', 'Mega', 'Ultra']);
+    expect(BILLING_PLAN_ROWS.map((row) => row.firstCycleInr)).toEqual([139, 450, 1499, 2999, 4500]);
+    expect(BILLING_PLAN_ROWS.map((row) => row.recurringInr)).toEqual([0, 428, 1424, 2699, 3825]);
+    expect(BILLING_TOKEN_PACK_ROWS.map((row) => row.label)).toEqual(['Pack 1', 'Pack 2', 'Pack 3', 'Pack 4', 'Pack 5', 'Pack 6', 'Prime V2 Pack 1', 'Prime V2 Pack 2', 'Prime V2 Pack 3', 'Prime V2 Pack 4', 'Prime V2 Pack 5', 'Prime V2 Pack 6']);
     expect(BILLING_VC_PACK_ROWS.map((row) => row.label)).toEqual(['Starter', 'Standard', 'Growth', 'Pro', 'Scale']);
     expect(BILLING_VC_PACK_ROWS.map((row) => row.vc)).toEqual([55, 200, 500, 1500, 2600]);
     expect(BILLING_VC_PACK_ROWS.map((row) => row.priceInr)).toEqual([110, 400, 1000, 3000, 5000]);

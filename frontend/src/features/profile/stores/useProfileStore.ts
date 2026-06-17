@@ -193,6 +193,7 @@ const mapEntitlementsToStats = (
       spendableNowByEngine: {
         VECTOR: Math.max(0, Number(wallet.spendableNowByEngine?.VECTOR || 0)),
         PRIME: Math.max(0, Number(wallet.spendableNowByEngine?.PRIME || 0)),
+        PRIME_V2: Math.max(0, Number(wallet.spendableNowByEngine?.PRIME_V2 || 0)),
       },
       vffMonthKey: wallet.vffMonthKey,
       vcMonthKey: wallet.vcMonthKey,

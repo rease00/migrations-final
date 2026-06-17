@@ -1,8 +1,64 @@
-import { renderToReadableStream, type RenderToReadableStreamOptions } from "react-dom/server";
+import {
+  renderToReadableStream,
+  type RenderToReadableStreamOptions,
+} from "react-dom/server";
 import { ServerRouter } from "react-router";
 import type { EntryContext } from "react-router";
 import { applyCacheHeaders } from "./ssrCache";
 import { parseResolvedUiTheme } from "./cookies";
+import { generateRequestId } from "../src/server/observability/logger";
+import * as Sentry from "@sentry/node";
+
+/**
+ * Lazily initialize Sentry on first request to avoid blocking the
+ * SSR cold start. Module-level Sentry.init() delays the first response
+ * by 50-200ms (loading SDK, establishing connection), which is
+ * unnecessary overhead when the DSN may not even be configured.
+ *
+ * After the first call, subsequent calls are no-ops (Sentry detects
+ * it's already initialized internally).
+ */
+let sentryInitialized = false;
+function ensureSentryInitialized(): void {
+  if (sentryInitialized) return;
+  sentryInitialized = true;
+  try {
+    Sentry.init({
+      dsn: process.env.VITE_SENTRY_DSN || "",
+      environment: process.env.NODE_ENV || "production",
+      serverName: "vflow-ssr",
+      tracesSampleRate: 0.1,
+      enabled: !!process.env.VITE_SENTRY_DSN,
+      integrations: [Sentry.consoleIntegration()],
+      beforeSend(event) {
+        // Strip PII from breadcrumbs and request data before sending
+        if (event.request?.cookies) {
+          delete event.request.cookies;
+        }
+        return event;
+      },
+    });
+  } catch (e) {
+    console.error("[Sentry] Failed to initialize:", e);
+  }
+}
+
+/** Capture an exception with Sentry (lazy-init safe). */
+function captureSentryException(error: unknown, tags?: Record<string, string>): void {
+  try {
+    ensureSentryInitialized();
+    if (tags) {
+      Sentry.captureException(error, { tags });
+    } else {
+      Sentry.captureException(error);
+    }
+  } catch {}
+}
+
+// Capture unhandled promise rejections at the server level
+process.on("unhandledRejection", (reason) => {
+  captureSentryException(reason);
+});
 
 /**
  * Generate a CSP nonce — a single-use random token bound to each request.
@@ -43,131 +99,194 @@ export default async function handleRequest(
   responseHeaders: Headers,
   routerContext: EntryContext,
 ) {
-  const url = new URL(request.url);
-  const isPublicRoute = isPublicPath(url.pathname);
+  try {
+    const url = new URL(request.url);
+    const isPublicRoute = isPublicPath(url.pathname);
 
-  // ── CSP nonce ──────────────────────────────────────────────────────
-  // Generate a single-use nonce bound to this request so inline scripts
-  // can be trusted via Content-Security-Policy without resorting to
-  // 'unsafe-inline'.
-  const nonce = generateNonce();
-  const isDev = process.env.NODE_ENV === 'development' || !process.env.NODE_ENV;
+    // ── Request-ID ─────────────────────────────────────────────────────
+    // Generate a per-request trace identifier for log correlation.
+    // API routes also set this in apiWrapper.ts; SSR pages set it here.
+    const requestId = generateRequestId();
+    responseHeaders.set("x-request-id", requestId);
 
-  // ── Security headers ───────────────────────────────────────────────
-  // X-Content-Type-Options: prevent MIME-type sniffing
-  responseHeaders.set('X-Content-Type-Options', 'nosniff');
-  // X-Frame-Options: prevent clickjacking
-  responseHeaders.set('X-Frame-Options', 'DENY');
-  // HSTS: enforce HTTPS for 1 year (includeSubDomains, preload-ready)
-  responseHeaders.set(
-    'Strict-Transport-Security',
-    'max-age=31536000; includeSubDomains; preload',
-  );
-  // Referrer-Policy: no referrer info on cross-origin navigation
-  responseHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  // Permissions-Policy: restrict powerful features (geolocation, camera, etc.)
-  responseHeaders.set(
-    'Permissions-Policy',
-    'camera=(), display-capture=(), fullscreen=(self), geolocation=(), microphone=(), payment=(), publickey-credentials-get=(), usb=()',
-  );
+    // ── CSP nonce ──────────────────────────────────────────────────────
+    // Generate a single-use nonce bound to this request so inline scripts
+    // can be trusted via Content-Security-Policy without resorting to
+    // 'unsafe-inline'.
+    const nonce = generateNonce();
+    const isDev =
+      process.env.NODE_ENV === "development" || !process.env.NODE_ENV;
 
-  // Content-Security-Policy: production only — in dev, Vite HMR injects inline
-  // scripts that can't be nonced. In production, the nonce-based CSP blocks
-  // XSS while 'strict-dynamic' propagates trust to lazy-loaded chunks.
-  if (!isDev) {
+    // ── Security headers ───────────────────────────────────────────────
+    // X-Content-Type-Options: prevent MIME-type sniffing
+    responseHeaders.set("X-Content-Type-Options", "nosniff");
+    // X-Frame-Options: prevent clickjacking
+    responseHeaders.set("X-Frame-Options", "DENY");
+    // HSTS: enforce HTTPS for 1 year (includeSubDomains, preload-ready)
     responseHeaders.set(
-      'Content-Security-Policy',
-      [
-        `default-src 'self'`,
-        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`,
-        `style-src 'self' 'nonce-${nonce}'`,
-        `img-src 'self' data: blob: https: http:`,
-        `font-src 'self' data:`,
-        `connect-src 'self' https: wss: https://challenges.cloudflare.com`,
-        `frame-src 'self' https: https://challenges.cloudflare.com`,
-        `base-uri 'self'`,
-        `object-src 'none'`,
-        `form-action 'self'`,
-      ].join('; '),
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains; preload",
     );
-  }
+    // Referrer-Policy: no referrer info on cross-origin navigation
+    responseHeaders.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    // Permissions-Policy: restrict powerful features (geolocation, camera, etc.)
+    responseHeaders.set(
+      "Permissions-Policy",
+      "camera=(), display-capture=(), fullscreen=(self), geolocation=(), microphone=(), payment=(), publickey-credentials-get=(), usb=()",
+    );
 
-  // Parse the theme cookies once per request. The result is the
-  // single source of truth for the rest of the SSR pipeline; the
-  // root loader also reads these (defensively re-parsing the cookie
-  // header) so this assignment is mostly a way to keep
-  // `entry.server.tsx` aware of the cookie surface and to drive the
-  // `Vary` header below.
-  const cookieHeader = request.headers.get("Cookie");
-  const resolvedThemeSnapshot = await parseResolvedUiTheme(cookieHeader);
-
-  // Apply default cache policy at SSR entry. Routes can override via
-  // their own `headers` export.
-  if (isPublicRoute) {
-    applyCacheHeaders(responseHeaders, { visibility: 'public', sMaxage: 300, staleWhileRevalidate: 86400 });
-  } else {
-    applyCacheHeaders(responseHeaders, { visibility: 'private' });
-  }
-
-  // Ensure edge caches never share one visitor's theme with another.
-  if (isPublicRoute && !responseHeaders.has('Vary')) {
-    responseHeaders.set('Vary', 'Cookie');
-  } else if (isPublicRoute) {
-    const existing = responseHeaders.get('Vary') || '';
-    if (!existing.toLowerCase().includes('cookie')) {
-      responseHeaders.set('Vary', `${existing}, Cookie`);
+    // Content-Security-Policy: production only — in dev, Vite HMR injects inline
+    // scripts that can't be nonced. In production, the nonce-based CSP blocks
+    // XSS while 'strict-dynamic' propagates trust to lazy-loaded chunks.
+    if (!isDev) {
+      responseHeaders.set(
+        "Content-Security-Policy",
+        [
+          `default-src 'self'`,
+          `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`,
+          `style-src 'self' 'nonce-${nonce}'`,
+          `img-src 'self' data: blob: https:`,
+          `font-src 'self' data:`,
+          `connect-src 'self' https: wss: https://challenges.cloudflare.com`,
+          `frame-src 'self' https://challenges.cloudflare.com`,
+          `base-uri 'self'`,
+          `object-src 'none'`,
+          `form-action 'self'`,
+        ].join("; "),
+      );
     }
+
+    // ── CSRF token + server-side validation ───────────────────────────
+    // Generate a per-request CSRF token and store it in a cookie with
+    // SameSite=Strict (prevents the cookie from being sent on cross-site
+    // requests). NOT HttpOnly so client JavaScript can read the cookie
+    // and include its value in the X-CSRF-Token header on mutation
+    // requests (POST, PUT, DELETE, PATCH). The server validates that
+    // the header value matches the cookie value.
+    //
+    // CSRF validation: for mutation requests (POST/PUT/DELETE/PATCH),
+    // compare the `__Host-csrf-token` cookie with the `x-csrf-token`
+    // header. Reject with 403 if they don't match, preventing CSRF
+    // attacks even if SameSite cookies are bypassed (e.g. via subdomain).
+    const csrfToken = generateNonce(); // Same generation as nonce
+    const isSecure = !isDev;
+    const mutationMethods = new Set(["POST", "PUT", "DELETE", "PATCH"]);
+    if (mutationMethods.has(request.method.toUpperCase())) {
+      const cookieHeader = request.headers.get("Cookie") || "";
+      const csrfCookieMatch = cookieHeader.match(
+        /(?:^|;\s*)__Host-csrf-token=([^;]+)/,
+      );
+      const csrfCookieValue = csrfCookieMatch ? csrfCookieMatch[1] : null;
+      const csrfHeaderValue = request.headers.get("x-csrf-token");
+      if (!csrfCookieValue || !csrfHeaderValue || csrfCookieValue !== csrfHeaderValue) {
+        return new Response("CSRF validation failed", { status: 403 });
+      }
+    }
+    responseHeaders.append(
+      "Set-Cookie",
+      `__Host-csrf-token=${csrfToken}; Path=/; SameSite=Strict; ${
+        isSecure ? "Secure;" : ""
+      } Max-Age=86400`,
+    );
+
+    // Parse the theme cookies once per request. The result is the
+    // single source of truth for the rest of the SSR pipeline; the
+    // root loader also reads these (defensively re-parsing the cookie
+    // header) so this assignment is mostly a way to keep
+    // `entry.server.tsx` aware of the cookie surface and to drive the
+    // `Vary` header below.
+    const cookieHeader = request.headers.get("Cookie");
+    const resolvedThemeSnapshot = await parseResolvedUiTheme(cookieHeader);
+
+    // Apply default cache policy at SSR entry. Routes can override via
+    // their own `headers` export.
+    if (isPublicRoute) {
+      applyCacheHeaders(responseHeaders, {
+        visibility: "public",
+        sMaxage: 300,
+        staleWhileRevalidate: 86400,
+      });
+    } else {
+      applyCacheHeaders(responseHeaders, { visibility: "private" });
+    }
+
+    // Ensure edge caches never share one visitor's theme with another.
+    if (isPublicRoute && !responseHeaders.has("Vary")) {
+      responseHeaders.set("Vary", "Cookie");
+    } else if (isPublicRoute) {
+      const existing = responseHeaders.get("Vary") || "";
+      if (!existing.toLowerCase().includes("cookie")) {
+        responseHeaders.set("Vary", `${existing}, Cookie`);
+      }
+    }
+
+    // Shell-flush streaming: renderToReadableStream automatically streams the
+    // shell as soon as it is ready. We track errors here so we can set the
+    // appropriate HTTP status code.
+    const renderOptions: RenderToReadableStreamOptions = {
+      onError(error: unknown) {
+        // Don't change status here — shell may still complete with an error
+        // boundary, in which case we want to keep 200 for client-side recovery.
+        // If the shell itself failed, React will reject the stream and the
+        // route's error boundary will render.
+        console.error("[SSR] Render error:", error);
+        captureSentryException(error, { component: "ssr-render" });
+      },
+    };
+
+    // The root loader reads from `request.headers.get('Cookie')` directly,
+    // so we only need to inject the snapshot into the load context for
+    // anyone who prefers the synchronous access path. The cast is safe
+    // because RR's `EntryContext` always carries an `appContext` (the
+    // value the framework hands to loaders as the `context` argument).
+    const baseAppContext =
+      (routerContext as { appContext?: Record<string, unknown> }).appContext ??
+      {};
+    const extendedContext: EntryContext = {
+      ...(routerContext as unknown as Record<string, unknown>),
+      appContext: {
+        ...baseAppContext,
+        nonce,
+        csrfToken,
+        resolvedTheme: resolvedThemeSnapshot,
+      },
+    } as unknown as EntryContext;
+
+    const stream = await renderToReadableStream(
+      <ServerRouter context={extendedContext} url={request.url} />,
+      renderOptions,
+    );
+
+    // Set the remaining response headers after streaming setup.
+    responseHeaders.set("Content-Type", "text/html; charset=utf-8");
+
+    return new Response(stream, {
+      status: responseStatusCode,
+      headers: responseHeaders,
+    });
+  } catch (error) {
+    console.error("[SSR] Unhandled error:", error);
+    captureSentryException(error, { component: "ssr-entry" });
+    return new Response("Internal Server Error", { status: 500 });
   }
-
-  // Shell-flush streaming: renderToReadableStream automatically streams the
-  // shell as soon as it is ready. We track errors here so we can set the
-  // appropriate HTTP status code.
-  const renderOptions: RenderToReadableStreamOptions = {
-    onError(error: unknown) {
-      // Don't change status here — shell may still complete with an error
-      // boundary, in which case we want to keep 200 for client-side recovery.
-      // If the shell itself failed, React will reject the stream and the
-      // route's error boundary will render.
-      console.error('[SSR] Render error:', error);
-    },
-  };
-
-  // The root loader reads from `request.headers.get('Cookie')` directly,
-  // so we only need to inject the snapshot into the load context for
-  // anyone who prefers the synchronous access path. The cast is safe
-  // because RR's `EntryContext` always carries an `appContext` (the
-  // value the framework hands to loaders as the `context` argument).
-  const baseAppContext = (routerContext as { appContext?: Record<string, unknown> }).appContext ?? {};
-  const extendedContext: EntryContext = {
-    ...(routerContext as unknown as Record<string, unknown>),
-    appContext: {
-      ...baseAppContext,
-      nonce,
-      resolvedTheme: resolvedThemeSnapshot,
-    },
-  } as unknown as EntryContext;
-
-  const stream = await renderToReadableStream(
-    <ServerRouter context={extendedContext} url={request.url} />,
-    renderOptions,
-  );
-
-  // Set the remaining response headers after streaming setup.
-  responseHeaders.set('Content-Type', 'text/html; charset=utf-8');
-
-  return new Response(stream, {
-    status: responseStatusCode,
-    headers: responseHeaders,
-  });
 }
 
 /** Paths that should be publicly cacheable at the edge. */
-const PUBLIC_ROUTE_PREFIXES = ['/', '/landing', '/legal', '/about', '/pricing', '/features', '/billing', '/reader'];
+const PUBLIC_ROUTE_PREFIXES = [
+  "/",
+  "/landing",
+  "/legal",
+  "/about",
+  "/pricing",
+  "/features",
+  "/billing",
+  "/reader",
+];
 
 function isPublicPath(pathname: string): boolean {
-  if (pathname === '/') return true;
+  if (pathname === "/") return true;
   for (const prefix of PUBLIC_ROUTE_PREFIXES) {
-    if (pathname === prefix || pathname.startsWith(prefix + '/')) return true;
+    if (pathname === prefix || pathname.startsWith(prefix + "/")) return true;
   }
   return false;
 }

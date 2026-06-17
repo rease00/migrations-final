@@ -498,3 +498,216 @@ export const pollTtsGatewayJobForAudio = async (
   }
   throw new Error(`${runtimeLabel} timed out while waiting for queued synthesis.`);
 };
+
+// ── Service Worker-based TTS Job Polling ──────────────────────────
+// When available, delegates polling to the Service Worker so it continues
+// in the background even when the tab is hidden, saving battery and CPU.
+
+export interface SwPollingOptions {
+  /** TTS job ID to poll */
+  jobId: string;
+  /** Human-readable label for error messages */
+  runtimeLabel: string;
+  /** Engine identifier for progress events */
+  engine: GenerationSettings['engine'];
+  /** Base URL for API calls (default: '/api/v2') */
+  baseUrl?: string;
+  /** Abort signal for cancellation */
+  signal?: AbortSignal;
+  /** Timeout in ms (default: 180000 = 3 min) */
+  timeoutMs?: number;
+  /** Polling interval in ms (default: 2000) */
+  pollMs?: number;
+  /** Initial delay before first poll in ms (default: 500) */
+  initialDelayMs?: number;
+}
+
+/**
+ * Polls a TTS gateway job using the Service Worker for background polling.
+ * Falls back to main-thread polling (`pollTtsGatewayJobForAudio`) when
+ * the Service Worker is unavailable.
+ *
+ * Unlike `pollTtsGatewayJobForAudio`, this does NOT emit chunk-level
+ * progress events — it only notifies on job completion or failure.
+ * For chunked streaming audio, use `pollTtsGatewayJobForAudio` instead.
+ */
+export async function pollTtsGatewayJobViaSw(
+  options: SwPollingOptions,
+): Promise<{ audioBytes: ArrayBuffer; responseHeaders: Record<string, string> }> {
+  const {
+    jobId,
+    runtimeLabel,
+    engine,
+    baseUrl = '/api/v2',
+    signal,
+    timeoutMs = DEFAULT_TTS_GATEWAY_JOB_TIMEOUT_MS,
+    pollMs = DEFAULT_TTS_GATEWAY_JOB_POLL_MS,
+    initialDelayMs = 500,
+  } = options;
+
+  // Try SW polling first
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    try {
+      const { initSwPolling, startPolling, stopPolling, onTtsJobComplete } = await import(
+        '@/services/swPollingClient'
+      );
+      const swAvailable = await initSwPolling();
+      if (swAvailable) {
+        return await pollViaSw({
+          jobId,
+          runtimeLabel,
+          engine,
+          baseUrl,
+          signal,
+          timeoutMs,
+          pollMs,
+          initialDelayMs,
+          startPolling,
+          stopPolling,
+          onTtsJobComplete,
+          pollTtsGatewayJobForAudio,
+        });
+      }
+    } catch {
+      // SW polling init failed — fall through to main-thread polling
+    }
+  }
+
+  // Fallback: main-thread polling
+  return pollTtsGatewayJobForAudio({
+    jobId,
+    runtimeLabel,
+    engine,
+    baseUrl,
+    signal,
+    timeoutMs,
+    pollMs,
+  });
+}
+
+/**
+ * Internal helper that wraps SW-based polling with a timeout and fallback.
+ */
+async function pollViaSw(input: {
+  jobId: string;
+  runtimeLabel: string;
+  engine: GenerationSettings['engine'];
+  baseUrl: string;
+  signal?: AbortSignal;
+  timeoutMs: number;
+  pollMs: number;
+  initialDelayMs: number;
+  startPolling: (jobId: string, pollUrl: string, intervalMs?: number) => void;
+  stopPolling: (jobId: string) => void;
+  onTtsJobComplete: (cb: (jobId: string, status: string, data: unknown) => void) => () => void;
+  pollTtsGatewayJobForAudio: typeof pollTtsGatewayJobForAudio;
+}): Promise<{ audioBytes: ArrayBuffer; responseHeaders: Record<string, string> }> {
+  const {
+    jobId,
+    runtimeLabel,
+    engine,
+    baseUrl,
+    signal,
+    timeoutMs,
+    pollMs,
+    initialDelayMs,
+    startPolling,
+    stopPolling,
+    onTtsJobComplete,
+    pollTtsGatewayJobForAudio,
+  } = input;
+
+  // Set up abort signal listener
+  const abortHandler = () => stopPolling(jobId);
+  signal?.addEventListener('abort', abortHandler, { once: true });
+
+  return new Promise((resolve, reject) => {
+    const startedAt = Date.now();
+    let settled = false;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+    // Listen for SW completion message
+    const unsubscribe = onTtsJobComplete((id, status, data) => {
+      if (id !== jobId || settled) return;
+      settled = true;
+      cleanup();
+
+      if (status === 'completed') {
+        // Emit progress to keep UI in sync
+        emitGatewayProgress({
+          jobId,
+          status: 'completed',
+          engine,
+          stage: 'Synthesis completed. Preparing playback...',
+          progressPct: 98,
+        });
+
+        // Fetch the completed audio result
+        fetchTtsJobResult(jobId, { baseUrl })
+          .then((result: { audioBytes: ArrayBuffer; mediaType: string; headers: Record<string, string> }) => {
+            resolve({
+              audioBytes: result.audioBytes,
+              responseHeaders: toResponseHeadersRecord(result.headers),
+            });
+          })
+          .catch((err) => {
+            reject(new Error(`${runtimeLabel} failed to fetch result: ${err instanceof Error ? err.message : String(err)}`));
+          });
+      } else if (status === 'failed') {
+        const swData = data as Record<string, unknown> | undefined;
+        const errorMsg = typeof swData?.error === 'string' ? swData.error : undefined;
+        const message = errorMsg ?? JSON.stringify(swData || {});
+        reject(new Error(`${runtimeLabel} failed: ${message}`));
+      } else if (status === 'cancelled') {
+        reject(new Error(`${runtimeLabel} was cancelled before completion.`));
+      }
+    });
+
+    // Timeout
+    timeoutId = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      stopPolling(jobId);
+      reject(new Error(`${runtimeLabel} timed out while waiting for queued synthesis.`));
+    }, timeoutMs);
+
+    function cleanup() {
+      unsubscribe();
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+      signal?.removeEventListener('abort', abortHandler);
+    }
+
+    // Handle abort signal
+    if (signal?.aborted) {
+      settled = true;
+      cleanup();
+      stopPolling(jobId);
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+
+    // Emit initial progress
+    emitGatewayProgress({
+      jobId,
+      status: 'queued',
+      engine,
+      stage: 'Queued for synthesis...',
+      progressPct: 5,
+    });
+
+    // Start SW polling after initial delay
+    setTimeout(() => {
+      if (settled) return;
+      startPolling(jobId, `${baseUrl}/tts/jobs/${jobId}`, pollMs);
+
+      emitGatewayProgress({
+        jobId,
+        status: 'running',
+        engine,
+        stage: 'Synthesizing audio...',
+        progressPct: 30,
+      });
+    }, initialDelayMs);
+  });
+}

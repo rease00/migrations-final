@@ -7,6 +7,7 @@ import {
   STUDIO_CUSTOM_MUSIC_TRACK_ID,
   DEFAULT_SETTINGS,
 } from "@/app/workspace/studioTypes";
+import { globalStreamPool } from "@/shared/audio/streamUrlPool";
 
 interface UseAiToolsProps {
   requireSignedInForAiTool: (actionLabel: string) => boolean;
@@ -245,7 +246,7 @@ export function useAiTools({
         event.target.value = "";
         return;
       }
-      const objectUrl = URL.createObjectURL(selectedFile);
+      const objectUrl = globalStreamPool.acquire(selectedFile, `music-track:${selectedFile.name}`);
       setCustomMusicTrackUploadManaged({
         name: fileName || "Uploaded track",
         url: objectUrl,

@@ -1,91 +1,23 @@
 {
-  "name": "v-flow-ai-workspace-root",
+  "name": "v-flow-ai",
   "private": true,
-  "version": "0.0.0",
-  "workspaces": [
-    "apps/*",
-    "packages/*",
-    "frontend"
-  ],
+  "workspaces": ["frontend"],
   "type": "module",
   "engines": {
     "node": ">=20.0.0 <23.0.0"
   },
   "scripts": {
-    "frontend": "npm --prefix frontend run",
-    "start:frontend": "npm run frontend -- dev",
-    "cloudflare:build": "npm run frontend -- cloudflare:build",
-    "cloudflare:deploy": "npm run frontend -- cloudflare:deploy",
-    "dev": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 NODE_NO_WARNINGS=1 npm run dev:frontend",
-    "dev:frontend:local": "cross-env VITE_API_PROXY_TARGET=http://127.0.0.1:5173 npm run dev:frontend",
-    "dev:frontend": "npm --prefix frontend run dev",
-    "dev:ui": "npm run dev:frontend",
-    "dev:nov": "npm --prefix novel run dev",
-    "novel": "npm --prefix novel run dev",
-    "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 NODE_NO_WARNINGS=1 npm run frontend:build",
-    "preview": "npm --prefix frontend run preview",
-    "frontend:verify:single": "npm --prefix frontend run verify:single-frontend",
-    "frontend:clean:artifacts": "npm --prefix frontend run clean:frontend-artifacts",
-    "frontend:build": "npm --prefix frontend run build",
-    "frontend:typecheck": "npm --prefix frontend run typecheck",
-    "frontend:audit:prod": "npm --prefix frontend run audit:prod",
-    "ci:frontend:phase1": "npm run frontend:verify:single && npm run frontend:build && npm run frontend:typecheck && npm run frontend:audit:prod",
-    "ci:frontend:phase2": "npm run ci:frontend:phase1 && npm --prefix frontend run lint && npm --prefix frontend run test:ci",
-    "ci:frontend:phase3": "npm run ci:frontend:phase2 && npm --prefix frontend run e2e:smoke && npm --prefix frontend run perf:lighthouse",
-    "audit:secrets:tracked-config": "node scripts/scan-staged-secrets.mjs",
-    "audit:secrets:staged": "node scripts/scan-staged-secrets.mjs",
-    "audit:secrets": "npm run audit:secrets:staged && npm run audit:secrets:tracked-config",
-    "precommit:secrets": "npm run audit:secrets:staged",
-    "hooks:install": "git config core.hooksPath .githooks",
-    "doctor:node": "node scripts/doctor-node.mjs",
-    "doctor:copilot": "node scripts/doctor-copilot.mjs",
-    "doctor": "npm run doctor:node && npm run doctor:copilot",
-    "verify:all": "npm run with:flags -- run doctor && npm run with:flags -- run typecheck && npm run with:flags -- run lint",
-    "node:check": "node --max-old-space-size=8192 -e \"const v8=require('v8');const s=v8.getHeapStatistics();console.log('V8 heap limit MB:',(s.heap_size_limit/1048576).toFixed(0));\"",
-    "node:flags": "node -e \"console.log('NODE_OPTIONS:',process.env.NODE_OPTIONS||'(unset)');console.log('UV_THREADPOOL_SIZE:',process.env.UV_THREADPOOL_SIZE||'(unset, default 4)');\"",
-    "verify:env": "npm run node:check && npm run node:flags && node --version",
-    "env:source:ps": "node scripts/print-node-env.mjs powershell",
-    "env:source:bash": "node scripts/print-node-env.mjs bash",
-    "env:source": "node scripts/print-node-env.mjs powershell",
-    "env:apply": "node scripts/apply-node-env.mjs",
-    "with:flags": "node scripts/run-with-flags.mjs",
-    "test:ci": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 npm --prefix frontend run test:ci",
-    "typecheck": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 npm run frontend:typecheck",
-    "lint": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 npm --prefix frontend run lint",
-    "seed:admin": "npx tsx scripts/seed-admin-better-auth.ts",
-
-    "landing": "npm --prefix apps/landing run",
-    "studio": "npm --prefix apps/studio run",
-    "dev:landing": "npm run landing -- dev",
-    "dev:studio": "npm run studio -- dev",
-    "build:landing": "npm run landing -- build",
-    "build:studio": "npm run studio -- build",
-    "typecheck:landing": "npm run landing -- typecheck",
-    "typecheck:studio": "npm run studio -- typecheck"
+    "postinstall": "node -e \"const fs=require('fs'),p=['react','react-dom','react-router','scheduler'];p.forEach(d=>{const s='node_modules/'+d,t='frontend/node_modules/'+d;if(!fs.existsSync(t)){try{fs.symlinkSync('../../'+s,t,'junction')}catch(e){}}})\"",
+    "dev": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "typecheck": "cd frontend && npm run typecheck",
+    "lint": "cd frontend && npm run lint",
+    "test:ci": "cd frontend && npm run test:ci",
+    "deploy": "cd frontend && npm run pages:deploy",
+    "doctor": "cd frontend && npm run doctor",
+    "with:flags": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16"
   },
   "devDependencies": {
-    "@tailwindcss/node": "4.0.9",
-    "@tailwindcss/oxide": "4.0.9",
-    "@tailwindcss/postcss": "4.0.9",
-    "bcryptjs": "^3.0.3",
-    "concurrently": "^9.2.1",
-    "cross-env": "^10.1.0",
-    "dotenv": "^17.4.2",
-    "tailwindcss": "4.0.9"
-  },
-  "dependencies": {
-    "jose": "^6.2.3",
-    "vitest": "^3.2.6"
-  },
-  "overrides": {
-    "v-flow-ai-studio": {
-      "react-router": "^7.1.5"
-    },
-    "protobufjs": "^7.5.5",
-    "@protobufjs/utf8": "^1.1.0",
-    "postcss": "^8.5.10",
-    "fast-xml-parser": "^5.7.0",
-    "tar": "^7.5.10",
-    "uuid": "^11.1.1"
+    "cross-env": "^10.1.0"
   }
 }

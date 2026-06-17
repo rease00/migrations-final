@@ -1,8 +1,13 @@
 const { createClient } = require('@libsql/client');
 
+if (!process.env.TURSO_DB_URL || !process.env.TURSO_DB_TOKEN) {
+  console.error('ERROR: TURSO_DB_URL and TURSO_DB_TOKEN must be set');
+  process.exit(1);
+}
+
 const client = createClient({
-  url: 'libsql://v-flow-ai-vflowai.aws-ap-south-1.turso.io',
-  authToken: 'eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3NzkxMzM4MjgsImlkIjoiMDE5ZTI3MDgtMjgwMS03MDRmLWIwZWMtYzc2MTA1OGM1ZGM2IiwicmlkIjoiOGZmNzgxZTctY2JkMy00ZDE2LTk1MGUtNDJiOTFlNDgyZmU2In0.Qnf0wvjeL2wgvl5Cb48tivXDzRd7UO6B8YXi2HGRgGh_AC5u_VVPNpUEEpEli6jgXqVzh9M1A-fRV1c6PYUTDA'
+  url: process.env.TURSO_DB_URL || '',
+  authToken: process.env.TURSO_DB_TOKEN || '',
 });
 
 (async () => {

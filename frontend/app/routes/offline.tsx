@@ -5,8 +5,8 @@ import type { Route } from "./+types/offline";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Offline | V FLOW AI" },
-    { name: "description", content: "You are offline. Some V FLOW AI features may be unavailable." },
+    { title: "Offline | V-Flow AI" },
+    { name: "description", content: "You are offline. Some V-Flow AI features may be unavailable." },
   ];
 }
 
@@ -17,6 +17,11 @@ export function ErrorBoundary() {
 export function HydrateFallback() {
   return <RouteLoadingShell label="Restoring offline view…" />;
 }
+
+export async function clientLoader({}: Route.ClientLoaderArgs) {
+  return null;
+}
+clientLoader.hydrate = true as const;
 
 export default function OfflineRoute() {
   return <OfflinePageRoute />;

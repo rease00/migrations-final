@@ -407,8 +407,9 @@ export function useAccountData(initialTab?: AccountTabKey) {
       hasUnlimitedAccess,
       isPaidBillingPlan: isPaidPlan,
       paidVfBalance: Number(stats.wallet?.paidVfBalance || 0),
+      planKey: summary.plan.key,
     }),
-    [hasUnlimitedAccess, isPaidPlan, stats.wallet?.paidVfBalance]
+    [hasUnlimitedAccess, isPaidPlan, stats.wallet?.paidVfBalance, summary.plan.key]
   );
 
   const allowedEngineSummary = allowedEngines.length > 0

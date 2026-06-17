@@ -11,7 +11,7 @@
 // shape that the rest of the server code already uses, but routes the lookup
 // through globals that the worker entry can populate directly:
 //
-//   • `globalThis.__cfEnv`           — preferred (set by app/entry.worker.ts)
+//   • `globalThis.__cfEnv`           — preferred (set by functions/[[path]].ts)
 //   • `globalThis.__vfRuntimeBindings.cloudflare.env` — existing r2.ts pattern
 //   • `(env as { ... })`             — fallback to process.env-sourced values
 //
@@ -50,7 +50,7 @@ const getGlobalCfEnv = (): Record<string, unknown> | null => {
 
 const readProcessEnvFallback = (): Record<string, unknown> => {
   // Cloudflare Workers with `nodejs_compat` populate `process.env` with
-  // string-serialised bindings via `entry.worker.ts#initEnv`. We do not
+  // string-serialised bindings via `functions/[[path]].ts#initEnv`. We do not
   // expose binding objects (D1, R2, KV) through process.env — those are
   // only reachable via `globalThis.__cfEnv` or the load context.
   if (typeof process === 'undefined' || !process.env) return {};

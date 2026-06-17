@@ -1,0 +1,7 @@
+280|};
+281|
+282|const readJsonBody = async (req: Request): Promise<AnyRecord> => {
+283|  try {
+284|    const p = await req.json();
+285|    return p && typeof p === "object" && !Array.isArray(p)
+286|      ? (p as AnyRecord)

@@ -3,8 +3,6 @@ import { normalizeLoginRouteMode } from "../shared/auth/signupLock";
 export const APP_ROUTE_PATHS = {
   main: "/app",
   studio: "/app/studio",
-  reader: "/app/reader",
-  readerV2: "/app/reader-v2",
   voices: "/app/voices",
   runs: "/app/runs",
   admin: "/app/admin",
@@ -15,7 +13,6 @@ export const APP_ROUTE_PATHS = {
   onboarding: "/app/onboarding",
   userIdSetup: "/app/user-id-setup",
   profile: "/app/profile",
-  // novel: "/app/novel", /* Novel app moved to separate deployment */
 } as const;
 
 export const PUBLIC_ROUTE_PATHS = {
@@ -30,10 +27,6 @@ export type AuthRouteMode = "login" | "signup";
 const INTERNAL_NEXT_ALLOWLIST = new Set<string>([
   APP_ROUTE_PATHS.main,
   APP_ROUTE_PATHS.studio,
-  // APP_ROUTE_PATHS.writing,
-  // APP_ROUTE_PATHS.novel, /* Novel app moved to separate deployment */
-  APP_ROUTE_PATHS.reader,
-  APP_ROUTE_PATHS.readerV2,
   APP_ROUTE_PATHS.voices,
   APP_ROUTE_PATHS.runs,
   APP_ROUTE_PATHS.admin,
@@ -46,10 +39,7 @@ const INTERNAL_NEXT_ALLOWLIST = new Set<string>([
   APP_ROUTE_PATHS.userIdSetup,
 ]);
 
-const INTERNAL_NEXT_PATH_PATTERNS = [
-  /^\/app\/novel\/[^/?#]+\/read$/i,
-  /^\/app\/reader\/.+$/i,
-];
+const INTERNAL_NEXT_PATH_PATTERNS: RegExp[] = [];
 
 const INTERNAL_NEXT_ORIGIN = "https://voiceflow.internal";
 

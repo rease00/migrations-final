@@ -17,11 +17,10 @@ import {
 import { verifySession } from '../auth/requestAuth.ts';
 import { auth } from '../auth/better-auth';
 import { getReplatformRuntimeSummary } from '../replatform/runtime';
+import { getTursoClient } from '@/shared/db/client';
 import { withDbRetry } from '../db/retryHelper';
-import { db } from '../db/drizzleClient';
-import * as schema from '../db/schema';
 import { readEnvBoolean, readEnvValue } from '../../shared/runtime/env';
-import { SUBSCRIPTION_PLANS } from '../../../../shared/plans';
+import { SUBSCRIPTION_PLANS } from '@/shared/plans';
 import { safeJsonParse } from '../../shared/utils/safeJson';
 import { isAdminOpsProxyMode } from './mode';
 import {
@@ -325,7 +324,7 @@ const buildFallbackEntitlements = (uid: string, userData: AnyRecord | null, enti
       vfRates: { VECTOR: 1, PRIME: 1, PRIME_V2: 2 },
       monthlyPlanCaps: Object.fromEntries(Object.entries(PLAN_META).map(([key, row]) => [key.toLowerCase(), row.monthlyVfLimit])),
       maxCharsPerGeneration: asPositiveInt(entitlementsDoc?.maxCharsPerGeneration, meta.maxCharsPerGeneration),
-      allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'],
+      allowedEngines: SUBSCRIPTION_PLANS[plan.toLowerCase()]?.allowedEngines ?? ['VECTOR', 'PRIME', 'PRIME_V2'],
       tokenPackDiscountPercent: asPositiveInt(entitlementsDoc?.tokenPackDiscountPercent),
       vcTokenPackDiscountPercent: asPositiveInt(entitlementsDoc?.vcTokenPackDiscountPercent),
     },
@@ -370,10 +369,6 @@ const getAdminAccountProfile = async (uid: string, userData: AnyRecord | null): 
   return profile.profile as AnyRecord;
 };
 
-const isDevUidHeaderEnabled = (): boolean => Boolean(readEnvBoolean(
-  process.env.VF_DEV_UID_HEADER_ENABLED,
-));
-
 const buildDefaultAdminActor = (uid: string, userData: AnyRecord | null, source = 'native_admin_default'): AnyRecord => ({
   uid,
   userId: asString(userData?.userId) || undefined,
@@ -410,14 +405,13 @@ const resolveAdminContext = async (request: NextRequest): Promise<AdminContext> 
   const decodedToken = await verifySession(request);
   const uid = asString(decodedToken.uid);
   const userData = await readRecord(COLLECTIONS.users, uid);
-  const devHeaderAdmin = isDevUidHeaderEnabled() && (
-    asBoolean(request.headers.get('x-dev-admin'))
-    || asLower(request.headers.get('x-dev-role')) === 'admin'
-  );
+  // 🔴 Dev header bypass REMOVED for production safety.
+  // Previously: isDevUidHeaderEnabled() && (x-dev-admin || x-dev-role)
+  // This was a security risk — if VF_DEV_UID_HEADER_ENABLED was accidentally
+  // set in production, anyone could become admin with a simple HTTP header.
   let assignment: AnyRecord | null = await readRecord(COLLECTIONS.adminRbacAssignments, uid);
   const hasIntrinsicAdmin =
-    devHeaderAdmin
-    || asBoolean((decodedToken as AnyRecord).admin)
+    asBoolean((decodedToken as AnyRecord).admin)
     || asBoolean(userData?.isAdmin)
     || asLower(userData?.role) === 'admin';
   const isAdmin = hasIntrinsicAdmin || Boolean(assignment);
@@ -433,7 +427,7 @@ const resolveAdminContext = async (request: NextRequest): Promise<AdminContext> 
         denyOverrides: Array.isArray(assignment.denyOverrides) ? assignment.denyOverrides : [],
       }
     : (hasIntrinsicAdmin
-      ? buildDefaultAdminActor(uid, userData, devHeaderAdmin ? 'dev_header' : 'intrinsic_admin')
+      ? buildDefaultAdminActor(uid, userData, 'intrinsic_admin')
       : null);
 
   if (!isAdmin || !actor || asLower(actor.status) === 'disabled' || !Array.isArray(actor.permissions) || actor.permissions.length === 0) {
@@ -674,9 +668,12 @@ const patchAdminUserHandler = async (request: NextRequest, uid: string): Promise
   const meta = PLAN_META[plan];
   // Atomic read-modify-write inside transaction to prevent balance race conditions
   await withDbRetry(async () => {
-    await db.transaction(async (tx) => {
-      const rows = await tx.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
-      const currentPayload = rows[0] ? safeJsonParse(rows[0].payloadJson, {}) : {};
+    const _db = getTursoClient();
+    await _db.execute('BEGIN');
+    try {
+      const rowsResult = await _db.execute({ sql: 'SELECT uid, payload_json, created_at, updated_at FROM account_entitlements WHERE uid = ? LIMIT 1', args: [uid] });
+      const rows = rowsResult.rows;
+      const currentPayload = rows[0] ? safeJsonParse((rows[0] as any).payloadJson, {}) : {};
       const now = nowIso();
       const nextPayload = {
         ...currentPayload,
@@ -689,19 +686,16 @@ const patchAdminUserHandler = async (request: NextRequest, uid: string): Promise
         vffBalance: asPositiveNumber(currentPayload.vffBalance) + asNumber(input.vffDelta),
         updatedAt: now,
       };
-      await tx.insert(schema.accountEntitlements).values({
-        uid,
-        payloadJson: JSON.stringify(nextPayload),
-        updatedAt: now,
-        createdAt: rows[0]?.createdAt || now,
-      }).onConflictDoUpdate({
-        target: schema.accountEntitlements.uid!,
-        set: {
-          payloadJson: JSON.stringify(nextPayload),
-          updatedAt: now,
-        }
+      const createdAt = rows[0] ? (rows[0] as any).created_at : now;
+      await _db.execute({
+        sql: 'INSERT INTO account_entitlements (uid, payload_json, updated_at, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET payload_json = ?, updated_at = ?',
+        args: [uid, JSON.stringify(nextPayload), now, createdAt, JSON.stringify(nextPayload), now],
       });
-    });
+      await _db.execute('COMMIT');
+    } catch (e) {
+      await _db.execute('ROLLBACK');
+      throw e;
+    }
   }, `patchAdminUserHandler uid=${uid}`);
   if (input.disabled !== undefined) {
     await writeRecord(COLLECTIONS.users, uid, { disabled: Boolean(input.disabled), updatedAt: nowIso() }, true);
@@ -854,9 +848,12 @@ const grantAdminUserVcHandler = async (request: NextRequest, uid: string): Promi
   const beforeEntitlements = await getUserEntitlements(uid, await readRecord(COLLECTIONS.users, uid));
   // Atomic read-modify-write inside transaction to prevent balance race conditions
   await withDbRetry(async () => {
-    await db.transaction(async (tx) => {
-      const rows = await tx.select().from(schema.accountEntitlements).where(eq(schema.accountEntitlements.uid!, uid)).limit(1);
-      const currentPayload = rows[0] ? safeJsonParse(rows[0].payloadJson, {}) : {};
+    const _db = getTursoClient();
+    await _db.execute('BEGIN');
+    try {
+      const rowsResult = await _db.execute({ sql: 'SELECT uid, payload_json, created_at, updated_at FROM account_entitlements WHERE uid = ? LIMIT 1', args: [uid] });
+      const rows = rowsResult.rows;
+      const currentPayload = rows[0] ? safeJsonParse((rows[0] as any).payloadJson, {}) : {};
       const now = nowIso();
       const nextPayload = {
         ...currentPayload,
@@ -864,19 +861,16 @@ const grantAdminUserVcHandler = async (request: NextRequest, uid: string): Promi
         vcSpendableBalance: asPositiveNumber(currentPayload.vcSpendableBalance) + amount,
         updatedAt: now,
       };
-      await tx.insert(schema.accountEntitlements).values({
-        uid,
-        payloadJson: JSON.stringify(nextPayload),
-        updatedAt: now,
-        createdAt: rows[0]?.createdAt || now,
-      }).onConflictDoUpdate({
-        target: schema.accountEntitlements.uid!,
-        set: {
-          payloadJson: JSON.stringify(nextPayload),
-          updatedAt: now,
-        }
+      const createdAt = rows[0] ? (rows[0] as any).created_at : now;
+      await _db.execute({
+        sql: 'INSERT INTO account_entitlements (uid, payload_json, updated_at, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET payload_json = ?, updated_at = ?',
+        args: [uid, JSON.stringify(nextPayload), now, createdAt, JSON.stringify(nextPayload), now],
       });
-    });
+      await _db.execute('COMMIT');
+    } catch (e) {
+      await _db.execute('ROLLBACK');
+      throw e;
+    }
   }, `grantAdminUserVcHandler uid=${uid}`);
   const afterEntitlements = await getUserEntitlements(uid, await readRecord(COLLECTIONS.users, uid));
   await writeRecord(COLLECTIONS.adminVcGrantRecords, randomUUID(), {

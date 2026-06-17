@@ -35,6 +35,15 @@ const DEFAULT_USD_TO_INR = 86;
 const DEFAULT_EUR_TO_INR = 94;
 const DEFAULT_GBP_TO_INR = 101;
 
+/**
+ * Resolve env bindings, preferring explicit `env` over `process.env`.
+ * In Cloudflare Workers, `process.env` is NOT available — all secrets
+ * must come from `ctx.env` bindings. This helper ensures both paths work.
+ */
+function resolveEnv(env?: Record<string, string | undefined>): Record<string, string | undefined> {
+  return env || (typeof process !== 'undefined' ? (process.env as Record<string, string | undefined>) : {});
+}
+
 type ProviderSeriesPoint = {
   bucket: string;
   actualInr: number;
@@ -47,7 +56,7 @@ type ProviderTopDriver = {
 };
 
 export type ProviderSnapshot = {
-  provider: 'gcp' | 'modal';
+  provider: 'gcp' | 'modal' | 'razorpay';
   displayName: string;
   source: string;
   configured: boolean;
@@ -105,19 +114,22 @@ const nowIso = (): string => new Date().toISOString();
 
 const roundInr = (value: number): number => Math.round((Number.isFinite(value) ? value : 0) * 100) / 100;
 
-const convertAmountToInr = (amount: number, currency: string): number => {
+const convertAmountToInr = (amount: number, currency: string, env?: Record<string, string | undefined>): number => {
+  const e = resolveEnv(env);
   const normalized = asLower(currency || 'INR');
   if (!Number.isFinite(amount) || amount <= 0) return 0;
   if (!normalized || normalized === 'inr') return roundInr(amount);
   if (normalized === 'usd') {
-    return roundInr(amount * asPositiveNumber(process.env.VF_ADMIN_USD_TO_INR, DEFAULT_USD_TO_INR));
+    return roundInr(amount * asPositiveNumber(e.VF_ADMIN_USD_TO_INR, DEFAULT_USD_TO_INR));
   }
   if (normalized === 'eur') {
-    return roundInr(amount * asPositiveNumber(process.env.VF_ADMIN_EUR_TO_INR, DEFAULT_EUR_TO_INR));
+    return roundInr(amount * asPositiveNumber(e.VF_ADMIN_EUR_TO_INR, DEFAULT_EUR_TO_INR));
   }
   if (normalized === 'gbp') {
-    return roundInr(amount * asPositiveNumber(process.env.VF_ADMIN_GBP_TO_INR, DEFAULT_GBP_TO_INR));
+    return roundInr(amount * asPositiveNumber(e.VF_ADMIN_GBP_TO_INR, DEFAULT_GBP_TO_INR));
   }
+  // Razorpay settlements are in INR by default
+  if (normalized === 'inr') return roundInr(amount);
   return roundInr(amount);
 };
 
@@ -251,13 +263,14 @@ const fetchGoogleAccessToken = async (): Promise<string> => {
   return accessToken;
 };
 
-const normalizeBigQueryProjectId = async (): Promise<string> => {
+const normalizeBigQueryProjectId = async (env?: Record<string, string | undefined>): Promise<string> => {
+  const e = resolveEnv(env);
   const explicit = asString(
     readEnvValue(
-      process.env.VF_ADMIN_GCP_BILLING_PROJECT_ID,
-      process.env.VF_GOOGLE_CLOUD_PROJECT,
-      process.env.VF_GEMINI_VERTEX_PROJECT,
-      process.env.GOOGLE_CLOUD_PROJECT,
+      e.VF_ADMIN_GCP_BILLING_PROJECT_ID,
+      e.VF_GOOGLE_CLOUD_PROJECT,
+      e.VF_GEMINI_VERTEX_PROJECT,
+      e.GOOGLE_CLOUD_PROJECT,
     ),
   );
   if (explicit) return explicit;
@@ -287,8 +300,9 @@ const executeBigQueryQuery = async (projectId: string, query: string): Promise<G
   return parseBigQueryRows(payload.schema?.fields, payload.rows);
 };
 
-const normalizeBillingAccountId = (): string => {
-  const raw = asString(process.env.VF_ADMIN_GCP_BILLING_ACCOUNT_ID);
+const normalizeBillingAccountId = (env?: Record<string, string | undefined>): string => {
+  const e = resolveEnv(env);
+  const raw = asString(e.VF_ADMIN_GCP_BILLING_ACCOUNT_ID);
   if (!raw) return '';
   return raw.startsWith('billingAccounts/') ? raw : `billingAccounts/${raw}`;
 };
@@ -304,7 +318,8 @@ const moneyToSpecifiedAmount = (amountInr: number) => {
   };
 };
 
-const normalizeGcpBudget = (budget: Record<string, unknown>): ExternalBudgetRecord => {
+const normalizeGcpBudget = (budget: Record<string, unknown>, env?: Record<string, string | undefined>): ExternalBudgetRecord => {
+  const e = resolveEnv(env);
   const specified = (budget.amount as { specifiedAmount?: { units?: string; nanos?: number } } | undefined)?.specifiedAmount || {};
   const units = asNumber(specified.units);
   const nanos = asNumber(specified.nanos) / 1_000_000_000;
@@ -324,7 +339,7 @@ const normalizeGcpBudget = (budget: Record<string, unknown>): ExternalBudgetReco
     scopeType: 'provider',
     scopeKey: 'gcp',
     source: 'gcp_budget_api',
-    readOnly: !(readEnvBoolean(process.env.VF_ADMIN_GCP_BILLING_BUDGET_WRITE) ?? false),
+    readOnly: !(readEnvBoolean(e.VF_ADMIN_GCP_BILLING_BUDGET_WRITE) ?? false),
     externalRef,
     status: 'ok',
     currency: 'INR',
@@ -334,8 +349,8 @@ const normalizeGcpBudget = (budget: Record<string, unknown>): ExternalBudgetReco
   };
 };
 
-export const listGcpBudgetRecords = async (): Promise<ExternalBudgetRecord[]> => {
-  const billingAccountId = normalizeBillingAccountId();
+export const listGcpBudgetRecords = async (env?: Record<string, string | undefined>): Promise<ExternalBudgetRecord[]> => {
+  const billingAccountId = normalizeBillingAccountId(env);
   if (!billingAccountId) return [];
   const accessToken = await fetchGoogleAccessToken();
   const response = await fetch(`https://billingbudgets.googleapis.com/v1/${billingAccountId}/budgets`, {
@@ -347,7 +362,7 @@ export const listGcpBudgetRecords = async (): Promise<ExternalBudgetRecord[]> =>
     throw new Error(`GCP Budget API request failed (${response.status})`);
   }
   const payload = await response.json() as { budgets?: Array<Record<string, unknown>> };
-  return Array.isArray(payload.budgets) ? payload.budgets.map(normalizeGcpBudget) : [];
+  return Array.isArray(payload.budgets) ? payload.budgets.map((b) => normalizeGcpBudget(b, env)) : [];
 };
 
 export const createOrUpdateGcpBudgetRecord = async (
@@ -359,12 +374,14 @@ export const createOrUpdateGcpBudgetRecord = async (
     criticalPct: number;
     externalRef?: string;
   },
+  env?: Record<string, string | undefined>,
 ): Promise<ExternalBudgetRecord> => {
-  const billingAccountId = normalizeBillingAccountId();
+  const e = resolveEnv(env);
+  const billingAccountId = normalizeBillingAccountId(env);
   if (!billingAccountId) {
     throw new Error('VF_ADMIN_GCP_BILLING_ACCOUNT_ID is required to manage GCP budgets.');
   }
-  if (!(readEnvBoolean(process.env.VF_ADMIN_GCP_BILLING_BUDGET_WRITE) ?? false)) {
+  if (!(readEnvBoolean(e.VF_ADMIN_GCP_BILLING_BUDGET_WRITE) ?? false)) {
     throw new Error('GCP budget write mode is disabled. Set VF_ADMIN_GCP_BILLING_BUDGET_WRITE=1 to enable live budget writes.');
   }
 
@@ -372,7 +389,7 @@ export const createOrUpdateGcpBudgetRecord = async (
   const normalizedWarning = Math.max(1, Math.min(99, asPositiveNumber(input.warningPct)));
   const normalizedCritical = Math.max(normalizedWarning, Math.min(200, asPositiveNumber(input.criticalPct || 100)));
   const body = {
-    displayName: asString(input.name) || 'V FLOW AI budget',
+    displayName: asString(input.name) || 'V-Flow AI budget',
     amount: {
       specifiedAmount: moneyToSpecifiedAmount(asPositiveNumber(input.amountInr)),
     },
@@ -400,11 +417,12 @@ export const createOrUpdateGcpBudgetRecord = async (
     throw new Error(`GCP budget ${input.externalRef ? 'update' : 'create'} failed (${response.status})`);
   }
   const payload = await response.json() as Record<string, unknown>;
-  return normalizeGcpBudget(payload);
+  return normalizeGcpBudget(payload, env);
 };
 
-export const syncGcpProviderSnapshot = async (): Promise<{ snapshot: ProviderSnapshot; budgets: ExternalBudgetRecord[] }> => {
-  const exportTable = asString(process.env.VF_ADMIN_GCP_BILLING_EXPORT_TABLE);
+export const syncGcpProviderSnapshot = async (env?: Record<string, string | undefined>): Promise<{ snapshot: ProviderSnapshot; budgets: ExternalBudgetRecord[] }> => {
+  const e = resolveEnv(env);
+  const exportTable = asString(e.VF_ADMIN_GCP_BILLING_EXPORT_TABLE);
   const lastAttemptAt = nowIso();
   if (!exportTable) {
     return {
@@ -429,7 +447,7 @@ export const syncGcpProviderSnapshot = async (): Promise<{ snapshot: ProviderSna
   }
 
   try {
-    const projectId = await normalizeBigQueryProjectId();
+    const projectId = await normalizeBigQueryProjectId(env);
     const rows = await executeBigQueryQuery(projectId, `
       WITH base AS (
         SELECT
@@ -492,8 +510,9 @@ export const syncGcpProviderSnapshot = async (): Promise<{ snapshot: ProviderSna
   }
 };
 
-const readModalReportPayload = async (): Promise<Record<string, unknown> | null> => {
-  const reportFile = asString(process.env.VF_ADMIN_MODAL_BILLING_REPORT_FILE);
+const readModalReportPayload = async (env?: Record<string, string | undefined>): Promise<Record<string, unknown> | null> => {
+  const e = resolveEnv(env);
+  const reportFile = asString(e.VF_ADMIN_MODAL_BILLING_REPORT_FILE);
   if (reportFile) {
     const nodeModules = await loadNodeFs();
     if (!nodeModules) {
@@ -507,13 +526,14 @@ const readModalReportPayload = async (): Promise<Record<string, unknown> | null>
     return safeJsonParse(raw, {}) as Record<string, unknown>;
   }
 
-  const reportUrl = asString(process.env.VF_ADMIN_MODAL_BILLING_REPORT_URL);
+  const e2 = resolveEnv(env);
+  const reportUrl = asString(e2.VF_ADMIN_MODAL_BILLING_REPORT_URL);
   if (!reportUrl) return null;
 
   const headers = new Headers();
   const token = asString(readEnvValue(
-    process.env.VF_ADMIN_MODAL_BILLING_TOKEN,
-    process.env.VF_VOICE_CLONE_MODAL_RUNTIME_TOKEN,
+    e2.VF_ADMIN_MODAL_BILLING_TOKEN,
+    e2.VF_VOICE_CLONE_MODAL_RUNTIME_TOKEN,
   ));
   if (token) {
     headers.set('authorization', `Bearer ${token}`);
@@ -570,11 +590,137 @@ const normalizeModalRows = (payload: Record<string, unknown>): Array<{ bucket: s
   }).filter((item) => item.bucket);
 };
 
-export const syncModalProviderSnapshot = async (): Promise<{ snapshot: ProviderSnapshot }> => {
+/**
+ * ═══════════════════════════════════════════════════════════════════════
+ * Razorpay Settlement Tracking
+ * ═══════════════════════════════════════════════════════════════════════
+ *
+ * Razorpay Settlements API: GET /v1/settlements
+ * Returns settlement transactions for payout tracking.
+ * Razorpay auto-settles funds to the merchant's bank account periodically.
+ *
+ * Settlement fields used:
+ *   - id: settlement ID (stl_XXXX)
+ *   - amount: settled amount in paise
+ *   - utr: Unique Transaction Reference (bank reference)
+ *   - status: pending | settled | failed
+ *   - settlement_time: ISO date of settlement
+ *   - onhold_amount: amount held by Razorpay
+ *   - fees: gateway fees charged
+ *   - tax: GST on fees
+ */
+
+/**
+ * Fetch Razorpay settlements for the given period and return a ProviderSnapshot.
+ * Calls the Razorpay Settlements API and normalizes the response.
+ */
+export async function syncRazorpaySettlements(
+  env?: Record<string, string | undefined>,
+): Promise<{ snapshot: ProviderSnapshot }> {
+  const e = resolveEnv(env);
+  const lastAttemptAt = nowIso();
+  const keySecret = asString(e.RAZORPAY_KEY_SECRET);
+  const keyId = asString(e.RAZORPAY_KEY_ID);
+  const hasConfig = Boolean(keySecret && keyId);
+
+  if (!hasConfig) {
+    return {
+      snapshot: {
+        provider: 'razorpay',
+        displayName: 'Razorpay',
+        source: 'razorpay_settlements_api',
+        configured: false,
+        supported: true,
+        status: 'missing',
+        stale: true,
+        currency: 'INR',
+        actualWindows: { todayInr: 0, last7dInr: 0, monthInr: 0, trailing30dInr: 0 },
+        series: [],
+        topDrivers: [],
+        providerCoverage: 0,
+        lastAttemptAt,
+        detail: 'Configure RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to sync Razorpay settlements.',
+      },
+    };
+  }
+
+  try {
+    const auth = btoa(`${keyId}:${keySecret}`);
+    const response = await fetch('https://api.razorpay.com/v1/settlements', {
+      headers: {
+        authorization: `Basic ${auth}`,
+        accept: 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Razorpay settlements API failed (${response.status})`);
+    }
+
+    const payload = await response.json() as {
+      items?: Array<{
+        id: string;
+        amount: number;
+        fee: number;
+        tax: number;
+        utr?: string;
+        status: string;
+        settlement_time?: string;
+        onhold_amount?: number;
+      }>;
+    };
+
+    const items = Array.isArray(payload.items) ? payload.items : [];
+    const rows = items.map((item) => {
+      const settlementDate = item.settlement_time?.slice(0, 10) || lastAttemptAt.slice(0, 10);
+      // amount is in paise; convert to INR
+      const amountInr = roundInr(asPositiveNumber(item.amount) / 100);
+      return {
+        bucket: settlementDate,
+        amountInr,
+        label: `Settlement ${item.status}`,
+        detail: `UTR: ${item.utr || 'N/A'}, Fee: ₹${(asPositiveNumber(item.fee) / 100).toFixed(2)}, Tax: ₹${(asPositiveNumber(item.tax) / 100).toFixed(2)}`,
+      };
+    });
+
+    return {
+      snapshot: buildSnapshotFromRows('razorpay', 'Razorpay', 'razorpay_settlements_api', rows, {
+        configured: true,
+        supported: true,
+        lastAttemptAt,
+        detail: rows.length > 0
+          ? `Synced ${rows.length.toLocaleString()} Razorpay settlement entries.`
+          : 'Razorpay settlements sync completed with no entries.',
+      }),
+    };
+  } catch (error) {
+    return {
+      snapshot: {
+        provider: 'razorpay',
+        displayName: 'Razorpay',
+        source: 'razorpay_settlements_api',
+        configured: true,
+        supported: true,
+        status: 'warning',
+        stale: true,
+        currency: 'INR',
+        actualWindows: { todayInr: 0, last7dInr: 0, monthInr: 0, trailing30dInr: 0 },
+        series: [],
+        topDrivers: [],
+        providerCoverage: 0,
+        lastAttemptAt,
+        detail: `Razorpay settlements sync failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+      },
+    };
+  }
+}
+
+export const syncModalProviderSnapshot = async (env?: Record<string, string | undefined>): Promise<{ snapshot: ProviderSnapshot }> => {
+  const e = resolveEnv(env);
   const lastAttemptAt = nowIso();
   const hasConfig = Boolean(
-    asString(process.env.VF_ADMIN_MODAL_BILLING_REPORT_URL)
-    || asString(process.env.VF_ADMIN_MODAL_BILLING_REPORT_FILE)
+    asString(e.VF_ADMIN_MODAL_BILLING_REPORT_URL)
+    || asString(e.VF_ADMIN_MODAL_BILLING_REPORT_FILE)
   );
   if (!hasConfig) {
     return {
@@ -598,7 +744,7 @@ export const syncModalProviderSnapshot = async (): Promise<{ snapshot: ProviderS
   }
 
   try {
-    const payload = await readModalReportPayload();
+    const payload = await readModalReportPayload(env);
     const rows = payload ? normalizeModalRows(payload) : [];
     return {
       snapshot: buildSnapshotFromRows('modal', 'Modal', 'modal_billing_report', rows, {

@@ -50,7 +50,7 @@ test.describe('Deep Feature & Flow Verification', () => {
     const editor = page.locator('textarea, [contenteditable="true"]').first();
     await expect(editor).toBeVisible();
     await editor.click();
-    await editor.fill('Deep audit of V FLOW AI performance and feature stability.');
+    await editor.fill('Deep audit of V-Flow AI performance and feature stability.');
     
     // Verify Generate Dock presence
     await expect(page.getByTestId('studio-generate-dock')).toBeVisible();

@@ -2,43 +2,60 @@
   "agent": "vf-8-api",
   "phase": 8,
   "archetype": "comprehensive",
-  "apiArchitecture": {
-    "pattern":"React Router v7 loader/action pattern (server functions co-located with routes)",
-    "routesDetected":44,
-    "authEndpoints":["/api/auth/* (better-auth handles)"],
-    "apiEndpoints":["/api/v2/billing/*", "/api/v2/tts/*", "/api/v2/ai/*", "/api/v2/admin/*", "/api/v2/account/*"],
-    "responseEnvelope":"Inconsistent — some use {data, error}, some use {success, data, error, message, timestamp}"
-  },
-  "findings": {
-    "strengths": [
-      "Zod validation in server/validation/ — input sanitization for many endpoints",
-      "CORS properly configured with origin whitelist",
-      "Rate limiting configured for auth, API, admin endpoints",
-      "PII encryption for sensitive fields (bank details)",
-      "Webhook signature verification for Stripe webhooks",
-      "Queue-based async processing for long-running operations"
-    ],
-    "issues": [
-      "Inconsistent response envelope — some endpoints use {data, error}, others {success, data, error, message, timestamp}",
-      "No API versioning strategy — /api/v2/ is versioned but no v1 migration path",
-      "No OpenAPI/Swagger documentation — API contracts are implicit",
-      "Some endpoints use `any` types instead of proper TypeScript interfaces",
-      "Error format varies across endpoints — no standard error shape",
-      "No pagination standard — each list endpoint may use different pagination formats",
-      "No health check endpoint on any worker",
-      "No request logging middleware — debugging production issues harder"
-    ]
-  },
-  "recommendations": [
-    "Standardize API response envelope across ALL endpoints",
-    "Generate OpenAPI spec from Zod schemas automatically",
-    "Add consistent error response format with error codes and messages",
-    "Add standard pagination format for all list endpoints (cursor-based preferred)",
-    "Add health check endpoint (/health, /ready) to each worker",
-    "Add request logging middleware (structured JSON logging)",
-    "Standardize TypeScript interfaces for all API request/response types",
-    "Add API versioning strategy (URL prefix or Accept header)",
-    "Document all API endpoints with request/response examples"
+  "timestamp": "2026-06-14T00:00:00Z",
+  "apiEndpoints": [
+    "api.auth.ts — better-auth endpoints (login, register, logout, verify, reset)",
+    "api.v2.admin.ts — admin operations",
+    "api.v2.ai.ts — AI service endpoints",
+    "api.v2.billing.ts — subscription, checkout, billing management",
+    "api.v2.ops.ts — operations/health endpoints",
+    "api.v2.tts.ts — TTS generation, caching, job management",
+    "api.v2.voiceClone.ts — voice cloning pipeline"
   ],
-  "score": 60
+  "totalEndpoints": 7,
+  "versioning": "v2 (URL prefix)",
+  "responseEnvelope": "apiWrapper pattern (likely {data, error})",
+  "authentication": "better-auth (HTTP-only cookie sessions)",
+  "validation": "Zod schemas (verify per endpoint)",
+  "corsConfig": "Whitelist-based CORS in _middleware.js, apiWrapper.ts, entry.worker.ts",
+  "findings": [
+    {
+      "severity": "high",
+      "category": "test-coverage",
+      "description": "ZERO API tests. No endpoint has integration tests verifying: correct response shape, auth enforcement, validation errors, rate limit enforcement, error states",
+      "fix": "Add minimum 1 integration test per API endpoint. Test: 200 (success), 401 (unauthenticated), 400 (validation), 404 (not found), 429 (rate limited)"
+    },
+    {
+      "severity": "high",
+      "category": "api-documentation",
+      "description": "No OpenAPI/Swagger spec. API consumers (frontend developers, external integrators) have no reference documentation for request/response shapes",
+      "fix": "Generate OpenAPI 3.1 spec from Zod schemas. Publish to .docs/api/ or integrate with API gateway"
+    },
+    {
+      "severity": "medium",
+      "category": "response-consistency",
+      "description": "Need to verify ALL 7 API routes use consistent response envelope {data, error}. Some may return raw responses",
+      "fix": "Audit all 7 API route files. Ensure every success returns {data}, every error returns {error: {message, code, status}}"
+    },
+    {
+      "severity": "medium",
+      "category": "pagination",
+      "description": "List endpoints (billing history, generation history, admin lists) need consistent pagination: cursor-based or offset. Must verify implementation",
+      "fix": "Standardize pagination across all list endpoints. Format: {data: [...], meta: {cursor, hasMore, total}}"
+    },
+    {
+      "severity": "low",
+      "category": "rate-limit-headers",
+      "description": "Rate limit headers (X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset) should be on every API response for client-side backoff",
+      "fix": "Add rate limit response headers to all API responses via middleware"
+    },
+    {
+      "severity": "low",
+      "category": "webhook-signing",
+      "description": "External webhooks (Stripe, TTS providers) need signature verification. Verify webhook handlers check signatures before processing",
+      "fix": "Audit webhook handlers for: Stripe webhook signature (stripe.webhooks.constructEvent), provider webhook HMAC validation"
+    }
+  ],
+  "score": 60,
+  "summary": "7 API endpoints with good structure (apiWrapper middleware, v2 URL prefixing, Zod validation). Critical gaps: zero API tests, no OpenAPI spec, response envelope consistency unverified."
 }

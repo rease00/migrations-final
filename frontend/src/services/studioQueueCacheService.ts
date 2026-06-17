@@ -1,3 +1,5 @@
+import { scheduleIdle } from '@/shared/utils/idleScheduler';
+
 const STUDIO_QUEUE_DB_NAME = 'vf_studio_queue';
 const STUDIO_QUEUE_AUDIO_STORE = 'audio';
 
@@ -32,6 +34,34 @@ export const storeStudioQueueAudioBlob = async (key: string, blob: Blob): Promis
   });
   db.close();
 };
+
+/**
+ * Non-blocking audio cache write using requestIdleCallback.
+ * Use this for non-urgent cache writes (e.g. prefetched audio that isn't
+ * needed immediately) to avoid blocking audio playback on the main thread.
+ * The write is deferred to idle time with a 2-second timeout guarantee.
+ */
+export function cacheAudioData(key: string, blob: Blob): void {
+  scheduleIdle(() => {
+    const dbPromise = openDb();
+    dbPromise
+      .then((db) => {
+        return new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(STUDIO_QUEUE_AUDIO_STORE, 'readwrite');
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => {
+            db.close();
+            reject(tx.error);
+          };
+          tx.objectStore(STUDIO_QUEUE_AUDIO_STORE).put(blob, key);
+        });
+      })
+      .catch(() => {});
+  }, 2000);
+}
 
 export const readStudioQueueAudioBlob = async (key: string): Promise<Blob | null> => {
   const db = await openDb();

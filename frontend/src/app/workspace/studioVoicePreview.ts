@@ -4,6 +4,7 @@ import { audioBufferToWav } from '@/shared/audio/wav';
 import { buildVoiceSampleSingleFlightKey } from './studioUtils';
 import { normalizeRuntimeUrl } from './studioRuntimeLogic';
 import type { VoiceSampleSource } from './studioTypes';
+import { globalStreamPool } from '@/shared/audio/streamUrlPool';
 
 export type { VoiceSampleSource } from './studioTypes';
 export type VoiceSampleCacheEntry = {
@@ -110,7 +111,7 @@ export const buildVoiceSampleSource = async (
       )
     ));
     const blob = audioBufferToWav(buffer);
-    return { url: URL.createObjectURL(blob), needsCleanup: true };
+    return { url: globalStreamPool.acquire(blob, `preview:${blob.size}:${blob.type}`), needsCleanup: true };
   })();
 
   cache.set(cacheKey, { inFlight });

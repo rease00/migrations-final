@@ -5,6 +5,7 @@ import { Button } from '@/ui/Button';
 import { fileToBase64, fetchUrlToBase64, base64ToArrayBuffer } from '../../shared/audio/base64';
 import { getSharedAudioContext } from '../../shared/audio/audioContext';
 import { renderVoiceClone } from './api';
+import { globalStreamPool } from '@/shared/audio/streamUrlPool';
 
 export interface VoiceCloneModalResult {
   cloneMode: 'modal_reference';
@@ -229,7 +230,7 @@ export const VoiceCloneModal: React.FC<VoiceCloneModalProps> = ({
     } finally {
       if (needsCleanup) {
         try {
-          URL.revokeObjectURL(preparedUrl);
+          globalStreamPool.release(preparedUrl);
         } catch {
           // Ignore cleanup failures for temporary preview URLs.
         }

@@ -2,43 +2,46 @@
   "agent": "vf-7-wiring",
   "phase": 7,
   "archetype": "comprehensive",
-  "architecture": {
-    "pattern":"React Router v7 SSR + Client-side SPA via React Router loader/action pattern",
-    "apiCalls":"React Router loaders for initial data, fetch/actions for mutations, Zustand async actions for business logic",
-    "authTokenInjection":"Authorization header via better-auth client",
-    "sharedTypes":"shared/types.ts and shared/schema.ts used by both frontend and backend",
-    "realTime":"None detected — no WebSockets, SSE, or polling-based real-time"
+  "timestamp": "2026-06-14T00:00:00Z",
+  "wiringArchitecture": {
+    "apiClient": "frontend/src/api/apiClient.ts",
+    "authTokenFlow": "better-auth sessions → cookies (HTTP-only) → automatically sent with fetch requests",
+    "apiWrapper": "frontend/src/server/middleware/apiWrapper.ts — consistent handler wrapper",
+    "dataFlow": "React Router loaders/actions (server) + Zustand stores (client) + UserContext (auth state)",
+    "corsHandling": "Duplicate CORS config in entry.worker.ts AND _middleware.js"
   },
-  "findings": {
-    "strengths": [
-      "React Router SSR handles initial data loading — faster initial page loads",
-      "shared/ types used across frontend and backend — type consistency",
-      "Zod schemas in shared/ validation used by both sides",
-      "CORS properly configured with origin whitelist",
-      "Auth token injection consistent via better-auth client"
-    ],
-    "issues": [
-      "No typed API client layer — raw fetch calls scattered across components",
-      "No request timeout configuration on API calls — hanging requests possible",
-      "No retry logic for transient failures (network, 5xx)",
-      "No AbortController usage for cancelled navigation — race conditions on fast navigation",
-      "No optimistic updates — all mutations wait for server response",
-      "Serial API calls that could be parallelized (Promise.all missing)",
-      "Over-fetching — backend may return more data than frontend uses",
-      "Type drift risk — shared types manually maintained, no auto-generation from OpenAPI/Zod",
-      "No real-time capabilities — screen must refresh to see changes from other devices"
-    ]
-  },
-  "recommendations": [
-    "Create typed API client layer with auto-generated types from Zod schemas",
-    "Add request timeout (AbortController with timeout) to all API calls",
-    "Add retry logic with exponential backoff for transient failures",
-    "Add AbortController cleanup on component unmount / navigation",
-    "Add optimistic updates for critical mutations (settings, favorites)",
-    "Identify and parallelize serial API calls with Promise.all",
-    "Shape API responses to return only needed fields",
-    "Consider WebSockets or SSE for real-time updates (generation progress, notifications)",
-    "Add API client documentation showing request/response types"
+  "findings": [
+    {
+      "severity": "high",
+      "category": "cors-duplication",
+      "description": "CORS allowlist duplicated in entry.worker.ts AND _middleware.js AND apiWrapper.ts. Different files may drift out of sync",
+      "fix": "Extract CORS config to shared constant. Import in all 3 locations"
+    },
+    {
+      "severity": "medium",
+      "category": "error-handling",
+      "description": "Need to verify every frontend fetch() call has: try/catch, error state management, loading state, and timeout. AbortController for cancel-on-navigate",
+      "fix": "Audit all fetch() calls in apiClient.ts and service files. Ensure AbortController pattern used for cancellable requests"
+    },
+    {
+      "severity": "medium",
+      "category": "parallel-requests",
+      "description": "Audit for serial API calls that could be parallelized. Studio page may make sequential account → billing → studio calls that could be Promise.all",
+      "fix": "Profile route loaders for serial fetch chains. Convert to Promise.all where possible"
+    },
+    {
+      "severity": "low",
+      "category": "over-fetching",
+      "description": "Check if API responses return more data than frontend needs (SELECT * vs specific columns)",
+      "fix": "Add field selection to API queries. Only return data that the frontend actually renders"
+    },
+    {
+      "severity": "low",
+      "category": "retry-logic",
+      "description": "No explicit retry logic for transient failures (network blips, 5xx). Consider adding exponential backoff for critical calls",
+      "fix": "Add configurable retry to apiClient.ts: max 2 retries, 500ms backoff, for GET and idempotent POST requests"
+    }
   ],
-  "score": 55
+  "score": 60,
+  "summary": "Wiring has clean auth flow (HTTP-only cookies) and apiWrapper middleware. Main gaps: CORS config duplicated in 3 places, error handling audit needed, missing parallel request optimization and retry logic."
 }

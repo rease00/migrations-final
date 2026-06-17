@@ -6,10 +6,10 @@ import type { Route } from "./+types/account";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Account Settings | V FLOW AI" },
+    { title: "Account Settings | V-Flow AI" },
     {
       name: "description",
-      content: "Manage your V FLOW AI account settings and preferences.",
+      content: "Manage your V-Flow AI account settings and preferences.",
     },
   ];
 }

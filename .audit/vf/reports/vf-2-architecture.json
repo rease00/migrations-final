@@ -1,33 +1,515 @@
 {
-  "agent": "vf-2-architecture",
-  "phase": 2,
-  "archetype": "architecture",
-  "workerArchitecture": {
-    "workers":["v-flow-ai","v-flow-ai-landing","v-flow-ai-studio"],
-    "pattern":"3 Workers with independent deployments — each is a full React Router SSR app",
-    "issues":[
-      "All 3 workers are full SSR apps with duplicated build process",
-      "No clear service boundary — v-flow-ai and v-flow-ai-studio overlap in capabilities",
-      "Route overlap possible between workers on same domain"
+  "phase": "Phase 2 — Backend Architecture",
+  "inspectedAt": "2026-06-15T00:00:00.000Z",
+  "projectRoot": "vflowai/",
+  "overview": {
+    "summary": "V-Flow AI uses a hybrid Cloudflare Pages + Workers deployment model. The main application runs as a Cloudflare Pages project (v-flow-ai) with Pages Functions middleware and React Router v7 SSR. A separate cron Worker (v-flow-ai-backup-cron) handles weekly database backups. Three deployment environments (dev, staging, production) are configured. The architecture is migrating from a legacy Next.js + OpenNext shim to a native Cloudflare Workers runtime.",
+    "score": 7.0,
+    "maxScore": 10.0
+  },
+  "deploymentModel": {
+    "findings": [
+      {
+        "id": "ARCH-001",
+        "severity": "info",
+        "title": "Hybrid Pages + Workers deployment",
+        "description": "The main frontend (frontend/) is deployed as a Cloudflare Pages project with Pages Functions for middleware/catch-all routing. The backup cron (workers/) is a separate Worker. Pages Functions are used for edge-level concerns (CORS, rate limiting, security headers) while React Router handles API routing within the app server build.",
+        "files": [
+          "frontend/wrangler.jsonc",
+          "workers/wrangler.jsonc",
+          "frontend/functions/_middleware.js",
+          "frontend/functions/[[path]].js"
+        ],
+        "recommendation": "This model is appropriate for an SSR+SPA hybrid. The Pages Functions layer serves as a lightweight edge proxy while React Router handles app-level concerns."
+      },
+      {
+        "id": "ARCH-002",
+        "severity": "info",
+        "title": "Three environment targets configured",
+        "description": "wrangler.jsonc defines default (dev), staging, and production environments with appropriate route patterns, KV namespace IDs, and env-specific vars.",
+        "files": ["frontend/wrangler.jsonc"]
+      },
+      {
+        "id": "ARCH-003",
+        "severity": "warning",
+        "title": "Route pattern mismatch between environments",
+        "description": "The default (dev) routes are set to 'api.v-flow-ai.com/*' but dev should typically use a *.pages.dev pattern. Using prod domain pattern on workers_dev:true may cause routing confusion during local development.",
+        "files": ["frontend/wrangler.jsonc"],
+        "recommendation": "Consider setting the default routes to use the pages.dev preview domain pattern, or clearly document that the routes section is only applied on deploy (not dev)."
+      }
     ]
   },
-  "serverModules": {
-    "strengths":["Well-organized into domain modules (account, auth, billing, tts, etc.)","Middleware pattern for entitlements","Rate limiting config centralized in rateLimitConfig.ts"],
-    "issues":["Some modules use `any` types for env","Error handling not consistently structured across modules"]
+  "workerSeparation": {
+    "findings": [
+      {
+        "id": "ARCH-004",
+        "severity": "info",
+        "title": "Clean worker separation between main app and cron backup",
+        "description": "The main app and backup cron are cleanly separated into different wrangler.jsonc configs with focused concerns. The cron Worker (workers/backup-cron.ts) only handles weekly Turso table exports to R2 with 90-day retention cleanup.",
+        "files": ["workers/wrangler.jsonc", "workers/backup-cron.ts"]
+      },
+      {
+        "id": "ARCH-005",
+        "severity": "medium",
+        "title": "No service bindings between workers",
+        "description": "The main app and cron Worker share R2 buckets by bucket_name rather than service bindings. There is no direct Worker-to-Worker communication or service discovery. This is acceptable for cron workers but prevents warm-request sharing or real-time coordination.",
+        "files": ["frontend/wrangler.jsonc", "workers/wrangler.jsonc"],
+        "recommendation": "If real-time coordination between workers is needed in future (e.g., triggering backup from admin dashboard), add service bindings instead of sharing bucket names."
+      }
+    ]
   },
-  "sharedCode": {
-    "issues":["frontend/src/server/ and apps/studio/src/server/ likely have duplications","Shared types live in shared/ but server imports patterns vary"]
+  "routeHandling": {
+    "findings": [
+      {
+        "id": "ARCH-006",
+        "severity": "high",
+        "title": "Duplicate SSR route definitions in [[path]].js",
+        "description": "The `[[path]].js` file defines the same SSR route detection logic in TWO places with different route lists. The inner `createRequestHandler` function (lines 33-35) checks a broader set of paths, while the exported `onRequest` (lines 60-70) has a different list. This inconsistency can cause some SSR routes to be handled incorrectly — e.g., `createRequestHandler` matches `/library` as SSR, but `onRequest` also includes it, so it works. However, `/robots.txt` and `/sitemap.xml` are only SSR in `onRequest` but not in `createRequestHandler`, meaning if `onRequest` delegates to `createRequestHandler`, those routes would not be treated as SSR.",
+        "files": ["frontend/functions/[[path]].js"],
+        "recommendation": "Consolidate the SSR route detection into a single exported function used by both `createRequestHandler` and `onRequest`."
+      },
+      {
+        "id": "ARCH-007",
+        "severity": "medium",
+        "title": "Variable shadowing bug in createRequestHandler",
+        "description": "The `createRequestHandler` function defines a `const handler` arrow function, then inside that function it calls `handler(request, ...)` on line 45 — referencing itself recursively. This is not the react-router handler as intended, but rather an infinite recursive call to itself. The inner handler attempts to return `await handler(request, { env, ctx, cloudflare: { env, ctx } })` which would call itself recursively until stack overflow. This code path is likely dead code that was never reached because the Pages Function catch-all returns before the nested handler is invoked.",
+        "files": ["frontend/functions/[[path]].js"],
+        "recommendation": "Remove the dead `createRequestHandler` inner function and its recursive call. The exported `onRequest` already correctly creates and calls the handler."
+      },
+      {
+        "id": "ARCH-008",
+        "severity": "info",
+        "title": "7 API route files with clear v2 naming",
+        "description": "API routes follow a consistent `/api/v2/*` pattern split across 7 files: api.auth, api.v2.account, api.v2.admin, api.v2.ai, api.v2.billing, api.v2.ops, api.v2.voiceClone. Most use the `apiWrapper.ts` middleware wrapper which provides auth, rate limiting, body size checks, and standardized responses.",
+        "files": [
+          "frontend/app/routes/api.auth.ts",
+          "frontend/app/routes/api.v2.account.ts",
+          "frontend/app/routes/api.v2.admin.ts",
+          "frontend/app/routes/api.v2.ai.ts",
+          "frontend/app/routes/api.v2.billing.ts",
+          "frontend/app/routes/api.v2.ops.ts",
+          "frontend/app/routes/api.v2.voiceClone.ts"
+        ]
+      },
+      {
+        "id": "ARCH-009",
+        "severity": "low",
+        "title": "api.auth.ts does not use apiWrapper",
+        "description": "The auth route (api.auth.ts) bypasses the standard `apiHandler` wrapper and instead uses direct React Router `loader`/`action` exports. This means it lacks automatic CORS header injection, body size limiting, request ID generation, structured logging, and standardized error responses that all other API routes get.",
+        "files": ["frontend/app/routes/api.auth.ts"],
+        "recommendation": "Migrate api.auth.ts to use the `apiHandler` wrapper with `bypassAuth: true` and manual session handling for the auth sub-paths."
+      }
+    ]
   },
-  "environmentConfig": {
-    "issues":["3 env configs (frontend, landing, studio) with overlapping vars","No single source of truth for env vars","Some vars duplicated across wrangler configs"]
+  "middlewareChain": {
+    "findings": [
+      {
+        "id": "ARCH-010",
+        "severity": "high",
+        "title": "Global state injection via globalThis (anti-pattern)",
+        "description": "The Pages middleware (_middleware.js) injects R2/KV/Durable Object bindings into `globalThis.__vfRuntimeBindings` on every request. This is a well-known anti-pattern for Workers because global state persists across requests in the same isolate and can cause cross-request data leakage, especially with `smart` placement mode where isolates may be reused. The cfEnv.ts module further demonstrates the fragility of this approach with three different fallback strategies.",
+        "files": [
+          "frontend/functions/_middleware.js",
+          "frontend/src/server/cfEnv.ts"
+        ],
+        "recommendation": "Remove global state injection. Instead, pass env bindings through React Router's context mechanism (the second argument in entry.worker.ts). The `ApiHandlerContext` in apiWrapper.ts already receives `env` through the request context — use that exclusively rather than globals."
+      },
+      {
+        "id": "ARCH-011",
+        "severity": "high",
+        "title": "Double rate-limiting across middleware layers",
+        "description": "Rate limiting is applied at TWO independent layers: first in `_middleware.js` (edge layer using Cloudflare native rate-limiting bindings), then again in `apiWrapper.ts` (app layer using KV-backed or in-memory sliding window). This means requests are counted twice, and the two layers use different keys (path-based in middleware, IP-based in apiWrapper). The rate limiter names and limits are also defined in THREE separate places — wrangler.jsonc, shared/rateLimitConfig.ts, and apiWrapper.ts — which can diverge.",
+        "files": [
+          "frontend/functions/_middleware.js",
+          "frontend/src/server/middleware/apiWrapper.ts",
+          "frontend/wrangler.jsonc",
+          "shared/rateLimitConfig.ts"
+        ],
+        "recommendation": "Consolidate rate limiting to a single enforcement layer. Since edge-level rate limiting is more efficient, remove the in-app layer from apiWrapper.ts and rely on the Cloudflare native rate limiters from wrangler.jsonc. If a software fallback is needed for dev, make it conditional and clearly document that it's a dev-only substitute."
+      },
+      {
+        "id": "ARCH-012",
+        "severity": "medium",
+        "title": "CORS headers applied twice for API routes",
+        "description": "CORS preflight and response headers are built in BOTH `_middleware.js` and `apiWrapper.ts`. For API routes passing through both layers, headers are set redundantly. The CORS origin lists also differ — `_middleware.js` has a hardcoded duplicate list that includes `X-User-Id` in allowed headers, while `shared/corsOrigins.ts` does not include `X-User-Id`.",
+        "files": [
+          "frontend/functions/_middleware.js",
+          "frontend/src/server/middleware/apiWrapper.ts",
+          "shared/corsOrigins.ts"
+        ],
+        "recommendation": "Remove CORS from `apiWrapper.ts` (the app layer) and rely solely on the edge middleware for CORS. The edge layer is more efficient since it can return 204 preflight responses without invoking the Worker. Update the edge middleware's allowed headers to match the shared SSOT."
+      }
+    ]
   },
-  "recommendations": [
-    "Consolidate 3 workers into 1-2 workers to reduce deployment complexity and cost",
-    "Extract shared server utilities into packages/ for reuse",
-    "Centralize env var definitions and typing",
-    "Add consistent error envelope to all API responses",
-    "Add health check endpoint to all workers",
-    "Standardize module exports pattern across all server modules"
+  "errorHandling": {
+    "findings": [
+      {
+        "id": "ARCH-013",
+        "severity": "info",
+        "title": "Structured logger with request ID tracing",
+        "description": "A well-designed structured logger (observability/logger.ts) provides namespaced, level-based logging with request ID generation and user context binding. All apiWrapper handlers use this logger via `log.withRequestId(requestId)` and `log.withUser(requestId, uid)`. This enables log correlation in production.",
+        "files": ["frontend/src/server/observability/logger.ts"]
+      },
+      {
+        "id": "ARCH-014",
+        "severity": "medium",
+        "title": "Inconsistent error handling between Pages middleware and app layer",
+        "description": "The Pages middleware (_middleware.js) uses `console.error` for error logging, while apiWrapper.ts uses the structured logger and Sentry integration. This means errors at the edge layer (rate limiting failures, binding injection failures) are not traced with request IDs or sent to Sentry.",
+        "files": [
+          "frontend/functions/_middleware.js",
+          "frontend/src/server/middleware/apiWrapper.ts"
+        ],
+        "recommendation": "Integrate the edge middleware with the structured logger. Since Pages Functions run JavaScript (not TypeScript), use a small bundled version of the logger or at minimum emit JSON log lines consistent with the app layer."
+      },
+      {
+        "id": "ARCH-015",
+        "severity": "info",
+        "title": "Standardized API response envelope",
+        "description": "The response.ts module provides consistent respond/respondError/respondCreated/respondNoContent helpers that enforce a { ok, data?, error?, details? } envelope across all API routes. Admin and billing handlers historically used ad-hoc shapes but now mostly use these helpers.",
+        "files": ["frontend/src/server/middleware/response.ts"]
+      },
+      {
+        "id": "ARCH-016",
+        "severity": "low",
+        "title": "api.auth.ts uses raw Response.json without error envelope",
+        "description": "The auth route returns raw `Response.json({ ok: false, error: ... })` status objects with their own error shapes, while the standardized `respondError` helper is also available and imported in the same file (via the `respondError` import on line 5). This creates two different error styles within a single route file.",
+        "files": ["frontend/app/routes/api.auth.ts"],
+        "recommendation": "Standardize auth responses to use the respond/respondError helpers for consistency with other API routes."
+      }
+    ]
+  },
+  "sharedCodeQuality": {
+    "findings": [
+      {
+        "id": "ARCH-017",
+        "severity": "info",
+        "title": "Well-structured shared library",
+        "description": "The `shared/` directory contains clean, well-typed modules: Drizzle ORM schema (schema.ts), rate limit config (rateLimitConfig.ts), plan definitions (plans.ts), CORS origins (corsOrigins.ts), R2 data layer (r2DataLayer.ts), cache abstractions (cacheConfig.ts, cacheKeys.ts, cacheService.ts), and TypeScript types (types.ts). Most modules have clear SSOT comments and deprecation warnings.",
+        "files": [
+          "shared/schema.ts",
+          "shared/plans.ts",
+          "shared/corsOrigins.ts",
+          "shared/r2DataLayer.ts",
+          "shared/rateLimitConfig.ts",
+          "shared/cacheService.ts",
+          "shared/types.ts"
+        ]
+      },
+      {
+        "id": "ARCH-018",
+        "severity": "medium",
+        "title": "Duplicate plan data in api.v2.admin.ts",
+        "description": "The `api.v2.admin.ts` route defines a `PLAN_META` object (lines 146-199) that duplicates subscription plan data already defined in `shared/plans.ts`. This creates a second source of truth that can diverge from the canonical plan config.",
+        "files": ["frontend/app/routes/api.v2.admin.ts", "shared/plans.ts"],
+        "recommendation": "Replace `PLAN_META` with imports from `shared/plans.ts`. Use helper functions like `getPlanConfig()` instead of maintaining a separate plan metadata object."
+      },
+      {
+        "id": "ARCH-019",
+        "severity": "medium",
+        "title": "Edge middleware duplicates CORS origins instead of importing",
+        "description": "The `_middleware.js` file hardcodes the CORS origin list because it's a plain JS Pages Function that cannot import TS modules. This creates a sync risk — if the canonical list in `shared/corsOrigins.ts` is updated, the middleware must be manually updated too. The file acknowledges this with a sync comment but relies on manual discipline.",
+        "files": ["frontend/functions/_middleware.js", "shared/corsOrigins.ts"],
+        "recommendation": "Generate the middleware CORS list from the shared source during the build step (e.g., a codegen script that writes the JS file). Alternatively, use a build-time import transform to inline the values."
+      }
+    ]
+  },
+  "rateLimitingArchitecture": {
+    "findings": [
+      {
+        "id": "ARCH-020",
+        "severity": "warning",
+        "title": "Rate limit config defined in 3 places with inconsistent values",
+        "description": "Rate limiter definitions exist in wrangler.jsonc (Cloudflare native), shared/rateLimitConfig.ts (SSOT), and apiWrapper.ts (in-memory fallback). The `voiceClone` limiter is 15 req/min in wrangler.jsonc but only 5 req/min in apiWrapper.ts. The `api` rate limiter is 60 req/min in wrangler.jsonc but the apiWrapper uses `rateLimitType: 'tts'` for some routes which has a different limit. These inconsistencies mean actual rate limits depend on which layer enforces them.",
+        "files": [
+          "frontend/wrangler.jsonc",
+          "shared/rateLimitConfig.ts",
+          "frontend/src/server/middleware/apiWrapper.ts"
+        ],
+        "recommendation": "Unify all rate limit configuration to use a single SSOT (shared/rateLimitConfig.ts) with a script that generates wrangler.jsonc's rate_limiting array and the apiWrapper's RATE_LIMITS constant. Harmonize all limits to be identical across enforcement layers."
+      },
+      {
+        "id": "ARCH-021",
+        "severity": "medium",
+        "title": "In-memory rate limiter has no persistence across Worker restarts",
+        "description": "The in-memory rate limiting fallback in apiWrapper.ts (used when KV is unavailable) resets on every Worker restart. This is acceptable for dev but could bypass rate limits in staging if the Worker restarts frequently. Additionally, in-memory rate limits are per-isolate, so isolates running in parallel would each have independent counters.",
+        "files": ["frontend/src/server/middleware/apiWrapper.ts"],
+        "recommendation": "In production, ensure a KV binding is always available so the in-memory fallback is never used. Document this requirement clearly in the deployment checklist."
+      }
+    ]
+  },
+  "environmentConfiguration": {
+    "findings": [
+      {
+        "id": "ARCH-022",
+        "severity": "info",
+        "title": "Clean env variable naming with VF_ prefix",
+        "description": "All application-specific environment variables use a VF_ prefix (VF_STUDIO_MODE, VF_ADMIN_OPS_MODE, etc.), making them easily identifiable. Variables follow documented naming conventions.",
+        "files": ["frontend/wrangler.jsonc"]
+      },
+      {
+        "id": "ARCH-023",
+        "severity": "medium",
+        "title": "Empty GCP project vars in wrangler.jsonc",
+        "description": "The GCP_PROJECT_NUMBER and GCP_PROJECT_REGION vars are declared as empty strings in wrangler.jsonc with comments pointing to secrets. However, `shared/rateLimitConfig.ts` references `VERTEX_SA_PROJECT_*` env vars, while wrangler.jsonc uses `GCP_PROJECT_*` — these naming conventions differ and could cause confusion about which vars are actually used.",
+        "files": [
+          "frontend/wrangler.jsonc",
+          "frontend/app/routes/api.v2.ai.ts"
+        ],
+        "recommendation": "Align environment variable naming conventions between wrangler.jsonc declarations and runtime access. Either use GCP_PROJECT_* everywhere or VERTEX_SA_PROJECT_* everywhere."
+      }
+    ]
+  },
+  "workerBundleSize": {
+    "findings": [
+      {
+        "id": "ARCH-024",
+        "severity": "warning",
+        "title": "Large monolithic server build",
+        "description": "The main entry point (`build/server/index.js`) bundles the entire React Router SSR application, including ALL API routes, server utilities, shared code, and dependencies (Vertex AI SDK, Stripe, better-auth, Sentry). This creates a large Worker bundle that may approach or exceed Cloudflare's 1MB uncompressed bundle size limit for Workers on the free plan. The `minify: true` flag helps but the amount of server-side code is significant.",
+        "files": ["frontend/wrangler.jsonc"],
+        "recommendation": "Consider using code splitting with lazy imports for heavy SDKs (Stripe, Vertex AI, Sentry). The `minifree` plan has a 1MB limit — verify actual bundle size with `wrangler deploy --dry-run`. If close to the limit, implement dynamic imports for infrequently used routes (admin, ai)."
+      }
+    ]
+  },
+  "securityArchitecture": {
+    "findings": [
+      {
+        "id": "ARCH-025",
+        "severity": "info",
+        "title": "Comprehensive security headers in edge middleware",
+        "description": "The `_middleware.js` applies Content-Security-Policy, X-Content-Type-Options, X-Frame-Options, HSTS, Referrer-Policy, and Permissions-Policy headers with sensible defaults. CSP has fallback policies for HTML vs non-HTML responses.",
+        "files": ["frontend/functions/_middleware.js"]
+      },
+      {
+        "id": "ARCH-026",
+        "severity": "info",
+        "title": "Turnstile bot protection in auth route",
+        "description": "The `api.auth.ts` route implements Cloudflare Turnstile verification on sign-up/sign-in, with graceful degradation when the secret key is not configured.",
+        "files": ["frontend/app/routes/api.auth.ts"]
+      },
+      {
+        "id": "ARCH-027",
+        "severity": "low",
+        "title": "SQL injection risk in backup cron worker",
+        "description": "The backup cron (workers/backup-cron.ts) directly interpolates table names into SQL queries (`SELECT * FROM ${table}`). While the table names are from a const array, the pattern is unsafe if the array is ever modified to include user input.",
+        "files": ["workers/backup-cron.ts"],
+        "recommendation": "Use parameterized queries with table names validated against a whitelist. Consider using Drizzle or Kysely for type-safe queries."
+      }
+    ]
+  },
+  "observability": {
+    "findings": [
+      {
+        "id": "ARCH-028",
+        "severity": "info",
+        "title": "Structured JSON logging in production",
+        "description": "Production log lines are emitted as JSON for Logpush ingestion, while dev logs are human-readable. Logger supports namespacing, request IDs, and user context.",
+        "files": ["frontend/src/server/observability/logger.ts"]
+      },
+      {
+        "id": "ARCH-029",
+        "severity": "info",
+        "title": "Sentry integration for unhandled errors",
+        "description": "Global error handler in apiWrapper.ts attempts to report errors to Sentry via dynamic import. This is a good practice but the try/catch wrapping the import means Sentry failing to load silently degrades.",
+        "files": ["frontend/src/server/middleware/apiWrapper.ts"]
+      },
+      {
+        "id": "ARCH-030",
+        "severity": "low",
+        "title": "Health check endpoint with dependency status",
+        "description": "The ops route provides a `/api/v2/ops/health` endpoint that checks DB and KV connectivity with latency measurements. The `/api/v2/ops/contracts` endpoint documents the re-platforming migration status.",
+        "files": ["frontend/app/routes/api.v2.ops.ts"]
+      }
+    ]
+  },
+  "cacheArchitecture": {
+    "findings": [
+      {
+        "id": "ARCH-031",
+        "severity": "medium",
+        "title": "Multiple independent in-memory caches with no unified eviction",
+        "description": "At minimum 5 independent in-memory caches exist: syncCache (apiWrapper.ts), adminCache (apiWrapper.ts), memoryRateLimits (apiWrapper.ts), entitlements cache (entitlements.ts), and the server-side KV-based cache (cacheService.ts). Each manages its own size limits and eviction policies independently. The syncCache uses `Map.clear()` when exceeding 10k entries, dropping ALL cache entries at once, causing a thundering herd.",
+        "files": [
+          "frontend/src/server/middleware/apiWrapper.ts",
+          "frontend/src/server/middleware/entitlements.ts",
+          "shared/cacheService.ts"
+        ],
+        "recommendation": "Consolidate in-memory caching into a single abstraction with LRU eviction. Consider using a library like `lru-cache` with a fixed max size. The syncCache should use a size-aware eviction strategy (e.g., remove oldest entries) rather than Map.clear()."
+      }
+    ]
+  },
+  "serviceBindings": {
+    "findings": [
+      {
+        "id": "ARCH-032",
+        "severity": "warning",
+        "title": "R2 bucket access via global bindings only",
+        "description": "The R2DataLayer (shared/r2DataLayer.ts) requires callers to pass the R2 bucket binding explicitly, which is good for testability. However, most callers resolve the bucket from `globalThis.__vfRuntimeBindings` or `env.AUDIO_BUCKET` — there's no clean dependency injection pattern. The voiceClone route and other consumers obtain bucket bindings via the `ctx.env` parameter in apiWrapper, which is the recommended pattern, but some older code paths use the global.",
+        "files": [
+          "shared/r2DataLayer.ts",
+          "frontend/app/routes/api.v2.voiceClone.ts"
+        ],
+        "recommendation": "Enforce that ALL R2 access goes through the `ctx.env` context parameter from apiWrapper. Audit all call sites for global access and migrate them. Remove global binding injection entirely once migrated."
+      }
+    ]
+  },
+  "replatformingContract": {
+    "findings": [
+      {
+        "id": "ARCH-033",
+        "severity": "info",
+        "title": "Well-documented re-platforming migration status",
+        "description": "The ops route documents a comprehensive migration contract with 7 domains (account, billing, studio, library, voice-clone, admin, ops) across phases 2-7. Each domain has a status (migrating/cutover-ready) with legacy proxy fallback paths. This provides clear visibility into the migration progress.",
+        "files": ["frontend/app/routes/api.v2.ops.ts"]
+      }
+    ]
+  },
+  "priorityMatrix": [
+    {
+      "severity": "critical",
+      "count": 0,
+      "items": []
+    },
+    {
+      "severity": "high",
+      "count": 3,
+      "items": [
+        "ARCH-006 — Duplicate SSR route definitions causing inconsistency",
+        "ARCH-010 — Global state injection via globalThis (anti-pattern)",
+        "ARCH-011 — Double rate-limiting across middleware layers"
+      ]
+    },
+    {
+      "severity": "medium",
+      "count": 8,
+      "items": [
+        "ARCH-005 — No service bindings between workers",
+        "ARCH-007 — Variable shadowing bug in createRequestHandler",
+        "ARCH-012 — CORS headers applied twice",
+        "ARCH-014 — Inconsistent error handling between middleware and app layer",
+        "ARCH-018 — Duplicate plan data in api.v2.admin.ts",
+        "ARCH-019 — Edge middleware duplicates CORS origins",
+        "ARCH-021 — In-memory rate limiter has no persistence",
+        "ARCH-031 — Multiple independent in-memory caches"
+      ]
+    },
+    {
+      "severity": "low",
+      "count": 4,
+      "items": [
+        "ARCH-009 — api.auth.ts does not use apiWrapper",
+        "ARCH-016 — api.auth.ts uses raw Response.json",
+        "ARCH-027 — SQL injection risk in backup cron",
+        "ARCH-030 — Sentry import silently degrades"
+      ]
+    },
+    {
+      "severity": "warning",
+      "count": 3,
+      "items": [
+        "ARCH-020 — Rate limit config in 3 places with inconsistent values",
+        "ARCH-024 — Large monolithic server build",
+        "ARCH-032 — R2 bucket access via global bindings"
+      ]
+    },
+    {
+      "severity": "info",
+      "count": 8,
+      "items": [
+        "ARCH-001 — Hybrid Pages + Workers model",
+        "ARCH-004 — Clean worker separation",
+        "ARCH-008 — 7 API route files with consistent v2 naming",
+        "ARCH-013 — Structured logger with request IDs",
+        "ARCH-015 — Standardized API response envelope",
+        "ARCH-017 — Well-structured shared library",
+        "ARCH-025 — Comprehensive security headers",
+        "ARCH-033 — Well-documented migration contract"
+      ]
+    }
   ],
-  "score": 70
+  "keyRecommendations": [
+    {
+      "priority": 1,
+      "action": "Remove globalThis.__vfRuntimeBindings injection pattern",
+      "rationale": "Global state across Worker requests is an anti-pattern that can cause cross-request data leakage and complicates cold starts. Pass env bindings through React Router's context mechanism exclusively.",
+      "effort": "medium",
+      "risk": "medium"
+    },
+    {
+      "priority": 2,
+      "action": "Fix double rate-limiting — consolidate to single enforcement layer",
+      "rationale": "Rate limits are enforced at both edge middleware and app apiWrapper, with different keys and limits. This causes inaccurate rate tracking and diverging config. Use Cloudflare native rate limiters with software fallback only in dev.",
+      "effort": "medium",
+      "risk": "high"
+    },
+    {
+      "priority": 3,
+      "action": "Fix duplicate SSR route definitions and dead code in [[path]].js",
+      "rationale": "The variable shadowing bug in createRequestHandler causes infinite recursion if the code path is ever reached. The duplicate route definitions risk inconsistent SSR/SPA handling.",
+      "effort": "low",
+      "risk": "low"
+    },
+    {
+      "priority": 4,
+      "action": "Remove CORS from apiWrapper.ts — rely on edge middleware only",
+      "rationale": "CORS headers are set twice for API routes (edge + app layer). Remove from the app layer to reduce redundancy and header processing overhead.",
+      "effort": "low",
+      "risk": "low"
+    },
+    {
+      "priority": 5,
+      "action": "Unify rate limit configuration into a single SSOT",
+      "rationale": "Rate limits defined in 3 places (wrangler.jsonc, shared/rateLimitConfig.ts, apiWrapper.ts) have diverged (e.g., voiceClone is 15 vs 5 req/min). Use a script to generate all configs from shared/rateLimitConfig.ts.",
+      "effort": "medium",
+      "risk": "medium"
+    },
+    {
+      "priority": 6,
+      "action": "Generate edge middleware CORS list from shared SSOT during build",
+      "rationale": "The _middleware.js file hardcodes CORS origins that must stay in sync with shared/corsOrigins.ts. A build-time codegen script would eliminate the manual sync risk.",
+      "effort": "low",
+      "risk": "low"
+    },
+    {
+      "priority": 7,
+      "action": "Consolidate in-memory caches into single LRU abstraction",
+      "rationale": "5 independent caches with different eviction strategies increases complexity and risk. The syncCache's Map.clear() approach causes thundering herd on every 10k-entry overflow.",
+      "effort": "medium",
+      "risk": "low"
+    },
+    {
+      "priority": 8,
+      "action": "Migrate api.auth.ts to use the standard apiHandler wrapper",
+      "rationale": "Auth routes lack automatic CORS, body limiting, structured logging, and standardized error responses that other API routes benefit from.",
+      "effort": "medium",
+      "risk": "medium"
+    },
+    {
+      "priority": 9,
+      "action": "Replace PLAN_META in api.v2.admin.ts with imports from shared/plans.ts",
+      "rationale": "Duplicate plan data creates a second source of truth that can diverge from shared/plans.ts.",
+      "effort": "low",
+      "risk": "low"
+    },
+    {
+      "priority": 10,
+      "action": "Parameterize table names in backup-cron.ts",
+      "rationale": "SQL string interpolation, even from a const array, is a bad practice that introduces risk if the code is later modified.",
+      "effort": "low",
+      "risk": "low"
+    }
+  ],
+  "scoringBreakdown": {
+    "workerSeparation": 9,
+    "routeHandling": 5,
+    "middlewareChain": 4,
+    "sharedCodeQuality": 8,
+    "errorHandling": 7,
+    "rateLimitingArchitecture": 4,
+    "securityArchitecture": 8,
+    "observability": 7,
+    "cacheArchitecture": 5,
+    "environmentConfig": 7,
+    "overall": 7.0
+  }
 }

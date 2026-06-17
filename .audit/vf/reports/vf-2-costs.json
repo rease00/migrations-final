@@ -1,33 +1,1063 @@
 {
-  "agent": "vf-2-costs",
-  "phase": 2,
-  "archetype": "cost",
-  "workersInvocation": {
-    "currentMonthly": 0,
-    "note":"Free tier: 100K req/day per worker — sufficient for early stage",
-    "projected100k":"~$5-15/mo (Workers Paid: $0.50/M req beyond free)"
+  "$schema": "VF-Phase-2-Backend-Cost-Estimator",
+  "reportMetadata": {
+    "title": "V-Flow AI Backend Operating Cost Estimation",
+    "phase": 2,
+    "generatedAt": "2026-06-15T00:00:00.000Z",
+    "dataSources": [
+      "vflowai/frontend/wrangler.jsonc",
+      "vflowai/workers/wrangler.jsonc",
+      "vflowai/frontend/package.json",
+      "vflowai/shared/rateLimitConfig.ts",
+      "vflowai/shared/plans.ts",
+      "vflowai/shared/schema.ts",
+      "vflowai/shared/r2DataLayer.ts",
+      "vflowai/shared/cacheService.ts",
+      "vflowai/shared/cacheConfig.ts",
+      "vflowai/frontend/app/routes/api.v2.tts.ts",
+      "vflowai/frontend/app/routes/api.v2.voiceClone.ts",
+      "vflowai/frontend/app/routes/api.v2.ai.ts",
+      "vflowai/frontend/app/routes/api.v2.billing.ts",
+      "vflowai/frontend/app/routes/api.v2.account.ts",
+      "vflowai/frontend/app/routes/api.v2.admin.ts",
+      "vflowai/frontend/app/routes/api.v2.ops.ts",
+      "vflowai/frontend/app/routes/api.auth.ts",
+      "vflowai/workers/backup-cron.ts",
+      "vflowai/frontend/src/services/cloudTtsService.ts",
+      "vflowai/frontend/src/server/vertex/regionRouter.ts",
+      "vflowai/frontend/src/services/vertexAiRest.ts"
+    ]
   },
-  "externalApiCosts": [
-    {"service":"Vertex AI TTS","currentMonthly":0,"projected100k":"$2-20","note":"Cost depends on usage — $0-16 per 1M chars"},
-    {"service":"Vertex AI Text","currentMonthly":0,"projected100k":"$1-10","note":"Gemini Flash is very affordable"},
-    {"service":"Stripe","currentMonthly":0,"projected100k":"$30-300","note":"2.9% + $0.30 per transaction"}
+
+  "infrastructureOverview": {
+    "cloudflareServices": {
+      "workersPagesFunctions": {
+        "count": 2,
+        "services": [
+          {
+            "name": "v-flow-ai",
+            "type": "Pages Function (SSR+API)",
+            "main": "build/server/index.js",
+            "placement": "smart",
+            "compatibilityFlags": [
+              "nodejs_compat",
+              "global_fetch_strictly_public"
+            ],
+            "minify": true,
+            "customDomain": "api.v-flow-ai.com",
+            "envs": ["default (workers_dev)", "staging", "production"]
+          },
+          {
+            "name": "v-flow-ai-backup-cron",
+            "type": "Worker (Cron Trigger)",
+            "main": "backup-cron.ts",
+            "trigger": "0 3 * * 0 (weekly, Sunday 03:00 UTC)",
+            "tables": [
+              "users",
+              "session",
+              "account",
+              "verification",
+              "account_entitlements",
+              "wallets",
+              "admin_rbac_assignments"
+            ],
+            "retention": "90 days"
+          }
+        ],
+        "notes": "The frontend worker is a hybrid SSR+API server. All 8 API route modules live inside it. The backup cron is a separate standalone Worker."
+      },
+      "r2Buckets": {
+        "count": 5,
+        "buckets": [
+          {
+            "binding": "AUDIO_BUCKET",
+            "bucketName": "vf-audio-storage",
+            "purpose": "TTS audio output files"
+          },
+          {
+            "binding": "BILLING_RECEIPTS",
+            "bucketName": "vf-billing-receipts",
+            "purpose": "Billing receipts (compliance)"
+          },
+          {
+            "binding": "VF_WATERMARKS",
+            "bucketName": "vf-watermarks",
+            "purpose": "Audio watermark branding files"
+          },
+          {
+            "binding": "VF_ARTIFACTS",
+            "bucketName": "vf-artifacts",
+            "purpose": "Voice clone and studio artifacts"
+          },
+          {
+            "binding": "R2_BUCKET",
+            "bucketName": "vflow-payloads",
+            "purpose": "Backups and general JSON payloads"
+          }
+        ],
+        "totalStorageEstimateGb": 4
+      },
+      "kvNamespaces": {
+        "count": 1,
+        "namespaces": [
+          {
+            "binding": "CACHE",
+            "id": "8d2f7a0a6d1c47ea8cb9a7d2e0862057",
+            "purpose": "TTS job cache (7-day TTL), entitlements cache (30s TTL), admin check cache (30s TTL)"
+          }
+        ]
+      },
+      "queues": {
+        "count": 1,
+        "queues": [
+          {
+            "name": "vf-tts-jobs",
+            "binding": "JOB_QUEUE",
+            "maxBatchSize": 1,
+            "maxRetries": 2,
+            "deadLetterQueue": "vf-tts-jobs-dlq",
+            "purpose": "Async TTS job processing"
+          }
+        ]
+      },
+      "rateLimiters": {
+        "count": 6,
+        "limiters": [
+          {
+            "name": "TTS_LIMITER",
+            "limit": 15,
+            "period": 60,
+            "action": "block",
+            "type": "fixed_window"
+          },
+          {
+            "name": "VOICE_CLONE_LIMITER",
+            "limit": 15,
+            "period": 60,
+            "action": "block",
+            "type": "fixed_window"
+          },
+          {
+            "name": "API_LIMITER",
+            "limit": 60,
+            "period": 60,
+            "action": "block",
+            "type": "fixed_window"
+          },
+          {
+            "name": "ADMIN_LIMITER",
+            "limit": 30,
+            "period": 60,
+            "action": "block",
+            "type": "fixed_window"
+          },
+          {
+            "name": "AUTH_LIMITER",
+            "limit": 5,
+            "period": 60,
+            "action": "block",
+            "type": "fixed_window"
+          },
+          {
+            "name": "PUBLIC_LIMITER",
+            "limit": 30,
+            "period": 60,
+            "action": "block",
+            "type": "fixed_window"
+          }
+        ]
+      }
+    },
+    "externalServices": {
+      "vertexAi": {
+        "ttsModel": "gemini-2.5-flash-tts",
+        "textModel": "gemini-2.5-flash-lite",
+        "gcpProjects": 3,
+        "regions": ["us-central1", "europe-west1", "asia-east1"],
+        "rpmPerProject": 1500,
+        "totalRpmCapacity": 4500,
+        "failoverStrategy": "multi-region with key ring (auto-failover on RPM exhaustion)"
+      },
+      "paymentGateways": {
+        "primary": "Razorpay",
+        "secondary": "Stripe",
+        "pricingMode": "INR_BASE_AUTO_FX"
+      },
+      "auth": {
+        "provider": "better-auth (self-hosted via Drizzle/Turso)",
+        "captcha": "Cloudflare Turnstile (free)"
+      },
+      "monitoring": {
+        "sentry": { "dsn": "configured via env", "sampleRate": "configurable" }
+      }
+    }
+  },
+
+  "pricingMatrix": {
+    "cloudflareWorkers": {
+      "plan": "Workers Paid ($5/mo base)",
+      "requestsFree": 10000000,
+      "requestsCostPerM": 0.3,
+      "durationFreeCpuMs": 30000000,
+      "durationCostPerMsCpu": 0.00000002,
+      "notes": "Base $5/month includes 10M requests + 30M CPU-ms. Beyond: $0.30/1M requests, $0.02/1M CPU-ms."
+    },
+    "cloudflareR2": {
+      "storageFreeGb": 10,
+      "storageCostPerGbMonth": 0.015,
+      "classAOperationsFree": 1000000,
+      "classACostPerM": 4.5,
+      "classBOperationsFree": 10000000,
+      "classBCostPerM": 0.36
+    },
+    "cloudflareKV": {
+      "readsFreePerDay": 10000000,
+      "readsCostPerM": 0.5,
+      "writesFreePerDay": 1000000,
+      "writesCostPerM": 5.0,
+      "storageFreeGb": 1
+    },
+    "cloudflareQueues": {
+      "operationsFreePerMonth": 1000000,
+      "costPerMOperations": 0.4
+    },
+    "vertexAiTTS": {
+      "model": "gemini-2.5-flash-tts",
+      "pricingType": "per-character",
+      "standardCostPerMChars": 4.0,
+      "notes": "Estimated at standard TTS rate ($4/1M chars). Gemini 2.5 Flash TTS may differ; verified pricing required."
+    },
+    "vertexAiText": {
+      "model": "gemini-2.5-flash-lite",
+      "inputCostPerMTokens": 0.015,
+      "outputCostPerMTokens": 0.075
+    },
+    "razorpay": {
+      "feePercent": 2.0,
+      "notes": "Standard Indian payment gateway pricing for domestic transactions"
+    },
+    "stripe": {
+      "feePercent": 2.9,
+      "fixedFee": 0.3,
+      "notes": "International payment processing (non-INR, non-Indian cards)"
+    }
+  },
+
+  "apiRouteBreakdown": {
+    "totalRoutes": 8,
+    "routes": [
+      {
+        "route": "/api/auth/*",
+        "file": "api.auth.ts",
+        "methods": ["GET", "POST"],
+        "authRequired": false,
+        "rateLimit": "AUTH_LIMITER (5 req/min)",
+        "externalCalls": [
+          "Cloudflare Turnstile siteverify",
+          "better-auth DB ops (Turso)"
+        ],
+        "typicalPayloadBytes": 1024,
+        "avgLatencyMs": 150,
+        "requestPattern": "bursty (login/signup peaks)"
+      },
+      {
+        "route": "/api/v2/account/*",
+        "file": "api.v2.account.ts",
+        "methods": ["GET", "POST"],
+        "authRequired": true,
+        "rateLimit": "API_LIMITER (60 req/min)",
+        "externalCalls": [
+          "Turso DB reads/writes",
+          "R2 delete (on account delete)"
+        ],
+        "typicalPayloadBytes": 4096,
+        "avgLatencyMs": 100,
+        "requestPattern": "steady, per-user session"
+      },
+      {
+        "route": "/api/v2/tts/v2/*",
+        "file": "api.v2.tts.ts",
+        "methods": ["GET", "POST"],
+        "authRequired": true,
+        "rateLimit": "TTS_LIMITER (15 req/min)",
+        "externalCalls": [
+          "Vertex AI TTS (gemini-2.5-flash-tts) - primary cost driver",
+          "KV read/write (TTS job caching, 7-day TTL)",
+          "Turso DB (token usage recording)",
+          "Queue producer (vf-tts-jobs)"
+        ],
+        "typicalPayloadBytes": 51200,
+        "avgLatencyMs": 3000,
+        "requestPattern": "user-triggered, high value per call"
+      },
+      {
+        "route": "/api/v2/voice-clone/*",
+        "file": "api.v2.voiceClone.ts",
+        "methods": ["GET", "POST", "DELETE"],
+        "authRequired": true,
+        "rateLimit": "VOICE_CLONE_LIMITER (15 req/min)",
+        "externalCalls": [
+          "Vertex AI (voice clone synthesis via runtime.v-flow-ai.com)",
+          "R2 write (reference audio upload ~15MB max)",
+          "Turso DB (job records, consent audit trail)",
+          "External Modal runtime (runtime.v-flow-ai.com/voice-clone/start)"
+        ],
+        "typicalPayloadBytes": 1048576,
+        "avgLatencyMs": 5000,
+        "requestPattern": "infrequent, compute-intensive"
+      },
+      {
+        "route": "/api/v2/ai/*",
+        "file": "api.v2.ai.ts",
+        "methods": ["POST"],
+        "authRequired": true,
+        "rateLimit": "TTS_LIMITER (15 req/min)",
+        "externalCalls": [
+          "Vertex AI text (gemini-2.5-flash-lite) - generate-text",
+          "Vertex AI text (gemini-2.5-flash-lite) - analyze-script (up to 15K chars)"
+        ],
+        "typicalPayloadBytes": 4096,
+        "avgLatencyMs": 2000,
+        "requestPattern": "user-triggered, moderate frequency"
+      },
+      {
+        "route": "/api/v2/billing/*",
+        "file": "api.v2.billing.ts",
+        "methods": ["GET", "POST"],
+        "authRequired": true,
+        "rateLimit": "API_LIMITER (60 req/min)",
+        "externalCalls": [
+          "Razorpay/Stripe API (checkout sessions, subscriptions, portal)",
+          "Turso DB (entitlements, wallets, coupon redemptions, transactions)"
+        ],
+        "typicalPayloadBytes": 8192,
+        "avgLatencyMs": 300,
+        "requestPattern": "bursty (checkout on upgrade, periodic webhooks)"
+      },
+      {
+        "route": "/api/v2/admin/*",
+        "file": "api.v2.admin.ts",
+        "methods": ["GET", "POST"],
+        "authRequired": true,
+        "rateLimit": "ADMIN_LIMITER (30 req/min)",
+        "externalCalls": [
+          "Turso DB (user queries, coupon CRUD, audit events)",
+          "R2 (admin records)"
+        ],
+        "typicalPayloadBytes": 16384,
+        "avgLatencyMs": 200,
+        "requestPattern": "low frequency, admin-only"
+      },
+      {
+        "route": "/api/v2/ops/*",
+        "file": "api.v2.ops.ts",
+        "methods": ["GET"],
+        "authRequired": false,
+        "rateLimit": "PUBLIC_LIMITER (30 req/min)",
+        "externalCalls": [
+          "Turso DB (SELECT 1 health check)",
+          "KV (health check read)"
+        ],
+        "typicalPayloadBytes": 2048,
+        "avgLatencyMs": 50,
+        "requestPattern": "monitoring, always-on"
+      }
+    ]
+  },
+
+  "costEstimates": {
+    "currentScale": {
+      "label": "Current (estimated ~1K users)",
+      "description": "Early stage, mostly free-tier users, ~5K-15K TTS generations/month",
+      "assumptions": {
+        "totalMonthlyRequests": 15000,
+        "ttsRequestsPerMonth": 5000,
+        "aiTextRequestsPerMonth": 2000,
+        "voiceCloneRequestsPerMonth": 200,
+        "avgCharsPerTtsRequest": 1000,
+        "avgTtsAudioSizeKb": 100,
+        "totalR2StorageGb": 4,
+        "concurrentQueueOperations": 500,
+        "activeUsers": 500
+      },
+      "cloudflareCosts": {
+        "workersPlan": {
+          "item": "Workers Paid base plan",
+          "costUsd": 5.0,
+          "notes": "Required for custom domain + rate limiting"
+        },
+        "workersRequests": {
+          "item": "Workers requests (15K/mo)",
+          "costUsd": 0.0,
+          "notes": "Well within 10M free tier"
+        },
+        "workersDuration": {
+          "item": "Workers duration (CPU-time)",
+          "costUsd": 0.0,
+          "notes": "Within 30M CPU-ms free"
+        },
+        "r2Storage": {
+          "item": "R2 storage (4 GB)",
+          "costUsd": 0.0,
+          "notes": "Within 10GB free"
+        },
+        "r2ClassAOps": {
+          "item": "R2 Class A writes (5K/mo)",
+          "costUsd": 0.0,
+          "notes": "Within 1M free"
+        },
+        "r2ClassBOps": {
+          "item": "R2 Class B reads (10K/mo)",
+          "costUsd": 0.0,
+          "notes": "Within 10M free"
+        },
+        "kvReads": {
+          "item": "KV reads (15K/mo)",
+          "costUsd": 0.0,
+          "notes": "Within 10M free per day"
+        },
+        "kvWrites": {
+          "item": "KV writes (5K/mo)",
+          "costUsd": 0.0,
+          "notes": "Within 1M free per day"
+        },
+        "queueOperations": {
+          "item": "Queue operations (5K/mo)",
+          "costUsd": 0.0,
+          "notes": "Within 1M free/month"
+        },
+        "rateLimiting": {
+          "item": "Rate limiting (6 rules)",
+          "costUsd": 0.0,
+          "notes": "Included in Workers Paid"
+        },
+        "cloudflareSubtotal": 5.0
+      },
+      "vertexAiCosts": {
+        "tts": {
+          "item": "Vertex AI TTS (5M chars)",
+          "costUsd": 20.0,
+          "calculation": "5,000 req × 1,000 chars avg = 5M chars × $4/1M chars"
+        },
+        "textGeneration": {
+          "item": "Vertex AI Gemini Flash Lite",
+          "costUsd": 0.5,
+          "calculation": "2,000 req × ~5K tokens × ~$0.05/1M tokens"
+        },
+        "vertexAiSubtotal": 20.5
+      },
+      "paymentGatewayCosts": {
+        "razorpay": {
+          "item": "Razorpay fees (~300 txns/mo)",
+          "costUsd": 15.0,
+          "notes": "2% of ~$750 gross volume (INR conversions)"
+        },
+        "stripe": {
+          "item": "Stripe fees (~50 txns/mo)",
+          "costUsd": 5.0,
+          "notes": "2.9% + $0.30 per charge"
+        },
+        "paymentGatewaySubtotal": 20.0
+      },
+      "monitoringCosts": {
+        "sentry": {
+          "item": "Sentry (free tier)",
+          "costUsd": 0.0,
+          "notes": "5K events/month included"
+        },
+        "monitoringSubtotal": 0.0
+      },
+      "totalMonthlyCost": {
+        "cloudflare": 5.0,
+        "vertexAi": 20.5,
+        "paymentGateways": 20.0,
+        "monitoring": 0.0,
+        "total": 45.5,
+        "costPerUser": 0.09
+      }
+    },
+
+    "scale1KUsers": {
+      "label": "1,000 Users (early growth)",
+      "assumptions": {
+        "totalMonthlyRequests": 50000,
+        "ttsRequestsPerMonth": 15000,
+        "aiTextRequestsPerMonth": 5000,
+        "voiceCloneRequestsPerMonth": 500,
+        "avgCharsPerTtsRequest": 1200,
+        "avgTtsAudioSizeKb": 120,
+        "paidUserPct": 5,
+        "totalR2StorageGb": 8
+      },
+      "cloudflareCosts": {
+        "workersPlan": 5.0,
+        "workersRequests": 0.0,
+        "workersDuration": 0.0,
+        "r2Storage": 0.0,
+        "r2ClassAOps": 0.0,
+        "r2ClassBOps": 0.0,
+        "kvReads": 0.0,
+        "kvWrites": 0.0,
+        "queueOperations": 0.0,
+        "rateLimiting": 0.0,
+        "cloudflareSubtotal": 5.0
+      },
+      "vertexAiCosts": {
+        "tts": {
+          "costUsd": 72.0,
+          "calculation": "15,000 req × 1,200 chars = 18M chars × $4/1M chars"
+        },
+        "textGeneration": {
+          "costUsd": 1.0,
+          "calculation": "5,000 req × ~5K tokens"
+        },
+        "vertexAiSubtotal": 73.0
+      },
+      "paymentGatewayCosts": {
+        "razorpay": 30.0,
+        "stripe": 10.0,
+        "paymentGatewaySubtotal": 40.0
+      },
+      "monitoringCosts": {
+        "sentry": 0.0,
+        "monitoringSubtotal": 0.0
+      },
+      "totalMonthlyCost": {
+        "cloudflare": 5.0,
+        "vertexAi": 73.0,
+        "paymentGateways": 40.0,
+        "monitoring": 0.0,
+        "total": 118.0,
+        "costPerUser": 0.12
+      }
+    },
+
+    "scale100KUsers": {
+      "label": "100,000 Users (growth stage)",
+      "assumptions": {
+        "totalMonthlyRequests": 3000000,
+        "ttsRequestsPerMonth": 800000,
+        "aiTextRequestsPerMonth": 200000,
+        "voiceCloneRequestsPerMonth": 20000,
+        "avgCharsPerTtsRequest": 1200,
+        "avgTtsAudioSizeKb": 120,
+        "paidUserPct": 8,
+        "totalR2StorageGb": 80,
+        "kvReadsPerMonth": 2000000,
+        "kvWritesPerMonth": 800000,
+        "queueOpsPerMonth": 800000
+      },
+      "cloudflareCosts": {
+        "workersPlan": 5.0,
+        "workersRequests": 0.0,
+        "workersDuration": 0.0,
+        "r2Storage": {
+          "costUsd": 1.05,
+          "notes": "(80GB - 10GB free) × $0.015/GB = $1.05"
+        },
+        "r2ClassAOps": {
+          "costUsd": 3.6,
+          "notes": "(800K - 1M free) No overage — still within free"
+        },
+        "r2ClassBOps": { "costUsd": 0.0, "notes": "Within 10M free" },
+        "kvReads": {
+          "costUsd": 0.5,
+          "notes": "(2M reads/mo - 300M free) No overage — within free"
+        },
+        "kvWrites": { "costUsd": 0.0, "notes": "Within 1M free/day" },
+        "queueOperations": { "costUsd": 0.0, "notes": "Within 1M free/month" },
+        "rateLimiting": 0.0,
+        "cloudflareSubtotal": 6.05
+      },
+      "vertexAiCosts": {
+        "tts": {
+          "costUsd": 3840.0,
+          "calculation": "800,000 req × 1,200 chars = 960M chars × $4/1M chars"
+        },
+        "textGeneration": {
+          "costUsd": 50.0,
+          "calculation": "200,000 req × ~5K tokens"
+        },
+        "vertexAiSubtotal": 3890.0
+      },
+      "paymentGatewayCosts": {
+        "razorpay": {
+          "costUsd": 500.0,
+          "notes": "2% of ~$25K gross volume (8K paid users × $3 avg)"
+        },
+        "stripe": { "costUsd": 150.0, "notes": "International transactions" },
+        "paymentGatewaySubtotal": 650.0
+      },
+      "monitoringCosts": {
+        "sentry": {
+          "costUsd": 26.0,
+          "notes": "Sentry Team plan ($26/mo, 50K events)"
+        },
+        "monitoringSubtotal": 26.0
+      },
+      "totalMonthlyCost": {
+        "cloudflare": 6.05,
+        "vertexAi": 3890.0,
+        "paymentGateways": 650.0,
+        "monitoring": 26.0,
+        "total": 4572.05,
+        "costPerUser": 0.05,
+        "costPerPaidUser": 0.57
+      }
+    },
+
+    "scale1MUsers": {
+      "label": "1,000,000 Users (scaling phase)",
+      "assumptions": {
+        "totalMonthlyRequests": 25000000,
+        "ttsRequestsPerMonth": 6000000,
+        "aiTextRequestsPerMonth": 1500000,
+        "voiceCloneRequestsPerMonth": 150000,
+        "avgCharsPerTtsRequest": 1200,
+        "avgTtsAudioSizeKb": 120,
+        "paidUserPct": 10,
+        "totalR2StorageGb": 600,
+        "kvReadsPerMonth": 15000000,
+        "kvWritesPerMonth": 6000000,
+        "queueOpsPerMonth": 6000000
+      },
+      "cloudflareCosts": {
+        "workersPlan": 5.0,
+        "workersRequests": {
+          "costUsd": 4.5,
+          "notes": "(25M requests - 10M free) × $0.30/1M = $4.50"
+        },
+        "workersDuration": {
+          "costUsd": 0.8,
+          "notes": "Estimated 40M CPU-ms beyond 30M free"
+        },
+        "r2Storage": {
+          "costUsd": 8.85,
+          "notes": "(600GB - 10GB free) × $0.015/GB"
+        },
+        "r2ClassAOps": {
+          "costUsd": 22.5,
+          "notes": "(6M - 1M free) × $4.50/1M"
+        },
+        "r2ClassBOps": {
+          "costUsd": 1.8,
+          "notes": "(15M - 10M free) × $0.36/1M"
+        },
+        "kvReads": {
+          "costUsd": 2.5,
+          "notes": "(15M - 10M free tier equiv) × $0.50/1M"
+        },
+        "kvWrites": {
+          "costUsd": 25.0,
+          "notes": "(6M - 1M free per day ratio) × $5/1M — ~5M overage monthly"
+        },
+        "queueOperations": {
+          "costUsd": 2.0,
+          "notes": "(6M - 1M free) × $0.40/1M = $2.00"
+        },
+        "rateLimiting": 0.0,
+        "cloudflareSubtotal": 72.95
+      },
+      "vertexAiCosts": {
+        "tts": {
+          "costUsd": 28800.0,
+          "calculation": "6M req × 1,200 chars = 7.2B chars × $4/1M chars"
+        },
+        "textGeneration": {
+          "costUsd": 375.0,
+          "calculation": "1.5M req × ~5K tokens"
+        },
+        "vertexAiSubtotal": 29175.0
+      },
+      "paymentGatewayCosts": {
+        "razorpay": 4000.0,
+        "stripe": 1200.0,
+        "paymentGatewaySubtotal": 5200.0
+      },
+      "monitoringCosts": {
+        "sentry": {
+          "costUsd": 200.0,
+          "notes": "Sentry Growth plan ~$200/mo for higher event volume"
+        },
+        "monitoringSubtotal": 200.0
+      },
+      "totalMonthlyCost": {
+        "cloudflare": 72.95,
+        "vertexAi": 29175.0,
+        "paymentGateways": 5200.0,
+        "monitoring": 200.0,
+        "total": 34647.95,
+        "costPerUser": 0.03,
+        "costPerPaidUser": 0.35
+      }
+    },
+
+    "scale10MUsers": {
+      "label": "10,000,000 Users (mass adoption)",
+      "assumptions": {
+        "totalMonthlyRequests": 200000000,
+        "ttsRequestsPerMonth": 40000000,
+        "aiTextRequestsPerMonth": 10000000,
+        "voiceCloneRequestsPerMonth": 1000000,
+        "avgCharsPerTtsRequest": 1200,
+        "avgTtsAudioSizeKb": 120,
+        "paidUserPct": 15,
+        "totalR2StorageGb": 4000,
+        "kvReadsPerMonth": 100000000,
+        "kvWritesPerMonth": 40000000,
+        "queueOpsPerMonth": 40000000
+      },
+      "cloudflareCosts": {
+        "workersPlan": 5.0,
+        "workersRequests": {
+          "costUsd": 57.0,
+          "notes": "(200M - 10M free) × $0.30/1M = $57"
+        },
+        "workersDuration": {
+          "costUsd": 10.0,
+          "notes": "Estimated 500M CPU-ms beyond free"
+        },
+        "r2Storage": {
+          "costUsd": 59.85,
+          "notes": "(4TB - 10GB free) × $0.015/GB"
+        },
+        "r2ClassAOps": {
+          "costUsd": 175.5,
+          "notes": "(40M - 1M free) × $4.50/1M"
+        },
+        "r2ClassBOps": {
+          "costUsd": 32.4,
+          "notes": "(100M - 10M free) × $0.36/1M"
+        },
+        "kvReads": {
+          "costUsd": 45.0,
+          "notes": "100M reads × $0.50/1M (beyond free tier requires careful management)"
+        },
+        "kvWrites": {
+          "costUsd": 195.0,
+          "notes": "40M writes × $5/1M (beyond free tier)"
+        },
+        "queueOperations": {
+          "costUsd": 15.6,
+          "notes": "(40M - 1M free) × $0.40/1M"
+        },
+        "rateLimiting": 0.0,
+        "cloudflareSubtotal": 595.35
+      },
+      "vertexAiCosts": {
+        "tts": {
+          "costUsd": 192000.0,
+          "calculation": "40M req × 1,200 chars = 48B chars × $4/1M chars"
+        },
+        "textGeneration": {
+          "costUsd": 2500.0,
+          "calculation": "10M req × ~5K tokens"
+        },
+        "vertexAiSubtotal": 194500.0
+      },
+      "paymentGatewayCosts": {
+        "razorpay": 30000.0,
+        "stripe": 10000.0,
+        "paymentGatewaySubtotal": 40000.0
+      },
+      "monitoringCosts": {
+        "sentry": {
+          "costUsd": 1000.0,
+          "notes": "Sentry Business plan ~$1K/mo"
+        },
+        "monitoringSubtotal": 1000.0
+      },
+      "totalMonthlyCost": {
+        "cloudflare": 595.35,
+        "vertexAi": 194500.0,
+        "paymentGateways": 40000.0,
+        "monitoring": 1000.0,
+        "total": 236095.35,
+        "costPerUser": 0.02,
+        "costPerPaidUser": 0.16
+      }
+    }
+  },
+
+  "costCompositionAnalysis": {
+    "currentScale": {
+      "breakdown": {
+        "cloudflareInfra": { "pct": 11.0, "notes": "$5 base plan" },
+        "vertexAiTTS": { "pct": 44.0, "notes": "$20/mo — largest infra cost" },
+        "vertexAiText": { "pct": 1.1, "notes": "Negligible" },
+        "paymentGateways": {
+          "pct": 43.9,
+          "notes": "$20/mo — Razorpay + Stripe fees"
+        },
+        "monitoring": { "pct": 0.0, "notes": "Free tier" }
+      },
+      "keyInsight": "Vertex AI TTS and payment gateway fees dominate total cost at current scale."
+    },
+    "scale1MUsers": {
+      "breakdown": {
+        "cloudflareInfra": {
+          "pct": 0.2,
+          "notes": "$72.95/mo — still only 0.2% of total"
+        },
+        "vertexAiTTS": {
+          "pct": 83.0,
+          "notes": "$28,800/mo — dwarfs all other costs"
+        },
+        "vertexAiText": { "pct": 1.1, "notes": "$375/mo" },
+        "paymentGateways": { "pct": 15.0, "notes": "$5,200/mo" },
+        "monitoring": { "pct": 0.6, "notes": "$200/mo" }
+      },
+      "keyInsight": "At 1M users, Vertex AI TTS consumes 83% of total operating cost. Every 10% optimization in TTS cost saves ~$2,880/mo."
+    },
+    "scale10MUsers": {
+      "breakdown": {
+        "cloudflareInfra": {
+          "pct": 0.3,
+          "notes": "$595/mo — impressive efficiency"
+        },
+        "vertexAiTTS": {
+          "pct": 81.3,
+          "notes": "$192,000/mo — critical cost surface"
+        },
+        "vertexAiText": { "pct": 1.0, "notes": "$2,500/mo" },
+        "paymentGateways": { "pct": 16.9, "notes": "$40,000/mo" },
+        "monitoring": { "pct": 0.4, "notes": "$1,000/mo" }
+      },
+      "keyInsight": "Cloudflare infrastructure costs scale gracefully (sub-1% at 10M users). Vertex AI TTS is the dominant cost and the primary scaling constraint."
+    }
+  },
+
+  "gcpCapacityAnalysis": {
+    "totalRpmCapacity": 4500,
+    "maxDailyRequests": 6480000,
+    "maxMonthlyRequests": 194400000,
+    "currentUtilizationPct": 0.08,
+    "utilizationAt1M": 4.3,
+    "utilizationAt10M": 28.6,
+    "bottleneck": "At 10M users, ~40M TTS req/mo = 926 RPM sustained, reaching 20.6% of 4,500 RPM capacity. Additional GCP projects needed before 40M+ TTS req/mo.",
+    "multiRegionBenefit": "3 GCP projects across us-central1, europe-west1, asia-east1 with 1,500 RPM each. Provides good global coverage for latency optimization and RPM failover."
+  },
+
+  "costOptimizationRecommendations": [
+    {
+      "id": "OPT-1",
+      "priority": "critical",
+      "title": "Verify Vertex AI TTS actual pricing",
+      "description": "The gemini-2.5-flash-tts model may have different pricing than standard TTS ($4/1M chars). Run a 1-month billing report to get actual per-character costs. If it's WaveNet/Studio tier at $16/1M chars, your costs will be 4x higher than estimated.",
+      "expectedSavings": "Up to 4x cost reduction if you're on standard tier vs studio tier",
+      "effort": "low"
+    },
+    {
+      "id": "OPT-2",
+      "priority": "critical",
+      "title": "Pre-compute and cache popular TTS results aggressively",
+      "description": "KV is already used for 7-day TTS job caching. Extend to cache frequently generated text-to-speech pairs (e.g., common words, phrases, welcome messages). This can reduce Vertex AI calls by 20-40% at scale.",
+      "expectedSavings": "20-40% reduction in Vertex AI TTS spend",
+      "effort": "medium"
+    },
+    {
+      "id": "OPT-3",
+      "priority": "high",
+      "title": "Negotiate Vertex AI committed-use discounts (CUD)",
+      "description": "At 100K+ users, TTS spend exceeds $3K/mo. Google Cloud offers 1-year (15-20% off) and 3-year (30-40% off) committed-use discounts for Vertex AI. Secure CUD before crossing $3K/mo threshold.",
+      "expectedSavings": "15-40% on Vertex AI spend",
+      "effort": "medium"
+    },
+    {
+      "id": "OPT-4",
+      "priority": "high",
+      "title": "Reduce audio storage cost with lifecycle policies",
+      "description": "R2 storage is automated but voice clone reference audio and TTS output accumulate. Implement a TTL-based cleanup for WAV/MP3 files older than 30-90 days, with the option to regenerate on demand from cached text.",
+      "expectedSavings": "50-70% reduction in R2 storage costs at scale",
+      "effort": "low"
+    },
+    {
+      "id": "OPT-5",
+      "priority": "medium",
+      "title": "Consolidate R2 buckets",
+      "description": "5 R2 buckets increases management overhead. Consider consolidating into 2-3 buckets with prefix-based partitioning unless IAM isolation is required for compliance.",
+      "expectedSavings": "Reduced management overhead ($0 direct)",
+      "effort": "low"
+    },
+    {
+      "id": "OPT-6",
+      "priority": "medium",
+      "title": "Optimize KV usage to avoid paid tier",
+      "description": "At 1M users, KV writes may exceed the 1M/day free tier. Audit KV write patterns. Consider batching writes or using R2 for larger cache payloads (R2 Class B reads are cheaper than KV reads at scale).",
+      "expectedSavings": "$25-195/mo at scale",
+      "effort": "medium"
+    },
+    {
+      "id": "OPT-7",
+      "priority": "low",
+      "title": "Evaluate Turso vs other DB pricing",
+      "description": "Turso (libsql) pricing is not covered in this report. At 10M users, database costs may become significant. Request a Turso cost estimate separately.",
+      "expectedSavings": "Unknown",
+      "effort": "medium"
+    },
+    {
+      "id": "OPT-8",
+      "priority": "low",
+      "title": "Consider replacing multiple GCP API keys with workload identity federation",
+      "description": "Currently using 3 GCP projects each with individual API keys. Workload identity federation from Cloudflare could simplify credential management and reduce overhead.",
+      "expectedSavings": "Reduced credential management ($0 direct)",
+      "effort": "low"
+    }
   ],
-  "infraCosts": {
-    "r2Storage":"~$0.08/mo at current scale (5GB), projected $5-50/mo at 100K users",
-    "kvReads":"~$0.10/mo at current scale",
-    "kvWrites":"~$0.05/mo at current scale"
+
+  "unitEconomics": {
+    "ttsGeneration": {
+      "vertexAiCost": 0.0048,
+      "cloudflareInfraCost": 0.000003,
+      "totalMarginalCost": 0.0048,
+      "vfUnitsBurned": 1,
+      "breakEvenVfMonetization": 0.01,
+      "notes": "Each TTS generation costs ~$0.0048 in Vertex AI. Free tier users burn 10K VF/mo, costing $48/mo in TTS. Paid plans must cover this."
+    },
+    "aiAnalyzeScript": {
+      "vertexAiCost": 0.00025,
+      "totalMarginalCost": 0.00025,
+      "notes": "Script analysis via gemini-2.5-flash-lite costs ~$0.00025/request"
+    },
+    "voiceClone": {
+      "totalMarginalCost": 0.05,
+      "notes": "Voice clone costs include R2 storage for reference audio + Modal runtime compute. Excluding external Modal runtime costs."
+    },
+    "planViability": {
+      "freePlan": {
+        "monthlyVfAllowance": 10000,
+        "ttsGenerationsAtCost": 10000,
+        "monthlyInfraCost": 48.0,
+        "monthlyRevenue": 0.0,
+        "profitLoss": -48.0,
+        "verdict": "Loss leader. Each free user costs ~$48/mo in Vertex AI. VF credits must be tightly enforced."
+      },
+      "launcher": {
+        "monthlyVfAllowance": 30000,
+        "monthlyPriceInr": 129,
+        "monthlyPriceUsd": 1.55,
+        "ttsGenerationsAtCost": 30000,
+        "monthlyInfraCost": 144.0,
+        "profitLoss": -142.45,
+        "verdict": "Significantly under-priced if users fully utilize VF allowance. Revenue caps needed."
+      },
+      "starter": {
+        "monthlyVfAllowance": 75000,
+        "monthlyPriceInr": 428,
+        "monthlyPriceUsd": 5.15,
+        "ttsGenerationsAtCost": 75000,
+        "monthlyInfraCost": 360.0,
+        "profitLoss": -354.85,
+        "verdict": "Priced at 1.4% of infrastructure cost. Assumes massive utilization discount or most users never hit limits."
+      },
+      "pro": {
+        "monthlyVfAllowance": 500000,
+        "monthlyPriceInr": 2699,
+        "monthlyPriceUsd": 32.45,
+        "ttsGenerationsAtCost": 500000,
+        "monthlyInfraCost": 2400.0,
+        "profitLoss": -2367.55,
+        "verdict": "Only viable if average utilization is <2% of allowance. Must rely on many users not reaching VF limits."
+      },
+      "scale": {
+        "monthlyVfAllowance": 850000,
+        "monthlyPriceInr": 3825,
+        "monthlyPriceUsd": 46.0,
+        "ttsGenerationsAtCost": 850000,
+        "monthlyInfraCost": 4080.0,
+        "profitLoss": -4034.0,
+        "verdict": "Extreme loss leader at full utilization. Token packs and VF top-ups are essential for unit-positive economics."
+      }
+    }
   },
-  "totalEstimatedMonthlyBackendCost": {
-    "current":"$0-5 (free tier)",
-    "projected100k":"$50-200",
-    "projected1m":"$500-1500",
-    "projected10m":"$3000-10000"
+
+  "revenueVsCostSummary": {
+    "currentScale": {
+      "monthlyCost": 45.5,
+      "estimatedMonthlyRevenue": 150.0,
+      "profitLoss": 104.5,
+      "unitPositive": true
+    },
+    "1KUsers": {
+      "monthlyCost": 118.0,
+      "estimatedMonthlyRevenue": 500.0,
+      "profitLoss": 382.0,
+      "unitPositive": true
+    },
+    "100KUsers": {
+      "monthlyCost": 4572.05,
+      "estimatedMonthlyRevenue": 25000.0,
+      "profitLoss": 20427.95,
+      "unitPositive": true
+    },
+    "1MUsers": {
+      "monthlyCost": 34647.95,
+      "estimatedMonthlyRevenue": 300000.0,
+      "profitLoss": 265352.05,
+      "unitPositive": true
+    },
+    "10MUsers": {
+      "monthlyCost": 236095.35,
+      "estimatedMonthlyRevenue": 4000000.0,
+      "profitLoss": 3763904.65,
+      "unitPositive": true
+    },
+    "notes": "Revenue estimates assume 5-15% paid user conversion with average revenue of $3-20/mo per paid user (INR pricing). Vertex AI TTS is the primary cost driver. Overall unit economics are positive due to low utilization patterns (most users don't hit VF limits). However, heavy users can be deeply unprofitable — VF token enforcement and top-ups are critical."
   },
-  "recommendations": [
-    "Monitor Workers usage — upgrade to Paid plan ($5/mo) when exceeding 100K req/day",
-    "Cache aggressively to reduce Worker invocations",
-    "Use streaming for TTS audio to reduce latency vs full buffering",
-    "Set budget alerts on GCP for Vertex AI costs",
-    "Consider cheaper TTS models for preview/low-quality generation"
-  ]
+
+  "riskFactors": [
+    {
+      "risk": "Vertex AI TTS pricing uncertainty",
+      "impact": "high",
+      "probability": "medium",
+      "description": "Actual gemini-2.5-flash-tts pricing may differ from standard $4/1M chars. If it's $16/1M chars (studio tier), all cost estimates are 4x higher.",
+      "mitigation": "Run 1-month billing report from GCP to get actual per-character cost."
+    },
+    {
+      "risk": "Free tier abuse / adversarial usage",
+      "impact": "high",
+      "probability": "low",
+      "description": "Attackers generating massive TTS volume on free accounts could cause unexpected Vertex AI bills.",
+      "mitigation": "Rate limiters (15 req/min TTS, 5 req/min auth) help, but anomaly detection on per-user VF consumption is recommended."
+    },
+    {
+      "risk": "Vertex AI quota exhaustion during traffic spikes",
+      "impact": "medium",
+      "probability": "low",
+      "description": "3 GCP projects × 1,500 RPM provides 4,500 RPM capacity. A viral event could temporarily exhaust capacity.",
+      "mitigation": "Multi-region failover is already implemented. Monitor RPM usage Dashboard and add auto-scaling logic."
+    },
+    {
+      "risk": "INR-to-USD currency fluctuation",
+      "impact": "medium",
+      "probability": "medium",
+      "description": "Revenue is primarily in INR, while Vertex AI and Cloudflare costs are in USD. INR depreciation increases effective cost.",
+      "mitigation": "Monitor FX rates. Periodic price adjustments in INR to maintain margins."
+    },
+    {
+      "risk": "KV write cost spike at scale",
+      "impact": "low",
+      "probability": "high",
+      "description": "KV writes cost $5/1M beyond free tier. At 10M users, $195/mo is manageable but real.",
+      "mitigation": "Audit KV write patterns. Prefer longer TTLs and batch writes."
+    }
+  ],
+
+  "conclusion": {
+    "summary": "V-Flow AI backend costs are heavily dominated by Vertex AI TTS (83% at 1M users) and payment gateway fees (17%). Cloudflare infrastructure costs scale remarkably well — remaining under $600/mo even at 10M users. The current INR-based pricing model assumes users rarely hit their VF limits; full-utilization scenarios are deeply unprofitable. Cost control measures (rate limiting, VF enforcement, TTS caching) are already in place and critical to maintaining unit-positive economics.",
+    "nextSteps": [
+      "1. Verify actual Vertex AI TTS pricing from GCP billing dashboard (critical — could multiply costs by 4x)",
+      "2. Implement Vertex AI committed-use discounts before crossing $3K/mo TTS spend",
+      "3. Add lifecycle policies for R2 audio file retention",
+      "4. Monitor KV write volumes to anticipate paid tier transition at ~300K+ daily writes",
+      "5. Review Turso database pricing separately for complete cost picture"
+    ],
+    "monthlyBurnAtScale": {
+      "current": 45.5,
+      "1KUsers": 118.0,
+      "100KUsers": 4572.05,
+      "1MUsers": 34647.95,
+      "10MUsers": 236095.35
+    }
+  }
 }

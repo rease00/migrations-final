@@ -40,8 +40,9 @@ export function SettingsPanel({
           value={engine}
           onValueChange={(val) => onEngineChange(val as TtsEngineKey)}
           options={[
-            { value: "PRIME", label: "V FLOW AI Prime v2 (HQ)" },
-            { value: "VECTOR", label: "V FLOW AI Vector (Fast)" },
+            { value: "PRIME_V2", label: "V-Flow AI Prime v3 (Next-Gen)" },
+            { value: "PRIME", label: "V-Flow AI Prime v2 (HQ)" },
+            { value: "VECTOR", label: "V-Flow AI Vector (Fast)" },
           ]}
         />
       </div>

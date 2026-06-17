@@ -5,8 +5,8 @@ import type { Route } from "./+types/profile";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Profile | V FLOW AI" },
-    { name: "description", content: "View and edit your V FLOW AI profile." },
+    { title: "Profile | V-Flow AI" },
+    { name: "description", content: "View and edit your V-Flow AI profile." },
   ];
 }
 

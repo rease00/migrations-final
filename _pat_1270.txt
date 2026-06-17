@@ -1,0 +1,7 @@
+1269|      before: { user: beforeUser, entitlements: beforeEntitlements },
+1270|      after: { entitlements: afterEntitlements },
+1271|      meta: filterAllowedFields(input, ALLOWED_USER_FIELDS),
+1272|    });
+1273|    return Response.json({ entitlements: afterEntitlements });
+1274|  }
+1275|

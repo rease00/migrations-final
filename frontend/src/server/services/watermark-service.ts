@@ -1,22 +1,5 @@
-/**
- * Watermark Service
- *
- * Manages watermark metadata records for TTS and Voice Clone audio files.
- * Every generated audio file gets a watermark record for legal compliance,
- * content tracking, and integrity verification.
- *
- * Dependencies:
- *  - Drizzle ORM (Turso/libsql via edge HTTP client)
- *  - watermarkMetadata and watermarkBranding tables from shared schema
- *  - node:crypto for content fingerprinting
- */
-
-import { eq } from 'drizzle-orm';
 import { randomUUID, createHash } from 'node:crypto';
-import { db } from '../db/drizzleClient';
-import { watermarkMetadata, watermarkBranding } from '../db/schema';
-
-// ─── Types ──────────────────────────────────────────────────────────────
+import { getTursoClient } from '@/shared/db/client';
 
 export interface CreateWatermarkInput {
   userId: string;
@@ -56,23 +39,9 @@ export interface WatermarkBrandingRecord {
   jurisdictions: string;
 }
 
-// ─── Constants ──────────────────────────────────────────────────────────
-
-/** Default watermark expiry: 7 years from generation (legal compliance). */
 const DEFAULT_WATERMARK_EXPIRY_YEARS = 7;
-
-/** Default license ID used when none is provided. */
 const DEFAULT_LICENSE_ID = 'vf-standard-eula';
 
-// ─── Service Functions ──────────────────────────────────────────────────
-
-/**
- * Create a new watermark metadata record for a generated audio file.
- *
- * Generates a content fingerprint from the audio key and model if one is
- * not provided. The watermark is set to expire after 7 years by default
- * for legal compliance.
- */
 export async function createWatermarkRecord(
   data: CreateWatermarkInput,
 ): Promise<WatermarkRecord> {
@@ -91,7 +60,18 @@ export async function createWatermarkRecord(
       .digest('hex')
       .slice(0, 32);
 
-  const record = {
+  const db = getTursoClient();
+  await db.execute({
+    sql: `INSERT INTO watermark_metadata (id, user_id, audio_key, model, generated_at, expires_at, content_fingerprint, branding_overlay_key, branding_mix_level, license_id, verification_status, extra_json)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      id, data.userId, data.audioKey, data.model, now.toISOString(), expiresAt.toISOString(),
+      fingerprint, data.brandingOverlayKey ?? null, data.brandingMixLevel ?? 0.15,
+      data.licenseId ?? DEFAULT_LICENSE_ID, 'pending', JSON.stringify(data.extraJson ?? {})
+    ]
+  });
+
+  return {
     id,
     userId: data.userId,
     audioKey: data.audioKey,
@@ -102,95 +82,69 @@ export async function createWatermarkRecord(
     brandingOverlayKey: data.brandingOverlayKey ?? null,
     brandingMixLevel: data.brandingMixLevel ?? 0.15,
     licenseId: data.licenseId ?? DEFAULT_LICENSE_ID,
-    verificationStatus: 'pending' as const,
+    verificationStatus: 'pending',
     extraJson: JSON.stringify(data.extraJson ?? {}),
-  };
-
-  await db.insert(watermarkMetadata).values(record).run();
-
-  return {
-    ...record,
-    brandingOverlayKey: record.brandingOverlayKey,
-    verificationStatus: record.verificationStatus,
-    extraJson: record.extraJson,
   };
 }
 
-/**
- * Retrieve the watermark record associated with a given audio key.
- * Returns `null` if no watermark is found.
- */
 export async function getWatermarkByAudioKey(
   audioKey: string,
 ): Promise<WatermarkRecord | null> {
-  const row = await db
-    .select()
-    .from(watermarkMetadata)
-    .where(eq(watermarkMetadata.audioKey, audioKey))
-    .get();
-
+  const db = getTursoClient();
+  const result = await db.execute({
+    sql: 'SELECT id, user_id, audio_key, model, generated_at, expires_at, content_fingerprint, branding_overlay_key, branding_mix_level, license_id, verification_status, extra_json FROM watermark_metadata WHERE audio_key = ? LIMIT 1',
+    args: [audioKey]
+  });
+  const row = result.rows[0] as Record<string, unknown> | undefined;
   if (!row) return null;
 
   return {
-    id: row.id,
-    userId: row.userId,
-    audioKey: row.audioKey,
-    model: row.model,
-    generatedAt: row.generatedAt,
-    expiresAt: row.expiresAt,
-    contentFingerprint: row.contentFingerprint,
-    brandingOverlayKey: row.brandingOverlayKey,
-    brandingMixLevel: row.brandingMixLevel,
-    licenseId: row.licenseId,
-    verificationStatus: row.verificationStatus,
-    extraJson: row.extraJson ?? '{}',
+    id: row.id as string,
+    userId: row.user_id as string,
+    audioKey: row.audio_key as string,
+    model: row.model as string,
+    generatedAt: new Date(row.generated_at as string),
+    expiresAt: new Date(row.expires_at as string),
+    contentFingerprint: row.content_fingerprint as string,
+    brandingOverlayKey: (row.branding_overlay_key as string) ?? null,
+    brandingMixLevel: (row.branding_mix_level as number) ?? 0.15,
+    licenseId: row.license_id as string,
+    verificationStatus: row.verification_status as string,
+    extraJson: (row.extra_json as string) ?? '{}',
   };
 }
 
-/**
- * Retrieve the default watermark branding audio configuration.
- * Returns `null` if no default branding is configured.
- */
 export async function getDefaultBranding(): Promise<WatermarkBrandingRecord | null> {
-  const row = await db
-    .select()
-    .from(watermarkBranding)
-    .where(eq(watermarkBranding.isDefault, true))
-    .get();
-
+  const db = getTursoClient();
+  const result = await db.execute({
+    sql: 'SELECT id, name, audio_key, duration_seconds, default_mix_level, language, is_default, created_at, jurisdictions FROM watermark_branding WHERE is_default = 1 LIMIT 1',
+    args: []
+  });
+  const row = result.rows[0] as Record<string, unknown> | undefined;
   if (!row) return null;
 
   return {
-    id: row.id,
-    name: row.name,
-    audioKey: row.audioKey,
-    durationSeconds: row.durationSeconds,
-    defaultMixLevel: row.defaultMixLevel,
-    language: row.language ?? 'en-US',
-    isDefault: row.isDefault ?? false,
-    createdAt: row.createdAt,
-    jurisdictions: row.jurisdictions ?? '[]',
+    id: row.id as string,
+    name: row.name as string,
+    audioKey: row.audio_key as string,
+    durationSeconds: row.duration_seconds as number,
+    defaultMixLevel: row.default_mix_level as number,
+    language: (row.language as string) ?? 'en-US',
+    isDefault: (row.is_default as boolean) ?? false,
+    createdAt: new Date(row.created_at as string),
+    jurisdictions: (row.jurisdictions as string) ?? '[]',
   };
 }
 
-/**
- * Verify the integrity of a watermark by comparing the stored content
- * fingerprint with an expected value.
- *
- * Returns `true` if the fingerprints match, `false` otherwise.
- * Throws if no watermark exists for the given audio key.
- */
 export async function verifyWatermarkIntegrity(
   audioKey: string,
   expectedFingerprint: string,
 ): Promise<boolean> {
   const watermark = await getWatermarkByAudioKey(audioKey);
-
   if (!watermark) {
     throw new Error(
       `No watermark record found for audio key: ${audioKey}`,
     );
   }
-
   return watermark.contentFingerprint === expectedFingerprint;
 }

@@ -2,76 +2,100 @@
   "agent": "vf-12-cloudflare",
   "phase": 12,
   "archetype": "comprehensive",
-  "services": {
-    "pages":"Not used — Workers with assets bindings instead",
-    "workers": {
-      "count":3,
-      "names":["v-flow-ai", "v-flow-ai-landing", "v-flow-ai-studio"],
-      "runtimes":"Cloudflare Workers with React Router SSR",
-      "compatibilityDate":"2026-04-18",
-      "flags":["nodejs_compat", "global_fetch_strictly_public"]
+  "score": 68,
+  "summary": "Cloudflare setup is functional but has config drift across 3 projects and missing security headers",
+  "wranglerConfigs": [
+    {
+      "file": "frontend/wrangler.jsonc",
+      "project": "main-app",
+      "type": "Pages Functions",
+      "services": ["KV", "R2 (4 buckets)", "Rate Limiting (6)"]
     },
-    "r2": {
-      "buckets":["AUDIO_BUCKET", "BILLING_RECEIPTS", "VF_WATERMARKS", "VF_ARTIFACTS", "VF_NOVEL_STORAGE"],
-      "lifecycle":"cleanupExpiredObjects service exists for draft audio"
+    {
+      "file": "apps/landing/wrangler.jsonc",
+      "project": "landing",
+      "type": "Worker",
+      "services": ["KV"]
     },
-    "kv": {
-      "namespace":"CACHE — for rate limiting, entitlements, cached queries"
+    {
+      "file": "apps/studio/wrangler.jsonc",
+      "project": "studio",
+      "type": "Pages SPA",
+      "services": ["Rate Limiting"]
     },
-    "queues": {
-      "producer":"vf-tts-jobs",
-      "consumer":"vf-tts-jobs (max_batch_size:1, max_retries:2)",
-      "dlq":"vf-tts-jobs-dlq"
-    },
-    "rateLimiting": {
-      "bindings":["TTS_LIMITER", "VOICE_CLONE_LIMITER", "API_LIMITER", "ADMIN_LIMITER", "AUTH_LIMITER", "PUBLIC_LIMITER"]
+    {
+      "file": "infra/cloudflare/site-lock/wrangler.jsonc",
+      "project": "site-lock",
+      "type": "Worker",
+      "services": []
     }
-  },
-  "findings": {
-    "strengths": [
-      "Good use of Workers + assets bindings for SSR + static",
-      "Multi-bucket R2 strategy for different data types",
-      "Queue-based async processing with DLQ",
-      "KV cache for hot data",
-      "Rate limiting with Cloudflare native bindings",
-      "Multi-project Vertex AI regional routing",
-      "Security headers (CSP, HSTS, XFO) configured at Worker level",
-      "CORS with proper origin whitelist"
-    ],
-    "issues": [
-      "3 separate Workers increases complexity — could consolidate to 1-2",
-      "Rate limit bindings not declared in apps/studio/wrangler.jsonc",
-      "No WAF rules configured (SQL injection, XSS at edge)",
-      "No Argo Smart Routing enabled (extra cost but lower latency)",
-      "No Bot Management configured",
-      "No API Shield / Schema Validation at edge",
-      "Cache hit ratio not monitored — unknown CDN effectiveness",
-      "No Tiered Cache enabled for R2 origin",
-      "Workers env vars duplicated across 3 wrangler configs",
-      "compatibility_date from April 2026 — needs updates for latest features"
-    ]
-  },
-  "costOptimization": {
-    "currentPlan":"Free tier — Workers Free + R2 Free",
-    "recommendedPlan":"Pro ($20/mo) when exceeding 100K req/day",
-    "savingsOpportunities":[
-      "Consolidate 3 Workers → 2 to reduce invocation counts",
-      "Use Cache API more aggressively to reduce Worker invocations",
-      "Enable Brotli compression for ~20% bandwidth savings",
-      "Set R2 lifecycle policies to auto-delete old drafts"
-    ]
-  },
-  "recommendations": [
-    "Consolidate to 2 Workers (frontend/landing combined, studio separate)",
-    "Add rate limiter bindings to apps/studio/wrangler.jsonc",
-    "Enable WAF rules for SQL injection and XSS protection",
-    "Enable Brotli compression in Cloudflare dashboard",
-    "Monitor Cache hit ratio and optimize cache control headers",
-    "Set up R2 lifecycle policies for all buckets",
-    "Set up Workers analytics dashboard",
-    "Consider Tiered Cache for R2 origin acceleration",
-    "Upgrade to Pro plan ($20/mo) when usage exceeds free tier limits",
-    "Add email notification alerts for Workers errors"
   ],
-  "score": 72
+  "findings": [
+    {
+      "id": "VF12-01",
+      "severity": "HIGH",
+      "title": "Studio wrangler.jsonc has JSON syntax issue",
+      "detail": "rate_limiting block appears after closing brace of env.production — invalid JSON",
+      "file": "apps/studio/wrangler.jsonc"
+    },
+    {
+      "id": "VF12-02",
+      "severity": "HIGH",
+      "title": "Rate limiting config duplicated in 3 places",
+      "detail": "6 limiters defined in 3 wrangler.jsonc files with potential drift",
+      "files": [
+        "frontend/wrangler.jsonc",
+        "apps/landing/wrangler.jsonc",
+        "apps/studio/wrangler.jsonc"
+      ]
+    },
+    {
+      "id": "VF12-03",
+      "severity": "HIGH",
+      "title": "CORS origins defined in 5 locations with divergence",
+      "detail": "Preview origins in entry.worker.ts, X-User-Id header in _middleware.js, strict match in apiWrapper.ts — inconsistent behavior",
+      "files": [
+        "frontend/app/entry.worker.ts",
+        "frontend/functions/_middleware.js",
+        "frontend/src/server/middleware/apiWrapper.ts"
+      ]
+    },
+    {
+      "id": "VF12-04",
+      "severity": "MEDIUM",
+      "title": "GCP keys hardcoded as empty strings in wrangler",
+      "detail": "frontend/wrangler.jsonc has GCP project keys as empty string placeholders instead of secret references",
+      "file": "frontend/wrangler.jsonc"
+    },
+    {
+      "id": "VF12-05",
+      "severity": "MEDIUM",
+      "title": "Landing worker has unused R2 bindings",
+      "detail": "apps/landing/wrangler.jsonc includes R2 bindings but landing worker doesn't use R2",
+      "file": "apps/landing/wrangler.jsonc"
+    },
+    {
+      "id": "VF12-06",
+      "severity": "MEDIUM",
+      "title": "No compatibility_date set in some configs",
+      "detail": "Some wrangler configs missing compatibility_date or using old dates",
+      "files": ["apps/landing/wrangler.jsonc", "apps/studio/wrangler.jsonc"]
+    }
+  ],
+  "securityHeaders": {
+    "csp": "PRESENT (strict-dynamic with nonce)",
+    "hsts": "PRESENT (max-age not specified in code)",
+    "xFrameOptions": "PRESENT (DENY)",
+    "xContentTypeOptions": "PRESENT (nosniff)",
+    "referrerPolicy": "NOT CONFIGURED",
+    "permissionsPolicy": "PRESENT in root.tsx"
+  },
+  "positiveFindings": [
+    "CSP nonce with strict-dynamic for XSS protection",
+    "6 rate limiters configured at edge level",
+    "CORS whitelist is strict (no wildcards)",
+    "HSTS + X-Frame-Options + X-Content-Type-Options configured",
+    "4 R2 buckets properly configured with access controls",
+    "KV namespace configured for caching and rate limiting"
+  ]
 }

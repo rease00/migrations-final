@@ -13,21 +13,15 @@
     "database": "Drizzle + libsql (Turso/D1)"
   },
   "viewportBreakpoints": {
-    "mobile": {"width": 375, "height": 812, "label": "Mobile (iPhone X)"},
-    "tablet": {"width": 768, "height": 1024, "label": "Tablet (iPad)"},
-    "desktop": {"width": 1280, "height": 800, "label": "Desktop"}
+    "mobile": { "width": 375, "height": 812, "label": "Mobile (iPhone X)" },
+    "tablet": { "width": 768, "height": 1024, "label": "Tablet (iPad)" },
+    "desktop": { "width": 1280, "height": 800, "label": "Desktop" }
   },
   "authCredentials": {
     "email": "admin1@vflowai.com",
-    "password": "rease1999"
+    "password": "${ADMIN_PASSWORD}"
   },
-  "targetPages": [
-    "/",
-    "/landing",
-    "/app/login",
-    "/legal",
-    "/billing"
-  ],
+  "targetPages": ["/", "/landing", "/app/login", "/legal", "/billing"],
   "auditDir": ".audit/browser/",
   "reportsDir": ".audit/browser/reports/",
   "artifactsDir": ".audit/browser/artifacts/",

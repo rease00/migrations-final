@@ -16,29 +16,10 @@
     "src/styles/tokens.css"
   ],
   "exclude": [
-    "node_modules",
-    "app/api",
-    "app/routes",
-    "src/server/account",
-    "src/server/admin",
-    "src/server/ai",
-    "src/server/audioNovel",
-    "src/server/billing",
-    "src/server/jobs",
-    "src/server/library",
-    "src/server/ops",
-    "src/server/publishing",
-    "src/server/replatform",
-    "src/server/studio",
-    "src/server/support",
-    "src/server/tts",
-    "src/server/voiceClone",
-    "src/server/workers",
-    "src/server/bookDiscovery.ts",
-    // Firebase removed
-    "src/server/vertexTextService.ts",
-    "src/shared/api/proxyBackendRequest.ts",
-    "src/shared/auth/apiAuthMiddleware.ts",
-    "src/features/landing/landingMetadata.ts"
+    "node_modules"
+    // Schema imports drizzle-orm/sqlite-core which is backend-only.
+    // Server code is INCLUDED here for CI typechecking. For client-only
+    // typechecking that excludes server code, use tsconfig.vite.json directly
+    // (tsconfig.ci.json extends this and adds server code).
   ]
 }

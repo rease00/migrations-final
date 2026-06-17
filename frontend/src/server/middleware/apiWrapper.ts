@@ -1,52 +1,28 @@
-import { type LoaderFunctionArgs, type ActionFunctionArgs } from 'react-router';
-import { db } from '../db/drizzleClient';
-import { auth } from '../auth/better-auth';
-import { getCachedEntitlements, buildEntitlements, type CachedEntitlements } from './entitlements';
-import { userProfiles, wallets, monthlyTokens } from '../db/schema';
-import { upsertUserProfileWithVersion } from '../account/service';
-import { eq, and, sql } from 'drizzle-orm';
-import { SUBSCRIPTION_PLANS } from '../../../../shared/plans';
-import { getLimiterLimit, getLimiterDisplayName, getLimiterPeriod } from '@/server/rateLimitConfig';
+import { type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
+import { auth } from "../auth/better-auth";
+import {
+  getCachedEntitlements,
+  buildEntitlements,
+  type CachedEntitlements,
+} from "./entitlements";
+import { upsertUserProfileWithVersion } from "../account/service";
+// Rate limiting handled by in-memory sliding window in functions/_middleware.js
+import { getTursoClient } from "@/shared/db/client";
+import { buildCorsHeaders } from "@/shared/corsOrigins";
+import { createLogger, generateRequestId } from "../observability/logger";
+import { respond, respondError, ErrorCode } from "./response";
+import { RequestValidationError } from "../validation/requestSchemas";
+import { sanitizeError } from "@/shared/utils/sanitizeError";
+import { creditSignupBonus } from "@/services/signupBonusService";
+import { sendEmail } from "../email/service";
+import { renderTosAcceptanceEmail } from "../email/templates";
+import { getCached } from "@/shared/cacheService";
+import { getKv } from "@/shared/kv";
 
-// SECURITY: Whitelist of allowed origins for CORS. Wildcard '*' is never used
-// because it allows any website to make authenticated requests to the API
-// when the browser includes credentials. The list is intentionally strict.
-const ALLOWED_CORS_ORIGINS: readonly string[] = [
-  'https://v-flow-ai.com',
-  'https://www.v-flow-ai.com',
-  'https://app.v-flow-ai.com',
-  'https://staging.v-flow-ai.com',
-  'http://localhost:3000',
-  'http://localhost:3100',
-  'http://localhost:3101',
-  'http://localhost:3102',
-  'http://localhost:3103',
-  'http://127.0.0.1:3000',
-  'http://127.0.0.1:3100',
-  'http://127.0.0.1:3101',
-  'http://127.0.0.1:3102',
-  'http://127.0.0.1:3103',
-];
+const log = createLogger("api.handler");
 
-const isOriginAllowed = (origin: string): boolean => {
-  if (!origin) return false;
-  // SECURITY: Exact match against whitelist only. Wildcard patterns
-  // (*.vercel.app, *.pages.dev) removed — subdomain takeover risk.
-  return ALLOWED_CORS_ORIGINS.includes(origin);
-};
-
-export const buildCorsHeaders = (request: Request): Record<string, string> => {
-  const requestOrigin = request.headers.get('origin') || '';
-  const fallbackOrigin = ALLOWED_CORS_ORIGINS[0] ?? 'https://v-flow-ai.com';
-  const allowOrigin: string = isOriginAllowed(requestOrigin) ? requestOrigin : fallbackOrigin;
-  return {
-    'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Credentials': 'true',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
-    'Vary': 'Origin',
-  };
-};
+// Re-export buildCorsHeaders so existing consumers of this module are unaffected.
+export { buildCorsHeaders } from "@/shared/corsOrigins";
 
 export interface ApiUserContext {
   uid: string;
@@ -60,29 +36,69 @@ export interface ApiUserContext {
 const syncCache = new Map<string, number>();
 const SYNC_CACHE_TTL = 300_000;
 
-function rateLimitResponse(request: Request, name: string, limit: number, retryAfter: number): Response {
-  return new Response(JSON.stringify({
-    error: `${name} rate limit exceeded`,
-    limit,
-    remaining: 0,
-    retryAfterSeconds: Math.ceil(retryAfter),
-  }), {
-    status: 429,
-    headers: {
-      'Content-Type': 'application/json',
-      ...buildCorsHeaders(request),
-    }
-  });
-}
+// FIXNEW-21: KV-backed cache for admin check with 30s TTL
+// Falls back to in-memory Map when KV is unavailable.
+const adminCache = new Map<string, { isAdmin: boolean; expiresAt: number }>();
+const ADMIN_CACHE_TTL_MS = 30_000;
 
-// Helper to check if a user is an admin
 async function checkIsAdmin(uid: string): Promise<boolean> {
-  const row = await db.select({ role: userProfiles.role, isAdmin: userProfiles.isAdmin })
-    .from(userProfiles).where(eq(userProfiles.uid, uid)).get();
-  if (!row) return false;
-  if (row.isAdmin === true) return true;
-  if (String(row.role ?? '').trim().toLowerCase() === 'admin') return true;
-  return false;
+  // Try KV first — globally shared, survives cold starts
+  const kv = getKv();
+  if (kv) {
+    return getCached(kv, `cache:admin:${uid}`, 30, async () => {
+      const db = getTursoClient();
+      const result = await db.execute({
+        sql: "SELECT role, is_admin FROM user_profiles WHERE uid = ? LIMIT 1",
+        args: [uid],
+      });
+      const row = result.rows[0] as
+        | { role?: string; is_admin?: number | boolean }
+        | undefined;
+      return row
+        ? (row.is_admin === true ||
+            row.is_admin === 1 ||
+            String(row.role ?? "")
+              .trim()
+              .toLowerCase() === "admin")
+        : false;
+    });
+  }
+
+  // Fallback: in-memory cache
+  const cached = adminCache.get(uid);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.isAdmin;
+  }
+
+  // Fall through to DB query (original logic)
+  const db = getTursoClient();
+  const result = await db.execute({
+    sql: "SELECT role, is_admin FROM user_profiles WHERE uid = ? LIMIT 1",
+    args: [uid],
+  });
+  const row = result.rows[0] as
+    | { role?: string; is_admin?: number | boolean }
+    | undefined;
+  const isAdmin = row
+    ? row.is_admin === true ||
+      row.is_admin === 1 ||
+      String(row.role ?? "")
+        .trim()
+        .toLowerCase() === "admin"
+    : false;
+
+  // Cache result
+  adminCache.set(uid, { isAdmin, expiresAt: Date.now() + ADMIN_CACHE_TTL_MS });
+
+  // Evict stale entries occasionally
+  if (adminCache.size > 10_000) {
+    const now = Date.now();
+    for (const [key, val] of adminCache) {
+      if (val.expiresAt <= now) adminCache.delete(key);
+    }
+  }
+
+  return isAdmin;
 }
 
 /**
@@ -94,56 +110,56 @@ async function checkIsAdmin(uid: string): Promise<boolean> {
 const parseBypassUids = (raw: string | undefined): Set<string> => {
   const set = new Set<string>();
   if (!raw) return set;
-  for (const part of raw.split(',')) {
+  for (const part of raw.split(",")) {
     const trimmed = part.trim();
     if (trimmed) set.add(trimmed);
   }
   return set;
 };
 
-/**
- * Rate-limit a key against a Cloudflare native `[[rate_limiting]]` binding.
- * Returns `null` on success, or a `Response` (429) if the limit is exceeded.
- * If the binding is missing the function returns `null` (fail open) — but
- * `wrangler.jsonc` declares these bindings, so missing values indicate a
- * deployment misconfiguration that should fail loudly.
- */
-const checkNativeRateLimit = async (
-  env: Record<string, unknown> | undefined,
-  bindingName: string,
-  key: string,
-  request: Request,
-  corsHeaders: Record<string, string>,
-): Promise<Response | null> => {
-  const limiter = (env as Record<string, any> | undefined)?.[bindingName] as
-    | { limit?: (opts: { key: string }) => Promise<{ success: boolean }> }
-    | undefined;
-  if (!limiter || typeof limiter.limit !== 'function') {
-    // Misconfiguration: log and fail open with a sentinel. This should never
-    // happen in production; it would mean the binding was removed from
-    // `wrangler.jsonc` without removing the call site.
-    console.error(`[rateLimit] CF native binding "${bindingName}" missing — fail open`);
-    return null;
-  }
-  const result = await limiter.limit({ key });
-  if (!result.success) {
-    return rateLimitResponse(request, getLimiterDisplayName(bindingName), getLimiterLimit(bindingName), getLimiterPeriod(bindingName));
-  }
-  return null;
-};
-
 // Wrapper option config
 export interface HandlerOptions {
   bypassAuth?: boolean;
-  rateLimitType?: 'tts' | 'vc' | 'admin' | 'general' | 'none';
   enforceTokenLimit?: boolean;
+  /** Max request body size in bytes. Defaults to 1 MB. Routes handling
+   *  large uploads (e.g. audio) should override to 15 * 1024 * 1024. */
+  maxBodyBytes?: number;
+}
+
+/**
+ * Validate that mutation requests (POST/PUT/PATCH) include a Content-Type
+ * header with application/json or multipart/form-data. Returns a 415
+ * response if validation fails, null otherwise.
+ */
+function validateContentType(request: Request): Response | null {
+  const method = request.method.toUpperCase();
+  if (method === "POST" || method === "PUT" || method === "PATCH") {
+    const contentType = request.headers.get("content-type") || "";
+    if (
+      !contentType.includes("application/json") &&
+      !contentType.includes("multipart/form-data")
+    ) {
+      return respondError(
+        "Unsupported Media Type. Expected Content-Type: application/json or multipart/form-data",
+        415,
+        undefined,
+        ErrorCode.UNSUPPORTED_MEDIA_TYPE,
+      );
+    }
+  }
+  return null;
 }
 
 export interface ApiHandlerContext {
   /** Worker env bindings (R2, KV, Queue, RateLimit, secrets). */
   env: Record<string, unknown>;
   /** Worker execution context (for `ctx.waitUntil`). */
-  ctx: { waitUntil: (promise: Promise<unknown>) => void; passThroughOnException: () => void } | undefined;
+  ctx:
+    | {
+        waitUntil: (promise: Promise<unknown>) => void;
+        passThroughOnException: () => void;
+      }
+    | undefined;
 }
 
 export function apiHandler(
@@ -153,19 +169,46 @@ export function apiHandler(
     params: Record<string, string> | undefined,
     ctx: ApiHandlerContext,
   ) => Promise<Response>,
-  options: HandlerOptions = {}
+  options: HandlerOptions = {},
 ) {
-  return async ({ request, params, context }: LoaderFunctionArgs | ActionFunctionArgs): Promise<Response> => {
+  return async ({
+    request,
+    params,
+    context,
+  }: LoaderFunctionArgs | ActionFunctionArgs): Promise<Response> => {
     // ── 1. Setup CORS Headers ──
     const corsHeaders = buildCorsHeaders(request);
 
-    if (request.method === 'OPTIONS') {
+    if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
     // Pull env from the per-request context. React Router forwards whatever
-    // `entry.worker.ts` passes via the second arg of `handleRequest`.
-    const env = ((context as { env?: Record<string, unknown> })?.env ?? {}) as Record<string, unknown>;
+    // `functions/[[path]].ts` passes via the second arg of `handleRequest`.
+    const env = ((context as { env?: Record<string, unknown> })?.env ??
+      {}) as Record<string, unknown>;
+
+    // ── 1.5 Content-Type Validation ──
+    const contentTypeError = validateContentType(request);
+    if (contentTypeError) return contentTypeError;
+
+    // ── 2. Request Body Size Limit ──
+    const contentLength = parseInt(
+      request.headers.get("content-length") || "0",
+      10,
+    );
+    const MAX_BODY_BYTES = options.maxBodyBytes ?? 1 * 1024 * 1024; // 1 MB default
+    if (contentLength > MAX_BODY_BYTES) {
+      return respondError(
+        "Request body too large. Maximum size is 1 MB.",
+        413,
+        undefined,
+        ErrorCode.CONTENT_TOO_LARGE,
+      );
+    }
+
+    const requestId = generateRequestId();
+    let reqLog = log.withRequestId(requestId);
 
     try {
       let userContext: ApiUserContext | undefined;
@@ -177,22 +220,40 @@ export function apiHandler(
         });
 
         if (!session || !session.user) {
-          return Response.json({ error: 'Missing Authorization' }, {
-            status: 401,
-            headers: corsHeaders
-          });
+          return respondError(
+            "Missing Authorization",
+            401,
+            undefined,
+            ErrorCode.AUTH_ERROR,
+          );
         }
 
         const userObj = session.user as typeof session.user & { role?: string };
         const uid = userObj.id;
         const email = userObj.email;
         const displayName = userObj.name;
-        const photoURL = userObj.image || '';
+        const photoURL = userObj.image || "";
         const now = Date.now();
 
         // Dev-mode admin bypass — only honored when the env flag is set.
         // Production environments must leave `VF_DEV_ADMIN_BYPASS_UIDS` empty.
-        const bypassUids = parseBypassUids(env.VF_DEV_ADMIN_BYPASS_UIDS as string | undefined);
+        let bypassUids: Set<string>;
+        const envNodeEnv = String(env.NODE_ENV || "").trim();
+        const envEnvironment = String(env.ENVIRONMENT || "").trim();
+        if (envNodeEnv === "production" || envEnvironment === "production") {
+          // Never apply dev bypass in production
+          bypassUids = new Set();
+          if (env.VF_DEV_ADMIN_BYPASS_UIDS) {
+            reqLog.warn(
+              "dev_admin_bypass_ignored",
+              { uid, message: "Dev admin bypass UIDs configured in production — IGNORED" },
+            );
+          }
+        } else {
+          bypassUids = parseBypassUids(
+            env.VF_DEV_ADMIN_BYPASS_UIDS as string | undefined,
+          );
+        }
         const isDevBypassAdmin = bypassUids.has(uid);
 
         // ── 3. Lazy Sync User Profile in Turso ──
@@ -200,88 +261,102 @@ export function apiHandler(
         if (!lastSync || now - lastSync > SYNC_CACHE_TTL) {
           try {
             await upsertUserProfileWithVersion(uid, {
-              email: email || '',
-              displayName: displayName || '',
-              photoUrl: photoURL || '',
-              role: userObj.role || 'user',
-              plan: 'free',
-              isAdmin: userObj.role === 'admin',
-              status: 'active',
+              email: email || "",
+              displayName: displayName || "",
+              photoUrl: photoURL || "",
+              role: userObj.role || "user",
+              plan: "free",
+              isAdmin: userObj.role === "admin",
+              status: "active",
             });
-            await db.insert(wallets).values({
-              uid: uid,
-              vffBalance: 0,
-              paidVfBalance: 0,
-              vcFreeBalance: 0,
-              vcPaidBalance: 0,
-              monthlyFreeRemaining: 0,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            }).onConflictDoNothing();
+            const db = getTursoClient();
+            await db.execute({
+              sql: `INSERT INTO wallets (uid, vff_balance, paid_vf_balance, vc_free_balance, vc_paid_balance, monthly_free_remaining, created_at, updated_at)
+                    VALUES (?, 0, 0, 0, 0, 0, ?, ?)
+                    ON CONFLICT(uid) DO NOTHING`,
+              args: [uid, Date.now(), Date.now()],
+            });
+
+            // ── Auto-credit signup bonus for new users (idempotent) ──
+            const bonusResult = await creditSignupBonus(uid).catch(() => ({ credited: false, amount: 0 }));
+            if (bonusResult.credited && email) {
+              // Send ToS acceptance record email on first signup
+              try {
+                const { subject, html } = renderTosAcceptanceEmail({
+                  uid,
+                  userEmail: email,
+                  userName: displayName || email,
+                  tosVersion: '1.0',
+                  privacyVersion: '1.0',
+                  acceptedAt: String(Date.now()),
+                  acceptedAtFormatted: new Date().toLocaleDateString('en-IN', {
+                    year: 'numeric', month: 'long', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit',
+                  }),
+                  ipAddress: request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'unknown',
+                  termsUrl: '/legal/terms',
+                  privacyUrl: '/legal/privacy',
+                });
+                sendEmail({
+                  to: email,
+                  subject,
+                  html,
+                  category: 'legal:tos_accepted',
+                  uid,
+                });
+              } catch {
+                // Fire-and-forget — don't block the sync for email
+              }
+            }
+
             syncCache.set(uid, now);
             if (syncCache.size > 10000) syncCache.clear();
           } catch (e) {
-            console.error('[auth] lazy sync error:', e);
+            reqLog.error("lazy_sync_error", {
+              uid,
+              error: e instanceof Error ? e.message : String(e),
+            });
           }
         }
 
         // Load entitlements
-        const entitlements = await getCachedEntitlements(uid, () => buildEntitlements(uid));
+        const entitlements = await getCachedEntitlements(uid, () =>
+          buildEntitlements(uid),
+        );
         userContext = {
           uid,
-          email: email || '',
+          email: email || "",
           displayName: displayName,
           isAdmin: entitlements.isAdmin,
           role: entitlements.role,
           entitlements,
         };
 
-        // ── 4. Rate Limiting (Cloudflare native — zero DB calls) ──
-        // Every rate-limit decision now goes through a `[[rate_limiting]]`
-        // binding declared in `wrangler.jsonc`. There is no Turso counter
-        // table, no DB read, no DB write. At 10M MAU this saves ~100M
-        // libsql operations per day.
-        const limitType = options.rateLimitType || 'general';
-        if (limitType !== 'none' && !userContext.isAdmin && !isDevBypassAdmin) {
-          const baseLimit = userContext.entitlements.ttsRpm || 15;
-
-          let limited: Response | null = null;
-          if (limitType === 'tts') {
-            limited = await checkNativeRateLimit(env, 'TTS_LIMITER', uid, request, corsHeaders);
-          } else if (limitType === 'admin') {
-            // Stricter admin cap from config. Bounded blast radius for
-            // compromised admin tokens.
-            limited = await checkNativeRateLimit(env, 'ADMIN_LIMITER', uid, request, corsHeaders);
-          } else if (limitType === 'vc') {
-            limited = await checkNativeRateLimit(env, 'VOICE_CLONE_LIMITER', uid, request, corsHeaders);
-          } else {
-            limited = await checkNativeRateLimit(env, 'API_LIMITER', uid, request, corsHeaders);
-          }
-          if (limited) return limited;
-        }
-
         // ── 5. Token Limit Enforcer ──
         if (options.enforceTokenLimit && !userContext.isAdmin) {
-          const textLimit = userContext.entitlements.monthlyTextLimit || 100_000;
+          const textLimit =
+            userContext.entitlements.monthlyTextLimit || 100_000;
           const monthKey = new Date().toISOString().slice(0, 7);
-          const usageRow = await db.select({ used: monthlyTokens.used })
-            .from(monthlyTokens)
-            .where(and(eq(monthlyTokens.uid, uid), eq(monthlyTokens.month, monthKey)))
-            .get();
-          
+          const db = getTursoClient();
+          const usageResult = await db.execute({
+            sql: "SELECT used FROM monthly_tokens WHERE uid = ? AND month = ? LIMIT 1",
+            args: [uid, monthKey],
+          });
+          const usageRow = usageResult.rows[0] as { used?: number } | undefined;
           const used = usageRow?.used ?? 0;
           if (used >= textLimit) {
-            return Response.json({
-              error: 'Monthly token limit exceeded',
-              limit: textLimit,
-              used,
-              remaining: 0
-            }, {
-              status: 429,
-              headers: corsHeaders
-            });
+            return respondError(
+              "Monthly token limit exceeded",
+              429,
+              { limit: textLimit, used, remaining: 0 },
+              ErrorCode.PAYMENT_REQUIRED,
+            );
           }
         }
+      }
+
+      if (userContext) {
+        reqLog = log.withUser(requestId, userContext.uid);
       }
 
       // ── 6. Execute Route Handler ──
@@ -289,32 +364,45 @@ export function apiHandler(
         request,
         userContext,
         params as Record<string, string>,
-        { env, ctx: (context as { ctx?: ApiHandlerContext['ctx'] })?.ctx },
+        { env, ctx: (context as { ctx?: ApiHandlerContext["ctx"] })?.ctx },
       );
 
       // Merge CORS headers into response
       const responseHeaders = new Headers(response.headers);
       for (const [key, value] of Object.entries(corsHeaders)) {
-        responseHeaders.set(key, value);
+        if (!responseHeaders.has(key)) {
+          responseHeaders.set(key, value);
+        }
       }
 
-      // ── 7. Cache-Control Headers ──
+      // ── 7. Request-ID Header ──
+      if (!responseHeaders.has("x-request-id")) {
+        responseHeaders.set("x-request-id", requestId);
+      }
+
+      // ── 8. Cache-Control Headers ──
       // Only set Cache-Control if the route handler didn't already set it.
       // Routes with user-specific data use 'private'. Public endpoints
       // (bypassAuth) can be CDN-cached. Mutations always no-store.
-      if (!responseHeaders.has('Cache-Control')) {
+      if (!responseHeaders.has("Cache-Control")) {
         const method = request.method.toUpperCase();
-        if (method === 'GET' || method === 'HEAD') {
+        if (method === "GET" || method === "HEAD") {
           if (options.bypassAuth || !userContext) {
             // Public GET endpoints: CDN-cacheable for 60 seconds
-            responseHeaders.set('Cache-Control', 'public, max-age=60, s-maxage=60');
+            responseHeaders.set(
+              "Cache-Control",
+              "public, max-age=60, s-maxage=60",
+            );
           } else {
             // Authenticated GET endpoints: private to user, no CDN cache
-            responseHeaders.set('Cache-Control', 'private, max-age=30, s-maxage=0');
+            responseHeaders.set(
+              "Cache-Control",
+              "private, max-age=30, s-maxage=0",
+            );
           }
         } else {
           // Mutations: never cache
-          responseHeaders.set('Cache-Control', 'no-store');
+          responseHeaders.set("Cache-Control", "no-store");
         }
       }
 
@@ -323,14 +411,34 @@ export function apiHandler(
         statusText: response.statusText,
         headers: responseHeaders,
       });
+    } catch (error: unknown) {
+      // RequestValidationError from parseJsonBody — return structured validation error
+      if (error instanceof RequestValidationError) {
+        return error.toResponse();
+      }
 
-    } catch (error: any) {
-      console.error('[API Handler Error]', error);
-      const errorMessage = error instanceof Error ? error.message : 'Internal Server Error';
-      return Response.json({ error: errorMessage }, {
-        status: 500,
-        headers: corsHeaders
+      const safeError = sanitizeError(error);
+      // Log with structured logger — no stack traces in logs to avoid leaking internals
+      reqLog.error("api_handler_error", {
+        method: request.method,
+        pathname: new URL(request.url).pathname,
+        error: safeError.message,
       });
+      // Report server-side errors to Sentry
+      try {
+        const Sentry = await import("@sentry/node");
+        Sentry.captureException(error);
+      } catch {
+        // Sentry unavailable — non-blocking
+      }
+      // SECURITY: Never expose internal error details to clients.
+      // Always return a sanitized generic message regardless of environment.
+      return respondError(
+        safeError.message || "Internal Server Error",
+        500,
+        undefined,
+        ErrorCode.INTERNAL_ERROR,
+      );
     }
   };
 }

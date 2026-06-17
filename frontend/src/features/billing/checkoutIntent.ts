@@ -30,6 +30,9 @@ export interface BillingCheckoutIntent {
   resumePath: string;
   createdAt: number;
   expiresAt: number;
+  /** Razorpay order ID returned by the server after order creation.
+   *  Used to redirect to Razorpay's payment page / checkout modal. */
+  razorpayOrderId?: string;
 }
 
 export interface BillingCheckoutIntentDraft {
@@ -42,7 +45,7 @@ export interface BillingCheckoutIntentDraft {
 }
 
 const VALID_BILLING_PLAN_KEYS = new Set<BillingPlanKey>(['launcher', 'starter', 'creator', 'pro', 'scale']);
-const VALID_TOKEN_PACK_KEYS = new Set<TokenPackKey>(['micro', 'standard', 'mega', 'ultra']);
+const VALID_TOKEN_PACK_KEYS = new Set<TokenPackKey>(['micro', 'standard', 'mega', 'ultra', 'pack1', 'pack2', 'pack3', 'pack4', 'pack5', 'pack6', 'primev2_pack1', 'primev2_pack2', 'primev2_pack3', 'primev2_pack4', 'primev2_pack5', 'primev2_pack6']);
 const VALID_VC_PACK_KEYS = new Set<BillingVcPackCatalogKey>(['starter', 'standard', 'growth', 'pro', 'scale']);
 
 const isAuthRouteMode = (value: unknown): value is AuthRouteMode => value === 'login' || value === 'signup';
@@ -85,6 +88,7 @@ const normalizeIntent = (value: unknown, now = Date.now()): BillingCheckoutInten
     resumePath?: unknown;
     createdAt?: unknown;
     expiresAt?: unknown;
+    razorpayOrderId?: unknown;
   };
   const kind = raw.kind === 'subscription' || raw.kind === 'token-pack' || raw.kind === 'vc-token-pack' ? raw.kind : null;
   if (!kind) return null;
@@ -97,6 +101,10 @@ const normalizeIntent = (value: unknown, now = Date.now()): BillingCheckoutInten
   const expiresAt = normalizeNumber(raw.expiresAt, createdAt + ttlMs);
   const resumePath = resolveSafeInternalNextPath(raw.resumePath as string | null | undefined, BILLING_CHECKOUT_RESUME_PATH);
   if (!resumePath) return null;
+  const razorpayOrderId = typeof raw.razorpayOrderId === 'string' && raw.razorpayOrderId.trim().length > 0
+    ? raw.razorpayOrderId.trim()
+    : undefined;
+
   return {
     kind,
     selection,
@@ -104,6 +112,7 @@ const normalizeIntent = (value: unknown, now = Date.now()): BillingCheckoutInten
     resumePath,
     createdAt,
     expiresAt,
+    ...(razorpayOrderId ? { razorpayOrderId } : {}),
   };
 };
 
@@ -126,6 +135,10 @@ export const createBillingCheckoutIntent = (
   const expiresAt = createdAt + ttlMs;
   const resumePath = resolveSafeInternalNextPath(draft.resumePath, BILLING_CHECKOUT_RESUME_PATH);
   if (!resumePath) return null;
+  // razorpayOrderId is NOT set at draft time — it's assigned server-side
+  // after Razorpay order creation. The intent stored in localStorage gets
+  // updated with razorpayOrderId by the checkout flow after the server
+  // returns the order ID.
   return {
     kind,
     selection,

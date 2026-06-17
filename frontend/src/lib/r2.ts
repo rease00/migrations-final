@@ -73,47 +73,6 @@ export const warnIfR2NotConfigured = (feature: string): boolean => {
 export const R2_BUCKET_NAME = R2_BUCKET;
 export const R2_PUBLIC_URL_BASE = R2_PUBLIC_BASE_URL.replace(/\/+$/, '');
 
-// ─── Compatibility Client ───────────────────────────────────────────
-
-/**
- * Minimal compatibility client that delegates to the native R2 binding via
- * the `r2.novel` wrapper (VF_NOVEL_STORAGE bucket).
- *
- * Accepts raw command objects with `{ Key }` for backward compatibility
- * with callers that previously passed S3 SDK command objects.
- */
-export const r2Client = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  send: async (command: Record<string, unknown>): Promise<any> => {
-    const key = String(command?.Key ?? command?.key ?? '');
-    if (!key) throw new Error('R2 command requires a Key');
-
-    // Determine operation from constructor name (if any) or default to GetObject
-    const ctorName = (command as { constructor?: { name?: string } })?.constructor?.name;
-
-    if (ctorName === 'HeadObjectCommand') {
-      return (await r2.novel.head(key)) ?? null;
-    }
-
-    if (ctorName === 'PutObjectCommand') {
-      const body = command.Body as Uint8Array | string | undefined;
-      const contentType = command.ContentType as string | undefined;
-      await r2.novel.put(key, body ?? new Uint8Array(0), {
-        httpMetadata: contentType ? { contentType } : undefined,
-      });
-      return {};
-    }
-
-    // Default: GetObject / raw read
-    const response = await r2.novel.get(key);
-    if (!response) return { Body: null, ContentType: undefined };
-    return {
-      Body: response.body,
-      ContentType: response.httpMetadata?.contentType ?? response.contentType ?? undefined,
-    };
-  },
-};
-
 // ─── Key Utilities ──────────────────────────────────────────────────
 
 export const normalizeR2ObjectKey = (objectKey: string): string =>
@@ -124,76 +83,43 @@ export const getR2PublicObjectUrl = (objectKey: string): string => {
   return `${R2_PUBLIC_URL_BASE}/${safeKey}`;
 };
 
-// ─── Read / Write / Head / Signed URL ────────────────────────────────
-
 /**
- * Check if an object exists in the novel storage bucket.
- * Returns true if the object exists, false otherwise.
+ * Write binary data directly to the AUDIO_BUCKET via native R2 binding.
+ * Used by voice clone and TTS workflows that need raw ArrayBuffer storage.
+ * The underlying R2BucketWrapper handles retry on transient failures.
  */
-export const headR2Object = async (objectKey: string): Promise<boolean> => {
-  const safeKey = normalizeR2ObjectKey(objectKey);
-  if (!safeKey) return false;
+export async function writeR2Object(
+  key: string,
+  data: ArrayBuffer,
+  contentType: string = 'audio/wav',
+): Promise<void> {
   try {
-    const result = await r2.novel.head(safeKey);
-    return result !== null;
-  } catch {
-    return false;
+    const normalizedKey = normalizeR2ObjectKey(key);
+    await r2.audio.put(normalizedKey, data, {
+      httpMetadata: { contentType },
+    });
+  } catch (err) {
+    console.error(`[r2] writeR2Object failed for key="${key}":`, err);
+    throw err;
   }
-};
+}
 
 /**
- * Write an object to the novel storage bucket.
+ * Generate a pre-signed download URL for an R2 object.
+ * Default expiry: 7 days (604800 seconds).
+ * The underlying R2BucketWrapper handles retry on transient failures.
  */
-export const writeR2Object = async (
-  objectKey: string,
-  body: Uint8Array | string,
-  contentType: string,
-  cacheControl: string = 'public, max-age=31536000, immutable',
-): Promise<void> => {
-  const safeKey = normalizeR2ObjectKey(objectKey);
-  if (!safeKey) throw new Error('objectKey is required.');
-  const normalizedBody = typeof body === 'string' ? new TextEncoder().encode(body) : body;
-  await r2.novel.put(safeKey, normalizedBody, {
-    httpMetadata: { contentType, cacheControl },
-  });
-};
-
-/**
- * Read an object from the novel storage bucket.
- * Returns the body as Uint8Array and the content type, or null if not found.
- */
-export const readR2Object = async (
-  objectKey: string,
-): Promise<{ body: Uint8Array; contentType: string } | null> => {
-  const safeKey = normalizeR2ObjectKey(objectKey);
-  if (!safeKey) return null;
+export async function getR2SignedObjectUrl(
+  key: string,
+  expiresInSeconds: number = 604800,
+): Promise<string> {
   try {
-    const response = await r2.novel.get(safeKey);
-    if (!response) return null;
-    const body = new Uint8Array(await response.arrayBuffer());
-    return {
-      body,
-      contentType: response.httpMetadata?.contentType ?? response.contentType ?? 'application/octet-stream',
-    };
-  } catch {
-    return null;
+    const normalizedKey = normalizeR2ObjectKey(key);
+    return r2.audio.getSignedUrl(normalizedKey, expiresInSeconds);
+  } catch (err) {
+    console.error(`[r2] getR2SignedObjectUrl failed for key="${key}":`, err);
+    throw err;
   }
-};
+}
 
-/**
- * Generate a signed URL for temporary access to an object in the novel storage bucket.
- */
-export const getR2SignedObjectUrl = async (
-  objectKey: string,
-  expiresInSeconds: number = 10_800,
-): Promise<string> => {
-  const safeKey = normalizeR2ObjectKey(objectKey);
-  if (!safeKey) throw new Error('objectKey is required.');
-  try {
-    const url = await r2.novel.getSignedUrl(safeKey, Math.max(60, Math.floor(expiresInSeconds)));
-    return String(url).trim();
-  } catch {
-    warnIfR2NotConfigured('Signed R2 URL generation');
-    return getR2PublicObjectUrl(safeKey);
-  }
-};
+

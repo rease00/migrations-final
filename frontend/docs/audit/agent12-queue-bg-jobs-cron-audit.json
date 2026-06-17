@@ -1,0 +1,285 @@
+{
+  "audit": {
+    "agent": "Agent 12: Queue, Background Jobs & Cron Maintenance Auditor",
+    "date": "2026-06-17",
+    "scope": [
+      "frontend/functions/queue.ts",
+      "frontend/src/server/workers/tts-consumer.ts",
+      "frontend/src/server/workers/studio-cleanup.ts",
+      "frontend/src/server/cron/daily.ts",
+      "frontend/src/server/jobs/domainJobStore.ts",
+      "frontend/src/server/services/r2-lifecycle.ts",
+      "frontend/wrangler.jsonc",
+      "frontend/app/entry.worker.ts",
+      "frontend/src/shared/schema.ts"
+    ]
+  },
+  "findings": {
+    "critical": [
+      {
+        "id": "C-01",
+        "title": "Studio cleanup DELETE queries use `result.rows.length` instead of `result.rowsAffected` — always reports 0 deleted",
+        "severity": "critical",
+        "location": "frontend/src/server/workers/studio-cleanup.ts",
+        "lines": [53, 68, 79],
+        "description": "In `cleanOrphanedSessions()` and `cleanExpiredPresets()`, the code uses `result.rows.length` to determine how many rows were deleted. For DELETE statements in Turso/libsql, `result.rows` is always an empty array (DELETE doesn't return rows). The correct property is `result.rowsAffected` (or equivalent). This means the cleanup reports 0 deleted even when rows are actually being deleted, making observability metrics useless and potentially masking bugs where cleanup stops working.",
+        "code_excerpt": "const result = await turso.execute({ sql: `DELETE FROM studio_sessions ...` });\nconst count = result.rows.length; // ⚠️ Always 0 for DELETE",
+        "impact": "Observability broken: cleanup reports 0 deletions every run. Cannot distinguish between 'nothing to clean' vs 'cleanup silently failing'.",
+        "fix": "Replace `result.rows.length` with the correct affected-rows property from Turso's ResultSet (check libsql client for proper accessor)."
+      },
+      {
+        "id": "C-02",
+        "title": "Two separate queue consumer implementations with different retry/DLQ logic — risk of split-brain",
+        "severity": "critical",
+        "location": "frontend/functions/queue.ts vs frontend/app/entry.worker.ts",
+        "lines": ["queue.ts:1-230", "entry.worker.ts:330-338"],
+        "description": "There are TWO queue consumer implementations: (1) `functions/queue.ts` — an HTTP POST endpoint at `/queue` with 5 retries, exponential backoff (1s→2s→4s→8s→16s), and DLQ support; (2) `entry.worker.ts` `queue()` handler — the native Cloudflare Queue consumer with 2 retries, fixed delays (5s→25s), and different error handling. The wrangler.jsonc configures the Queue consumer (which triggers `entry.worker.ts`'s `queue()` handler), but `functions/queue.ts` exists as a dead HTTP endpoint that consumers never call. This creates confusion about which implementation is active and breaks the health check.",
+        "impact": "The sophisticated retry/DLQ/backoff logic in `functions/queue.ts` is never used. The actual consumer (`entry.worker.ts`) only has 2 retries with fixed delays and NO DLQ integration.",
+        "fix": "Consolidate: move the exponential backoff + DLQ logic from `functions/queue.ts` into `entry.worker.ts`'s `queue()` handler, or into `handleTtsQueue`. Remove `functions/queue.ts` if it's unused, or keep only for testing."
+      },
+      {
+        "id": "C-03",
+        "title": "Queue health check reads KV but queue consumer never writes to KV — health check always returns 'noMetrics'",
+        "severity": "critical",
+        "location": "frontend/src/server/cron/daily.ts + frontend/functions/queue.ts",
+        "lines": ["daily.ts:125-175", "queue.ts:215-235"],
+        "description": "The daily cron's `taskQueueHealthCheck()` reads `queue:last_metrics` from KV to determine if the consumer is still processing messages. However, neither the actual queue consumer in `entry.worker.ts` nor the HTTP handler in `functions/queue.ts` ever writes to KV. The `console.log(JSON.stringify(metrics))` lines only write to stdout, not to KV. The health check will always return 'noMetrics' and never detect stalls.",
+        "impact": "Queue stall detection is completely broken. If the queue consumer crashes or stalls, no alert will be triggered.",
+        "fix": "Add `await env.CACHE.put('queue:last_metrics', JSON.stringify(metrics), { expirationTtl: 86400 })` to the queue consumer in `entry.worker.ts` after each batch processing."
+      }
+    ],
+    "high": [
+      {
+        "id": "H-01",
+        "title": "Studio cleanup uses `CAST(updated_at AS INTEGER)` but schema stores timestamps as ISO strings — comparison is broken",
+        "severity": "high",
+        "location": "frontend/src/server/workers/studio-cleanup.ts",
+        "lines": [51, 66, 76],
+        "description": "The cleanup queries use `CAST(updated_at AS INTEGER) < ?` where `?` is a Unix timestamp in milliseconds. However, the schema defines `updatedAt` as `timestamp('updated_at')` which stores ISO 8601 strings like `'2026-01-15T10:30:00.000Z'`. In SQLite, `CAST('2026-01-15T10:30:00.000Z' AS INTEGER)` returns 2026 (the year), not the Unix timestamp. The comparison `2026 < 1749600000000` (a large millisecond timestamp) will ALWAYS be true, meaning all sessions are considered stale and deleted on every run regardless of actual age.",
+        "impact": "All studio sessions and character presets are deleted every daily cron run regardless of actual staleness. Users lose their studio sessions within 24 hours.",
+        "fix": "Use SQLite's `strftime('%s', updated_at) * 1000` to convert ISO timestamps to milliseconds, or pass ISO strings directly for comparison: `WHERE updated_at < ?` where `?` is an ISO timestamp from `new Date(Date.now() - days * 86400000).toISOString()`."
+      },
+      {
+        "id": "H-02",
+        "title": "Live queue consumer (entry.worker.ts) has only 2 retries vs 5 in the dead endpoint — insufficient for transient failures",
+        "severity": "high",
+        "location": "frontend/src/server/workers/tts-consumer.ts",
+        "lines": [196, 223],
+        "description": "The actual queue consumer in `handleTtsQueue` uses a `delays` array of `[5_000, 25_000, 0]` and only retries when `retryCount < 2` (max 2 retries). After the second retry failure, it permanently fails and acks the message. For transient Vertex AI TTS failures (rate limits, region overload), 2 retries may not be enough. Meanwhile, the dead `functions/queue.ts` has 5 retries with proper exponential backoff up to 16s.",
+        "impact": "Legitimate transient TTS failures (e.g., Vertex AI rate limits, region failover) may cause permanent job failures after just 2 retries. Users see failed TTS jobs that would succeed with more retries.",
+        "fix": "Increase retries to 5 with exponential backoff (5s → 10s → 20s → 40s → 80s) in `handleTtsQueue`, matching the strategy planned in `functions/queue.ts`."
+      },
+      {
+        "id": "H-03",
+        "title": "CRON trigger timing mismatch: wrangler has `0 4 * * *` (4 AM), but comment says `0 6 * * *` (6 AM) with 'NOT YET CONFIGURED'",
+        "severity": "high",
+        "location": "frontend/app/entry.worker.ts + frontend/wrangler.jsonc",
+        "lines": ["entry.worker.ts:340-355", "wrangler.jsonc:6"],
+        "description": "The `entry.worker.ts` has a stale comment: '⚠️ CRON TRIGGER NOT YET CONFIGURED IN WRANGLER' with proposed schedule `0 6 * * *`. However, `wrangler.jsonc` already has `triggers.crons: ['0 4 * * *']` at 4:00 UTC. The comment is outdated — the trigger IS configured, but at a different time (4 AM vs 6 AM). More critically, Pages Functions do NOT support crons from wrangler.jsonc — `triggers.crons` only works for Workers. A Pages project needs a separate Worker or a scheduled Pages Function via the dashboard.",
+        "impact": "The CRON trigger in wrangler.jsonc may not actually invoke the `scheduled()` handler for a Pages Function project. The daily maintenance may NEVER run in production, silently accumulating expired objects, stale abuse scores, and unretried payments.",
+        "fix": "Verify deployment type. If Pages Functions: configure CRON via Cloudflare Dashboard (Pages → project → Settings → Cron Triggers), NOT via wrangler.jsonc. If it's a dual Worker+Pages deployment: verify the Worker entry point is properly deployed."
+      },
+      {
+        "id": "H-04",
+        "title": "`logFailedJob` in tts-consumer.ts has silent `.catch(() => {})` — DB errors are completely invisible",
+        "severity": "high",
+        "location": "frontend/src/server/workers/tts-consumer.ts",
+        "lines": [46],
+        "description": "The `logFailedJob()` function at line 46 appends `.catch(() => {})` to the execute call, silently swallowing ALL database errors with no logging. If DB writes fail (e.g., Turso connection issue, schema mismatch), failures go completely undetected. The `persistFailedJob` function in `queue.ts` at least logs the error (line 83).",
+        "impact": "When the database fails to persist a failed job, the error is completely invisible — no log, no alert, no metric. Operators won't know failed jobs are not being recorded.",
+        "fix": "Replace `.catch(() => {})` with proper logging: `.catch((err) => console.error('[tts-consumer] Failed to log job:', err))`"
+      }
+    ],
+    "medium": [
+      {
+        "id": "M-01",
+        "title": "`functions/queue.ts` is an HTTP handler trying to use Cloudflare Queue native APIs (`message.ack()`) — architectural mismatch",
+        "severity": "medium",
+        "location": "frontend/functions/queue.ts",
+        "description": "The `functions/queue.ts` Pages Function is an HTTP POST handler that receives a JSON batch in the request body. However, its comments reference `message.ack()` (a Cloudflare Queue native consumer API) and it tries to implement retry/DLQ logic that belongs in the native queue consumer. As an HTTP handler, it can only return HTTP status codes (200/429/500), not call `message.ack()` or `message.retry()`. The actual retry control must happen server-side by returning appropriate HTTP responses.",
+        "impact": "If someone sends an HTTP POST to `/queue`, the function processes the batch but has no way to selectively ack/retry individual messages — it must either succeed or fail the entire batch via HTTP status code.",
+        "fix": "Either: (1) Convert to a proper native queue consumer by removing HTTP handler wrapper and exporting `onRequest` as `queue()`, or (2) Keep as HTTP endpoint but remove `message.ack()` references and handle batch success/failure via HTTP response."
+      },
+      {
+        "id": "M-02",
+        "title": "Studio cleanup's `cleanOrphanedR2Artifacts` uses `R2_CLEANUP_MAX_ITERATIONS=50` with `limit=100` — only checks 5,000 objects per bucket",
+        "severity": "medium",
+        "location": "frontend/src/server/workers/studio-cleanup.ts",
+        "lines": [32, 93],
+        "description": "The R2 artifact cleanup scans at most 50 pages × 100 objects = 5,000 objects per bucket. For buckets with more objects (e.g., `AUDIO_BUCKET` with user audio files), this limit means objects beyond 5,000 are never checked for orphan status. The `cleanupExpiredObjects` function in `r2-lifecycle.ts` has a default max of 100 iterations but studio-cleanup caps at 50.",
+        "impact": "In large buckets (>5,000 objects at `audio/` prefix), orphaned objects accumulate beyond the scan window and are never cleaned up.",
+        "fix": "Increase `R2_CLEANUP_MAX_ITERATIONS` to match `r2-lifecycle.ts`'s default (100), and make it configurable. Or remove the per-bucket limit and only enforce a total iteration limit."
+      },
+      {
+        "id": "M-03",
+        "title": "No domain_jobs history cleanup — old completed/failed records accumulate indefinitely",
+        "severity": "medium",
+        "location": "frontend/src/server/cron/daily.ts + frontend/src/server/jobs/domainJobStore.ts",
+        "description": "The daily cron does not include a task to clean up old `domain_jobs` records. Completed/failed jobs accumulate in the table indefinitely. Over months of operation with thousands of TTS jobs, this table can grow large, degrading query performance on the indexed columns.",
+        "impact": "Unbounded growth of `domain_jobs` table. Queries like `listAllD1DomainJobs` (LIMIT 200) will slow down as the table grows due to full scan + sort overhead.",
+        "fix": "Add a daily cron task to DELETE from domain_jobs WHERE updated_at < (Date.now() - 90 * 86400000) for completed/failed jobs. Add a retention period config."
+      },
+      {
+        "id": "M-04",
+        "title": "`watermark:apply` job type may be fully superseded by inline watermarking in `tts:batch` — dead code path risk",
+        "severity": "medium",
+        "location": "frontend/src/server/workers/tts-consumer.ts",
+        "lines": [170, 186],
+        "description": "The `watermark:apply` handler in `handleTtsQueue` notes that `tts:batch` now applies watermark inline (`// Skip if already watermarked (tts:batch now applies watermark inline)`). This suggests `watermark:apply` jobs may no longer be enqueued. If no producer sends this job type, the entire case branch is dead code.",
+        "impact": "Dead code adds maintenance burden. If it IS still used, the inline check at line 175 means already-watermarked objects are skipped, resulting in no-ops.",
+        "fix": "Verify whether any producer still sends `watermark:apply` jobs. If not, remove the case branch. If yes, add a comment documenting the producer."
+      },
+      {
+        "id": "M-05",
+        "title": "Studio cleanup's `studioQueue` table is not cleaned — does it need a task?",
+        "severity": "medium",
+        "location": "frontend/src/shared/schema.ts + frontend/src/server/workers/studio-cleanup.ts",
+        "lines": ["schema.ts:653", "studio-cleanup.ts"],
+        "description": "The schema defines a `studioQueue` table (sqliteTable), but the studio cleanup only cleans `studio_sessions` and `studio_character_presets`. If `studioQueue` accumulates stale entries, they are never cleaned.",
+        "impact": "Potential unbounded growth of the `studioQueue` table if it's used to track queue state.",
+        "fix": "Add a cleanup task for `studioQueue` in the studio cleanup worker, or document why it's exempt."
+      },
+      {
+        "id": "M-06",
+        "title": "`fetchWithTimeout` at 60s in tts-consumer may overlap with Cloudflare's 100s free limit — OOM risk",
+        "severity": "medium",
+        "location": "frontend/src/server/workers/tts-consumer.ts",
+        "lines": [23, 120, 156],
+        "description": "The `fetchWithTimeout` function sets a timeout of 60s per Vertex API call. For batch processing with `max_batch_size=10`, processing 10 messages sequentially could take up to 10×60s=600s, far exceeding the 30s CPU limit or 100ms free tier. Each large audio response (~1-3MB) also consumes memory.",
+        "impact": "Batch processing of 10 messages may hit CPU time limits (30s free, 5min bundled) and cause the entire batch to fail. Memory for 10 concurrent audio buffers could exceed Worker memory limits.",
+        "fix": "Reduce per-message timeout to 30s. Consider rate-limiting concurrent Vertex API calls (max 2-3 concurrent). Add batch-level timeout that aborts remaining messages if the batch total exceeds a threshold."
+      },
+      {
+        "id": "M-07",
+        "title": "`taskR2Cleanup` throws on any bucket error — one bad bucket blocks cleanup for all others",
+        "severity": "medium",
+        "location": "frontend/src/server/cron/daily.ts",
+        "lines": [90, 95],
+        "description": "The `taskR2Cleanup` function iterates over `ALL_BUCKETS` but if any bucket cleanup throws, the function throws after logging all errors (`throw new Error(errors.join('; '))`). However, since `taskR2Cleanup` is called via `runTask`, the throw is caught by `runTask`'s try-catch and the error is reported. However, note that lines 90-92 show: if errors exist, throw — but individual bucket cleanups are already individually try-caught INSIDE the loop. So a single bucket failure will still throw, but at least it's caught at the task level. This is acceptable but means one bucket failure prevents any other buckets from even being attempted (the loop continues but the function ultimately throws).",
+        "impact": "If one bucket binding is unavailable (e.g., `BILLING_RECEIPTS` not bound in a dev environment), the entire R2 cleanup task fails and other buckets' cleanup results are never reported.",
+        "fix": "Collect individual bucket results and report success/failure per bucket rather than throwing at the end. The current behavior is still functional but not ideal."
+      }
+    ],
+    "low": [
+      {
+        "id": "L-01",
+        "title": "Stale comment says max_batch_size should be 1→10 but wrangler already has 10",
+        "severity": "low",
+        "location": "frontend/functions/queue.ts",
+        "lines": [14],
+        "description": "The comment at line 14 says 'NOTE: max_batch_size is configured in wrangler.jsonc under queue.consumers. Increase from 1 to 10 to process up to 10 messages per batch.' But wrangler.jsonc already has `max_batch_size: 10`. This comment is now misleading.",
+        "impact": "Low — cosmetic. Could confuse future developers into thinking the setting is still 1.",
+        "fix": "Update or remove the stale comment."
+      },
+      {
+        "id": "L-02",
+        "title": "`entry.worker.ts` and `[[path]].ts` have duplicate `isSpaRoute()` logic — single source of truth not enforced",
+        "severity": "low",
+        "location": "frontend/app/entry.worker.ts + frontend/functions/[[path]].ts",
+        "lines": ["entry.worker.ts:56-65", "[[path]].ts:41-51"],
+        "description": "Both files have identical `isSpaRoute()` function implementations with a comment warning they must be kept in sync. This duplication is a maintenance risk even if documented.",
+        "impact": "Low — but if a future developer adds an SSR route in only one file, routing breaks silently in production.",
+        "fix": "Extract `isSpaRoute()` into a shared module in `src/shared/`."
+      },
+      {
+        "id": "L-03",
+        "title": "Studio cleanup `cleanOrphanedR2Artifacts` uses outdated `studio/` prefix but audio is now stored under `audio/`",
+        "severity": "low",
+        "location": "frontend/src/server/workers/studio-cleanup.ts",
+        "lines": [89, 90, 100],
+        "description": "The orphaned R2 scan includes `{ binding: 'VF_ARTIFACTS', prefix: 'studio/' }` and `{ binding: 'AUDIO_BUCKET', prefix: 'audio/' }`. The TTS consumer stores audio at `audio/{uid}/studio/{genId}.wav` (in `AUDIO_BUCKET`), but `VF_ARTIFACTS` with prefix `studio/` seems like a legacy path. Verify whether `studio/` prefix in `VF_ARTIFACTS` is still in use.",
+        "impact": "Low — may scan an unused prefix, wasting a few list operations. Not harmful.",
+        "fix": "Verify if `VF_ARTIFACTS` bucket still contains objects under `studio/` prefix. If not, remove the scan entry."
+      },
+      {
+        "id": "L-04",
+        "title": "No metrics/alerting for queue consumer failures — console.log only, no structured metrics pipeline",
+        "severity": "low",
+        "location": "frontend/src/server/workers/tts-consumer.ts + frontend/functions/queue.ts",
+        "description": "Both queue consumer implementations only log to `console.log`/`console.error` as structured JSON. There's no integration with Cloudflare Workers Analytics, Tail Workers, or an external metrics service (Datadog, Grafana). Failures are invisible unless someone manually checks logs.",
+        "impact": "Low — acceptable for an early-stage project. Console logs are available via Cloudflare dashboard but require manual inspection.",
+        "fix": "Add Tail Worker integration or forward metrics to KV for dashboard consumption. Or integrate with Cloudflare Workers Analytics Engine."
+      },
+      {
+        "id": "L-05",
+        "title": "`taskStudioCleanup` imports dynamically on every cron run — suboptimal cold start",
+        "severity": "low",
+        "location": "frontend/src/server/cron/daily.ts",
+        "lines": [186],
+        "description": "The `taskStudioCleanup` function uses `await import('../workers/studio-cleanup')` at call time, which adds a module load cost to each cron invocation. This is fine for a daily cron but adds latency.",
+        "impact": "Low — adds ~10-50ms to the cron run every day.",
+        "fix": "Move the import to the top of the file."
+      },
+      {
+        "id": "L-06",
+        "title": "No `studioQueue` cleanup in `studio-cleanup.ts` — potential unbounded table growth",
+        "severity": "low",
+        "location": "frontend/src/server/workers/studio-cleanup.ts vs frontend/src/shared/schema.ts:653",
+        "description": "The `studioQueue` table exists in the schema but the studio cleanup worker only cleans `studio_sessions` and `studio_character_presets`. If `studioQueue` stores transient queue state, old entries may accumulate.",
+        "impact": "Low — depends on whether `studioQueue` is used for transient state or permanent records.",
+        "fix": "Investigate `studioQueue` usage patterns. Add retention cleanup if appropriate."
+      }
+    ]
+  },
+  "summary": {
+    "total_findings": 16,
+    "by_severity": {
+      "critical": 3,
+      "high": 4,
+      "medium": 7,
+      "low": 6
+    },
+    "health_scores": {
+      "queue_consumer": {
+        "score": 4,
+        "max": 10,
+        "reason": "Split-brain between two implementations; actual consumer has only 2 retries; KV metrics bridge broken; HTTP handler architecture mismatch"
+      },
+      "cron_maintenance": {
+        "score": 5,
+        "max": 10,
+        "reason": "Studio cleanup queries broken (delete count + timestamp type); CRON trigger may not fire for Pages Functions; no domain_jobs retention cleanup"
+      },
+      "studio_cleanup": {
+        "score": 3,
+        "max": 10,
+        "reason": "ALL sessions deleted every run due to ISO timestamp CAST bug; delete count always 0; outdated prefix scan"
+      },
+      "job_persistence": {
+        "score": 6,
+        "max": 10,
+        "reason": "Dual persistence (D1 + in-memory Map) works but silent error swallowing in logFailedJob; no native adapter actually in use"
+      },
+      "r2_lifecycle": {
+        "score": 7,
+        "max": 10,
+        "reason": "Solid implementation with proper pagination, individual delete error handling, and configurable iteration limits. Minor issue: max iter=50 in studio-cleanup vs 100 in r2-lifecycle"
+      },
+      "overall": {
+        "score": 5,
+        "max": 10,
+        "reason": "Foundations are laid but critical bugs in cleanup queries and queue consumer architecture mean background operations are not functioning correctly in production"
+      }
+    },
+    "critical_chain": "The three critical bugs chain together: (C-02) the wrong queue consumer runs → (C-03) health check never sees metrics → (C-01) the cleanup that does run reports 0 deletions. Operators have zero visibility into background operations."
+  },
+  "recommendations": {
+    "immediate_fixes": [
+      "1. Fix `CAST(updated_at AS INTEGER)` → proper ISO string comparison in studio-cleanup.ts (H-01) — sessions are being deleted every run",
+      "2. Fix `result.rows.length` → `result.rowsAffected` for DELETE queries in studio-cleanup.ts (C-01)",
+      "3. Add KV write in entry.worker.ts queue handler to bridge metrics gap (C-03)",
+      "4. Fix `logFailedJob` silent `.catch(() => {})` (H-04)"
+    ],
+    "short_term": [
+      "5. Consolidate queue consumer into single implementation with 5 retries + exponential backoff (C-02)",
+      "6. Verify CRON trigger actually fires for Pages deployment (H-03)",
+      "7. Add domain_jobs retention cleanup to daily cron (M-03)",
+      "8. Reduce fetchWithTimeout from 60s to 30s and add batch-level timeout (M-06)"
+    ],
+    "long_term": [
+      "9. Move `isSpaRoute()` to shared module (L-02)",
+      "10. Add Tail Worker or Analytics Engine integration for queue metrics (L-04)",
+      "11. Investigate `studioQueue` table usage and add cleanup if needed (M-05)"
+    ]
+  }
+}

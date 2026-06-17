@@ -5,8 +5,8 @@ import type { Route } from "./+types/user-id-setup";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Account Setup | V FLOW AI" },
-    { name: "description", content: "Set up your V FLOW AI account and username." },
+    { title: "Account Setup | V-Flow AI" },
+    { name: "description", content: "Set up your V-Flow AI account and username." },
   ];
 }
 

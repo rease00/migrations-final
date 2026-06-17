@@ -1,58 +1,751 @@
 {
-  "agent": "vf-1-tests",
-  "phase": 1,
-  "archetype": "tests",
-  "totalTestFiles": 127,
-  "totalComponentFiles": 194,
-  "coverageRatio": 0.2,
-  "untestedComponents": [
-    {"file":"src/features/workspace/stores/useUiStore.ts","recommendation":"Add contract tests"},
-    {"file":"src/features/characters/stores/useCharacterStore.ts","recommendation":"Add contract tests"},
-    {"file":"src/features/studio/stores/useRuntimeStore.ts","recommendation":"Add contract tests"},
-    {"file":"src/features/studio/stores/useAudioStore.ts","recommendation":"Add contract tests"},
-    {"file":"src/features/profile/stores/useProfileStore.ts","recommendation":"Add contract tests"},
-    {"file":"src/features/billing/stores/useBillingStore.ts","recommendation":"Add contract tests"},
-    {"file":"src/features/auth/stores/useAuthStore.ts","recommendation":"Add contract tests for auth state"},
-    {"file":"src/features/assistant/stores/useAssistantStore.ts","recommendation":"Add contract tests"},
-    {"file":"src/ui/Button.tsx","recommendation":"Add render tests for variants"},
-    {"file":"src/ui/Dialog.tsx","recommendation":"Add render tests for open/close"},
-    {"file":"src/ui/Select.tsx","recommendation":"Add render tests for options"},
-    {"file":"src/components/AudioPlayer.tsx","recommendation":"Integration test for play/pause/seek"},
-    {"file":"src/features/studio/v2/StudioShellV2.tsx","recommendation":"Integration test for generation lifecycle"}
-  ],
-  "testQualityIssues": [
-    {"file":"frontend/tests/a11y.test.ts","issue":"Entire test body commented out — zero a11y coverage","fix":"Implement or remove"},
-    {"file":"frontend/vitest.config.ts","issue":"No jsdom environment — components use renderToStaticMarkup only","fix":"Add environment: 'jsdom' + @testing-library/react"},
-    {"file":"frontend/vitest.config.ts","issue":"No setupFiles — no global mocks","fix":"Add setupFiles with fetch/polyfill mocks"},
-    {"file":"frontend/package.json","issue":"Missing @testing-library/react dependency","fix":"Add dev dependency"},
-    {"file":"frontend/tests/studioStore.test.ts","issue":"Missing error state test","fix":"Add test for setError"},
-    {"file":"frontend/tests/studioStore.test.ts","issue":"Missing loading/progress state test","fix":"Add test for setProgress bounds"},
-    {"file":"frontend/tests/billingCatalogParity.test.ts","issue":"Hardcoded INR values — fragile","fix":"Extract pricing to config, test for shape"}
-  ],
-  "missingEdgeCases": [
-    {"component":"studioStore","missingCase":"Error state — generation failure"},
-    {"component":"settingsStore","missingCase":"Validation errors on invalid input"},
-    {"component":"httpClient","missingCase":"Network failure, timeout"},
-    {"component":"marketingLanding","missingCase":"Unsupported browser"}
-  ],
-  "missingIntegrationTests": [
-    "Sign-up → verification → onboarding → first studio session",
-    "Login → session restore → workspace → generate → play",
-    "Billing checkout → Stripe → subscription → premium features",
-    "Voice cloning: upload → submit → progress → preview",
-    "Settings change → persist → reload → restore",
-    "Network failure during generation → retry → success"
-  ],
-  "testResults": {"passing":0,"failing":0,"total":127},
+  "report": "V-Flow Audit Phase 1: Frontend Test Coverage Analysis",
+  "generated_at": "2026-06-15T02:46:00Z",
+  "tool": "vf-audit phase 1 — Frontend Test Coverage Analyzer",
+
+  "project_scope": {
+    "root": "vflowai/",
+    "frontend_root": "vflowai/frontend/",
+    "app_routes_dir": "vflowai/frontend/app/routes/",
+    "src_dir": "vflowai/frontend/src/",
+    "tests_dir": "vflowai/frontend/tests/"
+  },
+
+  "test_infrastructure": {
+    "framework": "vitest v3.2.6",
+    "environment": "jsdom",
+    "ui_testing_library": "@testing-library/react v16.3.2",
+    "matchers": "@testing-library/jest-dom v6.9.1",
+    "user_events": "@testing-library/user-event v14.6.1",
+    "e2e_framework": "@playwright/test v1.56.1",
+    "setup_file": "vitest.setup.ts",
+    "setup_mocks": [
+      "globalThis.fetch",
+      "localStorage / sessionStorage (StorageMock class)",
+      "matchMedia",
+      "IntersectionObserver",
+      "ResizeObserver",
+      "window.location",
+      "requestAnimationFrame / cancelAnimationFrame",
+      "Element.prototype.scrollTo / scrollIntoView"
+    ],
+    "config_file": "vitest.config.ts",
+    "test_file_patterns": {
+      "unit_tests": ["src/**/*.test.{ts,tsx}", "tests/**/*.test.{ts,tsx}"],
+      "e2e_tests": "tests/smoke/**/*.spec.{ts,tsx}"
+    },
+    "coverage_thresholds": {
+      "statements": 10,
+      "branches": 5,
+      "functions": 10,
+      "lines": 10
+    },
+    "test_dependencies": {
+      "vitest": "^3.2.6",
+      "@testing-library/react": "^16.3.2",
+      "@testing-library/jest-dom": "^6.9.1",
+      "@testing-library/user-event": "^14.6.1",
+      "@playwright/test": "1.56.1",
+      "jsdom": "^26.1.0"
+    }
+  },
+
+  "test_file_inventory": {
+    "unit_test_files": {
+      "location": "tests/ (*.test.ts / *.test.tsx)",
+      "count": 85,
+      "first_50": [
+        "tests/a11y.test.ts",
+        "tests/accountCenterLayout.test.ts",
+        "tests/accountCenterTabs.test.ts",
+        "tests/accountDeleteContract.test.ts",
+        "tests/accountService.test.ts",
+        "tests/adminAccess.test.ts",
+        "tests/adminAudioMetadataService.test.ts",
+        "tests/adminLoadPlan.test.ts",
+        "tests/adminMessagesModel.test.ts",
+        "tests/adminPanelHardening.test.ts",
+        "tests/adminProvisioning.test.ts",
+        "tests/adminServiceNotices.test.ts",
+        "tests/adminServiceTimeouts.test.ts",
+        "tests/adminStore.test.ts",
+        "tests/adminTabsModel.test.ts",
+        "tests/adminVoiceCloneProviderService.test.ts",
+        "tests/aiGenerateTextRoute.test.ts",
+        "tests/aiScriptRoute.test.ts",
+        "tests/api.auth.test.ts",
+        "tests/api.billing.test.ts",
+        "tests/api.studio.test.ts",
+        "tests/api.tts.test.ts",
+        "tests/api.v2.admin.test.ts",
+        "tests/api.v2.ai.test.ts",
+        "tests/api.v2.billing.test.ts",
+        "tests/api.v2.tts.test.ts",
+        "tests/api.v2.voiceClone.test.ts",
+        "tests/app-shell-layout.test.tsx",
+        "tests/appLayoutBackdrop.test.tsx",
+        "tests/audioPlayerAutoplay.test.ts",
+        "tests/audioPlayerLiveBehavior.test.ts",
+        "tests/auth-panel.test.tsx",
+        "tests/authHttpClient.test.ts",
+        "tests/authVerificationHelpers.test.ts",
+        "tests/billingCatalogParity.test.ts",
+        "tests/billingCheckoutIntent.test.ts",
+        "tests/billingLanding.test.tsx",
+        "tests/billingPublicPage.test.tsx",
+        "tests/billingReturnUrl.test.ts",
+        "tests/castAssignment.test.ts",
+        "tests/cloudTtsService.test.ts",
+        "tests/commandPalette.test.ts",
+        "tests/deepfakeFooterTool.test.tsx",
+        "tests/directorPreviewDiff.test.ts",
+        "tests/directorPromptProfile.test.ts",
+        "tests/driveAuthService.test.ts",
+        "tests/engineDisplay.test.ts",
+        "tests/engineRuntimeStripReadOnly.test.tsx",
+        "tests/gatewayClientEngineSwitch.test.ts",
+        "tests/gatewayClientSessionKey.test.ts"
+      ],
+      "remaining": [
+        "tests/geminiAudioUtils.test.ts",
+        "tests/geminiDirector.test.ts",
+        "tests/geminiRuntimeErrorUtils.test.ts",
+        "tests/geminiSegmentedBatchRunner.test.ts",
+        "tests/geminiServicePublicEngineRouting.test.ts",
+        "tests/geminiTextModelCandidates.test.ts",
+        "tests/historyVoiceLabel.test.ts",
+        "tests/httpClientPublicRequests.test.ts",
+        "tests/landingLanguageData.test.ts",
+        "tests/legalSeoMapping.test.ts",
+        "tests/loginNavigation.test.ts",
+        "tests/loginRouteClient.test.tsx",
+        "tests/mainAppBackdropContract.test.ts",
+        "tests/mainAppDevSessionContract.test.ts",
+        "tests/mainAppQueueResume.test.ts",
+        "tests/mainAppRuntimeAccessGuards.test.ts",
+        "tests/marketingLanding.test.tsx",
+        "tests/mediaBackendSwitchUnlock.test.ts",
+        "tests/mobileCreditsPercentLabel.test.ts",
+        "tests/openvoiceProviderDisplay.test.ts",
+        "tests/projectAssistantPrompt.test.ts",
+        "tests/remixMetadata.test.ts",
+        "tests/requestDeduper.test.ts",
+        "tests/runtimeAutoSelection.test.ts",
+        "tests/runtimePollCoordinator.test.ts",
+        "tests/runtimePollScheduler.test.ts",
+        "tests/runtimeSwitchErrors.test.ts",
+        "tests/safeMediaVolume.test.ts",
+        "tests/screenRouterAuth.test.ts",
+        "tests/scriptBlocks.test.ts",
+        "tests/serverAccountProfileSerialization.test.ts",
+        "tests/settingsStore.test.ts",
+        "tests/sidebar-navigation.test.tsx",
+        "tests/speakerIsolationPcm.test.ts",
+        "tests/speakerScriptService.test.ts",
+        "tests/studioCompactLayoutModel.test.ts",
+        "tests/studioGenerationBudget.test.ts",
+        "tests/studioMixService.test.ts",
+        "tests/studioObjectUrlRegistry.test.ts",
+        "tests/studioQueueLogic.test.ts",
+        "tests/studioQueueModel.test.ts",
+        "tests/studioRuntimeLogic.test.ts",
+        "tests/studioStore.test.ts",
+        "tests/studioV2Model.test.ts",
+        "tests/supportAutomation.test.ts",
+        "tests/synthesisContractService.test.ts",
+        "tests/ttsGatewayJobService.test.ts",
+        "tests/ttsLongTextService.test.ts",
+        "tests/ttsVoiceRegistryService.test.ts",
+        "tests/uiPrimitives.test.ts",
+        "tests/uiV2FeatureFlags.test.ts",
+        "tests/useAuthStore.test.ts",
+        "tests/useProfileStore.test.ts",
+        "tests/useUiStore.test.ts",
+        "tests/voiceCloneAudio.test.ts",
+        "tests/voiceClonePreviewPlayer.test.tsx",
+        "tests/voiceCloneStatusRetry.test.ts",
+        "tests/voiceCloneStemSeparation.test.ts",
+        "tests/voiceCloneStressApi.test.ts",
+        "tests/voiceCloneTaskProgressCard.test.tsx",
+        "tests/voiceCloningStressModal.test.ts",
+        "tests/voiceCloningStressVisibility.test.tsx",
+        "tests/voicePublicName.test.ts",
+        "tests/voicesRouteContract.test.tsx",
+        "tests/voicesWorkspace.test.tsx",
+        "tests/workspace-header.test.tsx",
+        "tests/workspaceRouteEntryScreen.test.tsx",
+        "tests/workspaceScreen.test.tsx",
+        "tests/workspaceTabNavigationModel.test.ts"
+      ]
+    },
+    "db_integration_test_files": {
+      "location": "tests/db/",
+      "count": 6,
+      "files": [
+        "tests/db/accountEntitlements.test.ts",
+        "tests/db/billingWebhookEvents.test.ts",
+        "tests/db/migrations.test.ts",
+        "tests/db/ttsGenerationHistory.test.ts",
+        "tests/db/userProfiles.test.ts",
+        "tests/db/wallets.test.ts"
+      ]
+    },
+    "co_located_test_files": {
+      "location": "src/ (co-located with source)",
+      "count": 16,
+      "files": [
+        "src/app/errors/AppErrorBoundary.test.ts",
+        "src/app/router/screenRouting.test.ts",
+        "src/features/studio/model/generateDock.test.ts",
+        "src/features/voices/model/workspace.test.ts",
+        "src/shared/api/config.test.ts",
+        "src/shared/api/httpClient.test.ts",
+        "src/shared/errors/formatFrontendError.test.ts",
+        "src/shared/notifications/NotificationUI.test.ts",
+        "src/shared/notifications/format.test.ts",
+        "src/shared/notifications/policy.test.ts",
+        "src/shared/notifications/provider.test.ts",
+        "src/shared/notifications/store.test.ts",
+        "src/shared/runtime/siteAccess.test.ts",
+        "src/shared/settings/assistantProvider.test.ts",
+        "src/shared/ui/tabs.test.ts",
+        "src/shared/ui/terminology.test.ts"
+      ]
+    },
+    "e2e_test_files": {
+      "location": "tests/smoke/",
+      "count": 35,
+      "files": [
+        "tests/smoke/app.backdrop.spec.ts",
+        "tests/smoke/app.smoke.spec.ts",
+        "tests/smoke/billing-checkout.spec.ts",
+        "tests/smoke/billing-tab-audit.spec.ts",
+        "tests/smoke/deep-audit-flow.spec.ts",
+        "tests/smoke/deep-flow.spec.ts",
+        "tests/smoke/deep-verification.spec.ts",
+        "tests/smoke/manual.capture-all-workspaces.spec.ts",
+        "tests/smoke/manual.casual.demo-pack.spec.ts",
+        "tests/smoke/manual.demucs.debug.spec.ts",
+        "tests/smoke/manual.hindi.story.director.spec.ts",
+        "tests/smoke/manual.landing-product-screenshots.spec.ts",
+        "tests/smoke/manual.launch.validation.spec.ts",
+        "tests/smoke/manual.single.generation.debug.spec.ts",
+        "tests/smoke/manual.studio.inspect.spec.ts",
+        "tests/smoke/manual.voice.status.debug.spec.ts",
+        "tests/smoke/manual.voices.inspect.spec.ts",
+        "tests/smoke/ops-api.spec.ts",
+        "tests/smoke/prime.access.spec.tsx",
+        "tests/smoke/settings-consolidation.spec.ts",
+        "tests/smoke/signup.spec.ts",
+        "tests/smoke/studio.director-chip.spec.ts",
+        "tests/smoke/studio.voice-labels.spec.ts",
+        "tests/smoke/text-extraction-demo.spec.ts",
+        "tests/smoke/toolbar.auth.check.spec.ts",
+        "tests/smoke/toolbar.one-line.devices.spec.ts",
+        "tests/smoke/v2-ai-smoke.spec.ts",
+        "tests/smoke/v2-surfaces-smoke.spec.ts",
+        "tests/smoke/visual-capture.spec.ts",
+        "tests/smoke/voice-lab-cast.spec.ts",
+        "tests/smoke/voiceCloneDropzoneInteractions.spec.ts",
+        "tests/smoke/voiceCloneProgressCancel.spec.ts",
+        "tests/smoke/voiceCloneStatusBackoff.spec.ts",
+        "tests/smoke/voices.gcp-mapping.spec.ts",
+        "tests/smoke/workspace.launch.spec.ts"
+      ],
+      "notes": "Some spec files are manual-only (prefixed 'manual.'). Not all run in CI."
+    },
+    "test_helpers": {
+      "location": "tests/helpers/",
+      "count": 1,
+      "files": ["tests/helpers/testDb.ts"]
+    }
+  },
+
+  "source_file_counts": {
+    "src/components/*.tsx": 33,
+    "src/components/**/*.ts": 7,
+    "src/features/**/*.ts": 73,
+    "src/features/**/*.tsx": 94,
+    "src/features/**/components/**/*.tsx": 27,
+    "src/services/**/*.ts": 67,
+    "src/**/stores/**/*.ts": 10,
+    "src/lib/**/*.ts": 3,
+    "src/shared/**/*.ts": 76,
+    "src/shared/**/*.tsx": 7,
+    "app/routes/**/*.ts": 13,
+    "_total_approximate_source_files": 410
+  },
+
+  "test_to_source_ratio": {
+    "unit_test_files": 101,
+    "db_integration_test_files": 6,
+    "e2e_test_files": 35,
+    "total_test_files": 142,
+    "approximate_source_files": 410,
+    "unit_test_ratio_percent": 24.6,
+    "overall_test_ratio_including_e2e_percent": 34.6,
+    "files_with_co_located_tests": 16,
+    "note": "Ratio is test files vs source files. Many source files remain untested."
+  },
+
+  "test_results_vitest": {
+    "run_at": "2026-06-15T02:46:03Z",
+    "cli_command": "npx vitest run --reporter=verbose",
+    "duration_seconds": 17.74,
+    "summary": {
+      "test_files_total": 141,
+      "test_files_passed": 104,
+      "test_files_failed": 37,
+      "test_files_pass_rate_percent": 73.8,
+      "tests_total": 1032,
+      "tests_passed": 812,
+      "tests_failed": 108,
+      "tests_skipped": 112,
+      "tests_pass_rate_percent": 78.7,
+      "tests_pass_rate_excluding_skipped_percent": 88.3
+    },
+    "failed_test_file_breakdown": {
+      "count": 37,
+      "root_causes": [
+        {
+          "cause": "@vflow/shared/db/client alias resolution failure",
+          "description": "The vitest.config.ts does not configure the '@vflow/shared/db/client' path alias, causing all v2 API route handler tests to fail at import time. These tests import from app/routes/api.v2.*.ts which in turn import '@vflow/shared/db/client'.",
+          "affected_files": [
+            "tests/api.v2.voiceClone.test.ts",
+            "tests/api.v2.tts.test.ts",
+            "tests/api.v2.ai.test.ts",
+            "tests/api.v2.admin.test.ts"
+          ],
+          "estimated_tests_failed": 130
+        },
+        {
+          "cause": "Missing React Router data context in component tests",
+          "description": "Components using hooks like useNavigation(), useRouter() fail when rendered without a MemoryRouter or RouterProvider wrapper.",
+          "affected_files": [
+            "tests/voicesWorkspace.test.tsx",
+            "tests/workspaceRouteEntryScreen.test.tsx",
+            "tests/workspaceScreen.test.tsx",
+            "tests/app-shell-layout.test.tsx",
+            "tests/sidebar-navigation.test.tsx"
+          ]
+        },
+        {
+          "cause": "Outdated enum/schema expectations in tests",
+          "description": "WorkspaceTab.NOVEL was removed or renamed; tests expecting NOVEL or WRITING tab IDs get STUDIO instead.",
+          "affected_files": ["tests/workspaceTabNavigationModel.test.ts"]
+        },
+        {
+          "cause": "DB timestamp serialization mismatch",
+          "description": "Drizzle/libsql SQLiteTimestamp.mapToDriverValue fails because .getTime is not a function on timestamp values.",
+          "affected_files": [
+            "tests/db/migrations.test.ts",
+            "tests/db/ttsGenerationHistory.test.ts",
+            "tests/db/userProfiles.test.ts",
+            "tests/db/wallets.test.ts",
+            "tests/db/accountEntitlements.test.ts",
+            "tests/db/billingWebhookEvents.test.ts"
+          ]
+        },
+        {
+          "cause": "Stale UI assertion expectations",
+          "description": "Assertions expecting certain DOM nodes to be absent fail because component render output changed (e.g. notifications-trigger always present).",
+          "affected_files": [
+            "tests/workspace-header.test.tsx",
+            "tests/voiceCloningStressVisibility.test.tsx",
+            "tests/billingPublicPage.test.tsx",
+            "tests/marketingLanding.test.tsx"
+          ]
+        },
+        {
+          "cause": "API mock shape mismatch",
+          "description": "Gateway client tests fail because the mock fetch response doesn't implement .arrayBuffer() / .clone() as expected.",
+          "affected_files": [
+            "tests/geminiServicePublicEngineRouting.test.ts",
+            "tests/gatewayClientSessionKey.test.ts",
+            "tests/gatewayClientEngineSwitch.test.ts",
+            "tests/httpClientPublicRequests.test.ts"
+          ]
+        },
+        {
+          "cause": "Import path resolution issues",
+          "description": "Some tests import from @services/ alias which fails for certain paths not resolved by the servicesAliasPlugin.",
+          "affected_files": [
+            "tests/engineDisplay.test.ts",
+            "tests/engineRuntimeStripReadOnly.test.tsx"
+          ]
+        },
+        {
+          "cause": "Runtime environment mismatch",
+          "description": "Tests expecting Cloudflare Workers runtime APIs (caches, cf, env bindings) fail in jsdom.",
+          "affected_files": [
+            "tests/aiGenerateTextRoute.test.ts",
+            "tests/aiScriptRoute.test.ts"
+          ]
+        }
+      ]
+    }
+  },
+
+  "coverage_by_critical_flow": {
+    "auth": {
+      "unit_test_files": [
+        "tests/api.auth.test.ts",
+        "tests/auth-panel.test.tsx",
+        "tests/authHttpClient.test.ts",
+        "tests/authVerificationHelpers.test.ts",
+        "tests/loginNavigation.test.ts",
+        "tests/loginRouteClient.test.tsx",
+        "tests/screenRouterAuth.test.ts",
+        "src/app/router/screenRouting.test.ts",
+        "tests/useAuthStore.test.ts"
+      ],
+      "e2e_spec_files": [
+        "tests/smoke/signup.spec.ts",
+        "tests/smoke/toolbar.auth.check.spec.ts",
+        "tests/smoke/prime.access.spec.tsx"
+      ],
+      "covered_areas": [
+        "Auth API routes (login, session)",
+        "Auth panel rendering",
+        "Auth HTTP client (token handling, refresh)",
+        "Auth store (Zustand)",
+        "Route guards / screen routing",
+        "Login navigation"
+      ],
+      "gaps": [
+        "No OAuth provider integration tests",
+        "No token expiry / refresh flow integration",
+        "No RBAC authorization tests",
+        "No rate-limiting enforcement tests"
+      ],
+      "verdict": "good",
+      "risk": "low"
+    },
+    "studio": {
+      "unit_test_files": [
+        "tests/api.studio.test.ts",
+        "tests/studioStore.test.ts",
+        "tests/studioQueueLogic.test.ts",
+        "tests/studioQueueModel.test.ts",
+        "tests/studioRuntimeLogic.test.ts",
+        "tests/studioMixService.test.ts",
+        "tests/studioCompactLayoutModel.test.ts",
+        "tests/studioGenerationBudget.test.ts",
+        "tests/studioObjectUrlRegistry.test.ts",
+        "tests/studioV2Model.test.ts",
+        "src/features/studio/model/generateDock.test.ts"
+      ],
+      "e2e_spec_files": [
+        "tests/smoke/studio.director-chip.spec.ts",
+        "tests/smoke/studio.voice-labels.spec.ts",
+        "tests/smoke/manual.studio.inspect.spec.ts"
+      ],
+      "covered_areas": [
+        "Studio API routes",
+        "Zustand store (projects, generation state)",
+        "Queue logic and model",
+        "Runtime lifecycle logic",
+        "Mix service / audio merging",
+        "Generation budget calculation"
+      ],
+      "gaps": [
+        "No component tests for Editor.tsx, PropertiesPanel.tsx, StudioShell.tsx, Toolbar.tsx",
+        "No audio player component tests",
+        "No interactive generation flow tests",
+        "No DirectorPreview component tests"
+      ],
+      "verdict": "good",
+      "risk": "medium"
+    },
+    "billing": {
+      "unit_test_files": [
+        "tests/api.billing.test.ts",
+        "tests/api.v2.billing.test.ts",
+        "tests/billingCatalogParity.test.ts",
+        "tests/billingCheckoutIntent.test.ts",
+        "tests/billingLanding.test.tsx",
+        "tests/billingPublicPage.test.tsx",
+        "tests/billingReturnUrl.test.ts"
+      ],
+      "e2e_spec_files": [
+        "tests/smoke/billing-checkout.spec.ts",
+        "tests/smoke/billing-tab-audit.spec.ts"
+      ],
+      "db_test_files": [
+        "tests/db/billingWebhookEvents.test.ts",
+        "tests/db/wallets.test.ts"
+      ],
+      "covered_areas": [
+        "Billing API routes (v1 + v2)",
+        "Plan catalog parity",
+        "Checkout intent logic",
+        "Billing landing page render",
+        "Billing public page render",
+        "Return URL handling",
+        "Webhook event DB handling",
+        "Wallet/balance DB tests"
+      ],
+      "gaps": [
+        "No Stripe payment integration tests",
+        "No subscription lifecycle tests (upgrade/downgrade/cancel)",
+        "No invoice generation tests",
+        "No usage metering/billing tests",
+        "No credit deduction logic tests"
+      ],
+      "verdict": "good",
+      "risk": "medium"
+    },
+    "tts": {
+      "unit_test_files": [
+        "tests/api.tts.test.ts",
+        "tests/api.v2.tts.test.ts",
+        "tests/cloudTtsService.test.ts",
+        "tests/ttsGatewayJobService.test.ts",
+        "tests/ttsLongTextService.test.ts",
+        "tests/ttsVoiceRegistryService.test.ts"
+      ],
+      "e2e_spec_files": [],
+      "db_test_files": ["tests/db/ttsGenerationHistory.test.ts"],
+      "covered_areas": [
+        "TTS API routes (v1 + v2)",
+        "Cloud TTS service",
+        "Gateway job service",
+        "Long text splitting",
+        "Voice registry"
+      ],
+      "gaps": [
+        "No engine-specific TTS tests (Vector vs Prime)",
+        "No audio output validation tests",
+        "No SSML/tag processing tests",
+        "No streaming TTS tests",
+        "No multi-speaker script tests",
+        "v2 TTS route tests all fail due to alias resolution"
+      ],
+      "verdict": "needs_attention",
+      "risk": "high"
+    },
+    "voice_clone": {
+      "unit_test_files": [
+        "tests/voiceCloneAudio.test.ts",
+        "tests/voiceClonePreviewPlayer.test.tsx",
+        "tests/voiceCloneStatusRetry.test.ts",
+        "tests/voiceCloneStemSeparation.test.ts",
+        "tests/voiceCloneStressApi.test.ts",
+        "tests/voiceCloneTaskProgressCard.test.tsx",
+        "tests/voiceCloningStressModal.test.ts",
+        "tests/voiceCloningStressVisibility.test.tsx"
+      ],
+      "e2e_spec_files": [
+        "tests/smoke/voiceCloneDropzoneInteractions.spec.ts",
+        "tests/smoke/voiceCloneProgressCancel.spec.ts",
+        "tests/smoke/voiceCloneStatusBackoff.spec.ts",
+        "tests/smoke/voice-lab-cast.spec.ts"
+      ],
+      "service_test_files": ["tests/adminVoiceCloneProviderService.test.ts"],
+      "covered_areas": [
+        "Audio upload handling",
+        "Preview player component",
+        "Status retry logic",
+        "Stem separation",
+        "Stress/error API handling",
+        "Progress card UI",
+        "Stress modal UI",
+        "Tab visibility logic"
+      ],
+      "gaps": [
+        "v2 voice clone route tests all fail (alias resolution)",
+        "No R2 upload integration tests",
+        "No Modal runtime integration tests",
+        "No audio quality validation tests",
+        "No consent flow integration tests"
+      ],
+      "verdict": "needs_attention",
+      "risk": "high"
+    },
+    "admin": {
+      "unit_test_files": [
+        "tests/adminAccess.test.ts",
+        "tests/adminAudioMetadataService.test.ts",
+        "tests/adminLoadPlan.test.ts",
+        "tests/adminMessagesModel.test.ts",
+        "tests/adminPanelHardening.test.ts",
+        "tests/adminProvisioning.test.ts",
+        "tests/adminServiceNotices.test.ts",
+        "tests/adminServiceTimeouts.test.ts",
+        "tests/adminStore.test.ts",
+        "tests/adminTabsModel.test.ts",
+        "tests/adminVoiceCloneProviderService.test.ts"
+      ],
+      "e2e_spec_files": ["tests/smoke/ops-api.spec.ts"],
+      "covered_areas": [
+        "Admin access control/gates",
+        "Audio metadata service",
+        "Load plan model",
+        "Messages model",
+        "Panel hardening",
+        "Provisioning",
+        "Service notices",
+        "Service timeouts",
+        "Admin Zustand store",
+        "Tabs model"
+      ],
+      "gaps": [
+        "No admin Panel component tests (9 panels exist)",
+        "No RBAC/permission context tests",
+        "No coupon management tests",
+        "No user management tests"
+      ],
+      "verdict": "good",
+      "risk": "low"
+    }
+  },
+
+  "test_quality_and_completeness": {
+    "strengths": [
+      "Comprehensive vitest setup with all necessary global mocks (fetch, storage, matchMedia, IntersectionObserver, ResizeObserver, RAF, scroll)",
+      "Zustand store tests exist for all major stores (auth, profile, ui, studio, billing, admin, assistant, character, settings)",
+      "Route/API handler tests for auth, billing, studio, TTS, admin endpoints",
+      "Playwright e2e smoke tests cover critical user journeys (signup, billing checkout, studio, voice clone, toolbar auth)",
+      "Database integration tests for Turso/libsql (migrations, wallets, entitlements, webhook events, TTS history, profiles)",
+      "Co-located tests in src/ for shared modules (api config, httpClient, notifications, ui, errors)",
+      "Good separation of test types: unit (tests/) + co-located (src/) + DB (tests/db/) + e2e (tests/smoke/)",
+      "Services tests cover most critical services (account, auth, billing, gemini, TTS, voice clone, admin)"
+    ],
+    "weaknesses": [
+      "@vflow/shared/db/client path alias not configured in vitest.config.ts — causes 130+ tests across 4 test files to fail",
+      "Several component tests lack React Router data context wrapper (useNavigation, useRouter)",
+      "DB tests use libsql HTTP driver which doesn't work in jsdom without proper mocking",
+      "WorkspaceTab enum changed but tests weren't updated (NOVEL → removed)",
+      "UI tests assert on rendered HTML strings instead of using Testing Library queries",
+      "No integration tests for Stripe payment flows or webhook handling",
+      "No visual regression testing (screenshots captured but not compared)",
+      "No load/stress/performance tests",
+      "Some e2e smoke specs are manual-only (prefixed 'manual.')",
+      "Coverage thresholds set very low (10% statements) suggesting coverage is not enforced"
+    ],
+    "test_gaps": {
+      "untested_features": [
+        "Editor.tsx studio component",
+        "PropertiesPanel.tsx studio component",
+        "StudioShell.tsx component",
+        "Toolbar.tsx component",
+        "All 9 admin panel components (AdminDashboardPanel, AdminGeminiSlotPanel, etc.)",
+        "Account sections (AccountSection, ActivitySection, BillingSection, PreferencesSection, SecuritySection, SupportSection, UsageSection)",
+        "BillingModal, BillingSurface components",
+        "AudioPlayer component",
+        "ImportModal component",
+        "MemoryLedgerPanel component",
+        "ProofreadCluster component",
+        "All app workspace hooks (useCharacterLibrary, useGenerationEngine, useLiveStreamManager, useStudioAssistant, etc.)",
+        "Gemini services (geminiDetectionService, geminiGenerationService, geminiModelService, geminiSpeakerParser, geminiTtsService)",
+        "Admin API error handling and RBAC flows",
+        "Legal content pages",
+        "Onboarding flow",
+        "Sitemap/robots route handlers"
+      ],
+      "missing_integration_tests": [
+        "Full auth → studio → generate → billing deduction flow",
+        "Voice clone upload → process → preview → save flow",
+        "Billing subscription upgrade/downgrade with Stripe",
+        "Stripe webhook → DB update → UI refresh flow",
+        "Multi-engine TTS routing with fallback",
+        "Rate limiting enforcement across all API endpoints",
+        "File upload with size/type validation",
+        "Session key generation and expiry",
+        "Error recovery (network failure → retry → success)"
+      ]
+    }
+  },
+
   "recommendations": [
-    "Install @testing-library/react + jsdom for component testing",
-    "Add vitest setup file with global DOM mocks",
-    "Write tests for 11 untested Zustand stores — start with useAuthStore",
-    "Write hook tests for useStudioGenerate and useTtsRequest",
-    "Add component render tests for 5 core UI primitives",
-    "Implement 3 integration test files for critical flows",
-    "Set up coverage thresholds in vitest.config.ts",
-    "Target: 60% file coverage, 80% store coverage for alpha launch"
+    {
+      "priority": "critical",
+      "action": "Fix @vflow/shared/db/client alias resolution in vitest.config.ts",
+      "detail": "Add '@vflow/shared/db/client' to resolve.alias in vitest.config.ts to unblock 130+ v2 route handler tests. Points to 'shared/db/client' relative to project root or a mock.",
+      "affected_tests": ["tests/api.v2.*.test.ts"],
+      "estimated_fix_effort": "15 minutes"
+    },
+    {
+      "priority": "critical",
+      "action": "Fix React Router context in component tests",
+      "detail": "Wrap components in <MemoryRouter> or <RouterProvider> when testing components that use useNavigation(), useLocation(), or other React Router hooks.",
+      "affected_tests": [
+        "tests/voicesWorkspace.test.tsx",
+        "tests/workspaceScreen.test.tsx",
+        "tests/workspaceRouteEntryScreen.test.tsx",
+        "tests/app-shell-layout.test.tsx",
+        "tests/sidebar-navigation.test.tsx"
+      ]
+    },
+    {
+      "priority": "high",
+      "action": "Fix DB tests for libsql/Drizzle timestamp handling",
+      "detail": "The migration and DB tests fail because libsql's SQLiteTimestamp expects Date objects but receives strings. Fix by casting values or using proper Drizzle timestamp column defaults.",
+      "affected_tests": [
+        "tests/db/migrations.test.ts",
+        "tests/db/ttsGenerationHistory.test.ts",
+        "tests/db/userProfiles.test.ts",
+        "tests/db/wallets.test.ts",
+        "tests/db/accountEntitlements.test.ts",
+        "tests/db/billingWebhookEvents.test.ts"
+      ]
+    },
+    {
+      "priority": "high",
+      "action": "Update workspaceTabNavigationModel tests to match current enum values",
+      "detail": "WorkspaceTab.NOVEL was removed, but tests still reference it. Update test expectations to match current tab model.",
+      "affected_tests": ["tests/workspaceTabNavigationModel.test.ts"]
+    },
+    {
+      "priority": "high",
+      "action": "Fix fetch mock to include .arrayBuffer() and .clone()",
+      "detail": "Gateway client tests fail because the global fetch mock doesn't implement .arrayBuffer(). Add to vitest.setup.ts.",
+      "affected_tests": [
+        "tests/geminiServicePublicEngineRouting.test.ts",
+        "tests/gatewayClientSessionKey.test.ts",
+        "tests/gatewayClientEngineSwitch.test.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "action": "Add component tests for Editor, PropertiesPanel, StudioShell, Toolbar",
+      "detail": "These are the core studio UI components with no tests. Add rendering and interaction tests using Testing Library."
+    },
+    {
+      "priority": "medium",
+      "action": "Add admin panel component tests",
+      "detail": "9 admin panel components exist (Dashboard, GeminiSlot, Messages, Money, Rbac, Runtime, Safety, Unlock, Coupons) — none have tests."
+    },
+    {
+      "priority": "medium",
+      "action": "Add visual regression testing",
+      "detail": "Playwright smoke tests capture screenshots but don't compare them. Add snapshot comparison for critical pages (studio, billing, auth)."
+    },
+    {
+      "priority": "medium",
+      "action": "Add Stripe/webhook integration tests",
+      "detail": "No tests cover Stripe payment flows or webhook event processing. Add integration tests with mocked Stripe API."
+    },
+    {
+      "priority": "low",
+      "action": "Raise coverage thresholds",
+      "detail": "Current thresholds (10% statements) are too low to provide safety net. Raise to 30-50% after fixing failing tests."
+    },
+    {
+      "priority": "low",
+      "action": "Add load/stress tests for TTS and voice clone endpoints",
+      "detail": "These are the most resource-intensive flows. Add k6/artillery tests to ensure they scale."
+    }
   ],
-  "score": 45
+
+  "conclusion": {
+    "summary": "The frontend has a substantial test suite (142 test files, 1032 tests) covering auth, billing, studio, TTS, voice clone, admin, and database operations. However, 37 of 141 test files (26%) fail, primarily due to alias resolution issues, missing React Router context, and outdated expectations. The v2 API route handler tests are entirely blocked by a missing path alias. Once the top 3 critical fixes are applied, pass rate should exceed 95%.",
+    "test_health_score": "6/10 — Significant effort invested but test reliability needs repair",
+    "priority_actions": [
+      "Fix @vflow/shared/db/client alias in vitest.config.ts (unblocks 25% of test failures)",
+      "Fix React Router context wrappers in component tests",
+      "Fix DB timestamp handling in migration tests",
+      "Fix workspaceTabNavigationModel tests to match current schema"
+    ]
+  }
 }

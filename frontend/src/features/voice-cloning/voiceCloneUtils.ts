@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSharedAudioContext } from '../../../src/shared/audio/audioContext';
+import { globalStreamPool } from '@/shared/audio/streamUrlPool';
 
 export const toAudioFileName = (label: string, fallback: string): string => {
   const safeLabel = String(label || '').trim().replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '');
@@ -121,11 +122,11 @@ export const useFilePreviewUrl = (file: File | null): string => {
       return;
     }
 
-    const objectUrl = URL.createObjectURL(file);
+    const objectUrl = globalStreamPool.acquire(file, `file-preview:${file.name}:${file.size}`);
     setPreviewUrl(objectUrl);
 
     return () => {
-      URL.revokeObjectURL(objectUrl);
+      globalStreamPool.release(objectUrl);
     };
   }, [file]);
 

@@ -11,6 +11,7 @@ import {
   getAudioMetadataProvenanceEntries,
 } from '@/components/adminPanelHelpers';
 import { sanitizeUiText } from '@/shared/ui/terminology';
+import { globalStreamPool } from '@/shared/audio/streamUrlPool';
 import {
   fetchAdminIntegrationsUsage,
   fetchOpsGuardianStatus,
@@ -299,9 +300,9 @@ export const AdminOpsPage: React.FC<AdminOpsPageProps> = ({
         ...(audioMetadataFrom.trim() ? { from: audioMetadataFrom.trim() } : {}),
         ...(audioMetadataTo.trim() ? { to: audioMetadataTo.trim() } : {}),
       });
-      const url = URL.createObjectURL(blob);
+      const url = globalStreamPool.acquire(blob, `admin-audio-meta:${Date.now()}`);
       const a = document.createElement('a'); a.href = url; a.download = `audio-metadata-${Date.now()}.csv`; a.click();
-      URL.revokeObjectURL(url);
+      globalStreamPool.revoke(url);
     } catch { onToast('Failed to export CSV.', 'error'); }
     finally { setIsExportingAudioMetadata(false); }
   };
@@ -374,8 +375,9 @@ export const AdminOpsPage: React.FC<AdminOpsPageProps> = ({
     const rows = auditEvents.map((item) => [item.sequence, item.eventId, item.ts, item.actorUid, item.actorRole || '', item.action, item.resourceType, item.resourceId]);
     const lines = [headers.join(','), ...rows.map((row) => row.map(csvEscape).join(','))];
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `admin-audit-${Date.now()}.csv`; a.click();
-    URL.revokeObjectURL(URL.createObjectURL(blob));
+    const auditUrl = globalStreamPool.acquire(blob, `admin-audit-csv:${Date.now()}`);
+    const a = document.createElement('a'); a.href = auditUrl; a.download = `admin-audit-${Date.now()}.csv`; a.click();
+    globalStreamPool.revoke(auditUrl);
   };
 
   const handleExportAccountingCsv = async () => {
@@ -389,7 +391,8 @@ export const AdminOpsPage: React.FC<AdminOpsPageProps> = ({
       const dataRows = items.map((r: any) => [r.timestamp, r.day, r.type, r.status, asNumber(r.amountInr), asNumber(r.paidInr), asNumber(r.unpaidInr), asNumber(r.taxInr), r.currency || '', asNumber(r.amountOriginal), r.source || '', r.id, r.metadata ? JSON.stringify(r.metadata) : '']);
       const lines = [['from', accountingFrom], ['to', accountingTo], ['group_by', accountingGroupBy], ['generated_at_utc', new Date().toISOString()], [], headerRow, ...dataRows].map((row) => row.map(csvEscape).join(','));
       const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `admin-accounting-${accountingFrom}-${accountingTo}-${Date.now()}.csv`; a.click();
+      const accountingUrl = globalStreamPool.acquire(blob, `admin-acct-csv:${Date.now()}`);
+      const a = document.createElement('a'); a.href = accountingUrl; a.download = `admin-accounting-${accountingFrom}-${accountingTo}-${Date.now()}.csv`; a.click();
     } catch { onToast('Failed to export accounting CSV.', 'error'); }
     finally { setIsExportingAccounting(false); }
   };

@@ -1,0 +1,108 @@
+﻿src/app/navigation.ts(42,7): error TS7034: Variable 'INTERNAL_NEXT_PATH_PATTERNS' implicitly has type 'any[]' in some locations where its type cannot be determined.
+src/app/navigation.ts(63,7): error TS7005: Variable 'INTERNAL_NEXT_PATH_PATTERNS' implicitly has an 'any[]' type.
+src/features/profile/stores/useProfileStore.ts(193,7): error TS2741: Property 'PRIME_V2' is missing in type '{ VECTOR: number; PRIME: number; }' but required in type 'Record<TtsEngineKey, number>'.
+src/features/studio/stores/useStudioStore.ts(85,3): error TS2345: Argument of type 'StateCreator<StudioState, [], [["zustand/devtools", never]], { text: string; settings: GenerationSettings; isGenerating: false; progress: number; generationTiming: null; ... 42 more ...; setPreviewState: (state: { ...; } | ... 1 more ... | null) => void; }>' is not assignable to parameter of type 'StateCreator<StudioState, [], [["zustand/devtools", never]]>'.
+  Type 'StateCreator<StudioState, [], [["zustand/devtools", never]], { text: string; settings: GenerationSettings; isGenerating: false; progress: number; generationTiming: null; ... 42 more ...; setPreviewState: (state: { ...; } | ... 1 more ... | null) => void; }>' is not assignable to type '(setState: { (partial: StudioState | Partial<StudioState> | ((state: StudioState) => StudioState | Partial<StudioState>), replace?: false | undefined): void; (state: StudioState | ((state: StudioState) => StudioState), replace: true): void; }, getState: () => StudioState, store: StoreApi<...>) => StudioState'.
+    Call signature return types '{ text: string; settings: GenerationSettings; isGenerating: false; progress: number; generationTiming: null; engineSwitchInProgress: null; managedActiveEngine: null; ... 40 more ...; setPreviewState: (state: { ...; } | ... 1 more ... | null) => void; }' and 'StudioState' are incompatible.
+      The types of 'ttsRuntimeStatus' are incompatible between these types.
+        Property 'PRIME_V2' is missing in type '{ PRIME: { state: "checking"; detail: string; }; VECTOR: { state: "checking"; detail: string; }; }' but required in type 'Record<TtsEngineKey, EngineRuntimeUiStatus>'.
+src/features/workspace/ui/MobileNavDrawer.tsx(47,9): error TS18048: 'last' is possibly 'undefined'.
+src/features/workspace/ui/MobileNavDrawer.tsx(50,9): error TS18048: 'first' is possibly 'undefined'.
+src/features/workspace/ui/WorkspaceHeader.tsx(295,11): error TS2322: Type '{ open: boolean; onClose: () => void; rightPanelOpen: boolean | undefined; isDarkUi: boolean; uiTheme: UiTheme; setUiTheme: (theme: UiTheme | ((prev: UiTheme) => UiTheme)) => void; ... 9 more ...; showToast: (msg: string, type?: "success" | ... 2 more ... | undefined) => void; }' is not assignable to type 'IntrinsicAttributes & AppearancePopoverProps'.
+  Property 'uiMotionLevel' does not exist on type 'IntrinsicAttributes & AppearancePopoverProps'.
+src/server/account/service.ts(329,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(476,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(517,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(550,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(582,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(616,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(658,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(671,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(688,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(704,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(721,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(743,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(948,5): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(1034,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(1064,7): error TS2304: Cannot find name 'db'.
+src/server/account/service.ts(1179,7): error TS2304: Cannot find name 'db'.
+src/server/auth/better-auth.ts(69,17): error TS2304: Cannot find name 'AuthOptions'.
+src/server/auth/better-auth.ts(74,37): error TS7006: Parameter 'data' implicitly has an 'any' type.
+src/server/auth/better-auth.ts(127,17): error TS2304: Cannot find name 'AuthOptions'.
+src/server/auth/better-auth.ts(131,15): error TS2304: Cannot find name 'AuthOptions'.
+src/server/auth/requestAuth.ts(140,5): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/server/auth/requestAuth.ts(141,13): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/server/auth/requestAuth.ts(157,7): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/server/auth/requestAuth.ts(158,15): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/server/auth/requestAuth.ts(178,7): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/server/auth/requestAuth.ts(179,15): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/server/auth/requestAuth.ts(202,9): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/server/auth/requestAuth.ts(203,17): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/server/middleware/apiWrapper.ts(500,59): error TS18048: 'rl' is possibly 'undefined'.
+src/server/middleware/apiWrapper.ts(505,32): error TS18048: 'rl' is possibly 'undefined'.
+src/services/ttsLongTextService.ts(68,7): error TS2741: Property 'PRIME_V2' is missing in type '{ VECTOR: { hi: { hardCharCap: number; targetCharCap: number; minWordsPerChunk: number; targetWordsPerChunk: number; maxWordsPerChunk: number; joinCrossfadeMs: number; }; default: { hardCharCap: number; ... 4 more ...; joinCrossfadeMs: number; }; }; PRIME: { ...; }; }' but required in type 'Record<TtsEngineKey, { hi: ChunkingProfile; default: ChunkingProfile; }>'.
+src/services/ttsVoiceRegistryService.ts(10,7): error TS2741: Property 'PRIME_V2' is missing in type '{ PRIME: never[]; VECTOR: never[]; }' but required in type 'RuntimeVoiceCatalogMap'.
+src/services/ttsVoiceRegistryService.ts(15,7): error TS2741: Property 'PRIME_V2' is missing in type '{ PRIME: string[]; VECTOR: string[]; }' but required in type 'Record<TtsEngineKey, string[]>'.
+src/shared/db/queries.ts(6,27): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(stmt: InStatement): Promise<ResultSet>', gave the following error.
+    Type 'unknown[]' is not assignable to type 'InArgs | undefined'.
+      Type 'unknown[]' is not assignable to type 'InValue[]'.
+        Type 'unknown' is not assignable to type 'InValue'.
+  Overload 2 of 2, '(sql: string, args?: InArgs | undefined): Promise<ResultSet>', gave the following error.
+    Argument of type '{ sql: string; args: unknown[]; }' is not assignable to parameter of type 'string'.
+src/shared/db/queries.ts(11,27): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(stmt: InStatement): Promise<ResultSet>', gave the following error.
+    Type 'unknown[]' is not assignable to type 'InArgs | undefined'.
+      Type 'unknown[]' is not assignable to type 'InValue[]'.
+        Type 'unknown' is not assignable to type 'InValue'.
+  Overload 2 of 2, '(sql: string, args?: InArgs | undefined): Promise<ResultSet>', gave the following error.
+    Argument of type '{ sql: string; args: unknown[]; }' is not assignable to parameter of type 'string'.
+src/shared/db/queries.ts(16,27): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(stmt: InStatement): Promise<ResultSet>', gave the following error.
+    Type 'unknown[]' is not assignable to type 'InArgs | undefined'.
+      Type 'unknown[]' is not assignable to type 'InValue[]'.
+        Type 'unknown' is not assignable to type 'InValue'.
+  Overload 2 of 2, '(sql: string, args?: InArgs | undefined): Promise<ResultSet>', gave the following error.
+    Argument of type '{ sql: string; args: unknown[]; }' is not assignable to parameter of type 'string'.
+src/shared/schema.ts(9,8): error TS2307: Cannot find module 'drizzle-orm/sqlite-core' or its corresponding type declarations.
+src/shared/schema.ts(53,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(136,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(155,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(168,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(184,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(201,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(216,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(230,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(249,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(268,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(288,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(303,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(320,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(345,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(365,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(387,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(406,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(433,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(455,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(477,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(504,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(523,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(552,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(588,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(611,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(636,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(659,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(680,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(699,4): error TS7006: Parameter 'table' implicitly has an 'any' type.
+src/shared/schema.ts(731,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(760,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(797,4): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/shared/schema.ts(829,4): error TS7006: Parameter 't' implicitly has an 'any' type.

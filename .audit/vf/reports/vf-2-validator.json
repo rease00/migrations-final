@@ -1,28 +1,542 @@
 {
-  "agent": "vf-2-validator",
-  "phase": 2,
-  "archetype": "validator",
-  "workers": [
-    {"name":"v-flow-ai","issues":["SPA route detection via hardcoded pathname.startsWith('/app/') â€” fragile","SPA_EXCEPTIONS set needs manual updates for new public /app/* routes"]},
-    {"name":"v-flow-ai-landing","issues":[]},
-    {"name":"v-flow-ai-studio","issues":["Missing rate limit bindings in wrangler.jsonc â€” rate limiting not fully configured"]}
+  "report": "V-Flow AI Backend Validator — Phase 2 Audit",
+  "generatedAt": "2026-06-15T00:00:00.000Z",
+  "overview": {
+    "filesScanned": 10,
+    "apiRoutes": [
+      "api.auth.ts",
+      "api.v2.account.ts",
+      "api.v2.admin.ts",
+      "api.v2.ai.ts",
+      "api.v2.billing.ts",
+      "api.v2.ops.ts",
+      "api.v2.tts.ts",
+      "api.v2.voiceClone.ts"
+    ],
+    "middlewareFiles": [
+      "frontend/functions/_middleware.js",
+      "frontend/functions/[path].js"
+    ],
+    "sharedFiles": [
+      "shared/corsOrigins.ts",
+      "shared/types.ts",
+      "shared/schema.ts",
+      "shared/plans.ts",
+      "shared/rateLimitConfig.ts",
+      "shared/cacheConfig.ts",
+      "shared/cacheKeys.ts",
+      "shared/cacheService.ts",
+      "shared/r2DataLayer.ts",
+      "shared/r2Keys.ts"
+    ],
+    "serverMiddleware": [
+      "frontend/src/server/middleware/apiWrapper.ts",
+      "frontend/src/server/middleware/response.ts",
+      "frontend/src/server/middleware/entitlements.ts"
+    ],
+    "validationSchemas": [
+      "frontend/src/server/validation/requestSchemas.ts",
+      "frontend/src/server/validation/studioSchemas.ts"
+    ],
+    "entryWorker": "frontend/app/entry.worker.ts",
+    "envUtils": "frontend/src/server/utils/env.ts"
+  },
+  "categories": {
+    "zodInputValidation": {
+      "status": "PASS_WITH_WARNINGS",
+      "score": 85,
+      "details": {
+        "summary": "Most API routes use Zod schemas via `parseJsonBody()` for request validation. Better-auth routes handle their own validation. Several mutation endpoints lack Zod validation and use raw `request.json().catch(() => ({}))`.",
+        "findings": [
+          {
+            "file": "api.v2.account.ts",
+            "severity": "medium",
+            "description": "Profile update handler uses `request.json().catch(() => ({}))` without Zod schema validation",
+            "line": 125,
+            "recommendation": "Add a Zod schema (e.g. `ProfileUpdateSchema` already exists in requestSchemas.ts) and use `parseJsonBody(request, ProfileUpdateSchema)`"
+          },
+          {
+            "file": "api.v2.account.ts",
+            "severity": "medium",
+            "description": "Notification preferences handler uses `request.json().catch(() => ({}))` without Zod schema validation",
+            "line": 132,
+            "recommendation": "Add `NotificationPreferencesSchema` via `parseJsonBody(request, NotificationPreferencesSchema)`"
+          },
+          {
+            "file": "api.v2.account.ts",
+            "severity": "medium",
+            "description": "Support messages handler uses `request.json().catch(() => ({}))` without Zod schema validation",
+            "line": 139,
+            "recommendation": "Add `SupportMessageSchema` via `parseJsonBody(request, SupportMessageSchema)`"
+          },
+          {
+            "file": "api.v2.voiceClone.ts",
+            "severity": "low",
+            "description": "Consent record handler uses manual `request.json()` with manual field validation instead of Zod",
+            "line": 211,
+            "recommendation": "Extract a `ConsentRecordSchema` and use `parseJsonBody(request, schema)`"
+          },
+          {
+            "file": "api.v2.admin.ts",
+            "severity": "info",
+            "description": "Admin route uses Zod schemas extensively (AdminUserUpdateSchema, AdminCouponCreateSchema, etc.) — good pattern",
+            "line": 1209
+          }
+        ],
+        "routesCovered": "6 of 8 routes with Zod validation on JSON bodies (75%)"
+      }
+    },
+    "tryCatchErrorHandling": {
+      "status": "PASS",
+      "score": 95,
+      "details": {
+        "summary": "All route handlers benefit from the centralized `apiHandler` wrapper which includes a top-level try/catch that logs errors to Sentry and returns a consistent 500 response. Individual handlers also add granular try/catch for specific operations.",
+        "findings": [
+          {
+            "file": "apiHandler.ts",
+            "severity": "info",
+            "description": "Global try/catch at L480 captures all unhandled errors, logs to Sentry, returns 500 with generic message in production",
+            "line": 480
+          },
+          {
+            "file": "api.v2.ai.ts",
+            "severity": "positive",
+            "description": "Script analysis handler implements retry logic (maxRetries=2) with proper error propagation",
+            "line": 328
+          },
+          {
+            "file": "api.v2.tts.ts",
+            "severity": "positive",
+            "description": "TTS handler has comprehensive error handling: Vertex policy blocks (422), RPM quota failover, all-keys-exhausted (502), and generic fallback (422)",
+            "line": 400
+          },
+          {
+            "file": "api.v2.voiceClone.ts",
+            "severity": "positive",
+            "description": "Voice clone handler handles JSON parse errors, R2 write failures, and consent recording errors separately with appropriate status codes",
+            "line": 272
+          }
+        ]
+      }
+    },
+    "responseEnvelope": {
+      "status": "PASS_WITH_WARNINGS",
+      "score": 75,
+      "details": {
+        "summary": "The `middleware/response.ts` module provides standardized `respond()` and `respondError()` helpers that enforce the `{ ok, data }` / `{ ok, error }` envelope. However, some routes bypass these helpers and construct raw Response objects directly, creating inconsistency.",
+        "findings": [
+          {
+            "file": "api.v2.admin.ts",
+            "severity": "medium",
+            "description": "Admin loader and action handlers frequently use `Response.json({ ok: true, ... })` or `Response.json({ error: '...' })` directly instead of `respond()` / `respondError()` — inconsistent envelope shape across endpoints",
+            "lines": "650-1135 (loader), 1137-1570 (action)",
+            "recommendation": "Refactor admin route to use `respond()` and `respondError()` from middleware/response"
+          },
+          {
+            "file": "api.v2.billing.ts",
+            "severity": "low",
+            "description": "Wallet VC conversion returns `Response.json({ ok: true, vfDebited, ... })` instead of nested `respond({ vfDebited, ... })`",
+            "line": 634
+          },
+          {
+            "file": "api.v2.account.ts",
+            "severity": "positive",
+            "description": "Account handler uses `respond()` and `respondError()` consistently",
+            "line": 40
+          },
+          {
+            "file": "api.v2.voiceClone.ts",
+            "severity": "positive",
+            "description": "Voice clone handler uses `respond()`, `respondError()`, and `respondCreated()` consistently",
+            "line": 125
+          }
+        ],
+        "envelopeStandard": "respond / respondError helpers enforce `{ ok: boolean, data?: T, error?: string }`",
+        "nonCompliantEndpoints": ["admin (mostly raw Response)", "billing wallet/vc/convert"]
+      }
+    },
+    "httpStatusCodes": {
+      "status": "PASS",
+      "score": 95,
+      "details": {
+        "summary": "HTTP status codes are used appropriately across all routes. The `respondError()` helper defaults to 400 but allows specifying any status. `respondCreated()` returns 201.",
+        "codesUsed": [200, 201, 204, 400, 401, 403, 404, 405, 409, 413, 422, 429, 500, 502, 503],
+        "findings": [
+          {
+            "file": "api.v2.voiceClone.ts",
+            "severity": "positive",
+            "description": "Returns 413 Payload Too Large for oversized audio files (15MB limit)",
+            "line": 312
+          },
+          {
+            "file": "api.v2.tts.ts",
+            "severity": "positive",
+            "description": "Returns 422 Unprocessable Entity for Vertex AI policy blocks (not 400) — correct semantic",
+            "line": 423
+          },
+          {
+            "file": "api.v2.billing.ts",
+            "severity": "positive",
+            "description": "Returns 409 Conflict for duplicate coupon redemption",
+            "line": 535
+          },
+          {
+            "file": "api.v2.billing.ts",
+            "severity": "positive",
+            "description": "Returns 503 when VC conversion rate is not configured",
+            "line": 558
+          }
+        ]
+      }
+    },
+    "corsHeaders": {
+      "status": "PASS",
+      "score": 90,
+      "details": {
+        "summary": "CORS is handled at three layers: Cloudflare Pages middleware, entry.worker.ts, and apiHandler wrapper. The canonical source is `shared/corsOrigins.ts`. However, duplication exists between `_middleware.js` (plain JS, can't import TS) and the shared module, creating a sync risk.",
+        "findings": [
+          {
+            "file": "_middleware.js",
+            "severity": "medium",
+            "description": "CORS origins duplicated from shared/corsOrigins.ts — both lists must stay in sync manually",
+            "line": 27,
+            "recommendation": "Consider reading the origin list from a JSON endpoint or using a build step to generate _middleware.js from the TS source"
+          },
+          {
+            "file": "entry.worker.ts",
+            "severity": "positive",
+            "description": "CORS preflight handled at the Worker entry level before SSR, saving full request processing",
+            "line": 195
+          },
+          {
+            "file": "apiWrapper.ts",
+            "severity": "positive",
+            "description": "CORS headers are merged into every response from apiHandler-wrapped routes",
+            "line": 262
+          },
+          {
+            "file": "shared/corsOrigins.ts",
+            "severity": "positive",
+            "description": "Canonical CORS source with production/dev origins, preview deployment regex, and isOriginAllowed() + buildCorsHeaders() functions",
+            "line": 1
+          }
+        ]
+      }
+    },
+    "contentTypeValidation": {
+      "status": "FAIL",
+      "score": 40,
+      "details": {
+        "summary": "Only the admin audio upload endpoint validates Content-Type (multipart/form-data). Most JSON API routes do not check that incoming requests have `Content-Type: application/json`. This allows non-JSON payloads to reach JSON parsers.",
+        "findings": [
+          {
+            "file": "api.v2.admin.ts",
+            "severity": "positive",
+            "description": "Content-Type check for multipart/form-data on audio forensics upload endpoint",
+            "line": 1433
+          },
+          {
+            "file": "api.v2.billing.ts",
+            "severity": "low",
+            "description": "Checkout session handler does not validate Content-Type before calling `parseJsonBody()` — however `parseJsonBody` catches JSON parse errors gracefully",
+            "line": 233
+          },
+          {
+            "file": "api.v2.account.ts",
+            "severity": "low",
+            "description": "Profile update handler uses `request.json().catch(() => ({}))` which silently accepts non-JSON bodies",
+            "line": 125,
+            "recommendation": "Add Content-Type check returning 415 Unsupported Media Type for non-JSON requests on mutation endpoints"
+          },
+          {
+            "file": "api.v2.voiceClone.ts",
+            "severity": "low",
+            "description": "Consent record handler uses `request.json()` inside try/catch but doesn't validate Content-Type",
+            "line": 211,
+            "recommendation": "Add Content-Type: application/json check"
+          }
+        ]
+      }
+    },
+    "idempotencyKeys": {
+      "status": "WARN",
+      "score": 50,
+      "details": {
+        "summary": "Idempotency keys are only used for Stripe checkout session creation (3 occurrences in billing.ts). No other mutation endpoints use idempotency keys: account delete, profile update, coupon redemption, voice clone job creation, TTS job creation — none are protected against duplicate requests.",
+        "findings": [
+          {
+            "file": "api.v2.billing.ts",
+            "severity": "positive",
+            "description": "Idempotency key forwarded to Stripe via Idempotency-Key header for checkout sessions, token pack purchases, and VC token packs",
+            "lines": 251, 689, 781
+          },
+          {
+            "file": "api.v2.account.ts",
+            "severity": "high",
+            "description": "Account delete mutation has no idempotency key — repeated DELETE requests could cause race conditions",
+            "line": 89,
+            "recommendation": "Accept idempotency-key header and use it for deduplication; return cached response for duplicate keys"
+          },
+          {
+            "file": "api.v2.voiceClone.ts",
+            "severity": "medium",
+            "description": "Voice clone job creation has no idempotency key — duplicate requests could create multiple jobs",
+            "line": 256,
+            "recommendation": "Use requestId as a natural idempotency key; check for existing job before creating"
+          },
+          {
+            "file": "api.v2.billing.ts",
+            "severity": "medium",
+            "description": "Coupon redemption uses redemptionId as dedup key (`ALREADY_REDEEMED`) but doesn't accept an external idempotency-key header",
+            "line": 422
+          }
+        ]
+      }
+    },
+    "cloudflareEnvUsage": {
+      "status": "PASS_WITH_WARNINGS",
+      "score": 85,
+      "details": {
+        "summary": "The codebase has a well-structured multi-layered env access system: `entry.worker.ts` calls `initEnv(env)` &#8594; `setEnv(env)` &#8594; `getEnv()` with process.env fallback. Route handlers access bindings through `ctx.env` passed by `apiHandler`. However, there is one instance of raw `process.env` usage in apiWrapper.ts.",
+        "findings": [
+          {
+            "file": "apiWrapper.ts",
+            "severity": "low",
+            "description": "Uses `process.env.NODE_ENV` and `process.env.ENVIRONMENT` directly instead of `getEnv()` — works because entry.worker.ts populates process.env, but inconsistent with the getEnv() pattern",
+            "line": 495,
+            "recommendation": "Use `getEnv('NODE_ENV')` and `getEnv('ENVIRONMENT')` from the env utility"
+          },
+          {
+            "file": "api.v2.auth.ts",
+            "severity": "info",
+            "description": "Uses `getEnv()` for TURNSTILE_SECRET_KEY, ADMIN_EMAILS, and NODE_ENV — consistent with the env utility pattern",
+            "lines": 88, 130, 223
+          },
+          {
+            "file": "api.v2.ai.ts",
+            "severity": "positive",
+            "description": "Uses `ctx.env` from the apiHandler context for Vertex AI service account JSON — correct Cloudflare Workers pattern",
+            "line": 266
+          },
+          {
+            "file": "api.v2.tts.ts",
+            "severity": "positive",
+            "description": "Uses `ctx.env` for GCP key ring creation AND `getCloudflareEnv()` for KV cache access — dual approach is safe",
+            "lines": 50, 360
+          },
+          {
+            "file": "api.v2.ops.ts",
+            "severity": "positive",
+            "description": "Uses `ctx.env` for NODE_ENV and CACHE binding — correct pattern",
+            "line": 111
+          },
+          {
+            "file": "entry.worker.ts",
+            "severity": "info",
+            "description": "initEnv() deliberately populates process.env once per isolate for backward compat — intentional design, not an anti-pattern",
+            "line": 131
+          }
+        ]
+      }
+    },
+    "sharedPatterns": {
+      "status": "PASS",
+      "score": 90,
+      "details": {
+        "summary": "The `shared/` directory contains well-organized modules for CORS origins, database schema (Drizzle ORM), subscription plan configuration, types, rate limiting config, caching, and R2 data layer. Key patterns observed: single source of truth for plans, strict CORS allowlist, Drizzle schema definitions with indexes and foreign keys.",
+        "findings": [
+          {
+            "file": "shared/plans.ts",
+            "severity": "positive",
+            "description": "Single source of truth for subscription plans with normalization, aliases, backward-compat shims, and token pack catalogs — addresses previous duplication issue",
+            "line": 60
+          },
+          {
+            "file": "shared/corsOrigins.ts",
+            "severity": "positive",
+            "description": "Strict CORS allowlist with no wildcards, preview deployment regex support, and isOriginAllowed() function with clear Security comments",
+            "line": 14
+          },
+          {
+            "file": "shared/schema.ts",
+            "severity": "positive",
+            "description": "Comprehensive Drizzle schema with proper indexes, foreign keys (onDelete cascade), and table definitions across all domains",
+            "line": 1
+          },
+          {
+            "file": "shared/types.ts",
+            "severity": "info",
+            "description": "Defines ApiResponse interface with `{ success: boolean, data?, error?, message?, timestamp }` — this shape differs from the `{ ok, data }` envelope used in response.ts middleware",
+            "line": 57,
+            "recommendation": "Align ApiResponse type in shared/types.ts with the actual envelope used in middleware/response.ts (replace `success` with `ok`, add `details`)"
+          }
+        ]
+      }
+    },
+    "middlewarePatterns": {
+      "status": "PASS",
+      "score": 88,
+      "details": {
+        "summary": "The Pages Functions middleware (`_middleware.js`) handles rate limiting, R2 binding injection, CORS preflight, and security headers. The `apiWrapper.ts` provides route-level middleware for auth, rate limiting, body size limits, CORS, cache control, and error handling. Security headers are duplicated across three layers.",
+        "findings": [
+          {
+            "file": "_middleware.js",
+            "severity": "info",
+            "description": "Handles rate limiting via Cloudflare Rate Limiting bindings with fallback; R2 binding injection into globalThis; CORS preflight; security headers fallback",
+            "line": 208
+          },
+          {
+            "file": "_middleware.js",
+            "severity": "medium",
+            "description": "Security headers (CSP, X-Content-Type-Options, HSTS, etc.) are duplicated in 3 places: entry.worker.ts, _middleware.js, and apiWrapper.ts — each applies only if not already set, so they don't conflict, but 3 implementations is maintenance overhead",
+            "line": 144,
+            "recommendation": "Consolidate security headers into a single shared utility module"
+          },
+          {
+            "file": "apiWrapper.ts",
+            "severity": "positive",
+            "description": "apiHandler provides centralized auth, rate limiting, body size limit (1MB default), CORS merge, cache control headers, and global error handling",
+            "line": 247
+          },
+          {
+            "file": "apiWrapper.ts",
+            "severity": "positive",
+            "description": "Dev-mode admin bypass UIDs configured via env var (VF_DEV_ADMIN_BYPASS_UIDS) instead of hardcoded — much safer than previous pattern",
+            "line": 327
+          },
+          {
+            "file": "apiWrapper.ts",
+            "severity": "info",
+            "description": "Rate limiting has dual strategy: KV-backed (production) and in-memory fallback (dev/staging) — resilient design",
+            "line": 118
+          }
+        ]
+      }
+    }
+  },
+  "securityNotable": {
+    "summary": "Several strong security patterns are in place: CSP headers with nonces, strict CORS allowlist, Turnstile bot protection on auth, XSS-safe response templates, idempotency on Stripe endpoints, size limits on body and audio uploads, sensitive header stripping on proxy forwarding, and session ownership verification on cached jobs.",
+    "highlights": [
+      {
+        "description": "Turnstile bot protection on auth endpoints (sign-up/sign-in)",
+        "file": "api.auth.ts",
+        "line": 260
+      },
+      {
+        "description": "Sensitive header stripping before forwarding to external backend (prevents session leakage)",
+        "file": "api.v2.tts.ts",
+        "line": 125
+      },
+      {
+        "description": "Audio file size limit (15MB) prevents OOM/DOS in voice clone",
+        "file": "api.v2.voiceClone.ts",
+        "line": 309
+      },
+      {
+        "description": "Request body size limit (1MB default, overridable) in apiHandler",
+        "file": "apiWrapper.ts",
+        "line": 288
+      },
+      {
+        "description": "Job ownership verification on KV cache access (prevents cross-user data access)",
+        "file": "api.v2.tts.ts",
+        "line": 64
+      },
+      {
+        "description": "Dev admin bypass UIDs via env var, rejected in production",
+        "file": "apiWrapper.ts",
+        "line": 327
+      }
+    ],
+    "concerns": [
+      "apiWrapper.ts line 495 uses process.env directly for dev check — minor",
+      "CORS origin list duplicated in _middleware.js (plain JS) — sync risk"
+    ]
+  },
+  "overallScores": {
+    "zodInputValidation": 85,
+    "tryCatchErrorHandling": 95,
+    "responseEnvelope": 75,
+    "httpStatusCodes": 95,
+    "corsHeaders": 90,
+    "contentTypeValidation": 40,
+    "idempotencyKeys": 50,
+    "cloudflareEnvUsage": 85,
+    "sharedPatterns": 90,
+    "middlewarePatterns": 88,
+    "overall": 79
+  },
+  "priorityMatrix": [
+    {
+      "priority": "P0",
+      "issue": "Account route mutation handlers lack Zod validation (profile, notifications, support messages)",
+      "file": "api.v2.account.ts",
+      "lines": [125, 132, 139],
+      "recommendation": "Use existing ProfileUpdateSchema, NotificationPreferencesSchema, SupportMessageSchema with parseJsonBody()"
+    },
+    {
+      "priority": "P1",
+      "issue": "No Content-Type validation on JSON mutation endpoints",
+      "file": "Multiple routes",
+      "recommendation": "Add middleware check: reject non-application/json with 415 on POST/PUT/PATCH"
+    },
+    {
+      "priority": "P1",
+      "issue": "Inconsistent response envelope in admin route (raw Response.json instead of respond/respondError)",
+      "file": "api.v2.admin.ts",
+      "lines": "L650-1570",
+      "recommendation": "Refactor all admin handler responses to use respond() and respondError()"
+    },
+    {
+      "priority": "P1",
+      "issue": "Idempotency keys missing on non-Stripe mutations (account delete, voice clone jobs, TTS jobs)",
+      "file": "Multiple routes",
+      "recommendation": "Accept Idempotency-Key header and deduplicate; use requestId as natural key where available"
+    },
+    {
+      "priority": "P2",
+      "issue": "CORS origin list duplicated in _middleware.js (plain JS, cannot import TS module)",
+      "file": "_middleware.js",
+      "line": 27,
+      "recommendation": "Generate _middleware.js from shared/corsOrigins.ts during build, or serve origin list from a config endpoint"
+    },
+    {
+      "priority": "P2",
+      "issue": "Security headers duplicated across 3 layers (entry.worker.ts, _middleware.js, apiWrapper.ts)",
+      "file": "Multiple files",
+      "recommendation": "Consolidate into a single shared security-headers module"
+    },
+    {
+      "priority": "P2",
+      "issue": "apiWrapper.ts uses process.env directly instead of getEnv() pattern",
+      "file": "apiWrapper.ts",
+      "line": 495,
+      "recommendation": "Replace process.env with getEnv() calls"
+    },
+    {
+      "priority": "P3",
+      "issue": "shared/types.ts ApiResponse uses `success` field but middleware/response.ts uses `ok` field",
+      "file": "shared/types.ts",
+      "line": 58,
+      "recommendation": "Align type definition with actual envelope shape"
+    },
+    {
+      "priority": "P3",
+      "issue": "Voice clone consent record handler uses manual JSON parsing without Zod schema",
+      "file": "api.v2.voiceClone.ts",
+      "line": 211,
+      "recommendation": "Create a ConsentRecordSchema and use parseJsonBody()"
+    }
   ],
-  "strengths": [
-    "CORS with proper origin whitelist, no wildcard",
-    "Security headers (CSP, HSTS, XFO) configured in entry.worker.ts",
-    "Rate limiting well-designed with Cloudflare native bindings",
-    "Zod validation schemas in server/validation/",
-    "R2 bucket bindings for audio, billing receipts, watermarks, artifacts",
-    "Queue-based async processing for TTS jobs (vf-tts-jobs)",
-    "Multi-project Vertex AI routing for redundancy",
-    "PII encryption for bank fields in auth/piiFields.ts"
-  ],
-  "issues": [
-    "env initialization mutates process.env/globalThis â€” cross-request contamination risk",
-    "Some handlers use `any` types instead of proper env typing",
-    "entry.worker.ts duplicated with similar logic across 3 apps",
-    "Missing rate limiter declarations in apps/studio/wrangler.jsonc",
-    "Some error handlers may leak stack traces (no consistent error envelope)"
-  ],
-  "score": 78
+  "recommendations": [
+    "Add Zod schema validation to all remaining raw request.json() calls (account profile, notifications, support, voice-clone consent)",
+    "Add Content-Type: application/json validation middleware for all JSON mutation endpoints",
+    "Add idempotency-key header support to all mutation endpoints with deduplication logic or natural idempotency keys (requestId, redemptionId)",
+    "Refactor admin route to use respond() / respondError() helpers for consistent envelope",
+    "Consolidate security headers into a single shared utility module",
+    "Generate _middleware.js CORS list from the shared TS source during build",
+    "Replace process.env references in apiWrapper.ts with getEnv()",
+    "Align shared/types.ts ApiResponse interface with actual response envelope",
+    "Add rate limit headers (X-RateLimit-Limit, X-RateLimit-Remaining) to voice-clone handler responses"
+  ]
 }

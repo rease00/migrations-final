@@ -4,6 +4,7 @@ import { sanitizeUiText } from '../../shared/ui/terminology';
 import { useOptionalNotifications } from '../../shared/notifications/NotificationProvider';
 import { STORAGE_KEYS } from '../../shared/storage/keys';
 import { BrandLogo } from '@/components/BrandLogo';
+import { safeJsonParse } from '../../shared/utils/safeJson';
 import { classifyUnhandledRejection } from './unhandledRejectionRecovery';
 
 interface AppErrorBoundaryState {
@@ -50,25 +51,23 @@ const sanitizeStoredVolumeSettings = (): void => {
   const sanitizeRecord = (key: string, defaults: { speechVolume: number; musicVolume: number }) => {
     const raw = storage.getItem(key);
     if (!raw) return;
-    try {
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
-      const current = parsed as Record<string, unknown>;
-      const nextSpeechVolume = clampUnitVolume(current.speechVolume, defaults.speechVolume);
-      const nextMusicVolume = clampUnitVolume(current.musicVolume, defaults.musicVolume);
-      const speechChanged = !Object.is(current.speechVolume, nextSpeechVolume);
-      const musicChanged = !Object.is(current.musicVolume, nextMusicVolume);
-      if (!speechChanged && !musicChanged) return;
-      const nextPayload = {
-        ...current,
-        speechVolume: nextSpeechVolume,
-        musicVolume: nextMusicVolume,
-      };
-      storage.setItem(key, JSON.stringify(nextPayload));
-    } catch {
-      // If the payload is corrupt, remove it so the app can fall back to defaults.
+    const parsed = safeJsonParse<Record<string, unknown> | null>(raw, null);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       storage.removeItem(key);
+      return;
     }
+    const current = parsed;
+    const nextSpeechVolume = clampUnitVolume(current.speechVolume, defaults.speechVolume);
+    const nextMusicVolume = clampUnitVolume(current.musicVolume, defaults.musicVolume);
+    const speechChanged = !Object.is(current.speechVolume, nextSpeechVolume);
+    const musicChanged = !Object.is(current.musicVolume, nextMusicVolume);
+    if (!speechChanged && !musicChanged) return;
+    const nextPayload = {
+      ...current,
+      speechVolume: nextSpeechVolume,
+      musicVolume: nextMusicVolume,
+    };
+    storage.setItem(key, JSON.stringify(nextPayload));
   };
 
   sanitizeRecord(STORAGE_KEYS.settings, { speechVolume: 1, musicVolume: 0.3 });
@@ -203,22 +202,14 @@ class ReactAppErrorBoundary extends React.Component<ReactAppErrorBoundaryProps, 
     if (stackSegments.length > 0) {
       captured.stack = stackSegments.join('\n\n');
     }
-    console.error('[ui.error_boundary.react]', error, info.componentStack);
+    // Structured error report
+    const errorDetail = {
+      kind: 'react_error_boundary',
+      componentStack: info.componentStack,
+      message,
+    };
+    console.error('[ui.error_boundary.react]', error, JSON.stringify(errorDetail));
     this.props.onErrorCaptured(captured);
-  }
-
-  private handleRetry = (): void => {
-    if (isMediaVolumeAssignmentError(this.state.technicalMessage)) {
-      sanitizeStoredVolumeSettings();
-    }
-    this.setState({ message: '', technicalMessage: '' });
-  };
-
-  render(): React.ReactNode {
-    if (this.state.message) {
-      return <AppErrorFallback message={this.state.message} onRetry={this.handleRetry} />;
-    }
-    return this.props.children;
   }
 }
 
@@ -268,7 +259,12 @@ export const AppErrorBoundary: React.FC<React.PropsWithChildren> = ({ children }
   useEffect(() => {
     const onWindowError = (event: ErrorEvent): void => {
       const message = sanitizeUiText(event.error?.message || event.message || 'Unknown runtime error');
-      console.error('[ui.error_boundary.window]', event.error || message);
+      console.error('[ui.error_boundary.window]', message, JSON.stringify({
+        kind: 'window.error',
+        filename: event.filename,
+        lineno: event.lineno,
+        colno: event.colno,
+      }));
       reportCapturedError({
         message,
         severity: 'error',
@@ -309,7 +305,10 @@ export const AppErrorBoundary: React.FC<React.PropsWithChildren> = ({ children }
         return;
       }
 
-      console.error('[ui.error_boundary.unhandled_rejection]', reason);
+      console.error('[ui.error_boundary.unhandled_rejection]', String(reason), JSON.stringify({
+        kind: 'unhandledrejection',
+        message,
+      }));
       reportCapturedError({
         message,
         severity: 'fatal',

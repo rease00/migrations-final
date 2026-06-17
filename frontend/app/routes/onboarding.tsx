@@ -5,8 +5,8 @@ import type { Route } from "./+types/onboarding";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Welcome | V FLOW AI" },
-    { name: "description", content: "Get started with V FLOW AI — set up your profile and preferences." },
+    { title: "Welcome | V-Flow AI" },
+    { name: "description", content: "Get started with V-Flow AI — set up your profile and preferences." },
   ];
 }
 

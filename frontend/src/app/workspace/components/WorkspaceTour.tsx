@@ -11,7 +11,7 @@ interface TourStep {
 
 const TOUR_STEPS: TourStep[] = [
   {
-    title: "Welcome to V FLOW AI Studio",
+    title: "Welcome to V-Flow AI Studio",
     body: "Let's take a quick 20-second tour of your workspace to help you get started with professional AI voice design and audio generation.",
     placement: 'center',
   },
@@ -248,7 +248,7 @@ export const WorkspaceTour: React.FC<WorkspaceTourProps> = ({ isOpen, onClose })
           <div className="flex items-center justify-between mb-3.5">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4.5 w-4.5 text-cyan-400 animate-pulse" />
-              <span className="text-xs font-black uppercase tracking-wider text-cyan-400">V FLOW AI Tour</span>
+              <span className="text-xs font-black uppercase tracking-wider text-cyan-400">V-Flow AI Tour</span>
             </div>
             <button
               onClick={handleSkip}

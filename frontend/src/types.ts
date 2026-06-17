@@ -117,6 +117,9 @@ export interface GenerationSettings {
 
   // Frontend UI preferences
   autoPlayGeneratedAudio?: boolean | undefined;
+
+  /** Controls animation/motion intensity. 'off' for reduced motion. */
+  uiMotionLevel?: 'off' | 'balanced' | 'rich' | undefined;
 }
 
 export type ScriptBlockType = 'dialogue' | 'sfx' | 'direction';
@@ -134,131 +137,6 @@ export interface ScriptBlock {
   speaker: string;
   text: string;
   emotion: ScriptBlockEmotionMeta;
-}
-
-export interface DriveConnectionState {
-  status:
-    | 'checking'
-    | 'connected'
-    | 'guest'
-    | 'needs_google_identity'
-    | 'needs_consent'
-    | 'needs_login'
-    | 'error';
-  message: string;
-}
-
-export interface NovelImportExtractDiagnostics {
-  mode: 'txt' | 'pdf_text' | 'image_ai' | 'pdf_ai_fallback' | 'generic_text' | 'generic_ai';
-  warnings: string[];
-  usedAiFallback: boolean;
-}
-
-export interface NovelImportPageStat {
-  page: number;
-  chars: number;
-}
-
-export interface NovelImportChapterPreview {
-  title: string;
-  text: string;
-  startOffset: number;
-  endOffset: number;
-}
-
-export interface NovelProject {
-  id: string;
-  name: string;
-  rootFolderId: string;
-  exportsFolderId?: string | undefined;
-  createdTime?: string | undefined;
-  modifiedTime?: string | undefined;
-}
-
-export interface NovelChapter {
-  id: string;
-  projectId: string;
-  title: string;
-  name: string;
-  index: number;
-  createdTime?: string | undefined;
-  modifiedTime?: string | undefined;
-}
-
-export type MemoryEntryKind = 'character' | 'place';
-
-export interface MemoryEntry {
-  id: string;
-  kind: MemoryEntryKind;
-  sourceName: string;
-  adaptedName: string;
-  locked: boolean;
-  confidence?: number | undefined;
-  notes?: string | undefined;
-  updatedAt: string;
-}
-
-export interface ProjectMemoryLedger {
-  characters: MemoryEntry[];
-  places: MemoryEntry[];
-  chapterSummaries?: ChapterMemorySummary[];
-}
-
-export interface ChapterMemorySummary {
-  chapterId: string;
-  chapterTitle: string;
-  summary: string;
-  newCharacters: string[];
-  newPlaces: string[];
-  updatedAt: string;
-}
-
-export interface ChapterVersionSnapshot {
-  id: string;
-  chapterId: string;
-  timestamp: string;
-  sourceText: string;
-  adaptedText: string;
-  label: string;
-  reason?: string;
-}
-
-export type ChapterAdaptationStatus = 'idle' | 'queued' | 'running' | 'done' | 'failed';
-
-export interface ChapterAdaptationState {
-  chapterId: string;
-  status: ChapterAdaptationStatus;
-  lastAdaptedAt?: string;
-  error?: string;
-}
-
-export type NovelIdeaSource = 'webnovel' | 'pocketnovel';
-
-export interface NovelIdeaCard {
-  id: string;
-  title: string;
-  premise: string;
-  hook: string;
-  conflict: string;
-  twist: string;
-  tone?: string;
-  openingLine?: string;
-}
-
-export interface NovelConversionJob {
-  id: string;
-  type: 'chapter_to_pdf' | 'docx_to_pdf' | 'pdf_to_docx';
-  status: 'idle' | 'running' | 'success' | 'error';
-  message?: string;
-  startedAt: number;
-  completedAt?: number;
-}
-
-export interface NovelConversionResult {
-  job: NovelConversionJob;
-  outputFileName: string;
-  driveFileId?: string;
-  warnings?: string[];
 }
 
 export type StudioQueueItemStatus =

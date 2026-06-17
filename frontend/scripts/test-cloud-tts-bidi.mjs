@@ -44,7 +44,7 @@ const outputDir = path.resolve(frontendRoot, '.artifacts');
 const outputPath = path.join(outputDir, 'cloud-tts-bidi-smoke.wav');
 
 const textChunks = [
-  'This is a bidirectional streaming smoke test for V FLOW AI.',
+  'This is a bidirectional streaming smoke test for V-Flow AI.',
   'We are measuring how quickly the first audio bytes arrive from Vertex AI Text-to-Speech.',
   'If this sounds smooth and starts fast, the streaming path is healthy.',
 ];

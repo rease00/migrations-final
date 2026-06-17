@@ -24,6 +24,8 @@ import {
 import { synthesizeSpeakerIsolationWav } from './speakerIsolationSynth';
 
 import { allocUint8, concatUint8Arrays, decodeBase64, encodeBase64 } from '../bytes';
+import { getEnv } from '../utils/env';
+import { createLogger } from '../observability/logger';
 import type {
   ReaderModernizeRequest,
   ReaderModernizeResponse,
@@ -32,14 +34,12 @@ import type {
   ReaderStudioSynthesizeRequest,
 } from './contracts';
 
+const studioLogger = createLogger('studio.service');
+
 const DEFAULT_READER_VOICE = 'Kore';
 const DEFAULT_READER_LANGUAGE = 'en-US';
 const DEFAULT_READER_STYLE = 'modern-audiobook';
-const DEFAULT_TTS_MODEL = String(
-  process.env.VF_READER_TTS_MODEL
-  || process.env.VF_TTS_TEXTTOSPEECH_MODEL
-  || 'gemini-2.5-flash-tts',
-).trim() || 'gemini-2.5-flash-tts';
+const DEFAULT_TTS_MODEL = getEnv('VF_READER_TTS_MODEL') || getEnv('VF_TTS_TEXTTOSPEECH_MODEL') || 'gemini-2.5-flash-tts';
 const DEFAULT_DEMO_QUOTA_BYPASS_UID = 'demo-generator';
 const MODERNIZE_CHUNK_CHAR_CAP = 1_800;
 const MAX_STUDIO_TEXT_LENGTH = 20_000;
@@ -77,36 +77,81 @@ const saveStudioGeneration = async (
   uid: string,
   payload: Record<string, unknown>,
 ): Promise<void> => {
-  console.warn('[studio] saveStudioGeneration called — Firestore migration pending, data not persisted');
+  studioLogger.warn('firestore_migration_pending', { method: 'saveStudioGeneration', id, uid });
 };
 
 const getStudioGeneration = async (id: string): Promise<Record<string, unknown> | null> => {
-  console.warn('[studio] getStudioGeneration called — Firestore migration pending');
+  studioLogger.warn('firestore_migration_pending', { method: 'getStudioGeneration', id });
   return null;
 };
 
 const listStudioGenerations = async (uid: string, limit = 50): Promise<Record<string, unknown>[]> => {
-  console.warn('[studio] listStudioGenerations called — Firestore migration pending');
+  studioLogger.warn('firestore_migration_pending', { method: 'listStudioGenerations', uid, limit });
   return [];
 };
 
 // ── Data access: Sessions ──
+
+const SESSION_TIMEOUT_MS = 60 * 60 * 1_000; // 1 hour
+const activeSessions = new Map<string, { uid: string; lastActivityAt: number }>();
+
+const isSessionExpired = (session: { lastActivityAt: number }): boolean => {
+  return Date.now() - session.lastActivityAt > SESSION_TIMEOUT_MS;
+};
+
+const touchSession = (id: string, uid: string): void => {
+  activeSessions.set(id, { uid, lastActivityAt: Date.now() });
+};
+
+const cleanExpiredSessions = (): void => {
+  for (const [id, session] of activeSessions) {
+    if (isSessionExpired(session)) {
+      activeSessions.delete(id);
+      studioLogger.warn('session_expired', { sessionId: id, uid: session.uid });
+    }
+  }
+};
+
+const detectConcurrentSessions = (uid: string, excludeSessionId?: string): number => {
+  let count = 0;
+  for (const [id, session] of activeSessions) {
+    if (session.uid === uid && id !== excludeSessionId) {
+      count += 1;
+    }
+  }
+  if (count > 1) {
+    studioLogger.warn('concurrent_sessions_detected', { uid, sessionCount: count + 1 });
+  }
+  return count;
+};
 
 const saveStudioSession = async (
   id: string,
   uid: string,
   payload: Record<string, unknown>,
 ): Promise<void> => {
-  console.warn('[studio] saveStudioSession called — Firestore migration pending, data not persisted');
+  touchSession(id, uid);
+  cleanExpiredSessions();
+  studioLogger.warn('firestore_migration_pending', { method: 'saveStudioSession', id, uid });
 };
 
 const getStudioSession = async (id: string): Promise<Record<string, unknown> | null> => {
-  console.warn('[studio] getStudioSession called — Firestore migration pending');
+  const session = activeSessions.get(id);
+  if (session) {
+    if (isSessionExpired(session)) {
+      activeSessions.delete(id);
+      studioLogger.warn('session_expired_on_access', { sessionId: id });
+      return null;
+    }
+    touchSession(id, session.uid);
+  }
+  studioLogger.warn('firestore_migration_pending', { method: 'getStudioSession', id });
   return null;
 };
 
 const listStudioSessions = async (uid: string, limit = 50): Promise<Record<string, unknown>[]> => {
-  console.warn('[studio] listStudioSessions called — Firestore migration pending');
+  cleanExpiredSessions();
+  studioLogger.warn('firestore_migration_pending', { method: 'listStudioSessions', uid, limit });
   return [];
 };
 
@@ -117,21 +162,21 @@ const saveStudioCharacterPreset = async (
   uid: string,
   payload: Record<string, unknown>,
 ): Promise<void> => {
-  console.warn('[studio] saveStudioCharacterPreset called — Firestore migration pending, data not persisted');
+  studioLogger.warn('firestore_migration_pending', { method: 'saveStudioCharacterPreset', id, uid });
 };
 
 const getStudioCharacterPreset = async (id: string): Promise<Record<string, unknown> | null> => {
-  console.warn('[studio] getStudioCharacterPreset called — Firestore migration pending');
+  studioLogger.warn('firestore_migration_pending', { method: 'getStudioCharacterPreset', id });
   return null;
 };
 
 const listStudioCharacterPresets = async (uid: string, limit = 50): Promise<Record<string, unknown>[]> => {
-  console.warn('[studio] listStudioCharacterPresets called — Firestore migration pending');
+  studioLogger.warn('firestore_migration_pending', { method: 'listStudioCharacterPresets', uid, limit });
   return [];
 };
 
 const deleteStudioCharacterPreset = async (id: string): Promise<void> => {
-  console.warn('[studio] deleteStudioCharacterPreset called — Firestore migration pending');
+  studioLogger.warn('firestore_migration_pending', { method: 'deleteStudioCharacterPreset', id });
 };
 
 // ── End persistence ──
@@ -425,7 +470,7 @@ const logStudioTransportPlan = (
     chunkCount: plan.chunkCount,
     ...(details || {}),
   };
-  console.warn(`[studio-tts] ${JSON.stringify(payload)}`);
+  studioLogger.info('tts_transport_plan', payload);
 };
 
 const modernizeReaderText = async (request: ReaderModernizeRequest): Promise<ReaderModernizeResponse> => {

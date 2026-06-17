@@ -6,8 +6,8 @@ import type { Route } from "./+types/workspace-studio";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Studio | V FLOW AI" },
-    { name: "description", content: "Your V FLOW AI creative studio workspace." },
+    { title: "Studio | V-Flow AI" },
+    { name: "description", content: "Your V-Flow AI creative studio workspace." },
   ];
 }
 

@@ -6,8 +6,8 @@ import type { Route } from "./+types/workspace-settings";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Settings | V FLOW AI" },
-    { name: "description", content: "Manage your V FLOW AI workspace settings and preferences." },
+    { title: "Settings | V-Flow AI" },
+    { name: "description", content: "Manage your V-Flow AI workspace settings and preferences." },
   ];
 }
 

@@ -119,7 +119,7 @@ export function AuthPanel({
       <p className="vf-auth-form-subtitle">
         {mode === 'login'
           ? 'Sign in to continue to your workspace.'
-          : 'Start your journey with V FLOW AI today.'}
+          : 'Start your journey with V-Flow AI today.'}
       </p>
 
       <div className="vf-auth-tabs">

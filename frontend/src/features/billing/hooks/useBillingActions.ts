@@ -14,6 +14,15 @@ import {
 import type { BillingPlanKey, BillingVcPackKey, TokenPackKey } from '@services/accountService';
 import { BILLING_CHECKOUT_LOCK_MESSAGE, isBillingCheckoutLocked } from '../../../shared/billing/checkoutLock';
 
+export interface RazorpayCreateOrderResponse {
+  orderId: string;
+  amount: number;
+  currency: string;
+  keyId: string;
+  customerName?: string;
+  customerEmail?: string;
+}
+
 interface UseBillingActionsArgs {
   baseUrl: string;
   returnPath?: string;
@@ -190,6 +199,79 @@ export const useBillingActions = ({ baseUrl, returnPath = BILLING_PUBLIC_PATH }:
     await launchRazorpayCheckout(launch, callbacks);
   }, []);
 
+  const startRazorpayCheckout = useCallback(async (
+    planKey: BillingPlanKey,
+    couponCode?: string
+  ): Promise<void> => {
+    assertBillingCheckoutAvailable();
+    try {
+      const body: Record<string, unknown> = { planKey };
+      const normalizedCoupon = couponCode ? String(couponCode).trim() : '';
+      if (normalizedCoupon) {
+        body.couponCode = normalizedCoupon;
+      }
+
+      const res = await fetch('/api/v2/billing/razorpay/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        const errorText = await res.text().catch(() => 'Unknown error');
+        throw new Error(errorText || 'Failed to create Razorpay order');
+      }
+
+      const orderData = await res.json() as RazorpayCreateOrderResponse;
+
+      if (!orderData.orderId || !orderData.keyId) {
+        throw new Error('Invalid Razorpay order response from server.');
+      }
+
+      await loadRazorpayScript();
+
+      const options: RazorpayCheckoutOptions & {
+        handler: (response: Record<string, string>) => void;
+        modal: { ondismiss: () => void };
+        theme?: { color?: string };
+      } = {
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency || 'INR',
+        name: 'V-Flow AI',
+        description: `${planKey.charAt(0).toUpperCase() + planKey.slice(1)} Plan`,
+        order_id: orderData.orderId,
+        prefill: {
+          name: orderData.customerName || '',
+          email: orderData.customerEmail || '',
+        },
+        theme: {
+          color: '#6E5CFB',
+        },
+        handler: () => {
+          window.location.href = '/app/account?tab=billing&payment=success';
+        },
+        modal: {
+          ondismiss: () => {
+            console.log('[Razorpay] Checkout closed by user.');
+          },
+        },
+      };
+
+      const RazorpayCtor = window.Razorpay;
+      if (!RazorpayCtor) {
+        throw new Error('Razorpay checkout is unavailable after loading script.');
+      }
+
+      const instance = new RazorpayCtor(options);
+      instance.open();
+    } catch (err) {
+      console.error('[Razorpay] Checkout failed:', err);
+      throw err;
+    }
+  }, []);
+
   const cancelRecurringSubscription = useCallback(async (): Promise<BillingSubscriptionActionResult> => {
     return cancelBillingSubscription(baseUrl);
   }, [baseUrl]);
@@ -208,6 +290,7 @@ export const useBillingActions = ({ baseUrl, returnPath = BILLING_PUBLIC_PATH }:
     startVcTokenPackCheckout,
     convertVfToVc: convertVfToVcTokens,
     launchCheckout,
+    startRazorpayCheckout,
     cancelRecurringSubscription,
     resumeRecurringSubscription,
     redeemWalletCoupon,

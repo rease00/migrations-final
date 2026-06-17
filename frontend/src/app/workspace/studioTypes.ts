@@ -53,6 +53,7 @@ import { type VoiceOption } from '@/types';
 import { type EngineRuntimeUiState, type EngineRuntimeUiStatus } from '@/shared/runtime/runtimeStatusMapping';
 
 export type UiTheme = 'light' | 'dark' | 'system';
+export type UiMotionLevel = 'off' | 'balanced' | 'rich';
 export type EngineRuntimeState = EngineRuntimeUiState;
 export type EngineRuntimeStatus = EngineRuntimeUiStatus;
 export type SelectedEngineTelemetryKind = 'pending' | 'network' | 'local' | 'error';

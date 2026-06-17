@@ -11,6 +11,7 @@ import {
   Menu,
   Mic2,
   Play,
+  ShieldCheck,
   Sparkles,
   WandSparkles,
   X,
@@ -20,6 +21,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { APP_ROUTE_PATHS, resolveLoginPath } from '../../app/navigation';
 import { LegalLinks } from '../legal/LegalLinks';
 import { MarketingAudioCard } from './MarketingAudioCard';
+import { LandingTestimonials } from './components/LandingTestimonials';
 import type {
   LandingDirectorProof,
   LandingMultiSpeakerDemo,
@@ -38,14 +40,15 @@ const d = (ms: number): CSSProperties =>
 const HERO_METER = [0.42, 0.76, 0.54, 0.92, 0.62, 0.88, 0.48, 0.72] as const;
 
 const TRUST_ITEMS = [
-  'Prime engine',
-  'Multi-language TTS',
-  'Multi-speaker scenes',
-  'AI-directed delivery',
-  'Token-based billing',
-  'No monthly minimum',
-  'Real-time preview',
-  'One-click AI Director',
+  'Prime Engine',
+  '80+ Languages',
+  'Multi-Speaker Scenes',
+  'AI Director',
+  '30 AI Voices',
+  'Token-Based Billing',
+  '₹139 Launcher — One-Time',
+  'Real-Time Preview',
+  'API Access',
 ] as const;
 
 const NAV_LINKS = [
@@ -78,36 +81,44 @@ const STEPS = [
 
 const FAQ_ITEMS = [
   {
-    q: 'What is Voice Flow?',
-    a: 'Voice Flow is a web-based voice production workspace. You write scripts, assign AI voices, direct delivery with prompts, and review rendered audio — all in one tool.',
+    q: 'What is V-Flow AI?',
+    a: 'V-Flow AI is a web-based voice production workspace. Choose from 30 AI voices across 80+ languages, write or paste your script, optionally use the AI Director to format multi-speaker scenes, and render studio-quality audio — all in one tool.',
   },
   {
     q: 'What languages are supported?',
-    a: 'The Prime engine supports 30+ languages including English, Hindi, Spanish, Japanese, Arabic, French, German, and more. New languages are added as the upstream model expands.',
+    a: '80+ languages including English, Hindi, Spanish, Japanese, Arabic, French, German, Russian, Portuguese, Chinese, and more — with native script support for RTL languages like Arabic, Hebrew, and Urdu.',
   },
   {
     q: 'How does billing work?',
-    a: 'You purchase VF Credits in packs or via a subscription plan. Credits are consumed per generation — no hidden fees, no monthly minimum. You only pay for what you use.',
+    a: 'New users get 1,000 VF free as a signup bonus. After that, you buy VF token packs (starting at ₹49) or purchase plans. The Launcher pack at ₹139 is a one-time introductory offer — 50,000 VF, all engines, valid for one month with no auto-renewal. A 2.5% convenience fee is added at checkout (₹3 on ₹139). International payments accepted. Powered by Razorpay.',
   },
   {
     q: 'Can I use multiple voices in one scene?',
-    a: 'Yes. Multi-speaker mode lets you assign different voices to different speakers in a single script and render the entire scene in one pass.',
+    a: 'Yes — assign different voices to different speakers in a script. The AI Director can detect speakers automatically, or you can tag them manually using (SpeakerName): format. Each speaker renders sequentially and the audio is stitched together.',
   },
   {
-    q: 'Is there a free tier?',
-    a: 'Pricing plans start at ₹129/month with credits included. Token top-up packs are also available if you need more without committing to a larger plan.',
+    q: 'What\'s the best way to start?',
+    a: 'Sign up, get 1,000 VF free. Then grab the Launcher pack at ₹139 (~$1.70 USD) — it\'s a one-time purchase (not a subscription) that gives you 50,000 VF with access to all three engines. No commitment, no auto-renewal.',
   },
   {
-    q: 'Who builds this?',
-    a: 'V FLOW AI is a solo-built product focused on doing a few things well rather than promising everything. Updates ship frequently based on real usage.',
+    q: 'What payment methods are accepted?',
+    a: 'All major credit and debit cards (Visa, Mastercard, Amex), UPI, Netbanking, wallets — powered by Razorpay. International cards accepted. Registered office: West Bengal, India. No tax charged (below threshold).',
+  },
+  {
+    q: 'How do I get watermark-free audio?',
+    a: 'Any purchase — from a ₹49 token pack to a subscription — automatically verifies your identity and removes the watermark from all future downloads. No separate KYC process needed.',
+  },
+  {
+    q: 'Where do the AI voices come from?',
+    a: 'The VECTOR, PRIME, and PRIME_V2 engines are powered by Google\'s Vertex AI platform — the same infrastructure trusted by enterprises worldwide. We don\'t train our own models; we integrate industry-leading technology so you get reliable, high-quality output without the complexity. Voice cloning features use a separate GPU cloud backend.',
   },
 ] as const;
 
 type PlanHighlight = { name: string; price: string; credits: string; note: string; featured?: boolean };
 const PLAN_HIGHLIGHTS: readonly PlanHighlight[] = [
-  { name: 'Launcher', price: '₹129', credits: '30K', note: 'Great for trying the studio' },
-  { name: 'Creator', price: '₹1,499', credits: '225K', note: 'Most popular', featured: true },
-  { name: 'Pro', price: '₹2,999', credits: '500K', note: 'For heavy production' },
+  { name: 'Launcher', price: '₹139', credits: '50K', note: 'One-time, all engines', featured: true },
+  { name: 'Creator', price: '₹1,499 / ~$18', credits: '225K', note: 'For regular production' },
+  { name: 'Pro', price: '₹2,999 / ~$36', credits: '500K', note: 'For heavy production' },
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -167,7 +178,7 @@ export function MarketingLandingV2({
       {/* ── Header ──────────────────────────────────── */}
       <header className="lp-header" data-vf-reveal>
         <div className="lp-header__inner">
-          <a href="/landing" className="lp-header__brand" aria-label="V FLOW AI home">
+          <a href="/landing" className="lp-header__brand" aria-label="V-Flow AI home">
             <BrandLogo size="sm" tone="light" />
           </a>
           <nav className="lp-header__nav" aria-label="Landing navigation" data-testid="landing-next-nav">
@@ -224,9 +235,9 @@ export function MarketingLandingV2({
                 <span className="lp-hero__title-gradient">No filler.</span>
               </h1>
               <p className="lp-hero__sub" data-vf-reveal style={d(220)}>
-                Write your script, pick AI voices across 30+ languages,
-                direct delivery with prompts, and render final audio — powered
-                by the Prime engine.
+                Text to speech. Multi-voice scenes. AI-powered script direction.
+                Write your script, pick AI voices across 80+ languages, and render
+                studio-quality audio — powered by Google Cloud.
               </p>
               <div className="lp-hero__actions" data-vf-reveal style={d(300)}>
                 <a href={APP_ROUTE_PATHS.studio} className="lp-btn-primary">
@@ -237,10 +248,11 @@ export function MarketingLandingV2({
                 </a>
               </div>
               <div className="lp-proof-strip" data-vf-reveal style={d(360)}>
-                <span className="lp-proof-chip"><Sparkles size={14} /> Powered by Prime engine</span>
-                <span className="lp-proof-chip"><Globe size={14} /> 30+ languages</span>
-                <span className="lp-proof-chip"><AudioLines size={14} /> Real-time preview</span>
-                <span className="lp-proof-chip"><Zap size={14} /> Token-based — pay only for what you use</span>
+                <span className="lp-proof-chip"><ShieldCheck size={14} /> Powered by Google Cloud</span>
+                <span className="lp-proof-chip"><Zap size={14} /> ₹139 Launcher</span>
+                <span className="lp-proof-chip"><Globe size={14} /> 80+ Languages</span>
+                <span className="lp-proof-chip"><AudioLines size={14} /> Multi-Speaker Scenes</span>
+                <span className="lp-proof-chip"><Sparkles size={14} /> 1,000 VF Free</span>
               </div>
             </div>
 
@@ -289,54 +301,6 @@ export function MarketingLandingV2({
             ))}
           </div>
         </div>
-
-        {/* ═══════════════ FEATURES ═══════════════════ */}
-        <section className="lp-features lp-page__body" id="features">
-          <div className="lp-section">
-            <div className="lp-section-head" data-vf-reveal>
-              <p className="lp-eyebrow"><Zap size={13} /> Core features</p>
-              <h2 className="lp-section-title">Four lanes, one clean flow.</h2>
-              <p className="lp-section-sub">
-                Each feature solves one step in voice production. Use them together
-                or jump straight to the lane you need.
-              </p>
-            </div>
-            <div className="lp-features__grid">
-              <div className="lp-feature-card" data-vf-reveal style={d(0)}>
-                <div className="lp-feature-icon"><Mic2 size={20} /></div>
-                <h3 className="lp-feature-title">Single Voice</h3>
-                <p className="lp-feature-body">
-                  Audition voices across languages in seconds. Hear the read before you commit the whole scene.
-                </p>
-                <span className="lp-feature-tag">Fast audition</span>
-              </div>
-              <div className="lp-feature-card" data-vf-reveal style={d(70)}>
-                <div className="lp-feature-icon" style={{ '--lp-card-accent': 'var(--lp-accent2)' } as CSSProperties}><WandSparkles size={20} /></div>
-                <h3 className="lp-feature-title">Multi-Speaker Scenes</h3>
-                <p className="lp-feature-body">
-                  Assign voices to speakers, set direction, and render full cast dialogues in one pass.
-                </p>
-                <span className="lp-feature-tag">Cast production</span>
-              </div>
-              <div className="lp-feature-card" data-vf-reveal style={d(140)}>
-                <div className="lp-feature-icon" style={{ '--lp-card-accent': 'var(--lp-accent3)' } as CSSProperties}><Brain size={20} /></div>
-                <h3 className="lp-feature-title">AI Director</h3>
-                <p className="lp-feature-body">
-                  Paste any story, press AI Director — it detects speakers, tags emotions, and formats a multi-voice script.
-                </p>
-                <span className="lp-feature-tag">One-click direction</span>
-              </div>
-              <div className="lp-feature-card" data-vf-reveal style={d(210)}>
-                <div className="lp-feature-icon" style={{ '--lp-card-accent': '#a78bfa' } as CSSProperties}><Zap size={20} /></div>
-                <h3 className="lp-feature-title">Export & Publish</h3>
-                <p className="lp-feature-body">
-                  Preview your renders in the studio, approve the final take, and export — all in one workspace.
-                </p>
-                <span className="lp-feature-tag">One workspace</span>
-              </div>
-            </div>
-          </div>
-        </section>
 
         {/* ═══════════════ DEMOS ══════════════════════ */}
         <section className="lp-demos" id="demos">
@@ -469,7 +433,7 @@ export function MarketingLandingV2({
               <p className="lp-eyebrow"><Zap size={13} /> How it works</p>
               <h2 className="lp-section-title">Three steps. No onboarding maze.</h2>
               <p className="lp-section-sub">
-                Voice Flow is built for people who want to generate audio, not learn another platform.
+                V-Flow AI is built for people who want to generate audio, not learn another platform.
               </p>
             </div>
             <div className="lp-steps">
@@ -488,7 +452,58 @@ export function MarketingLandingV2({
           </div>
         </section>
 
+        {/* ═══════════════ TESTIMONIALS ═══════════════ */}
+        <LandingTestimonials />
+
         {/* ═══════════════ PRICING (hidden until ready) ════════════════════ */}
+
+        {/* ═══════════════ FEATURES ═══════════════════ */}
+        <section className="lp-features lp-page__body" id="features">
+          <div className="lp-section">
+            <div className="lp-section-head" data-vf-reveal>
+              <p className="lp-eyebrow"><Zap size={13} /> Core features</p>
+              <h2 className="lp-section-title">Four lanes, one clean flow.</h2>
+              <p className="lp-section-sub">
+                Each feature solves one step in voice production. Use them together
+                or jump straight to the lane you need.
+              </p>
+            </div>
+            <div className="lp-features__grid">
+              <div className="lp-feature-card" data-vf-reveal style={d(0)}>
+                <div className="lp-feature-icon"><Mic2 size={20} /></div>
+                <h3 className="lp-feature-title">Single Voice</h3>
+                <p className="lp-feature-body">
+                  Audition voices across languages in seconds. Hear the read before you commit the whole scene.
+                </p>
+                <span className="lp-feature-tag">Fast audition</span>
+              </div>
+              <div className="lp-feature-card" data-vf-reveal style={d(70)}>
+                <div className="lp-feature-icon" style={{ '--lp-card-accent': 'var(--lp-accent2)' } as CSSProperties}><WandSparkles size={20} /></div>
+                <h3 className="lp-feature-title">Multi-Speaker Scenes</h3>
+                <p className="lp-feature-body">
+                  Assign voices to speakers, set direction, and render full cast dialogues in one pass.
+                </p>
+                <span className="lp-feature-tag">Cast production</span>
+              </div>
+              <div className="lp-feature-card" data-vf-reveal style={d(140)}>
+                <div className="lp-feature-icon" style={{ '--lp-card-accent': 'var(--lp-accent3)' } as CSSProperties}><Brain size={20} /></div>
+                <h3 className="lp-feature-title">AI Director</h3>
+                <p className="lp-feature-body">
+                  Paste any story, press AI Director — it detects speakers, tags emotions, and formats a multi-voice script.
+                </p>
+                <span className="lp-feature-tag">One-click direction</span>
+              </div>
+              <div className="lp-feature-card" data-vf-reveal style={d(210)}>
+                <div className="lp-feature-icon" style={{ '--lp-card-accent': '#a78bfa' } as CSSProperties}><Zap size={20} /></div>
+                <h3 className="lp-feature-title">Export & Publish</h3>
+                <p className="lp-feature-body">
+                  Preview your renders in the studio, approve the final take, and export — all in one workspace.
+                </p>
+                <span className="lp-feature-tag">One workspace</span>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* ═══════════════ FAQ ════════════════════════ */}
         <section className="lp-faq" id="faq">
@@ -517,7 +532,7 @@ export function MarketingLandingV2({
                 Open the studio and render your first scene.
               </h2>
               <p className="lp-final-cta__body">
-                Voice Flow keeps everything in one workspace — no installs, no file
+                V-Flow AI keeps everything in one workspace — no installs, no file
                 juggling, no setup guides. Sign in, paste a script, and press render.
               </p>
               <div className="lp-final-cta__actions">
@@ -536,7 +551,7 @@ export function MarketingLandingV2({
       <footer className="lp-footer" data-vf-reveal>
         <div className="lp-footer__inner">
           <div className="lp-footer__brand">
-            <a href="/landing" aria-label="V FLOW AI home"><BrandLogo size="md" tone="light" /></a>
+            <a href="/landing" aria-label="V-Flow AI home"><BrandLogo size="md" tone="light" /></a>
             <p className="lp-footer__tagline">
               Script to voice. One workspace. No filler.
             </p>
@@ -560,7 +575,7 @@ export function MarketingLandingV2({
           </div>
         </div>
         <div className="lp-footer__bottom">
-          <p className="lp-footer__copy">© {new Date().getFullYear()} V FLOW AI. All rights reserved.</p>
+          <p className="lp-footer__copy">© {new Date().getFullYear()} V-Flow AI. All rights reserved.</p>
           <LegalLinks className="justify-start lg:justify-end" linkClassName="lp-footer__link" />
         </div>
       </footer>

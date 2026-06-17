@@ -6,8 +6,8 @@ import type { Route } from "./+types/workspace-admin";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Admin | V FLOW AI" },
-    { name: "description", content: "V FLOW AI operational controls and audit tooling." },
+    { title: "Admin | V-Flow AI" },
+    { name: "description", content: "V-Flow AI operational controls and audit tooling." },
   ];
 }
 

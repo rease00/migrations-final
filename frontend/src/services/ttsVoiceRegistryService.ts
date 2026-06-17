@@ -1,20 +1,21 @@
 import { VOICES } from '@/constants';
-import { ActiveTtsEngineKey, GenerationSettings, VoiceOption } from '@/types';
+import { normalizeManagedTtsEngine, type ManagedTtsEngine } from '@/shared/engines';
+import type { GenerationSettings, VoiceOption } from '@/types';
 import { fetchTtsEngineVoices } from '@/shared/api/gatewayClient';
 
-const normalizeActiveEngine = (engine: GenerationSettings['engine']): ActiveTtsEngineKey =>
-  engine === 'PRIME_V2' ? 'PRIME_V2' : engine === 'PRIME' ? 'PRIME' : 'VECTOR';
-
+export type ActiveTtsEngineKey = ManagedTtsEngine;
 export type RuntimeVoiceCatalogMap = Record<ActiveTtsEngineKey, VoiceOption[]>;
 
 const EMPTY_CATALOG: RuntimeVoiceCatalogMap = {
   PRIME: [],
   VECTOR: [],
+  PRIME_V2: [],
 };
 
 const FREE_TIER_ALLOWED_VOICE_IDS: Record<ActiveTtsEngineKey, string[]> = {
   PRIME: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
   VECTOR: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
+  PRIME_V2: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
 };
 
 const inferCountryFromAccent = (accent?: string): string => {
@@ -72,7 +73,7 @@ const normalizeAgeGroup = (raw: unknown): string => {
 };
 
 const asEngineVoice = (engine: GenerationSettings['engine'], voice: VoiceOption): VoiceOption => {
-  const canonicalEngine = normalizeActiveEngine(engine);
+  const canonicalEngine = normalizeManagedTtsEngine(engine);
   const allowlist = new Set((FREE_TIER_ALLOWED_VOICE_IDS[canonicalEngine] || []).map((token) => String(token || '').trim().toLowerCase()));
   const explicitTier = String(voice.accessTier || '').trim().toLowerCase();
   const accessTier: 'free' | 'pro' =
@@ -100,7 +101,7 @@ const toVoiceOption = (
   raw: any,
   index: number
 ): VoiceOption => {
-  const canonicalEngine = normalizeActiveEngine(engine);
+  const canonicalEngine = normalizeManagedTtsEngine(engine);
   const id = String(raw.voice_id || raw.id || raw.voiceId || raw.voice || `voice_${index}`).trim();
   const runtimeVoiceName = String(raw.voice || raw.runtimeVoice || raw.voiceName || raw.voice_id || raw.id || '').trim();
   const mappedDisplayName = String(
@@ -167,7 +168,7 @@ export const fetchEngineRuntimeVoices = async (
   runtimeUrl: string,
   _timeoutMs: number = 7000
 ): Promise<VoiceOption[]> => {
-  const canonicalEngine = normalizeActiveEngine(engine);
+  const canonicalEngine = normalizeManagedTtsEngine(engine);
   const payload = runtimeUrl
     ? await fetchTtsEngineVoices(canonicalEngine, runtimeUrl)
     : await fetchTtsEngineVoices(canonicalEngine);
@@ -193,6 +194,12 @@ export const fetchRuntimeVoiceRegistry = async (
     entries.VECTOR = await fetchEngineRuntimeVoices('VECTOR', '');
   } catch {
     entries.VECTOR = entries.PRIME.map((voice) => ({ ...voice, engine: 'VECTOR' }));
+  }
+
+  try {
+    entries.PRIME_V2 = await fetchEngineRuntimeVoices('PRIME_V2', '');
+  } catch {
+    entries.PRIME_V2 = entries.PRIME.map((voice) => ({ ...voice, engine: 'PRIME_V2' }));
   }
 
   return entries;

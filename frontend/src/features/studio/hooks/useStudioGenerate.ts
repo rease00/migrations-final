@@ -9,6 +9,7 @@ import { shouldResumeSingleGenerationFromLedger, formatGenerationDuration } from
 import { checkStudioGenerationBudget } from '@/app/workspace/studioGenerationBudget';
 import { createSynthesisTraceId } from '@services/synthesisContractService';
 import { cancelTtsJob } from '@/shared/api/gatewayClient';
+import { globalStreamPool } from '@/shared/audio/streamUrlPool';
 
 const getEngineLabel = getEngineDisplayName;
 
@@ -226,7 +227,7 @@ export function useStudioGenerate(props?: Partial<UseStudioGenerateProps>) {
     if (signal?.aborted) throw new Error("AbortError");
     setLiveProgress(90, 'Rendering final audio buffer...');
     const wavBlob = audioBufferToWav(mixedBuffer);
-    const url = options?.createObjectUrl === false ? null : URL.createObjectURL(wavBlob);
+    const url = options?.createObjectUrl === false ? null : globalStreamPool.acquire(wavBlob, `studio-gen:${wavBlob.size}:${Date.now()}`);
     
     return {
       url,
@@ -343,7 +344,7 @@ export function useStudioGenerate(props?: Partial<UseStudioGenerateProps>) {
               .filter((speaker) => speaker && speaker.toUpperCase() !== 'SFX');
             const selectedVoice = getVoiceById(runSettings.voiceId);
             generationResult = {
-              url: URL.createObjectURL(wavBlob),
+              url: globalStreamPool.acquire(wavBlob, `studio-gen-alt:${wavBlob.size}:${Date.now()}`),
               wavBlob,
               firstAudioAtMs: generationFirstAudioAtRef.current || 0,
               voiceNameDisplay: selectedVoice?.name || 'AI Voice',

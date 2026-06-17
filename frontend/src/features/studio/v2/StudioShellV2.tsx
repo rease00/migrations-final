@@ -13,6 +13,8 @@ import { PresetsPanel, type VoicePreset } from "./PresetsPanel";
 import { MixPanel } from "./MixPanel";
 import { TranslatePanel } from "./TranslatePanel";
 import { HistoryPanel, type HistoryItem } from "./HistoryPanel";
+import { globalStreamPool } from '@/shared/audio/streamUrlPool';
+import { TtsStorageNotice } from "../components/TtsStorageNotice";
 import { useStudioGenerate } from "../hooks/useStudioGenerate";
 import { useStudioStore } from "./studioStore";
 import { saveStudioDraft } from "@services/studioDraftService";
@@ -194,15 +196,15 @@ export function StudioShellV2() {
 
       let url: string | null = null;
       if (result instanceof Blob) {
-        url = URL.createObjectURL(result);
+        url = globalStreamPool.acquire(result, `studio-result:blob:${result.size}:${result.type}`);
       } else if (result instanceof ArrayBuffer) {
-        url = URL.createObjectURL(new Blob([result], { type: "audio/mp3" }));
+        url = globalStreamPool.acquire(new Blob([result], { type: "audio/mp3" }), `studio-result:buf:${result.byteLength}`);
       } else if (typeof result === "object" && result !== null && "audioUrl" in result) {
         url = (result as { audioUrl: string }).audioUrl;
       } else if (result && typeof result === "object" && ("sampleRate" in result || (typeof AudioBuffer !== "undefined" && (result as any) instanceof AudioBuffer))) {
         try {
           const wavBlob = await audioBufferToWav(result as AudioBuffer);
-          url = URL.createObjectURL(wavBlob);
+          url = globalStreamPool.acquire(wavBlob, `studio-wav:${wavBlob.size}`);
         } catch (wavErr) {
           console.error("Failed to convert AudioBuffer to WAV:", wavErr);
         }
@@ -355,7 +357,7 @@ export function StudioShellV2() {
               <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-[color:var(--vf-accent-primary)] animate-pulse" />
-                  <span className="font-bold text-sm tracking-wider bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] bg-clip-text text-transparent">V FLOW AI</span>
+                  <span className="font-bold text-sm tracking-wider bg-gradient-to-r from-[color:var(--vf-accent-primary)] to-[color:var(--vf-accent-secondary)] bg-clip-text text-transparent">V-Flow AI</span>
                 </div>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
@@ -430,7 +432,7 @@ export function StudioShellV2() {
           )}
           <div>
             <h1 className="text-xs md:text-sm font-semibold tracking-wide flex items-center gap-1.5">
-              {isPhone ? "V FLOW AI" : "Studio Workspace"}
+              {isPhone ? "V-Flow AI" : "Studio Workspace"}
               <span className="text-xs bg-white/5 text-[var(--vf-color-text-muted)] px-1.5 py-0.5 rounded font-medium">
                 V2
               </span>
@@ -447,13 +449,13 @@ export function StudioShellV2() {
                 className="flex items-center gap-2 h-8.5 px-3 rounded-xl bg-[color:var(--vf-surface-soft)]/60 hover:bg-[color:var(--vf-surface-soft)]/80 border border-[color:var(--vf-border)]/40 hover:border-[var(--aurora-2)]/30 text-xs font-semibold transition-all cursor-pointer select-none text-white animate-fade-in"
                 title="Change Voice Synthesis Engine"
               >
-                {engine === "PRIME" ? (
+                {engine === "PRIME" || engine === "PRIME_V2" ? (
                   <Sparkles className="h-3.5 w-3.5 text-[color:var(--vf-accent-primary)] animate-pulse" />
                 ) : (
                   <Zap className="h-3.5 w-3.5 text-amber-400" />
                 )}
                 <span>
-                  {engine === "PRIME" ? "Prime v2 (HQ)" : "Vector (Fast)"}
+                  {engine === "PRIME" ? "Prime v2 (HQ)" : engine === "PRIME_V2" ? "Prime v2 (Enhanced)" : "Vector (Fast)"}
                 </span>
                 <ChevronDown className={`h-3 w-3 text-[color:var(--vf-text-muted)] transition-transform duration-200 ${v2HeaderEngineDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -470,15 +472,23 @@ export function StudioShellV2() {
                     {([
                       {
                         id: "PRIME",
-                        label: "V FLOW AI Prime v2",
+                        label: "V-Flow AI Prime v2",
                         desc: "HQ neural voice generation",
                         badge: "HQ",
                         icon: Sparkles,
                         color: "text-[color:var(--vf-accent-primary)]",
                       },
                       {
+                        id: "PRIME_V2",
+                        label: "V-Flow AI Prime v2 Enhanced",
+                        desc: "Enhanced neural voice quality",
+                        badge: "HD",
+                        icon: Sparkles,
+                        color: "text-[color:var(--vf-accent-primary)]",
+                      },
+                      {
                         id: "VECTOR",
-                        label: "V FLOW AI Vector",
+                        label: "V-Flow AI Vector",
                         desc: "Ultra fast generation speed",
                         badge: "Fast",
                         icon: Zap,
@@ -506,7 +516,7 @@ export function StudioShellV2() {
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-bold text-[color:var(--vf-text)]">{opt.label}</span>
                               <span className={`text-xs font-extrabold px-1.5 py-0.5 rounded ${
-                                opt.id === "PRIME" ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)]" : "bg-[color:var(--vf-accent-tertiary)]/15 text-[color:var(--vf-accent-tertiary)]"
+                                opt.id === "PRIME" || opt.id === "PRIME_V2" ? "bg-[color:var(--vf-accent-primary)]/15 text-[color:var(--vf-accent-primary)]" : "bg-[color:var(--vf-accent-tertiary)]/15 text-[color:var(--vf-accent-tertiary)]"
                               }`}>
                                 {opt.badge}
                               </span>
@@ -558,6 +568,9 @@ export function StudioShellV2() {
           )}
         </div>
       </header>
+
+      {/* ═══ Storage Notice Banner (7-day compliance) ═══ */}
+      <TtsStorageNotice variant="banner" className="mx-3 mt-2 mb-0 shrink-0" />
 
       {/* 2. Workspace Body Container */}
       <div className="flex-1 flex flex-row w-full h-[calc(100dvh-52px-76px)] overflow-hidden relative">

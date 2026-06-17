@@ -23,7 +23,7 @@ const SafeString = z.string().trim();
 // Engine & Voice helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const StudioEngine = z.enum(['VECTOR', 'PRIME']);
+export const StudioEngine = z.enum(['VECTOR', 'PRIME', 'PRIME_V2']);
 export type StudioEngine = z.infer<typeof StudioEngine>;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -55,7 +55,7 @@ export const studioGenerationSchema = z.object({
   text: z.string().min(1).max(10000),
   voiceId: z.string().min(1),
   engine: StudioEngine.default('PRIME'),
-  speed: z.number().min(0.5).max(2).default(1),
+  speed: z.coerce.number().min(0.25).max(4.0).default(1),
 });
 export type StudioGeneration = z.infer<typeof studioGenerationSchema>;
 
@@ -129,7 +129,7 @@ export const createCharacterPresetSchema = z.object({
   engine: StudioEngine.default('PRIME'),
   settings: z
     .object({
-      speed: z.coerce.number().min(0.5).max(2).optional(),
+      speed: z.coerce.number().min(0.25).max(4.0).optional(),
       pitch: z.coerce.number().min(-12).max(12).optional(),
       stability: z.coerce.number().min(0).max(1).optional(),
     })

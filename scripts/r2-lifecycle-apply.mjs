@@ -29,8 +29,10 @@ const BUCKET_LIFECYCLES = [
     name: 'tts-7-day-ttl',
     description: 'Auto-delete TTS audio files 7 days after upload (legal compliance)',
     rules: [
-      { id: 'delete-tts-after-7-days', enabled: true, expiration: { days: 7 }, conditions: { prefix: 'tts/' } },
-      { id: 'abort-incomplete-tts-uploads', enabled: true, abortMultipartUploads: { daysAfterInitiation: 1 } },
+      { id: 'delete-studio-audio-7-days', enabled: true, expiration: { days: 7 }, conditions: { prefix: 'audio/' } },
+      { id: 'delete-tts-audio-7-days', enabled: true, expiration: { days: 7 }, conditions: { prefix: 'tts/' } },
+      { id: 'delete-novel-draft-7-days', enabled: true, expiration: { days: 7 }, conditions: { prefix: 'audio/' } },
+      { id: 'abort-incomplete-uploads', enabled: true, abortMultipartUploads: { daysAfterInitiation: 1 } },
     ],
   },
   {
@@ -47,6 +49,15 @@ const BUCKET_LIFECYCLES = [
     description: 'Auto-delete voice cloning artifacts after 30 days',
     rules: [
       { id: 'delete-artifacts', enabled: true, expiration: { days: 30 }, conditions: { prefix: 'artifacts/' } },
+      { id: 'delete-voice-clones-30-days', enabled: true, expiration: { days: 30 }, conditions: { prefix: 'voice-clones/' } },
+    ],
+  },
+  {
+    bucket: 'vf-billing-receipts',
+    name: 'billing-receipts-compliance',
+    description: 'Billing receipts and payment logs — indefinite retention (legal compliance)',
+    rules: [
+      { id: 'no-auto-delete-billing', enabled: false, expiration: { days: 1 }, conditions: {} },
     ],
   },
 ];

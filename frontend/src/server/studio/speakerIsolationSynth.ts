@@ -6,6 +6,7 @@ import {
   splitWavIntoLinePcmSegments,
 } from './speakerIsolationPcm';
 import { allocUint8, concatUint8Arrays } from '../bytes';
+import { getEnvInt } from '../utils/env';
 
 interface SpeakerConfig {
   speaker: string;
@@ -58,11 +59,7 @@ const DEFAULT_LINE_GAP_MS = 170;
 const MAX_RETRY_ATTEMPTS = 3;
 
 const getInternalCallGapMs = (): number => {
-  const raw = Number.parseInt(String(process.env.VF_SPEAKER_ISOLATION_MIN_CALL_GAP_MS || ''), 10);
-  if (!Number.isFinite(raw) || raw < 0) {
-    return DEFAULT_INTERNAL_CALL_GAP_MS;
-  }
-  return raw;
+  return getEnvInt('VF_SPEAKER_ISOLATION_MIN_CALL_GAP_MS', DEFAULT_INTERNAL_CALL_GAP_MS);
 };
 
 const wait = async (ms: number): Promise<void> => {

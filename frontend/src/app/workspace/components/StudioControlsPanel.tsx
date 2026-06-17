@@ -28,6 +28,7 @@ import {
 } from "../mainAppHelpers";
 import { getEngineDisplayName } from "@services/engineDisplay";
 import { useUiStore } from "@/features/workspace/stores/useUiStore";
+import { useShallow } from "zustand/react/shallow";
 import { useStudioStore } from "@/features/studio/stores/useStudioStore";
 import { useUser } from "@/contexts/UserContext";
 import { useCharacterUIStore } from "@/features/characters/stores/useCharacterStore";
@@ -143,7 +144,9 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
     isGenerating,
     studioMobilePanels,
   } = useStudioStore();
-  const { studioRailTab } = useUiStore();
+  const { studioRailTab } = useUiStore(
+    useShallow((s) => ({ studioRailTab: s.studioRailTab })),
+  );
   const { characterLibrary, setShowSubscriptionModal } = useUser();
   const { speakerVcReferenceMap } = useCharacterUIStore();
   const { studioQueueState, studioQueueAudioUrls } = useAudioStore();
@@ -1000,7 +1003,9 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h3
                         className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${
-                          isDarkUi ? "text-[color:var(--vf-accent-primary)]" : "text-indigo-400"
+                          isDarkUi
+                            ? "text-[color:var(--vf-accent-primary)]"
+                            : "text-indigo-400"
                         }`}
                       >
                         <Bot size={14} /> Cast &amp; Crew

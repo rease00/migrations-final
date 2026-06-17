@@ -1,4 +1,5 @@
 import { readEnvValue } from '../../shared/runtime/env';
+import { getEnv } from '../utils/env';
 
 export type AccountBillingMode = 'native' | 'proxy';
 
@@ -9,7 +10,7 @@ const normalizeMode = (value: string): AccountBillingMode => {
 
 export const getAccountBillingMode = (): AccountBillingMode => normalizeMode(
   readEnvValue(
-    process.env.VF_ACCOUNT_BILLING_MODE,
+    getEnv('VF_ACCOUNT_BILLING_MODE'),
   ) || 'native'
 );
 

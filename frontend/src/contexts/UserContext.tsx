@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, ReactNode } from 'react';
 import { useLocation } from 'react-router';
+import { toast } from 'sonner';
 import {
   CharacterProfile,
   UserContextType,
@@ -15,6 +16,8 @@ import { removeStorageKey } from '@/shared/storage/localStore';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { useProfileStore } from '@/features/profile/stores/useProfileStore';
 import { useCharacterStore } from '@/features/characters/stores/useCharacterStore';
+import { startSessionMonitor, stopSessionMonitor } from '@/services/sessionRefreshService';
+import { minutesUntilSessionExpiry } from '@/shared/auth/sessionValidator';
 
 export const BLANK_USER: UserProfile = {
   name: '',
@@ -251,6 +254,35 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!safeUid || !shouldBootstrapAccountData) return;
     void Promise.allSettled([refreshEntitlements(), loadHistory(user.uid)]);
   }, [loadHistory, refreshEntitlements, shouldBootstrapAccountData, user.uid]);
+
+  // --- Client-side session monitoring ---
+  // Proactively refreshes the session before expiry and shows
+  // a toast warning when the session is about to expire.
+  useEffect(() => {
+    const safeUid = String(user.uid || '').trim();
+    if (!safeUid) return;
+
+    // Warn if session is expiring within 5 minutes
+    const minsLeft = minutesUntilSessionExpiry();
+    if (minsLeft !== null && minsLeft < 5 && minsLeft > 0) {
+      toast.warning(`Your session will expire in ${minsLeft} minutes.`);
+    }
+
+    // Start the session monitor that auto-refreshes at 80% of expiry
+    const cleanup = startSessionMonitor(
+      undefined,
+      () => {
+        // Session expired — show toast then redirect
+        toast.error('Your session has expired. Please sign in again.');
+        setTimeout(() => { window.location.href = '/app/login'; }, 2000);
+      }
+    );
+
+    return () => {
+      cleanup();
+      stopSessionMonitor();
+    };
+  }, [user.uid]);
 
   const contextValue = useMemo<ExtendedUserContextType>(() => ({
     user,

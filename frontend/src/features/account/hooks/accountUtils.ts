@@ -131,6 +131,9 @@ export const EMPTY_ACCOUNT_BILLING_PROFILE: Required<Record<keyof AccountBilling
   state: '',
   postalCode: '',
   country: '',
+  bankAccountNumber: '',
+  bankIfsc: '',
+  bankBeneficiaryName: '',
 };
 
 export const normalizeBillingProfileDraft = (
@@ -147,6 +150,9 @@ export const normalizeBillingProfileDraft = (
   state: String(value?.state || '').trim(),
   postalCode: String(value?.postalCode || '').trim(),
   country: String(value?.country || '').trim(),
+  bankAccountNumber: String(value?.bankAccountNumber || '').trim(),
+  bankIfsc: String(value?.bankIfsc || '').trim(),
+  bankBeneficiaryName: String(value?.bankBeneficiaryName || '').trim(),
 });
 
 export const serializeBillingProfileDraft = (value: typeof EMPTY_ACCOUNT_BILLING_PROFILE): string => JSON.stringify(value);
@@ -167,4 +173,7 @@ export const BILLING_PROFILE_FIELDS = [
   { key: 'state', label: 'State / Province', type: 'text', placeholder: 'CA' },
   { key: 'postalCode', label: 'Postal Code', type: 'text', placeholder: '94105' },
   { key: 'country', label: 'Country', type: 'text', placeholder: 'US' },
+  { key: 'bankAccountNumber', label: 'Bank Account Number', type: 'text', placeholder: 'XXXXXXXXXXXX', hidden: true },
+  { key: 'bankIfsc', label: 'Bank IFSC Code', type: 'text', placeholder: 'XXXX0000000', hidden: true },
+  { key: 'bankBeneficiaryName', label: 'Bank Beneficiary Name', type: 'text', placeholder: 'Full Name', hidden: true },
 ];

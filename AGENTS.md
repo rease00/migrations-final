@@ -14,7 +14,7 @@
 | **V8 max-semi-space** | `128 MB` | Reduces GC pause for long agent sessions |
 | **UV_THREADPOOL_SIZE** | `16` | Default 4 is starved with 8 cores + parallel agent I/O |
 | **Heap size limit** | `~8 GB` (Node 22 64-bit) | Set via `NODE_OPTIONS=--max-old-space-size=8192` — must be propagated via `cross-env` (npm scripts) or `npm run with:flags` (ad-hoc); `.npmrc` does NOT propagate plain env vars |
-| **Cwd** | `c:\Users\1wasi\OneDrive\Desktop\migrations final` | Workspace root; all paths relative here |
+| **Cwd** | `c:\Users\rease\Desktop\vflowai` | Workspace root; all paths relative here |
 
 > **Do not** change Node major (e.g. 24.x) — the Cloudflare Workers build depends on `node:buffer`/`node:stream` APIs that are pinned to 22 in `wrangler.jsonc`. Engines field: `>=20.0.0 <23.0.0`.
 
@@ -137,28 +137,35 @@ VS Code reads chat hooks from (first match wins):
 ## 5. Project-Specific Notes for Agents
 
 ### 5.1 Build / Run
-- `npm run dev` — start frontend dev server (React Router v7 + Vite)
-- `npm run build` — production build
+- `npm run dev` — start frontend dev server (React Router v7 + Vite) on port 3100
+- `npm run build` — production build (React Router build + SPA shell generation)
 - `npm run typecheck` — TypeScript with `tsconfig.vite.json`
 - `npm run lint` — ESLint over `*.ts, *.tsx`
 - `npm run test:ci` — Vitest, single thread, 30s timeout
+- `npm run doctor` — Node + Copilot config verification
+- `npm run with:flags -- <cmd>` — run any command with V8 heap + UV env
 
 ### 5.2 Frontend
-- React `19.2.4` + React Router `7.1.5` + Vite `6.x` + Tailwind `4.0.9`
-- SSR enabled (`ssr: true`); Cloudflare Workers target
-- Manual vendor chunking in `vite.config.ts` (vendor-react, vendor-radix, vendor-motion, vendor-state, vendor-icons, vendor-forms, vendor-misc)
+- React `19.2.4` + React Router `7.15.1` + Vite `6.x` + Tailwind `4.0.9`
+- **Single Cloudflare Pages project** — hybrid SSR/SPA
+- SSR enabled (`ssr: true`); SPA routes (`/app/*`) served as static SPA shell
+- Manual vendor chunking in `vite.config.ts` (vendor-react, vendor-radix, vendor-motion, vendor-state, vendor-icons, vendor-auth, vendor-db, vendor-misc)
+- Entry point: `functions/[[path]].ts` handles routing, CORS preflight, security headers, env initialization
 
 ### 5.3 Backend
-- 7 Cloudflare Workers under `workers/` (admin, api, app, auth, billing, landing, novel, studio)
-- All share `shared/` (schema, types, plans)
-- Drizzle ORM with libsql; better-auth; Firebase; AWS S3
+- **1 Cloudflare Pages project** — single project handles landing (SSR), studio (SPA), and API (Functions)
+- **Pages Functions** for all server logic (previously separate Workers)
+- **Shared code** lives in `src/shared/` (db, config, types, plans, cors) imported via `@/shared/`
+- **Cloudflare bindings**: 4 R2 buckets, KV namespace, Queue producer/consumer
+- Native libsql/Turso (no ORM); better-auth with libsql adapter; Vertex AI REST
 
 ### 5.4 Conventions
-- **Path alias:** `@/` → `frontend/src/`; `@services/` → service folders
-- **State:** Zustand (per-slice stores)
-- **UI:** Radix primitives + Tailwind; framer-motion for animation
-- **Auth:** better-auth with Drizzle adapter
-- **Validation:** Zod everywhere
+- **Path alias:** `@/` → `src/`; `@services/` → service folders (`src/services/` or `src/features/*/services/`)
+- **State:** Zustand (per-feature stores, colocated with feature modules)
+- **UI:** Radix primitives + Tailwind; framer-motion for animation; re-exported from `src/ui/index.ts`
+- **Auth:** better-auth with libsql adapter (Turso)
+- **Validation:** Zod everywhere (schemas in `src/server/validation/`)
+- **SSR rendering:** `app/entry.server.tsx` with streaming (`onShellReady`), CSP nonce, Sentry error tracking
 
 ### 5.5 Background Processes (Windows)
 - `npm`/`node` are NOT Win32 applications — `Start-Process -FilePath "npm"` fails with "not a valid Win32 application"

@@ -10,6 +10,7 @@ import {
   type ActionFunctionArgs,
 } from "react-router";
 import { RouteErrorBoundary } from "../src/ui/RouteErrorBoundary";
+import { RouteLoadingShell } from "../src/ui/RouteLoadingShell";
 import { useEffect, useState } from "react";
 import "./globals.css";
 import { DevCanonicalHostRedirect } from "@/components/DevCanonicalHostRedirect";
@@ -64,9 +65,9 @@ export function meta() {
   return [
     { charset: "utf-8" },
     { name: "viewport", content: "width=device-width, initial-scale=1" },
-    { title: "V FLOW AI" },
-    { name: "description", content: "V FLOW AI helps creators build polished voice experiences and production-ready audio workflows." },
-    { name: "application-name", content: "V FLOW AI" },
+    { title: "V-Flow AI" },
+    { name: "description", content: "V-Flow AI helps creators build polished voice experiences and production-ready audio workflows." },
+    { name: "application-name", content: "V-Flow AI" },
     { name: "theme-color", media: "(prefers-color-scheme: light)", content: "#f4f7fb" },
     { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#0a0e14" },
   ];
@@ -87,6 +88,8 @@ export interface RootLoaderData {
   staticMode: boolean;
   /** CSP nonce for inline script tags (SSR only — empty string after hydration). */
   nonce: string;
+  /** CSRF token for mutation request protection. */
+  csrfToken: string;
   /** Cloudflare Turnstile site key for bot protection on auth forms. */
   turnstileSiteKey: string;
 }
@@ -103,15 +106,25 @@ export async function loader({ request, context }: LoaderFunctionArgs): Promise<
   const staticMode = contextSnapshot?.staticMode ?? fromCookies.staticMode;
   const resolvedTheme = resolveUiResolvedTheme(themeMode, SYSTEM_RESOLVED_THEME);
 
-  // Extract CSP nonce from the app context (set by entry.server.tsx during SSR).
-  // After hydration this will be empty, which is fine — Turnstile script
-  // is already loaded from the SSR pass.
-  const fullContext = context as { appContext?: { nonce?: string } };
+  // Extract CSP nonce and CSRF token from the app context (set by entry.server.tsx).
+  // After hydration these will be empty, which is fine — the browser retains
+  // the CSRF cookie and Turnstile script is already loaded from the SSR pass.
+  const fullContext = context as { appContext?: { nonce?: string; csrfToken?: string } };
   const nonce = fullContext?.appContext?.nonce ?? "";
+  const csrfToken = fullContext?.appContext?.csrfToken ?? "";
 
   // Turnstile site key is a public value — safe to expose client-side.
-  // Falls back to Cloudflare's "always passes" test key for local dev.
-  const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY || "1x00000000000000000000AA";
+  // In production this MUST be set via wrangler.jsonc vars. No hardcoded
+  // fallback is provided: if the key is missing, Turnstile is disabled
+  // and a warning is emitted so the developer knows to configure it.
+  const rawKey = process.env.TURNSTILE_SITE_KEY;
+  if (!rawKey) {
+    console.warn(
+      "[Turnstile] TURNSTILE_SITE_KEY is not configured. " +
+      "Bot protection on auth forms will be disabled until you set it in wrangler.jsonc.",
+    );
+  }
+  const turnstileSiteKey = rawKey ?? "";
 
   return {
     themeMode,
@@ -121,6 +134,7 @@ export async function loader({ request, context }: LoaderFunctionArgs): Promise<
     fontScale,
     staticMode,
     nonce,
+    csrfToken,
     turnstileSiteKey,
   };
 }
@@ -236,6 +250,10 @@ function ThemeStoreHydration() {
 
 export function ErrorBoundary() {
   return <RouteErrorBoundary />;
+}
+
+export function HydrateFallback() {
+  return <RouteLoadingShell label="Loading V-Flow AI…" />;
 }
 
 export default function Root() {

@@ -46,9 +46,9 @@ export function LandingLayout() {
         {/* Site-wide header for landing pages */}
         <header className="sticky top-0 z-40 w-full border-b border-vf-border bg-vf-bg-elevated/95 backdrop-blur-md">
           <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3" aria-label="Main navigation">
-            <a href="/" className="flex items-center gap-2 text-lg font-bold text-vf-text" aria-label="V FLOW AI Home">
+            <a href="/" className="flex items-center gap-2 text-lg font-bold text-vf-text" aria-label="V-Flow AI Home">
               <img src="/brand-logo.svg" alt="" className="h-8 w-8" aria-hidden="true" />
-              <span>V FLOW AI</span>
+              <span>V-Flow AI</span>
             </a>
 
             <div className="hidden md:flex items-center gap-4">
@@ -105,7 +105,7 @@ export function LandingLayout() {
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row">
             <div className="flex items-center gap-2 text-sm text-vf-text-muted">
               <img src="/brand-logo.svg" alt="" className="h-5 w-5" aria-hidden="true" />
-              <span>&copy; {new Date().getFullYear()} V FLOW AI. All rights reserved.</span>
+              <span>&copy; {new Date().getFullYear()} V-Flow AI. All rights reserved.</span>
             </div>
             <nav className="flex gap-4 text-sm" aria-label="Footer navigation">
               <a href="/legal/privacy" className="text-vf-text-muted hover:text-vf-text transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vf-accent">Privacy</a>

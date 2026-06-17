@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { getSharedAudioContext } from '@/shared/audio/audioContext';
 import { audioBufferToWav } from '@/shared/audio/wav';
+import { globalStreamPool } from '@/shared/audio/streamUrlPool';
 import {
   separateVoiceAndBackgroundWithDemucs,
 } from '../api';
@@ -353,7 +354,7 @@ export const useStemExtraction = ({
     if (isFullDurationTrimRange(startSec, endSec, sourceMixDurationSec)) {
       setTrimmedSourceMix((previous) => {
         if (previous?.previewUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(previous.previewUrl);
+          globalStreamPool.release(previous.previewUrl);
         }
         return null;
       });
@@ -364,10 +365,10 @@ export const useStemExtraction = ({
     setSourceTrimErrorMessage('');
     try {
       const trimmedBlob = await trimAudioFileToBlob(sourceMixAudio, startSec, endSec);
-      const trimmedPreviewUrl = URL.createObjectURL(trimmedBlob);
+      const trimmedPreviewUrl = globalStreamPool.acquire(trimmedBlob, `stem-trim:${trimmedBlob.size}`);
       setTrimmedSourceMix((previous) => {
         if (previous?.previewUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(previous.previewUrl);
+          globalStreamPool.release(previous.previewUrl);
         }
         return {
           previewUrl: trimmedPreviewUrl,
@@ -624,8 +625,8 @@ export const useStemExtraction = ({
         trimAudioUrlToBlob(stemResult.vocalsDownloadUrl, startSec, endSec),
         trimAudioUrlToBlob(stemResult.backgroundDownloadUrl, startSec, endSec),
       ]);
-      const vocalsTrimmedUrl = URL.createObjectURL(vocalsBlob);
-      const backgroundTrimmedUrl = URL.createObjectURL(backgroundBlob);
+      const vocalsTrimmedUrl = globalStreamPool.acquire(vocalsBlob, `stem-vocals:${vocalsBlob.size}`);
+      const backgroundTrimmedUrl = globalStreamPool.acquire(backgroundBlob, `stem-bg:${backgroundBlob.size}`);
       const trimmedFileNameStart = Math.max(0, startSec);
       const trimmedFileNameEnd = Math.max(trimmedFileNameStart, endSec);
 

@@ -1,3 +1,7 @@
+import { createLogger } from '../observability/logger';
+
+const supportLogger = createLogger('support.automation');
+
 const DEFAULT_SUPPORT_AUTOMATION_MODEL = 'gemini-2.5-flash-lite';
 
 export interface SupportAutomationResult {
@@ -85,6 +89,14 @@ export const analyzeSupportRequest = (
           : needsHuman
             ? 'manual_review'
             : 'general_ack';
+  supportLogger.info('support_request_analyzed', {
+    category,
+    urgency,
+    blocked,
+    needsHuman,
+    suggestedMacro,
+    textLength: joinedText.length,
+  });
   let queue: SupportAutomationResult['queue'] = 'backlog';
   if (needsHuman) {
     queue = 'critical';

@@ -2,47 +2,58 @@
   "agent": "vf-9-user-management",
   "phase": 9,
   "archetype": "comprehensive",
-  "authProvider": "better-auth with Drizzle adapter",
-  "userModel": {
-    "table":"user_profiles (users) in Drizzle",
-    "authTables":"Managed by better-auth (user, session, account, verification)",
-    "roleSystem":"RBAC — isAdmin boolean + role text field (default: 'user')",
-    "planSystem":"6 plans: free, launcher, starter, creator, pro, scale"
+  "timestamp": "2026-06-14T00:00:00Z",
+  "authProvider": "better-auth with libsql driver",
+  "authConfigFile": "frontend/src/server/auth/better-auth.ts",
+  "authConfig": {
+    "database": "libsql (Turso) via env vars TURSO_DB_URL + TURSO_DB_TOKEN",
+    "secret": "BETTER_AUTH_SECRET env var (required, min 32 chars in prod)",
+    "baseURL": "BETTER_AUTH_URL env var (http://localhost:3100/api/auth)",
+    "trustedOrigins": "Whitelist: localhost ports + v-flow-ai.com + app.v-flow-ai.com",
+    "sessionStrategy": "HTTP-only cookies (secure, sameSite)"
   },
-  "findings": {
-    "strengths": [
-      "better-auth provides robust auth with session management, OAuth, email verification",
-      "PII encryption for bank fields (encryptBankFields/decryptBankFields)",
-      "Rate limiting on auth endpoints (10 req/min via AUTH_LIMITER)",
-      "HTTPS-only cookies (secure, sameSite configured via better-auth)",
-      "User profile with version-based optimistic locking",
-      "Account deletion with cascade (wallets, user_profiles references)",
-      "Admin role system with isAdmin flag",
-      "KYC status tracking for compliance"
-    ],
-    "issues": [
-      "auth provider integrations incomplete — env vars defined but some commented out",
-      "No user enumeration prevention — error messages may leak whether email exists",
-      "No account lockout after failed login attempts beyond rate limiting",
-      "No 2FA/MFA support detected",
-      "Session management not visible — need to verify session expiry, rotation, revocation",
-      "Password reset flow not verified — token expiry, one-time use",
-      "Email verification flow not verified — resend limits, token expiry",
-      "User deletion cascade not verified — does billing data get properly handled?",
-      "No GDPR data export endpoint detected",
-      "No admin audit logging for user operations"
-    ]
-  },
-  "recommendations": [
-    "Add user enumeration prevention (consistent error messages regardless of email existence)",
-    "Add account lockout after N failed login attempts",
-    "Verify password reset flow security (token expiry, one-time use)",
-    "Verify email verification flow (resend limits, token expiry)",
-    "Add session management UI (list active sessions, revoke)",
-    "Add GDPR data export and deletion endpoints",
-    "Add admin audit logging for user operations (ban, delete, role change)",
-    "Consider adding 2FA/MFA for enhanced security",
-    "Verify better-auth session configuration (expiry, rotation on privilege change)"
+  "authServices": [
+    "frontend/src/server/auth/better-auth.ts (config)",
+    "frontend/src/server/auth/requestAuth.ts (request auth helper)",
+    "frontend/src/services/authClient.ts (client-side auth API)",
+    "frontend/src/services/authHttpClient.ts (HTTP client with auth)",
+    "frontend/src/features/auth/stores/useAuthStore.ts (Zustand auth state)",
+    "frontend/src/features/auth/hooks/useAuthSession.ts (session hook)",
+    "frontend/src/components/auth/AuthPanel.tsx (UI)",
+    "frontend/src/components/auth/FuturisticAuthScreen.tsx (login UI)"
   ],
-  "score": 68
+  "findings": [
+    {
+      "severity": "high",
+      "category": "server-side-sentry",
+      "description": "Sentry is configured in entry.client.tsx (client-side browser only). Server-side auth flow has NO error monitoring. Auth failures in better-auth are invisible",
+      "fix": "Add @sentry/node for server-side error tracking, or use Cloudflare Workers Sentry integration. Wrap better-auth handlers with error reporting"
+    },
+    {
+      "severity": "medium",
+      "category": "test-coverage",
+      "description": "Zero tests for auth: no tests for better-auth config, login flow, session management, OAuth callback, password reset, email verification, role/permission enforcement",
+      "fix": "Add auth integration tests: login with valid/invalid credentials, OAuth callback handling, session expiry, password reset flow, role-based access control"
+    },
+    {
+      "severity": "medium",
+      "category": "auth-config",
+      "description": "better-auth config looks solid: libsql driver, required secret validation, whitelist trusted origins. Good security practices",
+      "fix": "None needed — well-configured. Verify BETTER_AUTH_SECRET is set in Cloudflare secrets for all environments"
+    },
+    {
+      "severity": "low",
+      "category": "password-strength",
+      "description": "Better-auth default password handling. Verify minimum password strength requirements are configured",
+      "fix": "Add password policy: min 8 chars, require uppercase + number + special character"
+    },
+    {
+      "severity": "low",
+      "category": "rate-limit-auth",
+      "description": "AUTH_LIMITER at 10 req/min is configured for brute force protection. Good practice",
+      "fix": "Verify AUTH_LIMITER binding exists in app.v-flow-ai.com Cloudflare dashboard"
+    }
+  ],
+  "score": 68,
+  "summary": "Auth is well-architected with better-auth + libsql. Secure config (required secret, whitelist origins, HTTP-only cookies). Main gaps: zero auth tests, no server-side Sentry for auth errors."
 }

@@ -11,7 +11,7 @@ interface BrandLogoProps {
 }
 
 const BRAND_LOGO_SRC = "/brand-logo.svg";
-const BRAND_LOGO_ALT = "V FLOW AI logo";
+const BRAND_LOGO_ALT = "V-Flow AI logo";
 
 const SIZE_MAP: Record<
   BrandSize,
@@ -84,12 +84,12 @@ export const BrandLogo = React.memo(function BrandLogo({
           <span
             className={`truncate ${spec.title} font-extrabold tracking-tight ${titleToneClass}`}
           >
-            V FLOW AI
+            V-Flow AI
           </span>
           <span
             className={`mt-1 truncate font-mono font-bold uppercase ${spec.subtitle} ${subtitleToneClass}`}
           >
-            AI STUDIO
+            AI Voice Studio
           </span>
         </span>
       )}

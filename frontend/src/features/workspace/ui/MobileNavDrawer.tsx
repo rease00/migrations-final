@@ -42,6 +42,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
       if (focusable.length === 0) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last.focus();
@@ -84,8 +85,8 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
           >
             <div className="flex items-center justify-between mb-8">
               <div className="flex items-center gap-2">
-                <img src="/brand-logo.svg" alt="V FLOW AI logo" className="h-5 w-5 object-contain" width={20} height={20} loading="eager" fetchPriority="high" decoding="async" />
-                <span className="font-bold text-sm tracking-wider text-[color:var(--vf-accent-primary)]">V FLOW AI</span>
+                <img src="/brand-logo.svg" alt="V-Flow AI logo" className="h-5 w-5 object-contain" width={20} height={20} loading="eager" fetchPriority="high" decoding="async" />
+                <span className="font-bold text-sm tracking-wider text-[color:var(--vf-accent-primary)]">V-Flow AI</span>
               </div>
               <button
                 onClick={() => setIsMobileMenuOpen(false)}

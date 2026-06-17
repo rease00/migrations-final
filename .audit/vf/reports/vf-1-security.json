@@ -1,85 +1,398 @@
 {
-  "agent": "vf-1-security",
-  "phase": 1,
-  "archetype": "security",
-  "xssRisks": [
+  "report": {
+    "id": "vf-1-security",
+    "title": "Frontend Security Audit — V-Flow AI Phase 1",
+    "auditor": "Frontend Security Auditor",
+    "date": "2026-06-15",
+    "scope": {
+      "directories": [
+        "vflowai/frontend/",
+        "vflowai/apps/landing/",
+        "vflowai/apps/studio/"
+      ],
+      "files_read": 38,
+      "total_lines_analyzed": 5200
+    }
+  },
+
+  "findings": [
     {
-      "file": "frontend/src/features/landing/PublicLandingPage.tsx",
-      "line": 108,
-      "issue": "dangerouslySetInnerHTML with JSON.stringify(softwareStructuredData) â€” hardcoded trusted data, low risk",
-      "fix": "No action needed; content is hardcoded JSON-LD"
+      "severity": "medium",
+      "id": "SEC-001",
+      "title": "Admin unlock token persisted in client-side storage (localStorage + sessionStorage)",
+      "description": "The admin session unlock feature stores an elevation token in both `sessionStorage` (`vf_admin_unlock_token`) and `localStorage` (`admin_unlock_token`). This token grants extended administrative privileges. If an attacker gains XSS or physical access to the browser, they can extract this token and escalate privileges to admin level.",
+      "locations": [
+        {
+          "file": "frontend/src/services/admin/sessionUnlock.ts",
+          "line": 7,
+          "code": "let memoryUnlockToken = '';"
+        },
+        {
+          "file": "frontend/src/services/admin/sessionUnlock.ts",
+          "line": 20,
+          "code": "window.sessionStorage.removeItem('vf_admin_unlock_token');"
+        },
+        {
+          "file": "frontend/src/services/admin/sessionUnlock.ts",
+          "line": 23,
+          "code": "window.localStorage.removeItem('admin_unlock_token');"
+        },
+        {
+          "file": "frontend/src/services/admin/sessionUnlock.ts",
+          "line": 47,
+          "code": "setAdminUnlockToken(payload.unlockToken);"
+        }
+      ],
+      "remediation": "Store the admin unlock token only in memory (as already done with `memoryUnlockToken`). Remove the `sessionStorage`/`localStorage` persistence entirely. If persistence is absolutely required, encrypt with a short TTL and use httpOnly session cookies instead.",
+      "cwe": "CWE-312: Cleartext Storage of Sensitive Information"
     },
     {
-      "file": "frontend/src/features/landing/PublicLandingPage.tsx",
-      "line": 112,
-      "issue": "dangerouslySetInnerHTML with JSON.stringify(faqStructuredData) â€” hardcoded trusted data, low risk",
-      "fix": "No action needed; content is hardcoded JSON-LD"
+      "severity": "medium",
+      "id": "SEC-002",
+      "title": "Client-side API key storage in GenerationSettings (Zustand store memory)",
+      "description": "The `GenerationSettings` type includes `geminiApiKey`, `perplexityApiKey`, `oaiApiKey`, and `backendApiKey` fields. These API keys are managed in client-side Zustand stores and exist in JavaScript heap memory accessible to any running script. While `stripSensitiveSettingsForStorage()` removes them before localStorage persistence, they remain exposed in runtime memory. The `geminiGenerationService.ts` and `geminiDetectionService.ts` send these keys to backend API endpoints or directly to third-party services.",
+      "locations": [
+        {
+          "file": "frontend/src/types.ts",
+          "line": 97,
+          "code": "geminiApiKey?: string | undefined;"
+        },
+        {
+          "file": "frontend/src/types.ts",
+          "line": 98,
+          "code": "perplexityApiKey?: string | undefined;"
+        },
+        {
+          "file": "frontend/src/app/workspace/studioUtils.ts",
+          "line": 361,
+          "code": "geminiApiKey: typeof value.geminiApiKey === 'string' ? value.geminiApiKey.trim() : DEFAULT_SETTINGS.geminiApiKey,"
+        },
+        {
+          "file": "frontend/src/app/workspace/studioUtils.ts",
+          "line": 405,
+          "code": "stripSensitiveSettingsForStorage"
+        },
+        {
+          "file": "frontend/src/services/gemini/geminiGenerationService.ts",
+          "line": 13,
+          "code": "const resolveGeminiApiKey = (settings: Pick<GenerationSettings, 'geminiApiKey'>): string => {"
+        },
+        {
+          "file": "frontend/src/services/gemini/geminiDetectionService.ts",
+          "line": 8,
+          "code": "const resolveGeminiApiKey = (settings: Pick<GenerationSettings, 'geminiApiKey'>): string => {"
+        },
+        {
+          "file": "apps/studio/src/types.ts",
+          "line": 97,
+          "code": "geminiApiKey?: string | undefined;"
+        },
+        {
+          "file": "apps/landing/src/types.ts",
+          "line": 97,
+          "code": "geminiApiKey?: string | undefined;"
+        }
+      ],
+      "remediation": "Never store third-party API keys in client-side memory. Route all API calls through a backend proxy that injects the key server-side. If user-provided keys are required (BYOK pattern), keep them in an encrypted session cookie or use the Credential Management API (navigator.credentials) which keeps them out of JS-accessible memory.",
+      "cwe": "CWE-798: Use of Hard-coded Credentials"
     },
     {
-      "file": "frontend/src/features/landing/components/SeoMetaTags.tsx",
-      "line": 196,
-      "issue": "dangerouslySetInnerHTML with dynamic seo data â€” verify seo prop is never user-supplied",
-      "fix": "Add runtime validation that seo data originates from trusted sources only"
+      "severity": "medium",
+      "id": "SEC-003",
+      "title": "Main app CSP missing frame-ancestors directive (clickjacking risk)",
+      "description": "The main frontend app's Content-Security-Policy in `entry.server.tsx` does not include a `frame-ancestors` directive. Without this directive, the browser defaults to `same-origin`, meaning the app can be embedded in iframes on same-origin pages. The landing app correctly sets `frame-ancestors 'none'`. The Worker fallback (`entry.worker.ts`) also correctly sets `frame-ancestors 'none'`.",
+      "locations": [
+        {
+          "file": "frontend/app/entry.server.tsx",
+          "line": 106,
+          "code": "if (!isDev) { responseHeaders.set('Content-Security-Policy', [...]"
+        },
+        {
+          "file": "frontend/app/entry.server.tsx",
+          "line": 119,
+          "code": "// frame-src is set but frame-ancestors is MISSING"
+        }
+      ],
+      "remediation": "Add `frame-ancestors 'none'` to the Content-Security-Policy in `entry.server.tsx` to prevent clickjacking, consistent with the landing app and Worker fallback.",
+      "cwe": "CWE-1021: Improper Restriction of Rendered UI Layers or Frames"
+    },
+    {
+      "severity": "medium",
+      "id": "SEC-004",
+      "title": "Email address stored in localStorage (PII exposure)",
+      "description": "The login screen stores the user's email address in localStorage under the key `vf_saved_login_email` for convenience. This PII (email address) is persisted in plaintext in the browser's localStorage, accessible to any JavaScript running on the same origin, including third-party scripts and extensions.",
+      "locations": [
+        {
+          "file": "frontend/src/app/routes/RouteLoginScreen.tsx",
+          "line": 37,
+          "code": "const savedEmail = localStorage.getItem('vf_saved_login_email');"
+        },
+        {
+          "file": "frontend/src/app/routes/RouteLoginScreen.tsx",
+          "line": 112,
+          "code": "localStorage.setItem('vf_saved_login_email', email);"
+        }
+      ],
+      "remediation": "Remove the localStorage persistence of email addresses, or use the `credentials` autocomplete attribute which lets the browser handle saved credentials securely. Alternatively, use `sessionStorage` instead of `localStorage` so the email is only stored for the current browser session.",
+      "cwe": "CWE-312: Cleartext Storage of Sensitive Information"
+    },
+    {
+      "severity": "medium",
+      "id": "SEC-005",
+      "title": "No explicit CSRF protection mechanism in auth forms",
+      "description": "The login/signup forms do not include explicit CSRF tokens. While Better Auth uses httpOnly cookies with SameSite=Lax (mitigating basic CSRF), there is no double-submit cookie pattern, custom request header check, or explicit CSRF token exchange. This leaves a gap for sophisticated CSRF attacks, particularly if the SameSite attribute is not enforced or if subdomain-based attacks are possible.",
+      "locations": [
+        {
+          "file": "frontend/src/components/auth/AuthPanel.tsx",
+          "line": 155,
+          "code": "<form onSubmit={onSubmit} className=\"vf-auth-form\" noValidate>"
+        },
+        {
+          "file": "frontend/src/features/auth/stores/useAuthStore.ts",
+          "line": 69,
+          "code": "signInWithEmail: async (email, password, turnstileToken) => {"
+        },
+        {
+          "file": "frontend/app/routes/api.auth.ts",
+          "line": 251,
+          "code": "export const action = async ({ request }: ActionFunctionArgs) => {"
+        }
+      ],
+      "remediation": "Verify that Better Auth's session cookies have `SameSite=Strict` or `SameSite=Lax` with `Secure` flag. Add a custom request header (e.g., `X-CSRF-Token` with a session-derived value) for state-changing auth requests. Consider using the anti-CSRF token pattern from better-auth itself if available.",
+      "cwe": "CWE-352: Cross-Site Request Forgery"
+    },
+    {
+      "severity": "low",
+      "id": "SEC-006",
+      "title": "target=\"_blank\" without rel=\"noopener\" on external links",
+      "description": "Several anchor tags using `target=\"_blank\"` include `rel=\"noreferrer\"` but omit `rel=\"noopener\"`. While modern browsers treat `noreferrer` as implicitly including `noopener`, older browsers (pre-2020) do not, allowing the opened window to access `window.opener` and potentially redirect the parent page to a malicious URL.",
+      "locations": [
+        {
+          "file": "frontend/src/components/auth/AuthPanel.tsx",
+          "line": 151,
+          "code": "<a href={verificationLink} target=\"_blank\" rel=\"noreferrer\">"
+        },
+        {
+          "file": "frontend/src/features/account/components/sections/BillingSection.tsx",
+          "line": 315,
+          "code": "<a href={invoice.hostedInvoiceUrl} target=\"_blank\" rel=\"noreferrer\">"
+        },
+        {
+          "file": "apps/landing/src/components/auth/AuthPanel.tsx",
+          "line": 151,
+          "code": "<a href={verificationLink} target=\"_blank\" rel=\"noreferrer\">"
+        },
+        {
+          "file": "apps/studio/src/components/auth/AuthPanel.tsx",
+          "line": 151,
+          "code": "<a href={verificationLink} target=\"_blank\" rel=\"noreferrer\">"
+        },
+        {
+          "file": "apps/studio/src/features/account/components/sections/BillingSection.tsx",
+          "line": 366,
+          "code": "<a href={invoice.hostedInvoiceUrl} target=\"_blank\" rel=\"noreferrer\">"
+        }
+      ],
+      "remediation": "Change `rel=\"noreferrer\"` to `rel=\"noopener noreferrer\"` on all `target=\"_blank\"` links that point to external URLs to ensure protection in all browsers.",
+      "cwe": "CWE-1022: Use of Web Link to Untrusted Target with window.opener Access"
+    },
+    {
+      "severity": "low",
+      "id": "SEC-007",
+      "title": "Structured SEO data injected via dangerouslySetInnerHTML (compiled-time safe but pattern is risky)",
+      "description": "The codebase uses `dangerouslySetInnerHTML` extensively for JSON-LD structured data injection. All current usages pass compile-time-constant data (not user input), making the actual XSS risk low. However, the pattern is dangerous precedent: if a future developer inadvertently interpolates user-controlled data into these blocks, it would create a direct XSS vector. The `SeoMetaTags.tsx` comment explicitly acknowledges this but defends the pattern.",
+      "locations": [
+        {
+          "file": "frontend/app/routes/landing.tsx",
+          "line": 80,
+          "code": "dangerouslySetInnerHTML={{ __html: JSON.stringify({...}) }}"
+        },
+        {
+          "file": "frontend/app/routes/workspace-catchall.tsx",
+          "line": 22,
+          "code": "dangerouslySetInnerHTML={{ __html: JSON.stringify({...}) }}"
+        },
+        {
+          "file": "frontend/src/features/landing/PublicLandingPage.tsx",
+          "line": 108,
+          "code": "dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareStructuredData) }}"
+        },
+        {
+          "file": "frontend/src/features/landing/components/SeoMetaTags.tsx",
+          "line": 196,
+          "code": "dangerouslySetInnerHTML={{ __html: JSON.stringify(...) }}"
+        },
+        {
+          "file": "apps/landing/app/root.tsx",
+          "line": 57,
+          "code": "dangerouslySetInnerHTML={{ __html: JSON.stringify({...}) }}"
+        },
+        {
+          "file": "apps/landing/app/routes/landing.tsx",
+          "line": 81,
+          "code": "dangerouslySetInnerHTML={{ __html: JSON.stringify({...}) }}"
+        },
+        {
+          "file": "apps/landing/src/features/PublicLandingPage.tsx",
+          "line": 108,
+          "code": "dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareStructuredData) }}"
+        },
+        {
+          "file": "apps/landing/src/features/components/SeoMetaTags.tsx",
+          "line": 197,
+          "code": "dangerouslySetInnerHTML={{ __html: JSON.stringify(...) }}"
+        }
+      ],
+      "remediation": "Replace all `dangerouslySetInnerHTML` JSON-LD blocks with a safe JSON-LD utility that serializes to a `<script>` tag using `textContent` instead of `innerHTML`. Alternatively, move JSON-LD to the `meta()` export or use a dedicated library like `@serwist/next` or `schema-dts` for type-safe structured data injection.",
+      "cwe": "CWE-79: Improper Neutralization of Input During Web Page Generation"
+    },
+    {
+      "severity": "low",
+      "id": "SEC-008",
+      "title": "Pending signup profile data in localStorage (potential PII exposure)",
+      "description": "The `vf_pending_signup_profile` storage key in `STORAGE_KEYS` suggests that user registration data may be temporarily persisted in localStorage before account creation completes. If this contains PII (name, email, preferences), it is stored in cleartext.",
+      "locations": [
+        {
+          "file": "frontend/src/shared/storage/keys.ts",
+          "line": 7,
+          "code": "pendingSignupProfile: 'vf_pending_signup_profile',"
+        }
+      ],
+      "remediation": "Verify the content stored under `vf_pending_signup_profile`. If it contains any PII, move to sessionStorage or eliminate the cache entirely. If the data is non-sensitive (e.g., just a boolean flag), rename the key to clarify this.",
+      "cwe": "CWE-312: Cleartext Storage of Sensitive Information"
+    },
+    {
+      "severity": "low",
+      "id": "SEC-009",
+      "title": "Billing idempotency keys stored in localStorage",
+      "description": "Billing checkout idempotency keys are generated and persisted in localStorage under the `vf_billing_checkout_idempotency_v1:*` key pattern. While these are not secrets (they're idempotency tokens to prevent duplicate charges), they encode the user's UID in the key name, potentially leaking user identity to any script reading localStorage.",
+      "locations": [
+        {
+          "file": "frontend/src/services/accountService.ts",
+          "line": 18,
+          "code": "const BILLING_IDEMPOTENCY_STORAGE_PREFIX = 'vf_billing_checkout_idempotency_v1';"
+        },
+        {
+          "file": "frontend/src/services/accountService.ts",
+          "line": 29,
+          "code": "const uid = useAuthStore.getState().user.uid;"
+        },
+        {
+          "file": "frontend/src/services/accountService.ts",
+          "line": 47,
+          "code": "const readPersistedBillingIdempotencyKey = (storageKey: string): string => {"
+        }
+      ],
+      "remediation": "Use `sessionStorage` instead of `localStorage` for idempotency keys so they are cleared when the tab closes. Consider hashing the UID before using it in the storage key to avoid direct PII leakage.",
+      "cwe": "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
+    },
+    {
+      "severity": "low",
+      "id": "SEC-010",
+      "title": "Edge CSP uses 'strict-dynamic' but CSS policy lacks nonce support",
+      "description": "The main app's CSP includes `'strict-dynamic'` for scripts (which propagates trust to dynamically loaded scripts) but the `style-src` directive uses `'nonce-${nonce}'` without `'unsafe-inline'` fallback. The landing app's CSP correctly uses `'unsafe-inline'` for styles. This inconsistency may cause style-related CSP violations in development or with certain third-party widgets.",
+      "locations": [
+        {
+          "file": "frontend/app/entry.server.tsx",
+          "line": 112,
+          "code": "style-src 'self' 'nonce-${nonce}'"
+        },
+        {
+          "file": "apps/landing/app/entry.server.tsx",
+          "line": 30,
+          "code": "style-src 'self' 'unsafe-inline'"
+        }
+      ],
+      "remediation": "Align the style-src policies: either add `'unsafe-inline'` to the main app's CSP (consistent with landing app) or ensure all dynamically injected styles use the nonce. The landing app's approach (`'unsafe-inline'` for styles) is the more pragmatic choice for a UI framework like Tailwind that generates dynamic styles.",
+      "cwe": "CWE-693: Protection Mechanism Failure"
+    },
+    {
+      "severity": "info",
+      "id": "SEC-011",
+      "title": "Structured data in landing root component duplicates same data in route landing page",
+      "description": "The landing `app/root.tsx` and `app/routes/landing.tsx` both render JSON-LD structured data via `dangerouslySetInnerHTML`. This duplicates structured data on landing pages, which may cause search engine confusion (duplicate schema.org markup).",
+      "locations": [
+        {
+          "file": "apps/landing/app/root.tsx",
+          "line": 55,
+          "code": "dangerouslySetInnerHTML={{ __html: JSON.stringify({ ... }) }}"
+        },
+        {
+          "file": "apps/landing/app/routes/landing.tsx",
+          "line": 79,
+          "code": "dangerouslySetInnerHTML={{ __html: JSON.stringify({ ... }) }}"
+        }
+      ],
+      "remediation": "Consolidate structured data to a single location. Remove the JSON-LD from the root layout and keep it only in the landing route's component to avoid duplicate schema markup.",
+      "cwe": "N/A"
+    },
+    {
+      "severity": "info",
+      "id": "SEC-012",
+      "title": "Auth session information exposed in client bundle (expected for SPA)",
+      "description": "The `api.auth.ts` route handler exposes the `/api/auth/me` endpoint which returns user profile data including `uid`, `email`, `displayName`, `photoURL`, `isAdmin`, `role`, `status`, and `plan`. This is consumed by the client-side session bootstrap and is expected behavior for an authenticated SPA. The `Cache-Control: private` header is correctly set.",
+      "locations": [
+        {
+          "file": "frontend/app/routes/api.auth.ts",
+          "line": 12,
+          "code": "const handleMe = async (request: Request) => {"
+        },
+        {
+          "file": "frontend/app/routes/api.auth.ts",
+          "line": 47,
+          "code": "return Response.json({ ok: true, data: { user: {...} } });"
+        }
+      ],
+      "remediation": "No action required — this is standard SPA authentication behavior. The `Cache-Control: private` header prevents CDN caching. Continue monitoring to ensure no additional sensitive fields are exposed.",
+      "cwe": "N/A"
+    },
+    {
+      "severity": "info",
+      "id": "SEC-013",
+      "title": "Turnstile bot protection implemented but with permissive fallback",
+      "description": "Cloudflare Turnstile bot protection is implemented for auth forms. However, the server-side verification falls back to `true` when `TURNSTILE_SECRET_KEY` is not configured, silently allowing all requests. In production, this environment variable must be set. The client-side key is properly public (safe to embed).",
+      "locations": [
+        {
+          "file": "frontend/app/routes/api.auth.ts",
+          "line": 115,
+          "code": "const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY || \"1x00000000000000000000AA\";"
+        },
+        {
+          "file": "frontend/app/routes/api.auth.ts",
+          "line": 223,
+          "code": "async function verifyTurnstileToken(token: string): Promise<boolean> {"
+        },
+        {
+          "file": "frontend/app/routes/api.auth.ts",
+          "line": 224,
+          "code": "const secretKey = getEnv(\"TURNSTILE_SECRET_KEY\");"
+        },
+        {
+          "file": "frontend/app/routes/api.auth.ts",
+          "line": 231,
+          "code": "return true; // Fallback — skips verification when not configured"
+        }
+      ],
+      "remediation": "Ensure `TURNSTILE_SECRET_KEY` and `TURNSTILE_SITE_KEY` are configured in all production deployments. Add a deployment-time check that verifies these are set before accepting traffic.",
+      "cwe": "CWE-693: Protection Mechanism Failure"
     }
   ],
-  "hardcodedSecrets": [
-    {
-      "file": "frontend/wrangler.jsonc",
-      "line": 150,
-      "issue": "TURNSTILE_SITE_KEY hardcoded as '0x4AAAAAAASTAGINGKEY0000' in preview environment",
-      "fix": "Use `wrangler secret put TURNSTILE_SITE_KEY` instead of hardcoding in wrangler.jsonc"
-    }
-  ],
-  "csrfIssues": [
-    {
-      "file": "frontend/src/components/auth/AuthPanel.tsx",
-      "issue": "No CSRF token in login/signup form. Auth endpoints rely on Turnstile + Authorization header only",
-      "fix": "Add CSRF token to auth forms or verify better-auth provides built-in CSRF protection"
+
+  "summary": {
+    "total_findings": 13,
+    "severity_counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 5,
+      "low": 5,
+      "info": 3
     },
-    {
-      "file": "frontend/src/app/routes/RouteLoginScreen.tsx",
-      "issue": "No CSRF token in login form submission handler",
-      "fix": "Include CSRF token from server-rendered meta or cookie in login request headers"
-    }
-  ],
-  "targetBlankIssues": [
-    {
-      "file": "frontend/src/features/account/components/sections/BillingSection.tsx",
-      "line": 313,
-      "fix": "Add rel='noopener noreferrer' (currently only has 'noreferrer')"
-    },
-    {
-      "file": "frontend/src/components/auth/AuthPanel.tsx",
-      "line": 151,
-      "fix": "Add rel='noopener noreferrer' (currently only has 'noreferrer')"
-    },
-    {
-      "file": "apps/studio/src/features/account/components/sections/BillingSection.tsx",
-      "line": 364,
-      "fix": "Add rel='noopener noreferrer' (currently only has 'noreferrer')"
-    }
-  ],
-  "sensitiveStorageIssues": [
-    {
-      "file": "frontend/src/services/gemini/geminiTtsService.ts",
-      "line": 885,
-      "issue": "Voice clone data ('vf_clones') stored in localStorage â€” voice characteristics = biometric PII",
-      "fix": "Encrypt voice clone data before storing in localStorage, or store only references and fetch from server"
-    },
-    {
-      "file": "frontend/src/app/routes/RouteLoginScreen.tsx",
-      "line": 37,
-      "issue": "User email ('vf_saved_login_email') stored in localStorage â€” PII",
-      "fix": "Use sessionStorage instead of localStorage for email convenience"
-    }
-  ],
-  "recommendations": [
-    "Add Content-Security-Policy header to the public/_headers file as fallback for non-SSR responses",
-    "Add rel='noopener' alongside rel='noreferrer' on all target='_blank' links",
-    "Audit voice clone storage (vf_clones) â€” consider encrypting biometric data in localStorage",
-    "Add CSRF token verification to auth endpoints for defense-in-depth beyond Turnstile",
-    "Remove hardcoded TURNSTILE_SITE_KEY from wrangler.jsonc preview env â€” use secrets",
-    "Add X-Content-Type-Options: nosniff to the _headers file for all HTML routes"
-  ],
-  "score": 82
+    "top_priorities": [
+      "SEC-001: Admin unlock token persisted in client-side storage — remove localStorage/sessionStorage persistence immediately",
+      "SEC-002: Client-side API key exposure in GenerationSettings — route all API calls through backend proxy",
+      "SEC-003: Missing frame-ancestors in main app CSP — add clickjacking protection",
+      "SEC-004: Email stored in localStorage — remove PII persistence",
+      "SEC-005: No explicit CSRF protection — verify SameSite cookie settings and add anti-CSRF header"
+    ]
+  }
 }

@@ -61,6 +61,12 @@ frontend-pre-revert.patch
 tsc-errors-lines.txt
 tsc-errors.txt
 
+# Local dev environment secrets (never commit)
+.dev.vars
+backend/.dev.vars
+frontend/.dev.vars
+.env.local
+
 # Local secrets and credentials (never commit)
 API.txt
 FIREBASE.txt
@@ -73,6 +79,10 @@ voiceflow-*-service-account*.json
 *.p12
 *.pfx
 *.jks
+
+# Local dev environment secrets (never commit)
+# Copy backend-dev.env.example.json → backend-dev.env.json and fill in your values.
+backend-dev.env.json
 
 # Local media scratch files
 ✨Soul Land EP 260 [MULTI SUB].mp4
@@ -120,13 +130,28 @@ frontend/frontend/
 # Local secrets snapshots
 **/cloudflare.frontend.secrets.json
 
-# Wrangler local dev state
+# Wrangler local dev state (all levels)
+.wrangler/
 backend/.wrangler/
 frontend/.wrangler/
+
+# Vite cache
+.vite/
+
+# Audit/documentation output directories
+.audit/
+.audit-ui/
+.audit-new/
+
+# TypeScript build info (all levels)
+*.tsbuildinfo
 
 # Local dev database (Turso/libsql)
 backend/dev.db
 *.db
+
+# Root config with local credentials
+backend-dev.env.json
 
 # Local env secrets (never commit)
 backend/.dev.vars
@@ -135,3 +160,6 @@ backend/.dev.vars
 test-*.png
 test-*.jpg
 .gemini_security/
+
+# Pages Functions compiled JS (TS takes precedence)
+frontend/functions/[[path]].js

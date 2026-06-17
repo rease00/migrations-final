@@ -1,0 +1,320 @@
+{
+  "auditMeta": {
+    "agent": "Agent 2: Database Schema & Migration Architecture Auditor",
+    "timestamp": "2026-06-17T00:00:00Z",
+    "scope": [
+      "frontend/src/shared/schema.ts (42 table definitions)",
+      "frontend/drizzle/migrations/ (0000-0006, meta/_journal.json)",
+      "frontend/src/shared/db/client.ts (Turso/libsql client)",
+      "frontend/src/shared/db/queries.ts (prepared statement cache)",
+      "frontend/src/server/db/schema.ts (server re-exports)",
+      "frontend/src/server/db/retryHelper.ts (retry logic)",
+      "frontend/src/server/jobs/domainJobStore.ts (DDL check)",
+      "frontend/src/server/account/service.ts (accountProfiles usage)"
+    ]
+  },
+  "findings": {
+    "critical": [
+      {
+        "id": "CRIT-01",
+        "title": "5 schema-defined tables have NO migration to create them",
+        "severity": "critical",
+        "tables": [
+          {
+            "table": "wallets",
+            "note": "Not in migration 0000. Migration 0005 only does type-conversion (DROP+RENAME), implying the table was created manually outside Drizzle. Fresh DB from migrations will MISS this table."
+          },
+          {
+            "table": "voice_clone_consent",
+            "note": "Not in any migration. Migration 0006 only adds indexes. Fresh DB will MISS this table."
+          },
+          {
+            "table": "watermark_metadata",
+            "note": "Not in any migration. Zero references in all 7 migration files. Fresh DB will MISS this table."
+          },
+          {
+            "table": "tts_generation_history",
+            "note": "Not created in any migration. Migration 0005 only does type-conversion (DROP+RENAME). Original table manually created."
+          },
+          {
+            "table": "watermark_branding",
+            "note": "Not in any migration. Zero references in all 7 migration files. Fresh DB will MISS this table."
+          }
+        ],
+        "impact": "Applying migrations to a fresh database will create a schema with 5 missing tables. Any code referencing these tables will fail with 'no such table' errors.",
+        "fix": "Generate migration 0007 with CREATE TABLE IF NOT EXISTS for all 5 tables matching their schema.ts definitions exactly."
+      },
+      {
+        "id": "CRIT-02",
+        "title": "account_support_conversations.uid has NO foreign key constraint",
+        "severity": "critical",
+        "details": "Table `account_support_conversations` defines `uid: text('uid').notNull()` with NO `.references(() => users.uid)`. This means user deletion will orphan support conversation records. All 12 other account_* tables have FKs.",
+        "location": "schema.ts line ~193",
+        "fix": "Add `.references(() => users.uid, { onDelete: 'cascade' })` to the uid column."
+      },
+      {
+        "id": "CRIT-03",
+        "title": "admin_rbac_assignments.uid has NO foreign key constraint",
+        "severity": "critical",
+        "details": "PK column `uid` has no `.references(() => users.uid)`. Deleting a user will orphan their RBAC assignment. Since this controls admin permissions, this is a security-adjacent concern.",
+        "location": "schema.ts line ~547",
+        "fix": "Add `.references(() => users.uid, { onDelete: 'cascade' })` to the uid column."
+      }
+    ],
+    "high": [
+      {
+        "id": "HIGH-01",
+        "title": "13 orphaned tables from migration 0000 have NO definition in schema.ts",
+        "severity": "high",
+        "tables": [
+          "audio_novel_jobs",
+          "chapters",
+          "library_books_cache",
+          "library_reader_preferences",
+          "library_reader_progress",
+          "library_reader_sessions",
+          "monthly_tokens",
+          "published_books",
+          "published_books_store",
+          "published_chapters",
+          "published_imports",
+          "rate_counters",
+          "reader_legal_ack"
+        ],
+        "impact": "These tables exist in the database but are invisible to Drizzle. They accumulate dead data. Drizzle generate will not see them and may produce conflicting migrations. Some are still referenced in source code (monthly_tokens in apiWrapper.ts, chapters in api/index.ts).",
+        "fix": "Either (a) add Drizzle table definitions for tables still in use, (b) add Drizzle table definitions and mark as `export const orphanTable = sqliteTable('name', { ... })` for tracking, or (c) drop tables confirmed unused after audit."
+      },
+      {
+        "id": "HIGH-02",
+        "title": "chapters table has FK to orphaned published_books (also orphaned)",
+        "severity": "high",
+        "details": "Migration 0000: `FOREIGN KEY (book_id) REFERENCES published_books(id) ON UPDATE no action ON DELETE no action`. Both tables are orphaned from schema.ts. Chapters is still referenced in source code (api/index.ts).",
+        "fix": "Either add both tables to schema.ts with proper FKs and onDelete cascade, or migrate their data to the new books/chapters schema."
+      },
+      {
+        "id": "HIGH-03",
+        "title": "accountProfiles actively dual-written but migration stalled",
+        "severity": "high",
+        "details": "`readPersistedProfileRecord` and `writePersistedProfileRecord` in account/service.ts still actively read/write `account_profiles` table. The schema.ts JSDoc says 'UNDER CONSOLIDATION' with a migration plan to merge into `users` table, but no typed `billingProfile` column exists on `users` table yet. The dual-write creates data drift risk.",
+        "location": "account/service.ts lines 357-408 (reads), 613-645 (writes), schema.ts lines 77-100",
+        "fix": "Add a `billingProfile` text/JSON column to the `users` table, migrate all data from account_profiles, then remove the dual-write code."
+      },
+      {
+        "id": "HIGH-04",
+        "title": "vn_balance column exists in DB but NOT in schema.ts",
+        "severity": "high",
+        "details": "Migration 0005's `wallets_new` table includes `vn_balance integer NOT NULL DEFAULT 0`. The current schema.ts wallets definition does NOT include vnBalance/vn_balance. This is schema-DB drift. The type `WalletBalance` in types.ts still has `vnBalance?: number`.",
+        "fix": "Either (a) add `vnBalance: integer('vn_balance').default(0).notNull()` to wallets schema, or (b) generate a migration to DROP vn_balance column from DB and remove it from types.ts."
+      },
+      {
+        "id": "HIGH-05",
+        "title": "admin_config.uid column exists in DB but NOT in schema.ts",
+        "severity": "high",
+        "details": "Migration 0000 created `admin_config` with a `uid` column. The current schema.ts `adminConfig` definition does NOT have a uid column. Schema-DB drift — Drizzle doesn't know about this column.",
+        "fix": "Either add `uid: text('uid')` to the schema definition, or generate migration to DROP the uid column from the DB."
+      },
+      {
+        "id": "HIGH-06",
+        "title": "account_user_id_index.vflow_uid has NO FK to users.uid",
+        "severity": "high",
+        "details": "This index table maps legacy userId → vflowUid. The `vflow_uid` column references a user but has no FK constraint. Deleting a user will orphan the index entry.",
+        "location": "schema.ts lines ~152-165",
+        "fix": "Add `.references(() => users.uid, { onDelete: 'cascade' })` to vflow_uid column."
+      }
+    ],
+    "medium": [
+      {
+        "id": "MED-01",
+        "title": "Composite indexes missing on several ownership query patterns",
+        "severity": "medium",
+        "details": "While migration 0006 added many composite indexes (idx_sg_uid_status, idx_ss_uid_created, etc.), some tables still lack crucial composites:",
+        "missingIndexes": [
+          {
+            "table": "billing_operations",
+            "missing": "(uid, type) for user-scoped billing operation type lookups",
+            "note": "Has (uid, created_at) but not (uid, type)"
+          },
+          {
+            "table": "billing_webhook_events",
+            "missing": "(type, status) for webhook replay queries and (type, created_at) for time-windowed webhook analysis",
+            "note": "Has single-column indexes only"
+          },
+          {
+            "table": "domain_jobs",
+            "missing": "(uid, type, status) for user job dashboard with type+status filtering",
+            "note": "Has (uid, created_at) and (type, status) but not the triple composite"
+          },
+          {
+            "table": "tts_generation_history",
+            "missing": "(user_id, status) for user history filtered by status",
+            "note": "Has (user_id, created_at) but not (user_id, status)"
+          },
+          {
+            "table": "generations",
+            "missing": "(user_id, type, status) for generation history filtered by type and status",
+            "note": "Has only (user_id) single-column index"
+          },
+          {
+            "table": "studio_queue",
+            "missing": "(user_id, status) for queue management queries",
+            "note": "Has only (user_id) single-column index"
+          }
+        ]
+      },
+      {
+        "id": "MED-02",
+        "title": "billing_webhook_events lacks FK to any user",
+        "severity": "medium",
+        "details": "This table has no uid/user_id column at all. While webhook events can be anonymous (pre-user), many Stripe events ARE user-bound. Without a uid column, correlating webhook events back to affected users requires a JOIN through stripe_customer_id or manual correlation.",
+        "fix": "Consider adding nullable `uid text REFERENCES user_profiles(uid) ON DELETE SET NULL` for user-bound events."
+      },
+      {
+        "id": "MED-03",
+        "title": "generations FK uses onDelete cascade but userId renaming is incomplete",
+        "severity": "medium",
+        "details": "Tables `voices`, `books`, `generations`, `studio_queue`, `transactions` use `userId` (snake_case) as column name referencing `users.uid`. Most newer tables use `uid`. This inconsistency makes JOIN queries less readable.",
+        "fix": "Consider renaming to `uid` for consistency (requires migration with column rename)."
+      },
+      {
+        "id": "MED-04",
+        "title": "Prepared statement cache in queries.ts is a no-op",
+        "severity": "medium",
+        "details": "The LRU cache stores SQL strings, but every call creates a new `InStatement` object with fresh args. The libsql WebSocket/WASM driver compiles each `InStatement` independently — caching the SQL string alone has no performance benefit. The driver may have its own prepared statement cache; this userland cache adds complexity for zero gain.",
+        "location": "frontend/src/shared/db/queries.ts",
+        "fix": "Either (a) remove the cache entirely and simplify, or (b) switch to libsql's `client.execute()` with actual prepared statement handles if the driver supports re-prepare."
+      },
+      {
+        "id": "MED-05",
+        "title": "retryHelper.ts and client.ts have overlapping retry logic",
+        "severity": "medium",
+        "details": "Two separate retry mechanisms exist: (1) `executeWithTimeout` in client.ts with configurable retryCount (linear backoff 500ms), and (2) `withDbRetry` in retryHelper.ts with MAX_RETRIES=5 (exponential backoff + jitter). Different callers use different mechanisms, leading to inconsistent retry behavior. Timeout errors are NOT retried by executeWithTimeout (they're re-thrown) but WOULD be caught by withDbRetry's isTransientError.",
+        "fix": "Unify into a single retry layer. The retryHelper.ts approach (exponential backoff + jitter + transient detection) is more robust. Move it into client.ts as the default."
+      },
+      {
+        "id": "MED-06",
+        "title": "better-auth tables use mode='timestamp' (seconds) while app tables use mode='timestamp_ms' (milliseconds)",
+        "severity": "medium",
+        "details": "The `user`, `session`, `account`, `verification` tables (better-auth) use `integer(name, { mode: 'timestamp' })` which expects epoch SECONDS. The app's `timestamp()` helper uses `{ mode: 'timestamp_ms' }` expecting epoch MILLISECONDS. If any code path uses `Date.now()` (ms) to write to better-auth tables, timestamps will be off by 1000x.",
+        "fix": "Ensure all writes to better-auth tables use `Math.floor(Date.now() / 1000)` or use the better-auth SDK which handles this correctly."
+      },
+      {
+        "id": "MED-07",
+        "title": "JSON payload_json columns still exist on 15 tables despite typed column migration",
+        "severity": "medium",
+        "details": "Tables with both typed columns AND payload_json: account_profiles, account_entitlements, account_notification_preferences, account_support_conversations, account_support_messages, account_characters, studio_sessions, studio_character_presets, voice_clone_jobs, voice_clone_artifacts, domain_jobs, billing_operations, billing_webhook_events, billing_coupons, billing_coupon_redemptions, billing_wallet_transactions, billing_stripe_customers, admin_audit_events, admin_rbac_assignments, admin_records, admin_config. The dual-write creates data drift risk if typed columns and payload_json get out of sync.",
+        "fix": "Migration plan: (1) ensure all new writes populate BOTH typed columns and payload_json, (2) verify in a later release that payload_json reads equal typed column reads, (3) deprecate payload_json reads and eventually drop the column."
+      }
+    ],
+    "low": [
+      {
+        "id": "LOW-01",
+        "title": "Missing unique constraint on billing_stripe_customers.uid",
+        "severity": "low",
+        "details": "One user should have at most one Stripe customer record. Currently `uid` has only a non-unique index (idx_bsc_uid). There's no unique constraint preventing duplicate customer records per user.",
+        "fix": "Add unique index on uid."
+      },
+      {
+        "id": "LOW-02",
+        "title": "kv_store.expires_at uses timestamp_ms but expiry is a point-in-time, not a creation timestamp",
+        "severity": "low",
+        "details": "The `expiresAt` column uses `timestamp('expires_at')` which maps to `integer(mode: timestamp_ms)`. This is conceptually correct, but the index `idx_kv_store_expires` needs to support `expires_at < unixepoch_ms('now')` queries efficiently — verify the query pattern uses proper index. The kv_store table is queried for expired entries; the index is needed for range scans.",
+        "fix": "Verify that expiry cleanup queries use `WHERE expires_at < ?` (range condition) to leverage the index."
+      },
+      {
+        "id": "LOW-03",
+        "title": "watermark_branding table lacks FK or owner reference",
+        "severity": "low",
+        "details": "Watermark branding files are global (not user-owned) so this is acceptable, but there's no audit trail for who created/modified branding records.",
+        "fix": "Consider adding `createdBy: text('created_by').references(() => users.uid, { onDelete: 'set null' })` for audit trail."
+      },
+      {
+        "id": "LOW-04",
+        "title": "admin_records lacks FK or owner reference",
+        "severity": "low",
+        "details": "Admin records have no user reference. They're generic collection records, but there's no way to trace which admin created/modified them.",
+        "fix": "Consider adding `updatedBy: text('updated_by').references(() => users.uid, { onDelete: 'set null' })`."
+      },
+      {
+        "id": "LOW-05",
+        "title": "Timestamp helper alias `epochMs` used but no tables use it",
+        "severity": "low",
+        "details": "Schema.ts defines `const epochMs = timestamp;` as an alias but all table definitions use `timestamp()` directly. The alias is dead code.",
+        "fix": "Remove unused alias to reduce confusion."
+      },
+      {
+        "id": "LOW-06",
+        "title": "Migration 0006 Part 5 header claims FK constraints are enforced by indexes — misunderstanding of SQLite FK mechanics",
+        "severity": "low",
+        "details": "The comment in migration 0006 Part 5 states: 'SQLite does not support ALTER TABLE ADD CONSTRAINT, so we rely on the indexes created in Part 1 for referential integrity enforcement via foreign_key pragma. The actual FK references are defined solely in the application schema (schema.ts), and SQLite enforces them if the referenced index exists.' This is INCORRECT. SQLite FK enforcement requires the REFERENCES clause in the CREATE TABLE DDL — indexes alone do NOT enable FK enforcement. The FK constraints are ONLY in the Drizzle schema.ts and are NOT enforced at the SQLite level for tables where the original DDL lacked REFERENCES clauses.",
+        "fix": "The affected tables (account_characters, studio_generations, studio_sessions, studio_character_presets, voice_clone_jobs, voice_clone_artifacts, voice_clone_consent, domain_jobs, account_notification_inbox, account_support_messages) must be recreated with REFERENCES clauses in the DDL for SQLite-level FK enforcement to work."
+      }
+    ],
+    "info": [
+      {
+        "id": "INFO-01",
+        "title": "domainJobStore.ts DDL on cold start — NO ISSUE (already fixed)",
+        "severity": "info",
+        "details": "The `ensureD1Schema` function is explicitly a no-op with comment: 'Schema is created via Drizzle migrations — no DDL at runtime.' Verified: no CREATE TABLE IF NOT EXISTS found in source code."
+      },
+      {
+        "id": "INFO-02",
+        "title": "Migration journal is consistent and sequential",
+        "severity": "info",
+        "details": "7 migrations registered in _journal.json (idx 0-6), all with breakpoints:true. Timestamps are monotonic. No gaps or skipped indices."
+      },
+      {
+        "id": "INFO-03",
+        "title": "All FK constraints on user_profiles.uid are correctly defined in schema.ts",
+        "severity": "info",
+        "details": "Verified 22 FK references to users.uid with appropriate onDelete: 20 × CASCADE, 2 × SET NULL (admin_audit_events.actor_uid, admin_audit_events.subject_uid), 1 × SET NULL (transactions.user_id)"
+      },
+      {
+        "id": "INFO-04",
+        "title": "Better-auth FK chain verified",
+        "severity": "info",
+        "details": "session.userId → user.id CASCADE, account.userId → user.id CASCADE. Verification table has no FK (correct — it's ephemeral)."
+      },
+      {
+        "id": "INFO-05",
+        "title": "Optimistic locking column (version) verified on user_profiles",
+        "severity": "info",
+        "details": "Added in migration 0003. Column `version integer NOT NULL DEFAULT 1` exists in both migration and schema.ts."
+      },
+      {
+        "id": "INFO-06",
+        "title": "Cents conversion (migration 0005) verified across 7 tables",
+        "severity": "info",
+        "details": "Tables migrated from REAL to INTEGER cents: wallets (6 columns), billing_operations (1), billing_wallet_transactions (1), generations (1), tts_generation_history (1), transactions (1), billing_coupon_redemptions (1). All use INTEGER type with CAST for existing data."
+      },
+      {
+        "id": "INFO-07",
+        "title": "accountProfiles deprecated comment warns correctly",
+        "severity": "info",
+        "details": "schema.ts JSDoc clearly marks accountProfiles for removal with a migration plan. The dual-write code in account/service.ts is tagged with TODO(H3). Risk is known and documented."
+      }
+    ]
+  },
+  "summary": {
+    "totalTables": 42,
+    "tablesInSchema": 42,
+    "tablesInMigrations": 49,
+    "orphanedTablesInDB": 13,
+    "tablesMissingMigrations": 5,
+    "missingFKConstraints": 4,
+    "totalFindings": 30,
+    "critical": 3,
+    "high": 6,
+    "medium": 7,
+    "low": 6,
+    "info": 7,
+    "scores": {
+      "fkConstraintCoverage": "90% (38/42 tables with FKs to users)",
+      "migrationCompleteness": "79% (missing 5 table CREATEs + 13 orphaned definition gaps)",
+      "indexCompleteness": "85% (some missing composites for common query patterns)",
+      "timestampConsistency": "Inconsistent (better-auth uses seconds, app uses ms, risk of 1000x errors)",
+      "jsonBlobMigration": "In progress (payload_json dual-write on 15 tables, typed columns added)",
+      "moneyTypeSafety": "100% (all monetary columns now INTEGER cents)",
+      "orphanedTableRatio": "27% (13 of 49 DB tables orphaned from schema.ts)"
+    }
+  }
+}

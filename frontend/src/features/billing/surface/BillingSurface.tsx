@@ -14,12 +14,24 @@ import {
   BILLING_CHECKOUT_LOCK_TITLE,
   isBillingCheckoutLocked,
 } from '../../../shared/billing/checkoutLock';
+
 import {
   consumeBillingCheckoutIntent,
   writeBillingCheckoutIntent,
   type BillingCheckoutIntentDraft,
 } from '../checkoutIntent';
 import type { BillingSurfaceBanner, BillingSurfaceProps, BillingSurfaceTab } from './BillingSurface.types';
+
+/** When VITE_RAZORPAY_KEY_ID is set, plan checkout uses the direct Razorpay
+ *  order creation flow instead of the existing Stripe checkout session flow.
+ *  This allows testing the Razorpay integration without affecting existing flows. */
+const RAZORPAY_TEST_MODE: boolean = (() => {
+  try {
+    return typeof import.meta !== 'undefined' && typeof import.meta.env?.VITE_RAZORPAY_KEY_ID === 'string' && import.meta.env.VITE_RAZORPAY_KEY_ID.trim().length > 0;
+  } catch {
+    return false;
+  }
+})();
 
 const formatInr = (amount: number): string =>
   new Intl.NumberFormat('en-IN', {
@@ -177,7 +189,7 @@ const BILLING_TAB_CONTENT: Record<
 };
 
 const PUBLIC_PLAN_STORY: Record<BillingPlanKey, string> = {
-  launcher: 'A small entry pack for first experiments and quick publish tests.',
+  launcher: 'A one-time introductory pack — 50,000 VF, access to all engines including PRIME_V2, no auto-renewal.',
   starter: 'A lighter monthly lane for solo publishing and steady drafts.',
   creator: 'The best balance for consistent launches, revisions, and review cycles.',
   pro: 'More room for multi-project teams shipping polished voice work every week.',
@@ -245,6 +257,9 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
   const selectedTabItems = useMemo(() => visibleTabs.map((id) => ({ id })), [visibleTabs]);
 
   const billingActions = useBillingActions({ baseUrl: ACCOUNT_BILLING_API_BASE, returnPath });
+  const {
+    startRazorpayCheckout: razorpayCheckout,
+  } = billingActions;
 
   const [activeTab, setActiveTab] = useState<BillingSurfaceTab>(() => {
     const initialTab = parseTabFromSearch(location.search);
@@ -582,6 +597,43 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
   }, [hasActiveAuthSession]);
 
   const handlePlanCheckout = async (planKey: BillingPlanKey) => {
+    // Razorpay test mode: use direct Razorpay order creation flow
+    if (RAZORPAY_TEST_MODE) {
+      if (!hasActiveAuthSession) {
+        const planSummary = BILLING_PLAN_ROWS.find((item) => item.key === planKey);
+        promptForCheckoutAuth({
+          kind: 'subscription',
+          selection: { planKey },
+          resumePath: resolveResumePath('plans'),
+        }, `${planSummary?.name || 'your selected'} plan`);
+        return;
+      }
+
+      setError('');
+      setBanner(null);
+      setAuthPrompt(null);
+      setLoadingKey(`plan:${planKey}`);
+      try {
+        await razorpayCheckout(planKey);
+        // On success, startRazorpayCheckout redirects to /app/account?tab=billing&payment=success
+      } catch (checkoutError: any) {
+        if (isAuthError(checkoutError)) {
+          const planSummary = BILLING_PLAN_ROWS.find((item) => item.key === planKey);
+          promptForCheckoutAuth({
+            kind: 'subscription',
+            selection: { planKey },
+            resumePath: resolveResumePath('plans'),
+          }, `${planSummary?.name || 'your selected'} plan`);
+          return;
+        }
+        setError(checkoutError?.message || 'Razorpay checkout failed.');
+      } finally {
+        setLoadingKey('');
+      }
+      return;
+    }
+
+    // Default Stripe flow (unchanged)
     await runPlanCheckout(planKey);
   };
 
@@ -634,7 +686,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
 
         <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/50 px-4 py-1.5 text-xs font-medium text-[color:var(--vf-text-muted)] backdrop-blur-md mb-8">
-            <Sparkles size={14} className="text-[color:var(--vf-accent-primary)]" /> V FLOW AI Launch Preview
+            <Sparkles size={14} className="text-[color:var(--vf-accent-primary)]" /> V-Flow AI Launch Preview
           </div>
           
           <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--vf-text)] sm:text-5xl lg:text-6xl mb-6">
@@ -719,7 +771,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
         {mode === 'public' ? (
           <header className="mb-16 flex flex-col items-center text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-medium text-slate-300 backdrop-blur-md mb-8">
-               <Sparkles size={14} className="text-cyan-400" /> V FLOW AI Studio
+               <Sparkles size={14} className="text-cyan-400" /> V-Flow AI Studio
             </div>
             <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl mb-6">
               Simple, transparent pricing.
@@ -845,7 +897,11 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
                           <span className="text-4xl font-bold tracking-tight text-white">{formatInr(plan.firstCycleInr)}</span>
                           <span className="text-sm text-slate-500 font-medium">/mo</span>
                         </div>
-                        {plan.key !== 'launcher' && (
+                        {plan.key === 'launcher' ? (
+                          <div className="mt-2 text-sm text-emerald-400 font-medium">
+                            One-time — no renewal
+                          </div>
+                        ) : (
                           <div className="mt-2 text-sm text-slate-400 font-medium">
                             Renews at {formatInr(plan.recurringInr)}/mo
                           </div>
@@ -865,14 +921,14 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
                           </li>
                           {mode === 'public' && (
                             <li className="mt-6 pt-6 border-t border-white/10 text-sm leading-relaxed text-slate-400">
-                              {PUBLIC_PLAN_STORY[plan.key]}
+                              {PUBLIC_PLAN_STORY[plan.key as BillingPlanKey]}
                             </li>
                           )}
                         </ul>
                       </div>
                       
                       <button
-                        onClick={() => void handlePlanCheckout(plan.key)}
+                        onClick={() => void handlePlanCheckout(plan.key as BillingPlanKey)}
                         disabled={Boolean(loadingKey) || billingCheckoutLocked}
                         className={`mt-auto w-full rounded-xl py-3 text-sm font-bold transition-all active:scale-[0.98] ${
                           isFeatured 
@@ -1019,7 +1075,7 @@ export const BillingSurface: React.FC<BillingSurfaceProps> = ({
       {/* Footer */}
       {mode === 'public' && (
         <footer className="mt-24 border-t border-white/10 py-10 text-center text-sm text-slate-500 relative z-10">
-          <p>© {new Date().getFullYear()} V FLOW AI. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} V-Flow AI. All rights reserved.</p>
           <div className="mt-6 flex justify-center">
              <LegalLinks linkClassName="hover:text-slate-300 transition-colors" />
           </div>

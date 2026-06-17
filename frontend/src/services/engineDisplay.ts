@@ -1,13 +1,13 @@
-import { ActiveTtsEngineKey, GenerationSettings } from '@/types';
+import { type ManagedTtsEngine, normalizeManagedTtsEngine, ENGINE_DISPLAY_NAMES } from '@/shared/engines';
+import type { GenerationSettings } from '@/types';
+
+type ActiveTtsEngineKey = ManagedTtsEngine;
 
 const normalizeActiveEngine = (engine: GenerationSettings['engine']): ActiveTtsEngineKey =>
-  engine === 'PRIME_V2' ? 'PRIME_V2' : engine === 'PRIME' ? 'PRIME' : 'VECTOR';
+  normalizeManagedTtsEngine(engine);
 
-export const ENGINE_DISPLAY_NAMES: Record<ActiveTtsEngineKey, string> = {
-  VECTOR: 'Vector',
-  PRIME: 'Prime',
-  PRIME_V2: 'Prime V2',
-};
+// Re-export for backward compatibility — client-safe, no server data.
+export { ENGINE_DISPLAY_NAMES };
 
 export const ENGINE_COMPACT_LABELS: Record<ActiveTtsEngineKey, string> = {
   VECTOR: 'Vector',

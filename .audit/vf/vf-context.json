@@ -1,23 +1,44 @@
 {
-  "sessionId": "vf-audit-20260613",
-  "timestamp": "2026-06-13T12:00:00Z",
-  "projectRoot": "c:\\Users\\rease\\Desktop\\vflowai",
+  "sessionId": "vf-audit-20260615-1200",
+  "timestamp": "2026-06-15T12:00:00Z",
+  "projectRoot": "C:\\Users\\rease\\Desktop\\vflowai",
   "stack": {
-    "frontend": "React 19.2.4 + React Router v7.1.5 (SSR) + Vite 6 + Tailwind 4.0.9",
-    "backend": "7 Cloudflare Workers (admin/api/app/auth/billing/landing/novel/studio)",
-    "database": "Drizzle ORM + libsql (Turso)",
-    "auth": "better-auth with Drizzle adapter",
-    "storage": "Cloudflare R2 + KV",
-    "ai": "Vertex AI REST + TTS engines",
+    "frontend": "React 19.2.4 + React Router v7.1.5 (SSR) + Vite 6.x + Tailwind CSS 4.0.9",
+    "backend": "Cloudflare Pages (frontend SSR/SPA, landing SSR Worker, studio SPA) + Pages Functions for 7 API routes",
+    "database": "Native libsql/Turso (no ORM)",
+    "auth": "better-auth with native libsql adapter",
+    "storage": "Cloudflare R2 (4 buckets: vf-audio-storage, vf-billing-receipts, vf-watermarks, vf-artifacts) + KV (TTS cache)",
+    "ai": "Vertex AI REST (multi-project routing, 3 GCP keys, multi-region failover)",
     "billing": "Stripe",
     "validation": "Zod",
-    "tests": "Vitest",
+    "tests": "Vitest (single-thread, 30s timeout)",
     "deployment": "Cloudflare Pages + Workers (wrangler)"
   },
-  "focusAreas": "all",
-  "activePhases": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],
+  "focusAreas": "all (re-audit R2 compliance focus)",
+  "activePhases": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
   "auditDir": ".audit/vf/",
   "reportsDir": ".audit/vf/reports/",
   "artifactsDir": ".audit/vf/artifacts/",
-  "instructions": "You are a sub-agent launched by V-Flow Audit Phase <N>. Read this context before starting. Write your JSON report to .audit/vf/reports/<phase>-<agent-name>.json when done."
+  "instructions": "You are a sub-agent launched by V-Flow Audit Phase <N>. Read this context before starting. Write your JSON report to .audit/vf/reports/<phase>-<agent-name>.json when done. ALL sub-agents MUST use DeepSeek V4 Flash Free (opencode).",
+  "r2Compliance": {
+    "buckets": {
+      "vf-audio-storage": { "binding": "AUDIO_BUCKET", "purpose": "TTS audio generated files (7-day lifecycle)", "lifecycle": "7 days (tts/ prefix), 90 days (watermarks/meta/)" },
+      "vf-billing-receipts": { "binding": "BILLING_RECEIPTS", "purpose": "Payment receipts & billing logs", "lifecycle": "Indefinite (legal compliance)" },
+      "vf-watermarks": { "binding": "VF_WATERMARKS", "purpose": "Watermark metadata & branding audio overlays", "lifecycle": "90 days for metadata" },
+      "vf-artifacts": { "binding": "VF_ARTIFACTS", "purpose": "Voice cloning samples & generation artifacts", "lifecycle": "30 days" }
+    },
+    "complianceFolders": {
+      "legal-watermarks": "watermarks/meta/ (metadata JSON) | watermarks/branding/ (audio overlays)",
+      "metadata": "tts/{userId}/{genId}.wav (customMetadata: uid, genId, engine, voice, createdAt, expiresAt)",
+      "payment-receipts": "receipts/{uid}/{sessionId}.json (via storeBillingReceipt)",
+      "billing-logs": "billing-logs/{uid}/{logId}.json (via r2Keys.billingLog)"
+    },
+    "ttsRetentionDays": 7,
+    "status": {
+      "lifecyclePolicy": "PARTIAL - script exists (scripts/r2-lifecycle-apply.mjs) but may not have been executed against Cloudflare API",
+      "uiNotice": "VERIFIED - TtsStorageNotice component exists and rendered in HistoryPanel.tsx with inline variant",
+      "watermarkStorage": "VERIFIED - applyMetadataWatermark called in tts-consumer.ts before R2 put. WatermarkPayload includes uid, genId, ts, engine, voice",
+      "complianceFolders": "VERIFIED - r2Keys helper defines all compliance prefixes in frontend/src/lib/r2-native.ts"
+    }
+  }
 }

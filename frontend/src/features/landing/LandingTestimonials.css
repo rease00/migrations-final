@@ -1,0 +1,329 @@
+/* ═══════════════════════════════════════════════════
+   TESTIMONIALS
+   ═══════════════════════════════════════════════════ */
+.lp-testimonials {
+  padding-top: var(--lp-section-gap);
+  padding-bottom: var(--lp-section-gap);
+  position: relative;
+  z-index: 1;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
+/* ── Carousel track ─────────────────────────────── */
+.lp-testimonials__carousel {
+  margin-bottom: 2.5rem;
+}
+
+.lp-testimonials__track {
+  position: relative;
+  overflow: hidden;
+}
+
+.lp-testimonials__grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  opacity: 0;
+  transform: translateY(8px);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lp-testimonials__grid[data-active] {
+  opacity: 1;
+  transform: translateY(0);
+  position: relative;
+  pointer-events: auto;
+}
+
+/* ── Individual card ────────────────────────────── */
+.lp-testimonial-card {
+  background: var(--lp-bg-card);
+  border: 1px solid var(--lp-border);
+  border-radius: var(--lp-radius);
+  padding: 1.5rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  transition:
+    border-color 0.25s,
+    transform 0.25s,
+    box-shadow 0.25s;
+}
+
+.lp-testimonial-card:hover {
+  border-color: rgba(110, 92, 251, 0.35);
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.25),
+    0 0 0 1px rgba(110, 92, 251, 0.08);
+}
+
+/* ── Quote icon ─────────────────────────────────── */
+.lp-testimonial-card__quote-icon {
+  color: rgba(110, 92, 251, 0.2);
+  line-height: 0;
+  margin-bottom: -0.25rem;
+}
+
+.lp-testimonial-card__quote-icon svg {
+  display: block;
+}
+
+/* ── Quote text ─────────────────────────────────── */
+.lp-testimonial-card__quote {
+  font-size: 0.875rem;
+  color: var(--lp-text-sub);
+  line-height: 1.65;
+  font-style: italic;
+  flex: 1;
+}
+
+/* ── Author row ─────────────────────────────────── */
+.lp-testimonial-card__author {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--lp-border-subtle);
+}
+
+.lp-testimonial-card__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #43358D, #6E5CFB);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  letter-spacing: 0.03em;
+}
+
+.lp-testimonial-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.lp-testimonial-card__name {
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lp-testimonial-card__role {
+  font-size: 0.78rem;
+  color: var(--lp-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Dots navigation ────────────────────────────── */
+.lp-testimonials__dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.lp-testimonials__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  padding: 0;
+  transition:
+    background 0.25s,
+    transform 0.2s,
+    width 0.25s;
+}
+
+.lp-testimonials__dot[data-active] {
+  background: var(--lp-accent);
+  width: 24px;
+  border-radius: 4px;
+}
+
+.lp-testimonials__dot:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(1.15);
+}
+
+.lp-testimonials__dot[data-active]:hover {
+  background: var(--lp-accent);
+  transform: none;
+}
+
+/* ── Stats row ───────────────────────────────────── */
+.lp-testimonials__stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.lp-testimonials__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 1.25rem 0.75rem;
+  background: var(--lp-bg-surface);
+  border: 1px solid var(--lp-border);
+  border-radius: var(--lp-radius);
+  text-align: center;
+  transition:
+    border-color 0.25s,
+    transform 0.25s;
+}
+
+.lp-testimonials__stat:hover {
+  border-color: rgba(110, 92, 251, 0.25);
+  transform: translateY(-1px);
+}
+
+.lp-testimonials__stat-icon {
+  color: #6E5CFB;
+  opacity: 0.7;
+}
+
+.lp-testimonials__stat-value {
+  font-family: var(--lp-font-serif);
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #6E5CFB;
+  line-height: 1.1;
+  margin-top: 0.15rem;
+}
+
+.lp-testimonials__stat-label {
+  font-size: 0.78rem;
+  color: var(--lp-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════════════
+   TRUST BADGES
+   ═══════════════════════════════════════════════════ */
+.lp-trust-badges {
+  padding: 1.25rem 0;
+  position: relative;
+  z-index: 1;
+}
+
+.lp-trust-badges__track {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.lp-trust-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--lp-bg-card);
+  border: 1px solid var(--lp-border-subtle);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--lp-text-sub);
+  white-space: nowrap;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    color 0.2s;
+  cursor: default;
+}
+
+.lp-trust-badge:hover {
+  border-color: rgba(110, 92, 251, 0.3);
+  background: rgba(110, 92, 251, 0.05);
+  color: #fff;
+}
+
+.lp-trust-badge__icon {
+  color: #6E5CFB;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.lp-trust-badge:hover .lp-trust-badge__icon {
+  opacity: 1;
+}
+
+.lp-trust-badge__label {
+  line-height: 1;
+}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE — TESTIMONIALS
+   ═══════════════════════════════════════════════════ */
+@media (min-width: 640px) {
+  .lp-testimonials__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .lp-testimonials__stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .lp-testimonials__grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 399px) {
+  .lp-testimonial-card {
+    padding: 1.15rem;
+  }
+
+  .lp-testimonials__stat-value {
+    font-size: 1.3rem;
+  }
+}
+
+/* ── Reduced motion ──────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .lp-testimonials__grid {
+    transition: none !important;
+  }
+
+  .lp-testimonials__dot {
+    transition: none !important;
+  }
+
+  .lp-testimonial-card {
+    transition: none !important;
+  }
+
+  .lp-testimonials__stat {
+    transition: none !important;
+  }
+
+  .lp-trust-badge {
+    transition: none !important;
+  }
+}

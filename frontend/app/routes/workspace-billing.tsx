@@ -6,8 +6,8 @@ import type { Route } from "./+types/workspace-billing";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Billing | V FLOW AI" },
-    { name: "description", content: "Manage your V FLOW AI billing, usage, and tokens." },
+    { title: "Billing | V-Flow AI" },
+    { name: "description", content: "Manage your V-Flow AI billing, usage, and tokens." },
   ];
 }
 

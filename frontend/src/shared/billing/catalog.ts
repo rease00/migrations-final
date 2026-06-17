@@ -1,4 +1,27 @@
-import type { BillingPlanKey, BillingVcPackKey, TokenPackKey } from '@services/accountService';
+/**
+ * Billing Catalog — SINGLE SOURCE OF TRUTH
+ *
+ * All plan, token-pack, and VC-pack data is derived from shared/plans.ts.
+ * Do NOT add independent price data here — import from @/shared/plans instead.
+ *
+ * Previously this file had its own duplicate values that diverged from shared/plans.ts
+ * (e.g. launcher firstCycleInr was 129 instead of 139, starter vfCredits was 65000 instead of 75000).
+ * These have been consolidated. All consumers must import from this file.
+ */
+
+import {
+  SUBSCRIPTION_PLANS,
+  BILLING_TOKEN_PACK_ROWS as SHARED_TOKEN_PACKS,
+  BILLING_VC_PACK_ROWS as SHARED_VC_PACKS,
+  getAllPlanConfigs,
+  type PlanKey,
+  type TokenPackKey,
+  type VcTokenPackKey as BillingVcPackKeyType,
+} from '@/shared/plans';
+
+export type BillingPlanKey = PlanKey;
+export type BillingTokenPackKey = TokenPackKey;
+export type BillingVcPackCatalogKey = BillingVcPackKeyType;
 
 export interface BillingPlanCatalogRow {
   key: BillingPlanKey;
@@ -6,14 +29,18 @@ export interface BillingPlanCatalogRow {
   firstCycleInr: number;
   recurringInr: number;
   vfCredits: number;
+  /** Razorpay plan ID for subscription-based recurring billing. */
+  razorpayPlanId?: string;
 }
 
 export interface BillingTokenPackCatalogRow {
-  key: TokenPackKey;
+  key: BillingTokenPackKey;
   label: string;
   vf: number;
   priceInr: number;
   benefitPercent?: number;
+  /** Minimum plan key required to purchase this pack. Omit for all plans. */
+  minPlan?: BillingPlanKey;
 }
 
 export interface BillingVcPackCatalogRow {
@@ -23,33 +50,38 @@ export interface BillingVcPackCatalogRow {
   priceInr: number;
 }
 
-export type BillingVcPackCatalogKey = BillingVcPackKey;
+// Plan rows derived from the single source of truth in shared/plans.ts.
+export const BILLING_PLAN_ROWS: readonly BillingPlanCatalogRow[] = getAllPlanConfigs()
+  .filter((plan) => plan.key !== 'free')
+  .map((plan) => ({
+    key: plan.key,
+    name: plan.name,
+    firstCycleInr: plan.firstCycleInr,
+    recurringInr: plan.recurringInr,
+    vfCredits: plan.monthlyVfLimit,
+    // Razorpay plan IDs follow the pattern: plan_<key>_<recurringInr>
+    // These are created via Razorpay Dashboard → Plans or the Razorpay Plans API.
+    // Update with actual Razorpay plan IDs once created in the Razorpay dashboard.
+    razorpayPlanId: plan.recurringInr > 0 ? `plan_${plan.key}_${plan.recurringInr}` : undefined,
+  }));
 
-export const BILLING_PLAN_ROWS: readonly BillingPlanCatalogRow[] = [
-  { key: 'launcher', name: 'Launcher', firstCycleInr: 129, recurringInr: 129, vfCredits: 30000 },
-  { key: 'starter', name: 'Starter', firstCycleInr: 450, recurringInr: 428, vfCredits: 65000 },
-  { key: 'creator', name: 'Creator', firstCycleInr: 1499, recurringInr: 1424, vfCredits: 225000 },
-  { key: 'pro', name: 'Pro', firstCycleInr: 2999, recurringInr: 2699, vfCredits: 500000 },
-  { key: 'scale', name: 'Scale', firstCycleInr: 4500, recurringInr: 3825, vfCredits: 850000 },
-] as const;
+// Token packs — re-exported from shared/plans.ts.
+export const BILLING_TOKEN_PACK_ROWS: readonly BillingTokenPackCatalogRow[] = SHARED_TOKEN_PACKS.map((row) => ({
+  key: row.key,
+  label: row.label,
+  vf: row.vf,
+  priceInr: row.priceInr,
+  benefitPercent: row.benefitPercent,
+  ...(row.minPlan ? { minPlan: row.minPlan as BillingPlanKey } : {}),
+}));
 
-export const BILLING_TOKEN_PACK_ROWS: readonly BillingTokenPackCatalogRow[] = [
-  { key: 'pack1', label: 'Pack 1', vf: 7000, priceInr: 49, benefitPercent: 0 },
-  { key: 'pack2', label: 'Pack 2', vf: 26000, priceInr: 179, benefitPercent: 2 },
-  { key: 'pack3', label: 'Pack 3', vf: 118000, priceInr: 799, benefitPercent: 3 },
-  { key: 'pack4', label: 'Pack 4', vf: 525000, priceInr: 3499, benefitPercent: 5 },
-  { key: 'pack5', label: 'Pack 5', vf: 1200000, priceInr: 4999, benefitPercent: 40 },
-  { key: 'pack6', label: 'Pack 6', vf: 2500000, priceInr: 9999, benefitPercent: 43 },
-] as const;
+export const BILLING_VC_PACK_ROWS: readonly BillingVcPackCatalogRow[] = SHARED_VC_PACKS.map((row) => ({
+  key: row.key,
+  label: row.label,
+  vc: row.vc,
+  priceInr: row.priceInr,
+}));
 
-export const BILLING_VC_PACK_ROWS: readonly BillingVcPackCatalogRow[] = [
-  { key: 'starter', label: 'Starter', vc: 55, priceInr: 110 },
-  { key: 'standard', label: 'Standard', vc: 200, priceInr: 400 },
-  { key: 'growth', label: 'Growth', vc: 500, priceInr: 1000 },
-  { key: 'pro', label: 'Pro', vc: 1500, priceInr: 3000 },
-  { key: 'scale', label: 'Scale', vc: 2600, priceInr: 5000 },
-] as const;
-
-export const BILLING_PLAN_KEYS = BILLING_PLAN_ROWS.map((row) => row.key) as BillingPlanKey[];
-export const BILLING_TOKEN_PACK_KEYS = BILLING_TOKEN_PACK_ROWS.map((row) => row.key) as TokenPackKey[];
-export const BILLING_VC_PACK_KEYS = BILLING_VC_PACK_ROWS.map((row) => row.key) as BillingVcPackCatalogKey[];
+export const BILLING_PLAN_KEYS = BILLING_PLAN_ROWS.map((row) => row.key);
+export const BILLING_TOKEN_PACK_KEYS = BILLING_TOKEN_PACK_ROWS.map((row) => row.key);
+export const BILLING_VC_PACK_KEYS = BILLING_VC_PACK_ROWS.map((row) => row.key);

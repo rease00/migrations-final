@@ -1,50 +1,558 @@
 {
-  "agent": "vf-1-docs",
-  "phase": 1,
-  "archetype": "docs",
-  "jsdocCoverage": {
-    "withDocs": 28,
-    "withoutDocs": 190,
-    "ratio": 0.13,
-    "breakdown": {
-      "uiPrimitives":"~7/27 with JSDoc (26%)",
-      "zustandStores":"~1/15 with JSDoc (7%)",
-      "featureHooks":"~5/40+ with JSDoc (12%)",
-      "featureComponents":"~5/80+ with JSDoc (6%)",
-      "routePages":"~1/15 with JSDoc (7%)"
-    }
+  "schema": "vf-1-docs-report-v1",
+  "title": "V-Flow AI — Frontend Documentation Audit Report",
+  "scanDate": "2026-06-15",
+  "scopedDirectories": ["frontend/", "apps/landing/", "apps/studio/"],
+  "summary": {
+    "totalFilesScanned": 164,
+    "markdownFilesFound": 1,
+    "readmeFilesFound": 0,
+    "jsdocTagCount": 0,
+    "filesWithBlockComments": 12,
+    "zustandStoresWithDocs": 0,
+    "apiRoutesWithDocs": 1,
+    "inlineCommentsQuality": "mixed — good in SSR/Worker files, sparse elsewhere",
+    "overallScore": 2.1,
+    "overallScoreLabel": "poor"
   },
-  "readmeFiles": [
-    {"file":"/README.md","exists":true,"quality":"good"},
-    {"file":"/README_SERVERS.md","exists":true,"quality":"good"},
-    {"file":"/frontend/README.md","exists":false,"quality":"poor"},
-    {"file":"/apps/landing/README.md","exists":false,"quality":"poor"},
-    {"file":"/apps/studio/README.md","exists":false,"quality":"poor"},
-    {"file":"/shared/README.md","exists":false,"quality":"poor"},
-    {"file":"/packages/shared/README.md","exists":false,"quality":"poor"},
-    {"file":"/packages/ui/README.md","exists":false,"quality":"poor"}
+  "markdownFiles": [
+    {
+      "path": "frontend/CLOUDFLARE_SETUP.md",
+      "quality": "excellent",
+      "lines": 184,
+      "notes": "Comprehensive Cloudflare setup guide covering Polish, Image Resizing, Brotli, HTTP/3, caching, security headers, DNS, and verification checklist. Written for a DevOps audience."
+    }
   ],
-  "missingDocs": [
-    {"file":"useAuthStore.ts","symbol":"useAuthStore","recommendation":"Add JSDoc documenting auth state shape and better-auth flow"},
-    {"file":"useUiStore.ts","symbol":"useUiStore","recommendation":"Add JSDoc documenting theme/UI state"},
-    {"file":"useStudioStore.ts","symbol":"useStudioStore","recommendation":"Add JSDoc for studio state"},
-    {"file":"useBillingStore.ts","symbol":"useBillingStore","recommendation":"Add JSDoc for billing state"},
-    {"file":"useBillingActions.ts","symbol":"useBillingActions","recommendation":"Add JSDoc with @param/@returns"},
-    {"file":"WorkspaceScreen.tsx","symbol":"WorkspaceScreen","recommendation":"Add JSDoc describing workspace layout"},
-    {"file":"MarketingLandingV2.tsx","symbol":"MarketingLandingV2","recommendation":"Add JSDoc describing SEO and sections"},
-    {"file":"AudioPlayer.tsx","symbol":"AudioPlayer","recommendation":"Add JSDoc for playback state machine"},
-    {"file":"useStudioGenerate.ts","symbol":"useStudioGenerate","recommendation":"Add JSDoc for TTS generation flow"},
-    {"file":"routes.ts","symbol":"route config","recommendation":"Add module-level JSDoc for route conventions"}
+  "readmeFiles": {
+    "found": 0,
+    "details": [
+      { "path": "frontend/README.md", "exists": false },
+      { "path": "apps/landing/README.md", "exists": false },
+      { "path": "apps/studio/README.md", "exists": false }
+    ],
+    "note": "Zero README files in any frontend app directory. New contributors have no onboarding documentation for any of the three projects."
+  },
+  "jsdocTsdocAudit": {
+    "totalJSDocTagsFound": 0,
+    "tagsSearched": ["@param", "@returns", "@description", "@example"],
+    "result": "NO PROPER JSDOC/TSDOC ANNOTATIONS FOUND ANYWHERE IN THE FRONTEND CODEBASE",
+    "filesWithBlockComments_NoTags": [
+      {
+        "file": "frontend/src/ui/Button.tsx",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "/** Aurora primary button. Composes motion/react press feedback with the variant token presets. */"
+      },
+      {
+        "file": "frontend/src/ui/cn.ts",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "/** Compose Tailwind classes with conflict resolution. */"
+      },
+      {
+        "file": "frontend/src/ui/motion.ts",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "/** Aurora motion vocabulary ... */"
+      },
+      {
+        "file": "frontend/src/lib/cfImage.ts",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "Has a descriptive /** ... */ block explaining pass-through rules (lines 56-64)"
+      },
+      {
+        "file": "frontend/src/shared/utils/safeJson.ts",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "/** Safely parse a JSON string with a fallback value. */"
+      },
+      {
+        "file": "frontend/src/shared/hooks/useCanvasGating.ts",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "/** Hooks up IntersectionObserver + visibilitychange + ... */"
+      },
+      {
+        "file": "frontend/src/shared/hooks/useIntersectionObserver.ts",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "/** Hook to detect element visibility and pause animations ... */ — closest to proper TSDoc (has Usage example)"
+      },
+      {
+        "file": "frontend/src/shared/hooks/canvasScheduler.ts",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "/** canvasScheduler.ts — Ensures at most 1 canvas RAF loop runs */"
+      },
+      {
+        "file": "frontend/app/entry.server.tsx",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "Multiple well-written /** ... */ block comments (SSR entry, CSP nonce, theme pipeline, streaming)"
+      },
+      {
+        "file": "frontend/app/entry.worker.ts",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "Well-documented /** ... */ blocks for initEnv, addSecurityHeaders, SPA routing"
+      },
+      {
+        "file": "frontend/app/routes/api.v2.billing.ts",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "/** Billing API Routes. */"
+      },
+      {
+        "file": "apps/landing/app/entry.server.tsx",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "/** Landing SSR entry point. */"
+      },
+      {
+        "file": "apps/landing/app/routes/landing.tsx",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "/** SSR loader — returns SEO-relevant data ... */"
+      },
+      {
+        "file": "apps/landing/app/entry.worker.ts",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "Well-documented /** ... */ blocks for initEnv, addSecurityHeaders, rate limiting"
+      },
+      {
+        "file": "apps/studio/app/root.tsx",
+        "hasComment": true,
+        "hasJSDocTags": false,
+        "comment": "/** Studio root layout — SPA shell for authenticated app. */"
+      }
+    ],
+    "recommendation": "Add TSDoc annotations (@param, @returns, @example) to all exported functions, hooks, and components"
+  },
+  "zustandStores": [
+    {
+      "path": "frontend/src/features/billing/stores/useBillingStore.ts",
+      "lines": 34,
+      "hasAnyComment": false,
+      "hasJSDoc": false,
+      "exports": ["useBillingStore", "BillingState"],
+      "docQuality": "none"
+    },
+    {
+      "path": "frontend/src/features/auth/stores/useAuthStore.ts",
+      "lines": 169,
+      "hasAnyComment": false,
+      "hasJSDoc": false,
+      "exports": ["useAuthStore", "AuthState"],
+      "hasDevToolsWrapper": true,
+      "docQuality": "none",
+      "inlineComments": [
+        { "line": 123, "content": "// kept for prod error visibility" },
+        { "line": 162, "content": "// kept for prod error visibility" }
+      ]
+    },
+    {
+      "path": "frontend/src/features/studio/stores/useStudioStore.ts",
+      "lines": 163,
+      "hasAnyComment": false,
+      "hasJSDoc": false,
+      "exports": ["useStudioStore", "StudioState"],
+      "hasDevToolsWrapper": true,
+      "docQuality": "none",
+      "inlineComments": [
+        { "line": 88, "content": "// Will be hydrated in MainApp" }
+      ]
+    },
+    {
+      "path": "frontend/src/features/studio/stores/useAudioStore.ts",
+      "lines": 48,
+      "hasAnyComment": false,
+      "hasJSDoc": false,
+      "exports": ["useAudioStore", "AudioState"],
+      "docQuality": "none",
+      "inlineComments": [
+        {
+          "line": 7,
+          "content": "// We need to import the queue normalizer from MainApp's dependencies ..."
+        },
+        {
+          "line": 8,
+          "content": "// Using inline types to avoid circular dependencies if needed ..."
+        }
+      ]
+    },
+    {
+      "path": "frontend/src/features/studio/stores/useRuntimeStore.ts",
+      "lines": 36,
+      "hasAnyComment": false,
+      "hasJSDoc": false,
+      "exports": ["useRuntimeStore", "RuntimeState"],
+      "docQuality": "none"
+    }
   ],
-  "storybookExistence": false,
-  "changelogExistence": false,
-  "recommendations": [
-    "Add JSDoc to all Zustand stores (15+)",
-    "Add JSDoc to all feature hooks (40+)",
-    "Add README.md to frontend/, apps/landing/, apps/studio/, shared/, packages/",
-    "Create ARCHITECTURE.md for auth flows, state patterns, routing, SSR",
-    "Consider Storybook for UI primitives catalog",
-    "Create CHANGELOG.md"
+  "apiRoutes": [
+    {
+      "path": "frontend/app/routes.ts",
+      "hasInlineComments": true,
+      "docQuality": "fair",
+      "notes": "Route file has organized sections with inline comments (line 9: 'Public facing pages for advanced SEO', line 33: '⚠️ WARNING: api/dev/* is a development-only route', line 50: 'Explicit workspace routes — replaces legacy AppScreen enum routing')"
+    },
+    {
+      "path": "frontend/app/routes/api.v2.billing.ts",
+      "hasDocBlock": true,
+      "hasJSDocTags": false,
+      "docQuality": "minimal",
+      "notes": "Single /** Billing API Routes. Webhook -> ... */ comment at top. No JSDoc on exported functions."
+    },
+    {
+      "path": "frontend/app/routes/api.v2.tts.ts",
+      "hasDocBlock": false,
+      "hasJSDocTags": false,
+      "docQuality": "none"
+    },
+    {
+      "path": "frontend/app/routes/api.v2.account.ts",
+      "hasDocBlock": false,
+      "hasJSDocTags": false,
+      "docQuality": "none"
+    },
+    {
+      "path": "frontend/app/routes/api.v2.admin.ts",
+      "hasDocBlock": false,
+      "hasJSDocTags": false,
+      "docQuality": "none"
+    },
+    {
+      "path": "frontend/app/routes/api.v2.ai.ts",
+      "hasDocBlock": false,
+      "hasJSDocTags": false,
+      "docQuality": "none"
+    },
+    {
+      "path": "frontend/app/routes/api.v2.ops.ts",
+      "hasDocBlock": false,
+      "hasJSDocTags": false,
+      "docQuality": "none"
+    },
+    {
+      "path": "frontend/app/routes/api.v2.voiceClone.ts",
+      "hasDocBlock": false,
+      "hasJSDocTags": false,
+      "docQuality": "none"
+    },
+    {
+      "path": "frontend/app/routes/api.auth.ts",
+      "hasDocBlock": false,
+      "hasJSDocTags": false,
+      "docQuality": "none"
+    }
   ],
-  "score": 32
+  "uiComponents": [
+    {
+      "category": "UI Primitives (frontend/src/ui/)",
+      "files": 30,
+      "filesWithDocumentation": 3,
+      "docQuality": "very sparse",
+      "examples": [
+        { "file": "Button.tsx", "hasDocComment": true, "hasTSDocTags": false },
+        {
+          "file": "Input.tsx",
+          "hasDocComment": true,
+          "hasTSDocTags": false,
+          "notes": "One /** Explicit id for label association */ on id prop inline"
+        },
+        { "file": "cn.ts", "hasDocComment": true, "hasTSDocTags": false },
+        { "file": "motion.ts", "hasDocComment": true, "hasTSDocTags": false },
+        { "file": "Dialog.tsx", "hasDocComment": false, "hasTSDocTags": false },
+        { "file": "Tabs.tsx", "hasDocComment": false, "hasTSDocTags": false },
+        { "file": "Select.tsx", "hasDocComment": false, "hasTSDocTags": false },
+        {
+          "file": "Popover.tsx",
+          "hasDocComment": false,
+          "hasTSDocTags": false
+        },
+        { "file": "Sheet.tsx", "hasDocComment": false, "hasTSDocTags": false },
+        { "file": "Card.tsx", "hasDocComment": false, "hasTSDocTags": false }
+      ],
+      "recommendation": "Add TSDoc comments to all exported component interfaces and functions"
+    },
+    {
+      "category": "Shared UI (frontend/src/shared/ui/)",
+      "files": 9,
+      "filesWithDocumentation": 0,
+      "docQuality": "none",
+      "examples": [
+        {
+          "file": "PageTransitions.tsx",
+          "hasDocComment": false,
+          "notes": "Has inline /* ─── Section headers ─── */ comments but no JSDoc on exports"
+        },
+        { "file": "BottomTabBar.tsx", "hasDocComment": false },
+        { "file": "StarRating.tsx", "hasDocComment": false }
+      ]
+    }
+  ],
+  "sharedHooks": [
+    {
+      "path": "frontend/src/shared/hooks/useIntersectionObserver.ts",
+      "hasJSDocBlock": true,
+      "hasTSDocTags": false,
+      "docQuality": "fair",
+      "notes": "Has descriptive /** ... */ with example usage but no @param/@returns tags"
+    },
+    {
+      "path": "frontend/src/shared/hooks/useCanvasGating.ts",
+      "hasJSDocBlock": true,
+      "hasTSDocTags": false,
+      "docQuality": "fair",
+      "notes": "Has descriptive /** ... */ but no @param/@returns tags. Interface options have inline /** */ docs"
+    },
+    {
+      "path": "frontend/src/shared/hooks/canvasScheduler.ts",
+      "hasJSDocBlock": true,
+      "hasTSDocTags": false,
+      "docQuality": "fair",
+      "notes": "Has descriptive /** ... */ but no TSDoc tags"
+    }
+  ],
+  "servicesAudit": {
+    "files": 28,
+    "filesWithAnyComment": 2,
+    "filesWithJSDoc": 1,
+    "docQuality": "very sparse",
+    "examples": [
+      {
+        "file": "frontend/src/lib/cfImage.ts",
+        "hasComments": true,
+        "quality": "good",
+        "notes": "Descriptive block comment at top, inline comments throughout explaining edge cases, structured /** ... */ export comment with bullet points"
+      },
+      {
+        "file": "frontend/src/shared/utils/safeJson.ts",
+        "hasComments": true,
+        "quality": "fair",
+        "notes": "Has /** ... */ comment but no @param/@returns"
+      },
+      {
+        "file": "frontend/src/services/synthesisContractService.ts",
+        "hasComments": false,
+        "quality": "none"
+      },
+      {
+        "file": "frontend/src/services/engineDisplay.ts",
+        "hasComments": false,
+        "quality": "none"
+      }
+    ]
+  },
+  "ssrWorkerFiles": {
+    "quality": "good",
+    "files": [
+      {
+        "path": "frontend/app/entry.server.tsx",
+        "lines": 229,
+        "docQuality": "excellent",
+        "notes": "Well-documented with JSDoc blocks explaining CSP nonce generation, SSR streaming architecture, theme pipeline, cache policy, security headers. Section headers (─) used effectively."
+      },
+      {
+        "path": "frontend/app/entry.worker.ts",
+        "lines": 261,
+        "docQuality": "good",
+        "notes": "Well-documented with JSDoc blocks for addSecurityHeaders, initEnv, env initialization. Inline comments for CORS preflight, rate limiting, SPA route logic."
+      },
+      {
+        "path": "apps/landing/app/entry.server.tsx",
+        "lines": 70,
+        "docQuality": "good",
+        "notes": "JSDoc block at top explaining landing SSR, inline section headers for CSP, cache headers, security headers."
+      },
+      {
+        "path": "apps/landing/app/entry.worker.ts",
+        "lines": 219,
+        "docQuality": "excellent",
+        "notes": "Thoroughly documented with JSDoc blocks, inline comments for CORS preflight, rate limiting logic (TTS, voice clone, auth, admin, API), env initialization, security headers."
+      },
+      {
+        "path": "apps/studio/app/root.tsx",
+        "lines": 79,
+        "docQuality": "fair",
+        "notes": "JSDoc for root loader explaining theme cookie hydration."
+      },
+      {
+        "path": "apps/studio/app/entry.client.tsx",
+        "lines": 15,
+        "docQuality": "none",
+        "notes": "No documentation."
+      }
+    ]
+  },
+  "landingApp": {
+    "readme": false,
+    "markdownFiles": 0,
+    "componentsDocQuality": "none",
+    "routesDocQuality": "minimal",
+    "stores": 0,
+    "notes": "No stores, no documentation on components or services. Only the worker and SSR entry files have documentation."
+  },
+  "studioApp": {
+    "readme": false,
+    "markdownFiles": 0,
+    "componentsDocQuality": "none",
+    "routesDocQuality": "none",
+    "storesCount": 0,
+    "notes": "No stores found (uses frontend stores). No documentation on components or services. Studio root layout has one JSDoc block."
+  },
+  "sharedPackage": {
+    "path": "shared/",
+    "files": 12,
+    "hasReadme": false,
+    "docQuality": "minimal",
+    "notes": "schema.ts has some inline comments (table descriptions). plans.ts, types.ts have none. No JSDoc on any shared exports."
+  },
+  "detailedFindings": [
+    {
+      "id": "F-001",
+      "severity": "high",
+      "category": "Missing READMEs",
+      "description": "Zero README files across all three frontend apps.",
+      "impact": "No onboarding documentation for new developers. No project setup instructions, architecture overviews, or development guidelines within the apps.",
+      "files": ["frontend/", "apps/landing/", "apps/studio/"],
+      "recommendation": "Create README.md for each app covering setup, architecture, key decisions, and scripts."
+    },
+    {
+      "id": "F-002",
+      "severity": "high",
+      "category": "No JSDoc/TSDoc annotations",
+      "description": "Zero @param, @returns, @description, or @example tags found in any of the 164 scanned files.",
+      "impact": "No IDE hover documentation for any exported functions, hooks, components, or types. Reduces developer velocity and increases onboarding time.",
+      "files": ["frontend/src/**/*.{ts,tsx}", "apps/**/*.{ts,tsx}"],
+      "recommendation": "Add TSDoc annotations to all exported symbols. At minimum: exported functions, React components, Zustand stores, hooks, and utility functions."
+    },
+    {
+      "id": "F-003",
+      "severity": "medium",
+      "category": "Zustand stores lack documentation",
+      "description": "All 5 Zustand stores (billing, auth, studio, audio, runtime) have zero JSDoc or any other documentation.",
+      "impact": "State shape, action semantics, and store relationships are undocumented. Increases risk of incorrect state mutations.",
+      "files": [
+        "frontend/src/features/billing/stores/useBillingStore.ts",
+        "frontend/src/features/auth/stores/useAuthStore.ts",
+        "frontend/src/features/studio/stores/useStudioStore.ts",
+        "frontend/src/features/studio/stores/useAudioStore.ts",
+        "frontend/src/features/studio/stores/useRuntimeStore.ts"
+      ],
+      "recommendation": "Add TSDoc comments documenting each store's purpose, state shape, and complex action semantics."
+    },
+    {
+      "id": "F-004",
+      "severity": "medium",
+      "category": "API routes lack documentation",
+      "description": "7 of 8 API route files have no documentation whatsoever. Only api.v2.billing.ts has a one-line comment.",
+      "impact": "API behavior, request/response shapes, error codes, and side effects are undocumented, making debugging and maintenance harder.",
+      "files": [
+        "frontend/app/routes/api.v2.tts.ts",
+        "frontend/app/routes/api.v2.account.ts",
+        "frontend/app/routes/api.v2.admin.ts",
+        "frontend/app/routes/api.v2.ai.ts",
+        "frontend/app/routes/api.v2.ops.ts",
+        "frontend/app/routes/api.v2.voiceClone.ts",
+        "frontend/app/routes/api.auth.ts"
+      ],
+      "recommendation": "Add JSDoc or inline documentation to each API route describing purpose, expected params, and error codes."
+    },
+    {
+      "id": "F-005",
+      "severity": "medium",
+      "category": "UI components lack documentation",
+      "description": "90% of UI primitive and shared components have no documentation. Only 3 of 30 UI primitives have block comments.",
+      "impact": "Component APIs, variants, and usage constraints are undocumented. Encourages incorrect usage and increases design inconsistency risk.",
+      "files": ["frontend/src/ui/*.tsx", "frontend/src/shared/ui/*.tsx"],
+      "recommendation": "Add TSDoc comments documenting component props, visual variants, accessibility considerations, and usage examples."
+    },
+    {
+      "id": "F-006",
+      "severity": "low",
+      "category": "Services/utilities are largely undocumented",
+      "description": "26 of 28 service/utility files have no documentation. Only safeJson.ts and cfImage.ts have block comments.",
+      "impact": "Service contracts, side effects (e.g. which services make network calls), and error handling behaviors are unclear.",
+      "files": ["frontend/src/services/*.ts", "frontend/src/lib/*.ts"],
+      "recommendation": "Document each service's purpose, dependencies, and any significant side effects or error conditions."
+    },
+    {
+      "id": "F-007",
+      "severity": "info",
+      "category": "SSR/Worker files are well-documented",
+      "description": "The entry.server.tsx, entry.worker.ts files in both the main frontend and landing app have thorough inline documentation with JSDoc blocks, section headers, and architectural explanations.",
+      "impact": "Positive finding. These critical deployment files are well-maintained with documentation that covers CSP, security headers, streaming, rate limiting, and env initialization.",
+      "files": [
+        "frontend/app/entry.server.tsx",
+        "frontend/app/entry.worker.ts",
+        "apps/landing/app/entry.server.tsx",
+        "apps/landing/app/entry.worker.ts"
+      ],
+      "recommendation": "Maintain this standard and extend it to the rest of the codebase."
+    },
+    {
+      "id": "F-008",
+      "severity": "info",
+      "category": "CLOUDFLARE_SETUP.md is high quality",
+      "description": "The single markdown file in the frontend (CLOUDFLARE_SETUP.md) is an excellent, thorough platform operations document.",
+      "impact": "Positive finding. DevOps and platform engineers have good documentation for Cloudflare configuration.",
+      "files": ["frontend/CLOUDFLARE_SETUP.md"],
+      "recommendation": "Consider expanding to cover more operational topics and linking from a README."
+    }
+  ],
+  "scoreBreakdown": {
+    "READMEs": 0,
+    "jsdocTsdoc": 0.5,
+    "zustandStores": 0,
+    "apiRoutes": 1.0,
+    "uiComponents": 0.5,
+    "servicesUtils": 1.0,
+    "ssrWorkerFiles": 8.0,
+    "landingApp": 0.5,
+    "studioApp": 0.5,
+    "sharedPackage": 1.0,
+    "maxScore": 10,
+    "weightedAverage": 2.1
+  },
+  "recommendationList": [
+    {
+      "priority": "P0",
+      "action": "Create README.md for all three apps (frontend, landing, studio)",
+      "effort": "medium",
+      "impact": "high"
+    },
+    {
+      "priority": "P0",
+      "action": "Add TSDoc (@param, @returns, @example) to all exported components in src/ui/ and src/shared/ui/",
+      "effort": "medium",
+      "impact": "high"
+    },
+    {
+      "priority": "P1",
+      "action": "Document all 5 Zustand stores with TSDoc explaining state shape, actions, and persistence behavior",
+      "effort": "small",
+      "impact": "medium"
+    },
+    {
+      "priority": "P1",
+      "action": "Add documentation comments to all 8 API route files describing endpoints, expected shapes, and error codes",
+      "effort": "small",
+      "impact": "medium"
+    },
+    {
+      "priority": "P2",
+      "action": "Add TSDoc to all service files documenting purpose, dependencies, and side effects",
+      "effort": "medium",
+      "impact": "medium"
+    },
+    {
+      "priority": "P3",
+      "action": "Document shared package exports (schema, types, plans, etc.)",
+      "effort": "small",
+      "impact": "low"
+    }
+  ]
 }

@@ -4,6 +4,23 @@
  * Applies copy/paste/right-click/printing protection to paid novel content.
  * Only activates on elements marked with [data-protected="true"].
  * Free content, studio UI, and public pages are NOT affected.
+ *
+ * ## Accessibility considerations
+ *
+ * - `user-select: none` is intentional — it prevents casual copying while still
+ *   allowing screen readers to access the text (they use the accessibility tree,
+ *   not the selection API). The `aria-*` attributes on protected elements are
+ *   preserved and the DOM is fully exposed.
+ * - Copy/cut/contextmenu events are intercepted on protected elements only.
+ *   This does NOT affect assistive technology APIs (MSAA, IA2, UIA) which use
+ *   different event paths.
+ * - The DevTools warning overlay uses `role="alert"` so screen readers announce
+ *   the protection warning. It does NOT set `aria-hidden` on the page content
+ *   so the accessibility tree remains intact.
+ * - Visibility-change blur is cosmetic only — it blurs the visual rendering
+ *   but does not alter the DOM or accessibility tree.
+ * - PrintScreen key handling is a best-effort deterrent; it cannot block
+ *   OS-level or hardware screenshot tools.
  */
 
 const PROTECTED_SELECTOR = '[data-protected="true"]';
@@ -74,6 +91,11 @@ function showDevToolsWarning(state: ContentProtectionState) {
   if (!state.devToolsOverlay) {
     state.devToolsOverlay = document.createElement('div');
     state.devToolsOverlay.setAttribute('data-devtools-warning', 'true');
+    // Accessibility: alert role makes screen readers announce the warning
+    state.devToolsOverlay.setAttribute('role', 'alert');
+    state.devToolsOverlay.setAttribute('aria-live', 'assertive');
+    // Don't trap focus — users can tab past the overlay
+    state.devToolsOverlay.setAttribute('tabindex', '-1');
   }
 
   Object.assign(state.devToolsOverlay.style, {
@@ -89,6 +111,7 @@ function showDevToolsWarning(state: ContentProtectionState) {
     fontWeight: '600',
     textAlign: 'center',
     padding: '2rem',
+    pointerEvents: 'none', // Don't block interaction with underlying page
   } satisfies Partial<Record<string, string>>);
   state.devToolsOverlay.textContent =
     'Developer tools detected. Content is protected against unauthorized access.';
@@ -106,6 +129,8 @@ function hideDevToolsWarning(state: ContentProtectionState) {
 
 /**
  * Apply user-select: none CSS to protected elements.
+ * Does NOT use `aria-hidden` — screen readers can still access the text
+ * via the accessibility tree. The DOM and all ARIA attributes remain intact.
  */
 function applySelectNone(state: ContentProtectionState) {
   const styleElements = Array.from(

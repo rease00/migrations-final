@@ -1,6 +1,7 @@
 import { authFetch } from '@services/authHttpClient';
 import { resolveApiUrl } from './config';
 import { fetchWithRequestDedup } from './requestDeduper';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 
 export class HttpError extends Error {
   status: number;
@@ -14,6 +15,38 @@ export class HttpError extends Error {
     this.detail = detail || `${status} ${statusText}`;
   }
 }
+
+/**
+ * Dispatch a custom event when a 401 Unauthorized response is received.
+ * A React component (e.g., AuthGuard) can listen for this and redirect to login.
+ */
+const UNAUTHORIZED_EVENT = 'vf:auth:unauthorized';
+const dispatchUnauthorizedEvent = (): void => {
+  try {
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: { timestamp: Date.now() } }));
+    }
+  } catch {
+    // Ignore in non-browser environments
+  }
+};
+
+/**
+ * Handle 401 globally: clear auth state and redirect to login.
+ * Called from the request pipeline on 401 responses.
+ */
+const handleGlobalUnauthorized = (): void => {
+  // Clear auth state
+  const { clearAuthState } = useAuthStore.getState();
+  clearAuthState();
+  // Dispatch event for React listeners
+  dispatchUnauthorizedEvent();
+  // Hard redirect to login as fallback
+  if (typeof window !== 'undefined' && window.location) {
+    const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.href = `/app/login?redirect=${returnUrl}`;
+  }
+};
 
 const SENSITIVE_INFRA_DETAIL_PATTERNS = [
   'service_disabled',
@@ -92,6 +125,8 @@ export const readJsonOrThrow = async <T>(response: Response): Promise<T> => {
 export interface ApiRequestOptions {
   baseUrl?: string;
   requireAuth?: boolean;
+  /** AbortSignal for request cancellation (e.g., on component unmount). */
+  signal?: AbortSignal;
 }
 
 const request = async (
@@ -102,11 +137,25 @@ const request = async (
   const url = resolveApiUrl(pathOrUrl, options?.baseUrl);
   const requireAuth = Boolean(options?.requireAuth);
   const dedupeKeyUrl = `${url}${url.includes('?') ? '&' : '?'}__vf_dedupe_auth=${requireAuth ? '1' : '0'}`;
-  return fetchWithRequestDedup(
+  const mergedInit: RequestInit = { ...init };
+  // Pass AbortSignal for request cancellation
+  if (options?.signal) {
+    mergedInit.signal = options.signal;
+  }
+  const response = await fetchWithRequestDedup(
     dedupeKeyUrl,
-    init,
-    (_input, requestInit) => authFetch(url, requestInit, { requireAuth })
+    mergedInit,
+    (_input, requestInit) => authFetch(url, requestInit, { requireAuth, signal: options?.signal })
   );
+  // Global 401 handler: on unauthorized, clear auth and redirect to login
+  if (response.status === 401) {
+    // Don't redirect for auth endpoints (e.g., sign-in, sign-up) to avoid loops
+    const path = pathOrUrl.toLowerCase();
+    if (!path.includes('/auth/') && !path.includes('/login') && !path.includes('/sign')) {
+      handleGlobalUnauthorized();
+    }
+  }
+  return response;
 };
 
 const requestPublic = async (
@@ -115,7 +164,11 @@ const requestPublic = async (
   options: ApiRequestOptions | undefined
 ): Promise<Response> => {
   const url = resolveApiUrl(pathOrUrl, options?.baseUrl);
-  return fetchWithRequestDedup(url, init);
+  const mergedInit: RequestInit = { ...init };
+  if (options?.signal) {
+    mergedInit.signal = options.signal;
+  }
+  return fetchWithRequestDedup(url, mergedInit);
 };
 
 export const requestJson = async <T>(

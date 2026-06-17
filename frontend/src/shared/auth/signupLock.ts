@@ -1,6 +1,6 @@
 export const SIGNUP_DISABLED_CODE = 'signup_temporarily_disabled';
 export const SIGNUP_DISABLED_API_MESSAGE =
-  'Account creation is temporarily unavailable while V FLOW AI completes launch checks. Existing users can still sign in.';
+  'Account creation is temporarily unavailable while V-Flow AI completes launch checks. Existing users can still sign in.';
 export const SIGNUP_DISABLED_TITLE = 'Signup is temporarily paused';
 export const SIGNUP_DISABLED_DETAIL =
   'We are finishing launch checks and keeping account creation closed for now. Existing users can still sign in normally.';

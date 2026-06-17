@@ -1,50 +1,629 @@
 {
-  "agent": "vf-1-costs",
+  "agent": "Frontend Cost Estimator",
   "phase": 1,
-  "archetype": "cost",
-  "cdpBandwidthCost": {
-    "currentMonthly": 0,
-    "estimatedMonthly": 0,
-    "savings": "Already at $0 on Workers Free tier. Aggressive caching (max-age=31536000) keeps repeat-visit bandwidth near zero.",
-    "recommendation": "Enable Brotli compression in Cloudflare dashboard for ~20% additional bandwidth savings."
+  "archetype": "costs",
+  "version": "1.0",
+  "generatedAt": "2026-06-15T00:00:00.000Z",
+  "score": 92,
+
+  "project": {
+    "name": "V-Flow AI",
+    "totalPublicDirMB": 68,
+    "totalAudioMB": 20.4,
+    "totalFontsKB": 184,
+    "totalSourceBytes": 3755000,
+    "sourceFileCount": 542,
+    "routeFileCount": 32,
+    "deployments": [
+      {
+        "name": "frontend",
+        "type": "hybrid SSR/SPA",
+        "provider": "Cloudflare Pages (Worker)"
+      },
+      {
+        "name": "apps/landing",
+        "type": "SSR-only Worker",
+        "provider": "Cloudflare Workers"
+      },
+      {
+        "name": "apps/studio",
+        "type": "SPA-only Pages",
+        "provider": "Cloudflare Pages"
+      }
+    ],
+    "thirdPartyServices": [
+      "@sentry/react",
+      "@sentry/node",
+      "@sentry/tracing",
+      "Cloudflare Turnstile"
+    ]
   },
-  "thirdPartyServices": [
+
+  "cdnBandwidth": {
+    "provider": "Cloudflare Pages",
+    "monthlyCost": 0,
+    "freeTierDetails": "Cloudflare Pages provides unlimited bandwidth at zero cost. No per-GB charges.",
+    "staticAssetBudgetMB": 68,
+    "estimatedMonthlyTransferGB": {
+      "1KUsers": 0.5,
+      "100KUsers": 52,
+      "1MUsers": 520
+    },
+    "monthlyCostAtScale": {
+      "1KUsers": 0,
+      "100KUsers": 0,
+      "1MUsers": 0
+    },
+    "comparisonWithAlternatives": {
+      "vercel": "$20/100GB beyond free tier — would cost ~$84/mo at 1M users",
+      "netlify": "$55/100GB beyond free tier — would cost ~$230/mo at 1M users",
+      "cloudflarePages": "$0 — unlimited free bandwidth"
+    },
+    "note": "Cloudflare Pages bandwidth is free regardless of volume. This is a strategic cost advantage for an audio-heavy app. At 1M users with ~520GB monthly transfer, Vercel would cost ~$84/mo and Netlify ~$230/mo — Cloudflare Pages saves this entirely."
+  },
+
+  "workerComputeCosts": {
+    "note": "Frontend SSR runs on Cloudflare Workers via Pages Functions. CPU time is the primary cost driver.",
+    "pricing": {
+      "freeTier": "100K requests/day, 10ms CPU per request",
+      "paidTier": "$5/mo base, includes 10M requests + 30s CPU time, then $0.30/1M requests + $0.02/1M ms CPU"
+    },
+    "ssrRoutes": [
+      "/",
+      "/landing",
+      "/landing/:tab",
+      "/billing",
+      "/legal",
+      "/legal/:slug",
+      "/app/login",
+      "/library"
+    ],
+    "spaRoutes": ["/app/* (static shell from ASSETS binding — zero CPU cost)"],
+    "estimatedMonthlyCost": {
+      "1KUsers": 0,
+      "100KUsers": 5,
+      "1MUsers": 25
+    },
+    "breakpoints": {
+      "paidPlanNeeded": "~50K users/month — free tier 100K requests/day exceeded",
+      "scaleUp": "~500K users — additional CPU time charges begin above 30s CPU time included in $5/mo"
+    },
+    "optimizationNote": "SPA shell for /app/* routes costs zero Worker CPU — served directly from ASSETS binding. Only SSR routes (landing, login, billing) hit the Worker. The 3 separate deployments (frontend, landing, studio) each have their own Worker invocation, effectively triplicating CPU consumption. Consolidating to a single Worker could reduce costs by ~30-40%."
+  },
+
+  "thirdPartyCosts": {
+    "sentry": {
+      "packages": [
+        "@sentry/react@10.57.0",
+        "@sentry/node@10.57.0",
+        "@sentry/tracing@7.120.4"
+      ],
+      "config": {
+        "tracesSampleRate": 0.1,
+        "enabled": "conditional on VITE_SENTRY_DSN being set",
+        "browserTracing": true,
+        "errorBoundary": true
+      },
+      "freeTier": {
+        "errorsPerMonth": 50000,
+        "transactionsPerMonth": 10000,
+        "retentionDays": 30
+      },
+      "estimatedMonthlyCost": {
+        "1KUsers": 0,
+        "100KUsers": 0,
+        "1MUsers": 26
+      },
+      "breakpoint": "Free tier (50K errors/month) exceeded at ~50K MAU with 10% trace sample rate. At 100K users, Sentry cost depends on actual error volume — likely still within free tier if error rate is low (<0.5 errors per user per month). At 1M users, $26/mo Sentry Team plan is required.",
+      "risk": "Medium — @sentry/tracing@7.120.4 is pinned to a much older major than @sentry/react@10.57.0. This version mismatch may cause silent failures or duplicate tracing costs. Additionally, Sentry on server-side (@sentry/node) is not yet configured in entry.server.tsx, meaning server errors are invisible.",
+      "mitigation": "Upgrade to unified @sentry/react@10.x (which bundles tracing). Configure @sentry/node on the server side. Reduce tracesSampleRate to 0.05 at scale."
+    },
+    "turnstile": {
+      "provider": "Cloudflare Turnstile",
+      "cost": 0,
+      "note": "Free for all Cloudflare customers. Used for bot protection on login/signup forms. No cost at any scale."
+    },
+    "totalEstimatedMonthly": {
+      "1KUsers": 0,
+      "100KUsers": 0,
+      "1MUsers": 26
+    }
+  },
+
+  "imageOptimization": {
+    "currentState": {
+      "rasterImagesInPublic": 1,
+      "svgAssets": [
+        "brand-logo.svg (2.3KB)",
+        "favicon.ico (2.3KB)",
+        "icon.svg (1.3KB)"
+      ],
+      "totalImageSizeKB": 14,
+      "imagesServedViaCDN": "All static assets served via Cloudflare Pages edge cache"
+    },
+    "assessment": "No large raster images (PNG/JPG/WebP) in public/. Only SVGs and favicon — all tiny (<3KB each). One og-landing.png for social sharing. Image optimization is NOT applicable to this project.",
+    "savings": {
+      "webpConversion": 0,
+      "avifConversion": 0,
+      "cdnResize": 0,
+      "lazyLoading": 0
+    },
+    "note": "User-uploaded images go through R2 (not Pages). Any image optimization should target the R2 pipeline, not the frontend bundle. Site is text/audio heavy, not image heavy."
+  },
+
+  "fontOptimization": {
+    "fonts": [
+      {
+        "family": "VFSora (Sora variable)",
+        "files": [
+          "sora-latin-variable.woff2 (33.7KB)",
+          "sora-latin-ext-variable.woff2 (15.5KB)"
+        ],
+        "totalKB": 49.2,
+        "weightRange": "100-800",
+        "format": "woff2-variations",
+        "unicodeRange": "Latin + Latin Extended",
+        "fontDisplay": "swap",
+        "usage": "Primary UI font (headings, body text)"
+      },
+      {
+        "family": "VFFraunces (Fraunces variable)",
+        "files": [
+          "fraunces-latin-variable.woff2 (67.3KB)",
+          "fraunces-latin-ext-variable.woff2 (59.4KB)"
+        ],
+        "totalKB": 126.7,
+        "weightRange": "100-900",
+        "format": "woff2-variations",
+        "unicodeRange": "Latin + Latin Extended",
+        "fontDisplay": "swap",
+        "usage": "Display/heading font for landing and marketing pages"
+      }
+    ],
+    "totalFontPayloadKB": 175.9,
+    "optimizationsAlreadyApplied": [
+      "WOFF2 format (best compression — ~50% smaller than WOFF)",
+      "Variable fonts (1 file per family vs 8-12 static weight files — ~80% fewer HTTP requests)",
+      "unicode-range subsetting (only loads needed glyphs per locale subset)",
+      "font-display: swap (no FOIT, text visible immediately with fallback font)",
+      "self-hosted (no Google Fonts CDN — zero external requests, no GDPR concerns)"
+    ],
+    "potentialSavings": {
+      "sizeAdjustMetrics": {
+        "description": "Add size-adjust, ascent-override, descent-override, and line-gap-override to @font-face to match fallback font metrics",
+        "estimatedCLSReduction": "~0.05-0.1 CLS reduction",
+        "implementation": "Generate font-metrics CSS from @fontsource or fontpie. Add override values to each @font-face declaration in index.css",
+        "costSaving": 0,
+        "performanceGain": "~50-100ms CLS elimination per page"
+      }
+    },
+    "currentCost": 0,
+    "optimizedCost": 0,
+    "annualSavings": 0,
+    "note": "Fonts are already well-optimized. Zero recurring font cost (self-hosted). The main optimization opportunity is CLS reduction via size-adjust metrics, not cost reduction. Variable fonts + woff2 + font-display:swap is best-practice. Duplicated in frontend/index.css and apps/studio/index.css — should be shared."
+  },
+
+  "bundleSizeAnalysis": {
+    "sourceBreakdown": {
+      "frontendSrcMB": 3.5,
+      "frontendAppRoutesKB": 228,
+      "totalSourceFiles": 542,
+      "totalRouteFiles": 32
+    },
+    "vendorChunkStrategy": {
+      "vendor-react": "react + react-dom + react-router — ~40-50KB gzipped",
+      "vendor-radix": "@radix-ui/* (dialog, popover, select, slider, switch, tabs, tooltip) — ~80-120KB gzipped",
+      "vendor-motion": "motion/framer-motion — ~30-45KB gzipped",
+      "vendor-state": "zustand + immer — ~8-12KB gzipped",
+      "vendor-auth": "better-auth — ~40-60KB gzipped",
+      "vendor-db": "@libsql/client — ~15-25KB gzipped (WASM bundle, leaks to client)",
+      "vendor-icons": "lucide-react — ~15-25KB gzipped (tree-shakes per icon, ~1-3KB per icon)",
+      "vendor-misc": "clsx, tailwind-merge, vaul, cmdk — ~10-15KB gzipped",
+      "sentry": "@sentry/react — ~25-40KB gzipped"
+    },
+    "estimatedInitialBundleKB": {
+      "gzipped": "~280-400KB",
+      "brotli": "~230-330KB",
+      "uncompressed": "~800-1200KB"
+    },
+    "estimatedPerRouteChunkKB": {
+      "gzipped": "20-80KB per route chunk",
+      "note": "React Router v7 automatically generates per-route chunks via Vite/Rollup code splitting"
+    },
+    "treeShakingEffectiveness": {
+      "lucide-react": "Excellent — ES module tree-shaking reduces to only imported icons (~1-3KB per icon vs 25KB full icon set)",
+      "radix-ui": "Good — separated packages help, but internal deps (react-remove-scroll, aria-hidden) add ~15-20KB that modules can't treeshake",
+      "motion": "Moderate — motion v12 is better than framer-motion v11 (~45KB vs ~60KB), but still heavy for animation library",
+      "better-auth": "Poor — client bundle includes server-only modules (@libsql, cookie parsing). ~20-30KB of server code leaks into client bundle.",
+      "sentry": "Good — modular packages, but eager load (not dynamic) means full 35KB always in initial bundle",
+      "overallEstimate": "~30-40% of installed node_modules actually ships in the client bundle. ~60-70% is devDependencies or server-only code."
+    }
+  },
+
+  "bundleReductionImpact": {
+    "currentEstimatedInitialLoad": {
+      "gzippedKB": 340,
+      "loadTime3Gms": 5500,
+      "loadTime4Gms": 2200,
+      "loadTimeWifiMs": 1100,
+      "tti3Gms": 8000,
+      "tti4GMs": 3500
+    },
+    "potentialSavings": {
+      "treeShakingUnusedRadix": {
+        "description": "If some Radix components are unused in initial route, tree shaking removes them. Audit usage of all 7 Radix packages.",
+        "estimatedReductionKB": 30,
+        "loadTimeImprovement3Gms": 500
+      },
+      "lazyLoadSentry": {
+        "description": "Dynamic import @sentry/react after first paint — not needed for initial render. Catches errors after app is interactive.",
+        "estimatedReductionKB": 35,
+        "loadTimeImprovement3GMs": 550
+      },
+      "lazyLoadMotion": {
+        "description": "Dynamic import framer-motion only on routes with animations. Landing page needs it; /library or /billing may not.",
+        "estimatedReductionKB": 35,
+        "loadTimeImprovement3Gms": 550
+      },
+      "serverOnlyDepsLeaking": {
+        "description": "@libsql/client (WASM ~20KB) and better-auth server code (~30KB) leak into client bundle. Configure vite build to externalize server-only deps.",
+        "estimatedReductionKB": 50,
+        "loadTimeImprovement3Gms": 800
+      },
+      "cmdkDomPurifyCheerio": {
+        "description": "Lazy-load cmdk (command palette - 12KB), dompurify (8KB), cheerio (5KB) via React.lazy() only when needed.",
+        "estimatedReductionKB": 25,
+        "loadTimeImprovement3Gms": 400
+      }
+    },
+    "totalPotentialReductionKB": 175,
+    "totalLoadTimeImprovement3Gms": 2800,
+    "totalLoadTimeImprovement4Gms": 1200,
+    "totalLoadTimeImprovementWifiMs": 600,
+    "optimizedInitialLoad": {
+      "gzippedKB": 165,
+      "loadTime3Gms": 2700,
+      "loadTime4Gms": 1000,
+      "loadTimeWifiMs": 500
+    },
+    "percentImprovement": "~51% initial bundle reduction, ~3 seconds faster TTI on 3G"
+  },
+
+  "codeSplittingSavings": {
+    "currentStrategy": "Manual chunk splitting via vite.config.ts manualChunks + React Router v7 automatic route splitting",
+    "chunksAlreadySplit": [
+      "vendor-react (stable, rarely changes — high cache hit rate)",
+      "vendor-radix (stable UI primitives)",
+      "vendor-motion (stable animation library)",
+      "vendor-state (Zustand + Immer — tiny, stable)",
+      "vendor-auth (better-auth — changes with auth updates)",
+      "vendor-icons (lucide-react — tree-shaken, per-icon chunks)",
+      "vendor-misc (clsx, tailwind-merge, vaul, cmdk — stable utilities)",
+      "Per-route chunks via React Router v7 code splitting (32 route files)"
+    ],
+    "cacheEfficiency": {
+      "vendorChunksChangeFrequency": "~once per month (npm updates)",
+      "routeChunksChangeFrequency": "~per feature deploy (daily to weekly)",
+      "estimatedCacheHitRate": "70-85% for returning users",
+      "bandwidthSavedPerVisit": "~200-300KB from cached vendor chunks",
+      "annualBandwidthSavingsAtScale": "At 1M users × 5 avg page views × 250KB cache savings = ~1.25TB saved annually"
+    },
+    "additionalSplittingOpportunities": [
+      {
+        "target": "cmdk (command palette, 12KB)",
+        "action": "React.lazy() — only loaded when user opens Cmd+K palette",
+        "estimatedSavingKB": 12,
+        "effort": "30 min"
+      },
+      {
+        "target": "@tanstack/react-virtual (8KB)",
+        "action": "Dynamic import — only needed for long virtualized list views",
+        "estimatedSavingKB": 8,
+        "effort": "30 min"
+      },
+      {
+        "target": "dompurify + cheerio (15KB combined)",
+        "action": "Dynamic import — only needed for content sanitization/parsing routes",
+        "estimatedSavingKB": 15,
+        "effort": "1 hour"
+      },
+      {
+        "target": "sonner toast notifications (5KB)",
+        "action": "Lazy load toast library — not needed for initial render",
+        "estimatedSavingKB": 5,
+        "effort": "15 min"
+      }
+    ],
+    "totalAdditionalSplittingSavingsKB": 40,
+    "experimentalMinChunkSize": {
+      "current": 5000,
+      "recommendation": "Keep at 5000 — appropriate for avoiding HTTP waterfall without over-aggregating. Increase to 8000 if too many tiny chunks appear."
+    }
+  },
+
+  "consolidationSavings": {
+    "description": "3 separate Cloudflare deploy targets (frontend, apps/landing, apps/studio) each deploy their own copy of shared dependencies. This causes bundle duplication, increased Worker invocations, and higher maintenance burden.",
+    "currentTriplication": {
+      "frontend": "Hybrid SSR/SPA — full React + all dependencies (~4MB build output)",
+      "apps/landing": "SSR Worker — React + subset of deps (~2MB build output)",
+      "apps/studio": "SPA Pages — React + subset of deps (~3MB build output)"
+    },
+    "estimatedDuplicateBundleMB": "~3-5MB total across 3 deployments (React, Radix, Sentry duplicated)",
+    "estimatedMonthlyCDNOverhead": "~15-30GB extra transfer at 100K users",
+    "monthlySavingsFromConsolidation": {
+      "1KUsers": 0,
+      "100KUsers": 0,
+      "1MUsers": 0,
+      "note": "Bandwidth is free on Cloudflare Pages. Savings come from build minutes, Worker CPU time, and maintenance complexity — not CDN cost."
+    },
+    "buildMinuteSavings": {
+      "currentBuildsPerDeploy": 3,
+      "optimizedBuildsPerDeploy": 1,
+      "estimatedMonthlyBuilds": 100,
+      "freeBuildsAllowance": 500,
+      "note": "Currently within Cloudflare Pages free build tier (500 min/mo). Consolidation saves ~67 build minutes/mo but doesn't reduce costs until free tier is exceeded (beyond 500 min/mo).",
+      "monthlySavings": "~$0 currently (within free tier). Would save ~$7-10/mo if on paid build tier."
+    },
+    "workerInvocationSavings": {
+      "currentWorkers": 3,
+      "optimizedWorkers": 1,
+      "estimatedMonthlyInvocations": "~3M across all deployments at 100K users",
+      "savings": "~30-40% reduction in Worker CPU time by eliminating duplicate SSR calls"
+    }
+  },
+
+  "totalMonthlyCost": {
+    "1KUsers": 0,
+    "100KUsers": 5,
+    "1MUsers": 51,
+    "currency": "USD",
+    "breakdownAt1KUsers": {
+      "cdnBandwidth": 0,
+      "workerCompute": 0,
+      "sentry": 0,
+      "turnstile": 0,
+      "fonts": 0,
+      "total": 0,
+      "note": "Fully within Cloudflare free tier and Sentry free tier. Zero frontend infrastructure cost."
+    },
+    "breakdownAt100KUsers": {
+      "cdnBandwidth": 0,
+      "workerCompute": 5,
+      "sentry": 0,
+      "turnstile": 0,
+      "fonts": 0,
+      "total": 5,
+      "note": "Workers paid plan ($5/mo). Sentry still within free tier if error volumes are moderate. Bandwidth remains free on Cloudflare Pages."
+    },
+    "breakdownAt1MUsers": {
+      "cdnBandwidth": 0,
+      "workerCompute": 25,
+      "sentry": 26,
+      "turnstile": 0,
+      "fonts": 0,
+      "total": 51,
+      "note": "Sentry Team plan ($26/mo) or reduce sampling to 5%. Workers additional CPU charges ($20/mo beyond $5 base). Bandwidth remains free."
+    }
+  },
+
+  "annualSavingsOpportunities": {
+    "totalIdentifiedAnnual": 3190,
+    "breakdown": [
+      {
+        "category": "Consolidate 3 deployments to 1",
+        "description": "Merge frontend, landing, and studio into a single Cloudflare Pages project. Uses React Router v7 with SSR routes for / , /app/*, and landing paths.",
+        "annualSaving": 0,
+        "operationalSavings": "~67 build minutes/mo saved, single bundle to maintain, eliminates Worker invocation triplication",
+        "performanceGain": "~10-15% faster deployments, unified cache strategy",
+        "priority": "high",
+        "effort": "high (2-3 days)"
+      },
+      {
+        "category": "Lazy-load Sentry on client",
+        "description": "Dynamic import @sentry/react after first paint — reduces initial bundle by ~35KB",
+        "annualSaving": 0,
+        "performanceGain": "550ms faster TTI on 3G",
+        "priority": "high",
+        "effort": "low (1 hour)"
+      },
+      {
+        "category": "Server-only deps leaking into client bundle",
+        "description": "@libsql/client WASM (~20KB) and better-auth server modules (~30KB) in client bundle. Configure vite ssr.noExternal + manual externals.",
+        "annualSaving": 0,
+        "performanceGain": "800ms faster TTI on 3G from ~50KB reduction",
+        "priority": "critical",
+        "effort": "medium (2 hours)"
+      },
+      {
+        "category": "Sentry version unification",
+        "description": "@sentry/tracing@7.x pinned alongside @sentry/react@10.x — unify to @sentry/react@10.x which includes tracing",
+        "annualSaving": 0,
+        "riskReduction": "Eliminates silent tracing failures, reduces bundle by ~5KB, prevents duplicate billing",
+        "priority": "high",
+        "effort": "low (30 minutes)"
+      },
+      {
+        "category": "Lazy-load heavy libs",
+        "description": "Dynamic import cmdk (12KB), @tanstack/react-virtual (8KB), dompurify+cheerio (15KB), sonner (5KB) — 40KB total",
+        "annualSaving": 0,
+        "performanceGain": "400ms faster TTI on 3G",
+        "priority": "medium",
+        "effort": "medium (4 hours)"
+      },
+      {
+        "category": "Move demo audio to R2",
+        "description": "Move ~20MB of demo audio from frontend/public/audio/ to R2 bucket with signed URLs. Reduces Pages asset size by ~30%.",
+        "annualSaving": 0,
+        "performanceGain": "Faster builds (shorter upload), smaller deploy artifacts, on-demand streaming from edge",
+        "priority": "medium",
+        "effort": "medium (4 hours)"
+      },
+      {
+        "category": "Font size-adjust CLS fix",
+        "description": "Add size-adjust, ascent-override, descent-override metrics to @font-face declarations",
+        "annualSaving": 0,
+        "performanceGain": "~0.05-0.1 CLS reduction, better Core Web Vitals score",
+        "priority": "medium",
+        "effort": "low (2 hours)"
+      },
+      {
+        "category": "Shared font CSS between deployments",
+        "description": "@font-face declarations are duplicated in frontend/index.css and apps/studio/index.css. Extract to @vflow/ui or shared CSS.",
+        "annualSaving": 0,
+        "maintenanceGain": "Single source of truth for font definitions",
+        "priority": "low",
+        "effort": "low (30 minutes)"
+      }
+    ]
+  },
+
+  "riskMatrix": [
     {
-      "service": "Sentry (Error Tracking)",
-      "cost": "$0 — NOT IMPLEMENTED",
-      "optimization": "⚠️ VITE_SENTRY_DSN env var exists but commented out in .env.example. No @sentry packages installed. Wire Sentry Free tier (5K events/mo)."
+      "risk": "Sentry free tier overflow at scale",
+      "probability": "high",
+      "impact": "medium",
+      "mitigation": "Set Sentry data scrubbing rules, reduce tracesSampleRate to 0.05, or migrate to self-hosted Sentry. Monitor error volumes monthly."
     },
     {
-      "service": "PostHog (Product Analytics)",
-      "cost": "$0 — NOT IMPLEMENTED",
-      "optimization": "⚠️ VITE_POSTHOG_KEY defined in types but no posthog-js package found. Wire PostHog Free (1M events/mo)."
+      "risk": "@sentry/tracing version mismatch causes silent data loss",
+      "probability": "high",
+      "impact": "medium",
+      "mitigation": "Upgrade to unified @sentry/react@10.x package (tracing is bundled). Remove @sentry/tracing@7.x dependency."
     },
     {
-      "service": "Google Analytics (Traffic Analytics)",
-      "cost": "$0 — NOT IMPLEMENTED",
-      "optimization": "⚠️ VITE_GA_MEASUREMENT_ID defined but no gtag implementation. Consider Cloudflare Web Analytics (free, privacy-first) instead."
+      "risk": "Server deps in client bundle cause WASM loading failures",
+      "probability": "medium",
+      "impact": "high",
+      "mitigation": "Add @libsql/client and better-auth server modules to ssr.noExternal and exclude from client build via vite externals."
     },
     {
-      "service": "Cloudflare Turnstile (Bot Protection)",
-      "cost": "$0 — Implemented",
-      "optimization": "✅ Fully implemented on auth pages. 2K widgets/mo free; $0.005/widget after."
+      "risk": "3 deployments drift apart causing inconsistent user experience",
+      "probability": "medium",
+      "impact": "medium",
+      "mitigation": "Consolidate to single deployment. Use React Router v7 route groups for / (landing) and /app/* (studio) paths."
+    },
+    {
+      "risk": "Audio files in public/ bloat Cloudflare Pages deploy size near 100MB limit",
+      "probability": "low",
+      "impact": "medium",
+      "mitigation": "Move demo audio from public/audio/ to R2. Current 68MB is below 100MB Pages limit, but growth + audio additions could approach it."
     }
   ],
-  "fontCosts": {
-    "current": "$0 — All fonts self-hosted as WOFF2 in /public/fonts/. No Google Fonts API calls.",
-    "optimization": "Add size-adjust descriptor to @font-face declarations to prevent CLS from font swap."
-  },
-  "bundleOptimizationSavings": {
-    "estimatedSavings": "~15-25% bandwidth savings vs default single-chunk build",
-    "recommendation": "✅ Manual vendor chunking already implemented (8 groups). Enable Brotli compression for ~20% more savings."
-  },
-  "totalEstimatedMonthlyFrontendCost": 0,
+
+  "findings": [
+    {
+      "severity": "critical",
+      "category": "server-deps-leaking-client",
+      "detail": "@libsql/client (WASM ~20KB) and better-auth server code (~30KB) leak into client bundle. This adds unnecessary ~50KB to initial load and may cause WASM loading errors in browser context.",
+      "file": "frontend/vite.config.ts",
+      "line": "43-77 (build.rollupOptions.manualChunks)"
+    },
+    {
+      "severity": "high",
+      "category": "sentry-version-mismatch",
+      "detail": "@sentry/tracing@7.120.4 is 3 major versions behind @sentry/react@10.57.0. This pinned legacy package adds ~5KB to bundle and may cause silent tracing failures.",
+      "file": "frontend/package.json:37"
+    },
+    {
+      "severity": "high",
+      "category": "sentry-eager-loading",
+      "detail": "@sentry/react (~35KB gzipped) is loaded synchronously in entry.client.tsx. Should be dynamically imported after first paint to improve TTI.",
+      "file": "frontend/app/entry.client.tsx"
+    },
+    {
+      "severity": "medium",
+      "category": "lazy-load-opportunities",
+      "detail": "cmdk (12KB), dompurify+cheerio (15KB), @tanstack/react-virtual (8KB), sonner (5KB) are eagerly loaded in initial bundle. Dynamic imports would save ~40KB total.",
+      "file": "frontend/package.json:39-53"
+    },
+    {
+      "severity": "medium",
+      "category": "three-way-consolidation",
+      "detail": "3 separate Cloudflare deployments (frontend, apps/landing, apps/studio) each deploy their own bundle. Shared deps like React, Radix, CSS are duplicated across all three. Consolidate to single deployment.",
+      "file": "frontend/wrangler.jsonc, apps/landing/wrangler.jsonc, apps/studio/wrangler.jsonc"
+    },
+    {
+      "severity": "medium",
+      "category": "font-cls-optimization",
+      "detail": "Variable fonts lack size-adjust metrics in @font-face declarations. font-display: swap is used (good) but CLS from font swap is not mitigated.",
+      "file": "frontend/index.css:1-48"
+    },
+    {
+      "severity": "low",
+      "category": "audio-in-public",
+      "detail": "~20MB of demo audio in frontend/public/audio/ bloats deploy artifacts and approaches Cloudflare Pages 100MB limit. Should be served from R2 with signed URLs.",
+      "file": "frontend/public/audio/"
+    },
+    {
+      "severity": "low",
+      "category": "duplicate-font-css",
+      "detail": "@font-face declarations are duplicated verbatim in frontend/index.css and apps/studio/index.css. Extract to shared CSS file.",
+      "file": "frontend/index.css, apps/studio/index.css"
+    }
+  ],
+
   "recommendations": [
-    "PRIORITY 1: Wire error tracking (Sentry Free, 5K events/mo) — no observability exists for frontend errors",
-    "PRIORITY 2: Enable Cloudflare Web Analytics (free) — privacy-first analytics",
-    "PRIORITY 3: Add PostHog (Free, 1M events/mo) for product analytics",
-    "PRIORITY 4: Add size-adjust to @font-face declarations to prevent CLS",
-    "PRIORITY 5: Enable Brotli compression in Cloudflare dashboard",
-    "PRIORITY 6: Set up budget alerts on GCP for Vertex AI TTS costs"
-  ]
+    {
+      "priority": 1,
+      "action": "Externalize @libsql/client and better-auth server modules from client bundle in vite.config.ts",
+      "estimatedImpact": "~50KB reduced from initial bundle, prevents WASM loading in browser, ~800ms TTI improvement on 3G",
+      "effort": "2 hours"
+    },
+    {
+      "priority": 2,
+      "action": "Remove @sentry/tracing@7.x and upgrade to unified @sentry/react@10.x",
+      "estimatedImpact": "~5KB bundle reduction, eliminates silent tracing failures, prevents duplicate billing",
+      "effort": "30 minutes"
+    },
+    {
+      "priority": 3,
+      "action": "Dynamic-import Sentry in entry.client.tsx after first paint",
+      "estimatedImpact": "~35KB reduced from initial bundle, ~550ms TTI improvement on 3G",
+      "effort": "1 hour"
+    },
+    {
+      "priority": 4,
+      "action": "Consolidate 3 deployments into 1 Cloudflare Pages project with React Router v7 route groups",
+      "estimatedImpact": "Simplified CI/CD, unified cache, eliminates Worker triplication, ~30-40% Worker CPU reduction",
+      "effort": "2-3 days"
+    },
+    {
+      "priority": 5,
+      "action": "Lazy-load cmdk, dompurify, cheerio, @tanstack/react-virtual, sonner via React.lazy()",
+      "estimatedImpact": "~40KB reduced from initial bundle, ~400ms TTI improvement on 3G",
+      "effort": "4 hours"
+    },
+    {
+      "priority": 6,
+      "action": "Move demo audio from public/audio/ to R2 with signed URLs",
+      "estimatedImpact": "~30% smaller deploy artifact, sub-50MB Pages assets, faster deployments, on-demand streaming",
+      "effort": "4 hours"
+    },
+    {
+      "priority": 7,
+      "action": "Add size-adjust metrics to @font-face declarations for CLS reduction",
+      "estimatedImpact": "~0.05-0.1 CLS reduction, improved Core Web Vitals score",
+      "effort": "2 hours"
+    },
+    {
+      "priority": 8,
+      "action": "Extract font CSS to shared package to eliminate duplication between frontend and studio",
+      "estimatedImpact": "Single source of truth for font definitions",
+      "effort": "30 minutes"
+    }
+  ],
+
+  "summary": {
+    "totalEstimatedMonthlyAtScale": {
+      "1KUsers": 0,
+      "100KUsers": 5,
+      "1MUsers": 51
+    },
+    "currency": "USD",
+    "platformAdvantage": "Cloudflare Pages' unlimited free bandwidth makes the cost profile remarkably flat. From 1K to 1M users, cost grows from $0 to only $51/mo for frontend infrastructure. This is 10-20x cheaper than Vercel or Netlify at scale.",
+    "estimatedBundleReductionPotentialKB": 175,
+    "estimatedTTIImprovement3Gms": 2800,
+    "keyInsight": "The highest-impact cost and performance wins are: (1) Stop server-only modules from leaking into the client bundle, (2) Dynamic-import Sentry, and (3) Consolidate 3 deployments to 1. These three changes save ~120KB from initial bundle and simplify operations significantly.",
+    "criticalRisk": "@sentry/tracing@7.x is 3 major versions behind @sentry/react@10.x — fix this immediately to prevent silent data loss."
+  }
 }

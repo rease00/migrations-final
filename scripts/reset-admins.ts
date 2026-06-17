@@ -1,11 +1,8 @@
-import { drizzle } from 'drizzle-orm/libsql';
 import { createClient } from '@libsql/client';
-import * as schema from '../shared/schema';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 import path from 'node:path';
-import { eq, or } from 'drizzle-orm';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
@@ -28,34 +25,35 @@ async function main() {
   }
 
   const client = createClient({ url, authToken });
-  const db = drizzle(client, { schema });
 
   console.log('Cleaning up existing admins...');
   
   // 1. Get existing admin UIDs
-  const existingAdmins = await db.select({ uid: schema.user.id })
-    .from(schema.user)
-    .where(eq(schema.user.role, 'admin'))
-    .all();
-  const adminUids = existingAdmins.map(a => a.uid);
+  const existingAdminsResult = await client.execute({
+    sql: 'SELECT id FROM user WHERE role = ?',
+    args: ['admin'],
+  });
+  const adminUids = existingAdminsResult.rows.map((r: any) => r.id as string);
 
   if (adminUids.length > 0) {
     // 2. Delete from related Better Auth tables
     for (const uid of adminUids) {
-      await db.delete(schema.session).where(eq(schema.session.userId, uid)).run();
-      await db.delete(schema.account).where(eq(schema.account.userId, uid)).run();
+      await client.execute({ sql: 'DELETE FROM session WHERE user_id = ?', args: [uid] });
+      await client.execute({ sql: 'DELETE FROM account WHERE user_id = ?', args: [uid] });
     }
   }
 
   // 3. Delete existing admins from user_profiles
-  await db.delete(schema.users)
-    .where(or(eq(schema.users.role, 'admin'), eq(schema.users.isAdmin, true)))
-    .run();
+  await client.execute({
+    sql: "DELETE FROM user_profiles WHERE role = 'admin' OR is_admin = 1",
+    args: [],
+  });
 
   // 4. Delete existing admins from Better Auth user table
-  await db.delete(schema.user)
-    .where(eq(schema.user.role, 'admin'))
-    .run();
+  await client.execute({
+    sql: "DELETE FROM user WHERE role = 'admin'",
+    args: [],
+  });
 
   const admins = [
     { email: 'admin1@vflow.ai', uid: 'admin_1' },
@@ -66,51 +64,40 @@ async function main() {
 
   console.log('Adding 4 new admins with full permissions...');
 
+  const now = new Date();
+  const nowIso = now.toISOString();
+
   for (const adm of admins) {
     console.log(`Adding ${adm.email}...`);
     
     // Insert into user_profiles
-    await db.insert(schema.users).values({
-      uid: adm.uid,
-      email: adm.email,
-      displayName: `Admin ${adm.uid.split('_')[1]}`,
-      isAdmin: true,
-      role: 'admin',
-      status: 'active',
-      plan: 'scale',
-      vnBalance: 0,
-      vffBalance: 1000,
-      monthlyFreeRemaining: 0,
-      paidVfBalance: 0,
-      vcFreeBalance: 0,
-      vcPaidBalance: 0,
-      ttsRpm: 15,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).run();
+    await client.execute({
+      sql: `INSERT INTO user_profiles (uid, email, display_name, is_admin, role, status, plan, vff_balance, paid_vf_balance, vc_free_balance, vc_paid_balance, monthly_free_remaining, tts_rpm, created_at, updated_at)
+            VALUES (?, ?, ?, 1, 'admin', 'active', 'scale', 1000, 0, 0, 0, 0, 15, ?, ?)`,
+      args: [adm.uid, adm.email, `Admin ${adm.uid.split('_')[1]}`, now, now],
+    });
 
     // Insert into Better Auth user table
-    await db.insert(schema.user).values({
-      id: adm.uid,
-      name: `Admin ${adm.uid.split('_')[1]}`,
-      email: adm.email,
-      emailVerified: true,
-      role: 'admin',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).run();
+    await client.execute({
+      sql: `INSERT INTO user (id, name, email, email_verified, role, created_at, updated_at)
+            VALUES (?, ?, ?, 1, 'admin', ?, ?)`,
+      args: [adm.uid, `Admin ${adm.uid.split('_')[1]}`, adm.email, now, now],
+    });
 
     // Insert into RBAC assignments
-    await db.insert(schema.adminRbacAssignments).values({
-      uid: adm.uid,
-      payloadJson: JSON.stringify({
-        uid: adm.uid,
-        role: 'super_admin',
-        permissions: ALL_PERMISSIONS,
-        assignedAt: new Date().toISOString(),
-      }),
-      updatedAt: new Date().toISOString(),
-    }).run();
+    await client.execute({
+      sql: `INSERT INTO admin_rbac_assignments (uid, payload_json, updated_at) VALUES (?, ?, ?)`,
+      args: [
+        adm.uid,
+        JSON.stringify({
+          uid: adm.uid,
+          role: 'super_admin',
+          permissions: ALL_PERMISSIONS,
+          assignedAt: nowIso,
+        }),
+        nowIso,
+      ],
+    });
 
     // Read admin password from environment (MUST be set)
     const adminPassword = process.env.ADMIN_PASSWORD;
@@ -119,15 +106,11 @@ async function main() {
       process.exit(1);
     }
     const hashedPassword = await bcrypt.hash(adminPassword, 10);
-    await db.insert(schema.account).values({
-      id: crypto.randomUUID(),
-      accountId: adm.email,
-      providerId: 'email',
-      userId: adm.uid,
-      password: hashedPassword,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).run();
+    await client.execute({
+      sql: `INSERT INTO account (id, account_id, provider_id, user_id, password, created_at, updated_at)
+            VALUES (?, ?, 'email', ?, ?, ?, ?)`,
+      args: [crypto.randomUUID(), adm.email, adm.uid, hashedPassword, now, now],
+    });
   }
 
   console.log('Admin reset complete. Passwords were set from ADMIN_PASSWORD env var.');

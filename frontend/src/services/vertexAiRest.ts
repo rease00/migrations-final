@@ -45,8 +45,12 @@ import {
   resolveGcpRegion,
   createGcpKeyRing,
   selectBestKey,
-  GcpProjectKey,
+  GcpKeyState,
   getRpmUsageSnapshot,
+  recordKeySuccess,
+  recordKeyFailure,
+  isRpmQuotaError,
+  logVertexAiMetrics,
 } from '../server/vertex/regionRouter';
 
 // NOTE: These are referenced via environment variables for security.
@@ -252,7 +256,7 @@ let envInitialized = false;
  * Call this once during worker startup. After calling `init()`, you can
  * call `synthesizeSpeech()` and `generateContent()` without passing `env`.
  *
- * Example (in entry.worker.ts or route handler):
+ * Example (in functions/[[path]].ts or route handler):
  * ```ts
  * import { vertexAi } from '~/services/vertexAiRest';
  * export default { async fetch(request, env) {
@@ -770,9 +774,17 @@ export const vertexAi = {
   selectBestKey,
   /** Get RPM usage snapshot from a key ring. */
   getRpmUsageSnapshot,
+  /** Record a successful request against a key. */
+  recordKeySuccess,
+  /** Record a failed request against a key (circuit breaker). */
+  recordKeyFailure,
+  /** Check whether an error is a Vertex AI rate-limit/quota error. */
+  isRpmQuotaError,
+  /** Log structured Vertex AI call metrics. */
+  logVertexAiMetrics,
 };
 
-export type { GcpProjectKey } from '../server/vertex/regionRouter';
+export type { GcpKeyState } from '../server/vertex/regionRouter';
 
 // ─── Environment Variable Reference ──────────────────────────────────
 //

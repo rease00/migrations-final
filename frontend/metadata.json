@@ -1,6 +1,6 @@
 {
-  "name": "V FLOW AI",
-  "description": "A text-to-speech application featuring a modern UI, powered by V FLOW AI cloud audio runtime.",
+  "name": "V-Flow AI",
+  "description": "A web-based voice production workspace with AI text-to-speech, multi-speaker scenes, and script direction.",
   "requestFramePermissions": [
     "microphone",
     "camera"

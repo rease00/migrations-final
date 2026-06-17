@@ -1,6 +1,9 @@
 import { readEnvValue } from '../runtime/env';
 
-const FALLBACK_API_BASE_URL = '/api/v1';
+// REAL FIX: Match actual API route prefix used throughout the codebase.
+// All API_ROUTES in routes.ts use '/api/v2'. The old fallback '/api/v1'
+// would silently break all requests.
+const FALLBACK_API_BASE_URL = '/api/v2';
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const LEADING_SCHEME_TYPO_PATTERN = /^((?:https?):\/\/)!+/i;
 

@@ -1,27 +1,32 @@
 import React from "react";
-import { Suspense } from "react";
 import { Outlet, useRouteLoaderData } from "react-router";
-import { AppShellVisualBootstrap } from "../../../src/app/providers/AppShellVisualBootstrap";
-import { AppErrorBoundary } from "../../../src/app/errors/AppErrorBoundary";
-import { UiV2FlagProvider } from "../../../src/features/feature-flags/UiV2FlagContext";
-import { GenerationIndicator } from "../../../src/features/studio/v2/GenerationIndicator";
-import { AppToaster } from "../../../src/features/app-chrome/AppToaster";
+import { AppShellVisualBootstrap } from "@/app/providers/AppShellVisualBootstrap";
+import { AppErrorBoundary } from "@/app/errors/AppErrorBoundary";
+import { UiV2FlagProvider } from "@/features/feature-flags/UiV2FlagContext";
+import { ClientOnly } from "@/ui/ClientOnly";
+const GenerationIndicator = React.lazy(() =>
+  import("@/features/studio/v2/GenerationIndicator").then((m) => ({
+    default: m.GenerationIndicator,
+  })),
+);
+import { AppToaster } from "@/features/app-chrome/AppToaster";
 // NOTE: DevCanonicalHostRedirect and ServiceWorkerRegistrar are rendered in
 // app/root.tsx for ALL routes — do NOT duplicate them here.
-import { useUiStore } from "../../../src/features/workspace/stores/useUiStore";
-import { RouteErrorBoundary } from "../../../src/ui/RouteErrorBoundary";
-import { RouteLoadingShell } from "../../../src/ui/RouteLoadingShell";
+import { useUiStore } from "@/features/workspace/stores/useUiStore";
+import { useShallow } from "zustand/react/shallow";
+import { RouteErrorBoundary } from "@/ui/RouteErrorBoundary";
+import { RouteLoadingShell } from "@/ui/RouteLoadingShell";
 import type { RootLoaderData } from "../../root";
 import type { Route } from "./+types/layouts/app-shell-layout";
 
 const LiveWallpaper = React.lazy(() =>
-  import("../../../src/components/LiveWallpaper").then((m) => ({
+  import("@/components/LiveWallpaper").then((m) => ({
     default: m.LiveWallpaper,
   })),
 );
 
 const CommandPalette = React.lazy(() =>
-  import("../../../src/features/app-chrome/CommandPalette").then((m) => ({
+  import("@/features/app-chrome/CommandPalette").then((m) => ({
     default: m.CommandPalette,
   })),
 );
@@ -36,14 +41,19 @@ export function HydrateFallback() {
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "V FLOW AI" },
-    { name: "description", content: "Your V FLOW AI creative workspace." },
+    { title: "V-Flow AI" },
+    { name: "description", content: "Your V-Flow AI creative workspace." },
   ];
 }
 
 export default function AppShellLayout() {
   const rootData = useRouteLoaderData<RootLoaderData>("root");
-  const { uiBrandTheme, uiStaticMode } = useUiStore();
+  const { uiBrandTheme, uiStaticMode } = useUiStore(
+    useShallow((s) => ({
+      uiBrandTheme: s.uiBrandTheme,
+      uiStaticMode: s.uiStaticMode,
+    })),
+  );
   // Use the Zustand store as source of truth (hydrated from SSR on first
   // render).  The `?? rootData` fallback is only needed during SSR before
   // the store is hydrated — once the client mounts, the store always wins.
@@ -57,18 +67,20 @@ export default function AppShellLayout() {
     >
       <AppShellVisualBootstrap />
       <div className="contents">
-        <Suspense fallback={null}>
+        <ClientOnly fallback={null}>
           {!uiStaticMode && <LiveWallpaper mode="quality" />}
-        </Suspense>
+        </ClientOnly>
       </div>
       <div className="relative z-[1]">
         <AppErrorBoundary>
           <UiV2FlagProvider>
             <Outlet />
-            <GenerationIndicator />
-            <Suspense fallback={null}>
+            <ClientOnly fallback={null}>
+              <GenerationIndicator />
+            </ClientOnly>
+            <ClientOnly fallback={null}>
               <CommandPalette />
-            </Suspense>
+            </ClientOnly>
             <AppToaster />
           </UiV2FlagProvider>
         </AppErrorBoundary>

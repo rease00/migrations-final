@@ -26,7 +26,7 @@ export function LandingOverviewView({
           <div className="lp-hero__copy">
             <div className="lp-hero__badge" data-vf-reveal style={delay(60)}>
               <span className="lp-hero__badge-dot" />
-              Voice Flow product tour
+              V-Flow AI product tour
             </div>
             <h1 className="lp-hero__title" data-testid="landing-home-hero" data-vf-reveal style={delay(140)}>
               Audition voices.
@@ -36,7 +36,7 @@ export function LandingOverviewView({
               <span className="lp-hero__title-gradient">Approve the final take.</span>
             </h1>
             <p className="lp-hero__sub" data-vf-reveal style={delay(220)}>
-              Voice Flow gives creators one clear path from quick single-voice reads to
+              V-Flow AI gives creators one clear path from quick single-voice reads to
               multi-speaker scenes, AI direction, and studio-level review.
             </p>
             <div className="lp-hero__actions" data-vf-reveal style={delay(300)}>

@@ -1,5 +1,11 @@
+# ⚠️ MACHINE-SPECIFIC SCRIPT
+# This script contains a hardcoded path from another user's machine.
+# Update the `path` variable below to point to your own task log file
+# before running, or use os.path.expanduser("~") for portability.
+
 import sys
 
+# EDIT THIS: point to your task log file
 path = r"C:\Users\1wasi\.gemini\antigravity\brain\ee564649-80ea-46a4-80c7-d99dd538d0a1\.system_generated\tasks\task-1023.log"
 
 sys.stdout.reconfigure(encoding='utf-8')

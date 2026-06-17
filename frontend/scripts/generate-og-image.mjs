@@ -84,10 +84,10 @@ const html = `<!DOCTYPE html>
   <div class="content">
     <img class="logo" src="${b64Logo}" alt="" />
     <div class="text">
-      <div class="brand">V FLOW AI</div>
+      <div class="brand">V-Flow AI</div>
       <div class="tagline">Script to voice. One workspace. No filler.</div>
       <div class="chips">
-        <span class="chip">30+ Languages</span>
+        <span class="chip">80+ Languages</span>
         <span class="chip">Multi-Speaker Scenes</span>
         <span class="chip">AI Director</span>
         <span class="chip">Real-time Preview</span>

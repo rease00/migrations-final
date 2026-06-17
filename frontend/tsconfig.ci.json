@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.vite.json",
+  "compilerOptions": {
+    "//": "Full-stack CI typecheck: extends the Vite config but removes src/server/ exclusions.",
+    "//": "This ensures server API code, route handlers, and backend logic are type-checked",
+    "//": "in CI, preventing server-only type errors from reaching production."
+  },
+  "exclude": ["node_modules", "build"]
+}

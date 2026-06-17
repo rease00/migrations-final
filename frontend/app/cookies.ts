@@ -1,6 +1,6 @@
 import { createCookie } from "react-router";
 import type { UiBrandThemeId } from "../src/shared/theme/brandThemes";
-import type { UiThemeMode } from "../src/shared/theme/themeDom";
+import type { UiMotionLevel, UiThemeMode } from "../src/shared/theme/themeDom";
 
 /**
  * Server-side cookie helpers for the SSR theme pipeline.
@@ -26,6 +26,7 @@ const ALLOWED_THEME_MODES: ReadonlySet<UiThemeMode> = new Set<UiThemeMode>([
 
 export const THEME_COOKIE_NAME = "vf_ui_theme";
 export const BRAND_COOKIE_NAME = "vf_ui_brand_theme";
+export const MOTION_COOKIE_NAME = "vf_ui_motion";
 export const FONT_SCALE_COOKIE_NAME = "vf_ui_font_scale";
 export const STATIC_MODE_COOKIE_NAME = "vf_ui_static_mode";
 
@@ -39,6 +40,7 @@ const cookieBase = {
 
 export const themeCookie = createCookie(THEME_COOKIE_NAME, cookieBase);
 export const brandCookie = createCookie(BRAND_COOKIE_NAME, cookieBase);
+export const motionCookie = createCookie(MOTION_COOKIE_NAME, cookieBase);
 export const fontScaleCookie = createCookie(FONT_SCALE_COOKIE_NAME, cookieBase);
 export const staticModeCookie = createCookie(STATIC_MODE_COOKIE_NAME, cookieBase);
 
@@ -48,6 +50,7 @@ const isThemeMode = (value: unknown): value is UiThemeMode =>
 export interface ResolvedUiThemeSnapshot {
   themeMode: UiThemeMode;
   brandTheme: UiBrandThemeId;
+  motionLevel: UiMotionLevel;
   fontScale: number;
   staticMode: boolean;
 }
@@ -62,9 +65,10 @@ const DEFAULT_FONT_SCALE = 1.0;
 export const parseResolvedUiTheme = async (
   cookieHeader: string | null,
 ): Promise<ResolvedUiThemeSnapshot> => {
-  const [rawTheme, rawBrand, rawFontScale, rawStatic] = await Promise.all([
+  const [rawTheme, rawBrand, rawMotion, rawFontScale, rawStatic] = await Promise.all([
     themeCookie.parse(cookieHeader),
     brandCookie.parse(cookieHeader),
+    motionCookie.parse(cookieHeader),
     fontScaleCookie.parse(cookieHeader),
     staticModeCookie.parse(cookieHeader),
   ]);
@@ -86,12 +90,18 @@ export const parseResolvedUiTheme = async (
 
   const staticMode = rawStatic === true || rawStatic === "true";
 
+  const motionLevel: UiMotionLevel =
+    rawMotion === "off" || rawMotion === "balanced" || rawMotion === "rich"
+      ? rawMotion
+      : "rich";
+
   return {
     themeMode,
     brandTheme:
       typeof rawBrand === "string" && rawBrand.length > 0
         ? (rawBrand as UiBrandThemeId)
         : "vflow",
+    motionLevel,
     fontScale,
     staticMode,
   };

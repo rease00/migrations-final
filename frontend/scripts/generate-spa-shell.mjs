@@ -58,13 +58,14 @@ const html = `<!DOCTYPE html>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="application-name" content="V FLOW AI" />
-    <meta name="description" content="V FLOW AI helps creators build polished voice experiences and production-ready audio workflows." />
+    <meta name="application-name" content="V-Flow AI" />
+    <meta name="description" content="V-Flow AI helps creators build polished voice experiences and production-ready audio workflows." />
+    <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#000000" />
     <link rel="icon" type="image/svg+xml" href="/brand-logo.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
 ${cssLinks}
-    <title>V FLOW AI</title>
+    <title>V-Flow AI</title>
   </head>
   <body>
     <div id="root"></div>

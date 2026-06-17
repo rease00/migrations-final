@@ -1,10 +1,15 @@
 /**
  * Retry helper for transient database errors (libsql/Turso).
- * Wraps operations with exponential backoff and structured error logging.
+ * Wraps operations with exponential backoff, jitter, and structured error logging.
  */
 
-const MAX_RETRIES = 3;
+import { createLogger } from '../observability/logger';
+
+const MAX_RETRIES = 5;
 const BASE_DELAY = 100; // ms
+const JITTER_RANGE = 0.2; // ±20%
+
+const log = createLogger('db.retry');
 
 function isTransientError(error: unknown): boolean {
   const msg = String(error).toLowerCase();
@@ -28,8 +33,18 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
+ * Calculate delay with exponential backoff and random jitter.
+ * Delay = BASE_DELAY * 2^(attempt-1) with ±20% jitter.
+ */
+function calculateDelay(attempt: number): number {
+  const base = BASE_DELAY * Math.pow(2, attempt - 1);
+  const jitter = base * JITTER_RANGE * (Math.random() * 2 - 1); // ±20%
+  return Math.max(0, Math.round(base + jitter));
+}
+
+/**
  * Wraps a database operation with retry logic for transient errors.
- * Logs errors with structured context string for debugging.
+ * Uses exponential backoff with jitter and structured logging.
  *
  * @param operation - Async DB operation to retry
  * @param context - Human-readable description for error logs (e.g. "updateAccountEntitlements uid=abc123")
@@ -47,11 +62,22 @@ export async function withDbRetry<T>(
     } catch (error) {
       lastError = error;
       if (!isTransientError(error) || attempt === MAX_RETRIES) {
-        console.error(`[DB] ${context} failed after ${attempt} attempt(s):`, error);
+        log.error('db_operation_failed', {
+          context,
+          attempt,
+          maxRetries: MAX_RETRIES,
+          error: (error as Error).message,
+        });
         throw error;
       }
-      console.warn(`[DB] ${context} attempt ${attempt} failed, retrying in ${BASE_DELAY * Math.pow(2, attempt - 1)}ms...`, error);
-      await sleep(BASE_DELAY * Math.pow(2, attempt - 1));
+      const delay = calculateDelay(attempt);
+      log.warn('db_operation_retrying', {
+        context,
+        attempt,
+        nextDelayMs: delay,
+        error: (error as Error).message,
+      });
+      await sleep(delay);
     }
   }
   throw lastError;

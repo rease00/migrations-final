@@ -12,7 +12,7 @@ interface EnsureStudioSmokeAuthenticatedOptions {
 }
 
 const LOGIN_PATH_RE = /^\/app\/login(?:\/|$)/;
-const LOGIN_HEADING_RE = /Open Studio in three simple steps|Welcome back|Create your V FLOW AI account/i;
+const LOGIN_HEADING_RE = /Open Studio in three simple steps|Welcome back|Create your V-Flow AI account/i;
 const WORKSPACE_HANDOFF_HEADING_RE = /Workspace handoff/i;
 const APP_HANDOFF_PATH_RE = /^\/app(?:\/|$)/;
 const WRITING_PATH_RE = /^\/app\/writing(?:\/|$)/;

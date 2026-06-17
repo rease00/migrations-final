@@ -2,8 +2,11 @@ import { MultiProjectTtsRouter, type VertexProjectConfig } from '../services/tts
 import { cleanupExpiredObjects } from '../services/r2-lifecycle'
 import { applyMetadataWatermark, type WatermarkPayload } from '../services/watermark'
 import { decodeBase64 } from '../bytes'
-import { domainJobs, billingWebhookEvents } from '../db/schema'
-import { getDrizzleDb, type DrizzleDb } from '../db/drizzleClient'
+import { getTursoClient } from '@/shared/db/client'
+import type { Client } from '@libsql/client/web'
+import { TTS_STORAGE_DURATION_DAYS, retryWithBackoff } from '../../lib/r2-native'
+import { studioAudioKey, novelAudioKey } from '@/shared/r2Keys'
+import { ttsJobCacheKey } from '@/shared/cacheKeys'
 import {
   assertVertexNotBlocked,
   buildTtsSafetySettings,
@@ -40,22 +43,15 @@ interface JobPayload {
   retryCount?: number
 }
 
-async function logFailedJob(db: DrizzleDb, job: JobPayload, error: string): Promise<void> {
+async function logFailedJob(db: Client, job: JobPayload, error: string): Promise<void> {
   const id = `tts-consumer_${job.uid}_${Date.now()}`
-  const now = new Date()
-  await db.insert(domainJobs).values({
-    id,
-    uid: job.uid,
-    type: job.type,
-    status: 'failed',
-    payloadJson: JSON.stringify(job),
-    errorMessage: error,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  }).onConflictDoUpdate({
-    target: domainJobs.id as any,
-    set: { status: 'failed', errorMessage: error, updatedAt: Date.now() },
-  }).run().catch(() => {})
+  const now = Date.now()
+  await db.execute({
+    sql: `INSERT INTO domain_jobs (id, uid, type, status, payload_json, error_message, created_at, updated_at)
+          VALUES (?, ?, ?, 'failed', ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET status = 'failed', error_message = ?, updated_at = ?`,
+    args: [id, job.uid, job.type, JSON.stringify(job), error, now, now, error, now],
+  }).catch(() => {})
 }
 
 // =========================================================================
@@ -90,7 +86,7 @@ async function writeUserJobCache(
       return
     }
     const value = JSON.stringify({ ...state, uid })
-    const cacheKey = `tts-cache:${uid}:${jobId}`
+    const cacheKey = ttsJobCacheKey(uid, jobId)
     await kv.put(cacheKey, value, { expirationTtl: TTS_CACHE_KV_TTL })
   } catch (err) {
     // Never let a cache write failure propagate. The audio is already in
@@ -148,7 +144,7 @@ async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, en
   if (!audio) throw new Error('TTS returned empty audio')
   const audioBuf = decodeBase64(audio.data)
   const now = Date.now()
-  const expiresAt = new Date(now + 24 * 60 * 60 * 1000).toISOString()
+  const expiresAt = new Date(now + TTS_STORAGE_DURATION_DAYS * 24 * 60 * 60 * 1000).toISOString()
   const wmPayload: WatermarkPayload = {
     uid: job.uid,
     gen: genId,
@@ -157,11 +153,14 @@ async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, en
     voice,
   }
   const watermarked = await applyMetadataWatermark(audioBuf.buffer.slice(0, audioBuf.byteLength) as ArrayBuffer, wmPayload)
-  const r2Key = `audio/${job.uid}/studio/${genId}.wav`
-  await env.AUDIO_BUCKET.put(r2Key, watermarked, {
-    httpMetadata: { contentType: 'audio/wav' },
-    customMetadata: { uid: job.uid, genId, engine: 'PRIME', voice, createdAt: new Date().toISOString(), expiresAt },
-  })
+  const r2Key = studioAudioKey(job.uid, genId)
+  await retryWithBackoff(
+    () => env.AUDIO_BUCKET.put(r2Key, watermarked, {
+      httpMetadata: { contentType: 'audio/wav' },
+      customMetadata: { uid: job.uid, genId, engine: 'PRIME', voice, createdAt: new Date().toISOString(), expiresAt },
+    }),
+    `handleTtsBatch:put:${r2Key}`,
+  )
   // Persist the user-facing job state (PENDING -> COMPLETED) so the UI
   // polling endpoint can return the audio + any safety warning.
   await writeUserJobCache(env, job.uid, jobId, {
@@ -211,28 +210,29 @@ async function handleNovelImport(job: JobPayload, router: MultiProjectTtsRouter,
   const audio = extractVertexAudio(data as any)
   if (!audio) throw new Error('Novel TTS returned empty audio')
   const audioBuf = decodeBase64(audio.data)
-  const audioKey = `audio/${job.uid}/novel/draft/${bookId}/${chapterId}.wav`
-  await env.AUDIO_BUCKET.put(audioKey, audioBuf, {
-    httpMetadata: { contentType: 'audio/wav' },
-    customMetadata: { uid: job.uid, bookId, chapterId, createdAt: new Date().toISOString() },
-  })
+  const audioKey = novelAudioKey(job.uid, bookId, chapterId)
+  const expiresAt = new Date(Date.now() + TTS_STORAGE_DURATION_DAYS * 24 * 60 * 60 * 1000).toISOString()
+  await retryWithBackoff(
+    () => env.AUDIO_BUCKET.put(audioKey, audioBuf, {
+      httpMetadata: { contentType: 'audio/wav' },
+      customMetadata: { uid: job.uid, bookId, chapterId, createdAt: new Date().toISOString(), expiresAt },
+    }),
+    `handleNovelImport:put:${audioKey}`,
+  )
 }
 
 async function handleBillingWebhook(job: JobPayload, env: any): Promise<void> {
   const eventType = String(job.payload.eventType || '')
   const eventData = job.payload.eventData as Record<string, unknown> | undefined
   if (!eventType) throw new Error('billing:webhook requires eventType')
-  const db = getDrizzleDb()
-  const now = new Date().toISOString()
-  await db.insert(billingWebhookEvents).values({
-    id: `webhook_retry_${job.uid}_${Date.now()}`,
-    type: eventType,
-    payloadJson: JSON.stringify({ type: eventType, data: eventData }),
-    createdAt: Date.now(),
-  }).onConflictDoUpdate({
-    target: billingWebhookEvents.id as any,
-    set: { payloadJson: JSON.stringify({ type: eventType, data: eventData }) },
-  }).run()
+  const db = getTursoClient()
+  const id = `webhook_retry_${job.uid}_${Date.now()}`
+  const payload = JSON.stringify({ type: eventType, data: eventData })
+  const now = Date.now()
+  await db.execute({
+    sql: 'INSERT INTO billing_webhook_events (id, type, payload_json, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET payload_json = ?',
+    args: [id, eventType, payload, now, payload],
+  })
 }
 
 export async function handleTtsQueue(batch: any, env: any): Promise<void> {
@@ -284,9 +284,16 @@ export async function handleTtsQueue(batch: any, env: any): Promise<void> {
         case 'watermark:apply': {
           const genId = String(job.payload.genId || '')
           const voice = String(job.payload.voice || 'Kore')
-          const audioKey = `audio/${job.uid}/studio/${genId}.wav`
-          const obj = await env.AUDIO_BUCKET.get(audioKey)
+          const audioKey = studioAudioKey(job.uid, genId)
+          const obj = await retryWithBackoff(
+            () => env.AUDIO_BUCKET.get(audioKey),
+            `watermark:apply:get:${audioKey}`,
+          ) as any
           if (!obj) throw new Error(`Audio not found for watermark: ${audioKey}`)
+          // Skip if already watermarked (tts:batch now applies watermark inline)
+          if (obj.customMetadata?.watermarkedAt) {
+            break
+          }
           const audioBuf = await obj.arrayBuffer()
           const wmPayload: WatermarkPayload = {
             uid: job.uid,
@@ -296,10 +303,13 @@ export async function handleTtsQueue(batch: any, env: any): Promise<void> {
             voice,
           }
           const watermarked = await applyMetadataWatermark(audioBuf, wmPayload)
-          await env.AUDIO_BUCKET.put(audioKey, watermarked, {
-            httpMetadata: obj.httpMetadata,
-            customMetadata: { ...obj.customMetadata, watermarkedAt: new Date().toISOString() },
-          })
+          await retryWithBackoff(
+            () => env.AUDIO_BUCKET.put(audioKey, watermarked, {
+              httpMetadata: obj.httpMetadata,
+              customMetadata: { ...obj.customMetadata, watermarkedAt: new Date().toISOString() },
+            }),
+            `watermark:apply:put:${audioKey}`,
+          )
           break
         }
         default: {
@@ -324,7 +334,7 @@ export async function handleTtsQueue(batch: any, env: any): Promise<void> {
             createdAt: job.createdAt,
           })
         }
-        const db = getDrizzleDb()
+        const db = getTursoClient()
         await logFailedJob(db, job, `[policy_blocked] ${errMsg}`)
         message.ack()
         continue
@@ -343,7 +353,7 @@ export async function handleTtsQueue(batch: any, env: any): Promise<void> {
             createdAt: job.createdAt,
           })
         }
-        const db = getDrizzleDb()
+        const db = getTursoClient()
         await logFailedJob(db, job, errMsg)
         message.ack()
       }

@@ -23,7 +23,6 @@ interface AuthedUser {
   [key: string]: unknown;
 }
 
-import { readEnvBoolean } from '../../shared/runtime/env.ts';
 import { auth } from './better-auth';
 
 // SECURITY AUDIT 2026-06-10: No auto-creation during sign-in was found.
@@ -34,9 +33,16 @@ import { auth } from './better-auth';
 // which is a profile sync, not account creation. No signIn hooks are
 // configured in better-auth.ts that could auto-create accounts.
 //
-// FIXED 2026-06-11: requireEmailVerification is now ENABLED in better-auth config.
-// Email verification flow is configured with sendOnSignUp, autoSignInAfterVerification,
-// and a 24-hour expiry. See better-auth.ts for details.
+// FIXED 2026-06-16:
+// - requireEmailVerification: now true (was false despite earlier fix claim)
+// - Password policy: minPasswordLength=12, requireSpecialChars=true
+// - MFA/TOTP: enabled for admin accounts via twoFactor plugin
+// - Session cookie: custom prefix "vf" (was default "better-auth")
+// - Concurrent sessions: limited to 5 via multiSession plugin
+// - Rate limiting: enabled (10 req/60s window)
+// - Brute-force: maxFailedAttempts=5, revokeSessionsOnPasswordReset=true
+// - OAuth state: stored via cookie (PKCE handled natively by better-auth)
+// - trustedOrigins: localhost entries removed (use BETTER_AUTH_URL for dev)
 
 export interface ServerAuthedUserContext {
   uid: string;
@@ -48,7 +54,7 @@ export interface ServerAuthedUserContext {
 
 type HeaderSource = Pick<Headers, 'get'> | Record<string, string | string[] | undefined>;
 
-export const SESSION_COOKIE_NAME = '__session';
+export const SESSION_COOKIE_NAME = 'vf.session_token';
 
 const readHeaderValue = (headers: HeaderSource, name: string): string => {
   if (typeof (headers as Pick<Headers, 'get'>).get === 'function') {
@@ -124,21 +130,21 @@ const toRequest = (headers: HeaderSource): Request => {
 
 export const verifySessionCookie = async (sessionCookie: string): Promise<DecodedIdToken> => {
   const headers = new Headers();
-  headers.set('Cookie', `better-auth.session_token=${sessionCookie}`);
+  headers.set('Cookie', `${SESSION_COOKIE_NAME}=${sessionCookie}`);
   const session = await auth.api.getSession({ headers });
   if (!session || !session.user) {
     throw new Error('Invalid session token');
   }
   const user = session.user as AuthedUser;
   return {
-    uid: user.id,
-    email: user.email,
-    name: user.name,
+    uid: user.id as string,
+    email: user.email as string,
+    name: user.name as string,
     picture: user.image,
     email_verified: user.emailVerified,
     admin: user.role === 'admin',
-    role: user.role,
-    roles: [user.role],
+    role: user.role as string,
+    roles: [user.role as string],
   };
 };
 
@@ -148,14 +154,14 @@ export const verifyHeaders = async (headers: HeaderSource): Promise<DecodedIdTok
   if (session && session.user) {
     const user = session.user as AuthedUser;
     return {
-      uid: user.id,
-      email: user.email,
-      name: user.name,
+      uid: user.id as string,
+      email: user.email as string,
+      name: user.name as string,
       picture: user.image,
       email_verified: user.emailVerified,
       admin: user.role === 'admin',
-      role: user.role,
-      roles: [user.role],
+      role: user.role as string,
+      roles: [user.role as string],
     };
   }
 
@@ -169,14 +175,14 @@ export const verifySession = async (request: Request): Promise<DecodedIdToken> =
   if (session && session.user) {
     const user = session.user as AuthedUser;
     return {
-      uid: user.id,
-      email: user.email,
-      name: user.name,
+      uid: user.id as string,
+      email: user.email as string,
+      name: user.name as string,
       picture: user.image,
       email_verified: user.emailVerified,
       admin: user.role === 'admin',
-      role: user.role,
-      roles: [user.role],
+      role: user.role as string,
+      roles: [user.role as string],
     };
   }
 
@@ -191,16 +197,16 @@ export const requireServerUser = async (request: Request): Promise<ServerAuthedU
   if (session && session.user) {
     const user = session.user as AuthedUser;
     return {
-      uid: user.id,
+      uid: user.id as string,
       decodedToken: {
-        uid: user.id,
-        email: user.email,
-        name: user.name,
+        uid: user.id as string,
+        email: user.email as string,
+        name: user.name as string,
         picture: user.image,
         email_verified: user.emailVerified,
         admin: user.role === 'admin',
-        role: user.role,
-        roles: [user.role],
+        role: user.role as string,
+        roles: [user.role as string],
       },
       userRef: {} as Record<string, unknown>,
       userData: {

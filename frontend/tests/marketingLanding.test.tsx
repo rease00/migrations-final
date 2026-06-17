@@ -23,8 +23,8 @@ describe('marketing landing', () => {
     expect(html).toContain('>AI Direction<');
     expect(html).toContain('Audition voices.');
     expect(html).toContain('Approve the final take.');
-    expect(html).toContain('Voice Flow product tour');
-    expect(html).toContain('Voice Flow gives creators one clear path');
+    expect(html).toContain('V-Flow AI product tour');
+    expect(html).toContain('V-Flow AI gives creators one clear path');
     expect(html).toContain('Four product lanes, one cleaner review flow.');
     expect(html).toContain('Use the public tour to choose your lane');
     expect(html).toContain('New account creation is temporarily paused while we finish launch checks.');

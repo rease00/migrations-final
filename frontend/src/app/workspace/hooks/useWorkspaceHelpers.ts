@@ -13,7 +13,8 @@ import {
   BUILT_IN_VOICE_IDS,
   ENGINE_ORDER,
 } from "../studioTypes";
-import { resolveEngineToken, parseMultiSpeakerScript } from "../mainAppHelpers";
+import { resolveEngineToken, parseMultiSpeakerScript, normalizePlanToken } from "../mainAppHelpers";
+import { SUBSCRIPTION_PLANS } from '@/shared/plans';
 import { getEngineDisplayName } from "@services/engineDisplay";
 import {
   isFalseFrontendOnlyRuntimeRestriction,
@@ -137,18 +138,31 @@ export function useWorkspaceHelpers() {
 
   const isPrimeEngineAllowed = useCallback(
     (engine: ActiveTtsEngineKey) => {
-      if (isAdmin || isPaidBillingPlan) return true;
+      if (isAdmin) return true;
+      // Check actual plan's allowedEngines instead of blanket isPaidBillingPlan.
+      // Starter has ['VECTOR', 'PRIME'] — no PRIME_V2.
+      const planKey = normalizePlanToken(stats.planName);
+      const planConfig = SUBSCRIPTION_PLANS[planKey];
+      if (planConfig) {
+        return (planConfig.allowedEngines as readonly string[]).includes(engine);
+      }
       return engine === "VECTOR";
     },
-    [isAdmin, isPaidBillingPlan],
+    [isAdmin, stats.planName],
   );
 
   const isPrimeV2EngineAllowed = useCallback(
     (engine: ActiveTtsEngineKey) => {
-      if (isAdmin || isPaidBillingPlan) return engine === "PRIME_V2";
+      if (isAdmin) return engine === "PRIME_V2";
+      // Check actual plan's allowedEngines instead of blanket isPaidBillingPlan.
+      const planKey = normalizePlanToken(stats.planName);
+      const planConfig = SUBSCRIPTION_PLANS[planKey];
+      if (planConfig) {
+        return (planConfig.allowedEngines as readonly string[]).includes("PRIME_V2") && engine === "PRIME_V2";
+      }
       return false;
     },
-    [isAdmin, isPaidBillingPlan],
+    [isAdmin, stats.planName],
   );
 
   const isGemRuntimeEngine = useCallback(

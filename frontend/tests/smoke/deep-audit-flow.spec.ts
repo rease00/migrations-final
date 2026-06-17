@@ -65,7 +65,7 @@ const checkHorizontalBleed = async (page: Page, stepName: string) => {
   expect(bleed.scrollWidth, `Visual regression: Horizontal overflow bleed detected in ${stepName}!`).toBeLessThanOrEqual(bleed.innerWidth);
 };
 
-test.describe('V FLOW AI Premium Deep Audit Flow', () => {
+test.describe('V-Flow AI Premium Deep Audit Flow', () => {
   test.setTimeout(180_000);
 
   let health: { getErrors: () => string[], getLogs: () => string[] } | null = null;
@@ -340,7 +340,7 @@ test.describe('V FLOW AI Premium Deep Audit Flow', () => {
     const editor = page.locator('.vf-studio-raw-editor, textarea[placeholder*="Write your script"]').first();
     await expect(editor).toBeVisible({ timeout: 25000 });
     await editor.click();
-    await editor.fill('Testing V FLOW AI synthesis engine latency and billing controls under massive concurrent load.');
+    await editor.fill('Testing V-Flow AI synthesis engine latency and billing controls under massive concurrent load.');
 
     // Assert Generate Dock & Trigger Generate
     const generateDock = page.getByTestId('studio-generate-dock');
@@ -614,7 +614,7 @@ test.describe('V FLOW AI Premium Deep Audit Flow', () => {
 
     // --- STEP 7: PRINT DEEP AUDIT PERFORMANCE & SECURITY REPORT ---
     console.log('\n======================================================');
-    console.log('         V FLOW AI DEEP AUDIT E2E FLOW REPORT');
+    console.log('         V-Flow AI DEEP AUDIT E2E FLOW REPORT');
     console.log('======================================================');
     console.log('LATENCY METRICS:');
     for (const [key, ms] of Object.entries(latencyLog)) {

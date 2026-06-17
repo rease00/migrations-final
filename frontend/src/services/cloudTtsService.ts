@@ -20,7 +20,9 @@ import { vertexAi } from './vertexAiRest';
 import { allocUint8, concatUint8Arrays, toUint8Array } from '../server/bytes';
 import { normalizeTtsLanguageCode } from './synthesisContractService';
 
-export type TtsEngine = 'VECTOR' | 'PRIME' | 'PRIME_V2';
+import { type ManagedTtsEngine, normalizeManagedTtsEngine as _normalizeEngine } from '@/server/tts/runtimePolicy';
+
+export type TtsEngine = ManagedTtsEngine;
 export type CloudTtsOutputFormat = 'wav' | 'mp3' | 'ogg';
 
 export interface CloudTtsSynthesizeParams {
@@ -144,16 +146,8 @@ const resolveAudioEncoding = (format?: CloudTtsOutputFormat): {
   return { audioEncoding: 'LINEAR16', contentType: 'audio/wav' };
 };
 
-const normalizeTtsEngine = (rawValue: string): TtsEngine => {
-  const token = String(rawValue || '').trim().toLowerCase();
-  if (token === 'prime_v2' || token === 'primev2') {
-    return 'PRIME_V2';
-  }
-  if (token === 'prime') {
-    return 'PRIME';
-  }
-  return 'VECTOR';
-};
+const normalizeTtsEngine = (rawValue: string): TtsEngine =>
+  _normalizeEngine(rawValue);
 
 const normalizeGeminiVoice = (voiceName?: string): string => {
   const raw = String(voiceName || '').trim();
@@ -339,7 +333,7 @@ const synthesizeGeminiRest = async (
     text,
     voice: normalizeGeminiVoice(params.voice),
     language: normalizeTtsLanguageCode(params.language || DEFAULT_LANGUAGE),
-    speed: clamp(Number(params.speed ?? 1), 0.7, 1.3),
+    speed: clamp(Number(params.speed ?? 1), 0.25, 4.0),
     pitch: params.pitch,
     outputFormat: params.outputFormat,
     multiSpeaker: Array.isArray(params.multiSpeaker) && params.multiSpeaker.length > 0
@@ -379,7 +373,7 @@ export const streamBidirectionalSynthesize = async (
   const voice = normalizeGeminiVoice(params.voice);
   const restResult = await vertexAi.streamingSynthesize(restInputChunks, voice, {
     language: languageCode,
-    speed: clamp(Number(params.speed ?? 1), 0.7, 1.3),
+    speed: clamp(Number(params.speed ?? 1), 0.25, 4.0),
     prompt,
     onChunk: (restChunk) => {
       const pcmBuffer = restChunk.pcmBuffer;

@@ -94,7 +94,7 @@ const makeBillingIdempotencyKey = (operation: string, subject: string, extra?: s
 
 export type BillingPlanName = 'Free' | 'Launcher' | 'Starter' | 'Creator' | 'Pro' | 'Scale';
 export type BillingPlanKey = 'launcher' | 'starter' | 'creator' | 'pro' | 'scale';
-export type TokenPackKey = 'micro' | 'standard' | 'mega' | 'ultra' | 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6';
+export type TokenPackKey = 'micro' | 'standard' | 'mega' | 'ultra' | 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6' | 'primev2_pack1' | 'primev2_pack2' | 'primev2_pack3' | 'primev2_pack4' | 'primev2_pack5' | 'primev2_pack6';
 export type BillingVcPackKey = 'starter' | 'standard' | 'growth' | 'pro' | 'scale';
 export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 
@@ -109,6 +109,12 @@ export interface AccountBillingProfile {
   state?: string | null;
   postalCode?: string | null;
   country?: string | null;
+  /** Bank account number - stored encrypted at rest. */
+  bankAccountNumber?: string | null;
+  /** Bank IFSC code - stored encrypted at rest. */
+  bankIfsc?: string | null;
+  /** Bank beneficiary name - stored encrypted at rest. */
+  bankBeneficiaryName?: string | null;
 }
 
 export interface AccountEntitlements {

@@ -3,6 +3,7 @@ import type { GenerationSettings, VoiceOption } from '@/types';
 import { useStudioStore } from '@/features/studio/stores/useStudioStore';
 import { useRuntimeStore } from '@/features/studio/stores/useRuntimeStore';
 import { getEngineDisplayName } from '@services/engineDisplay';
+import { resolvePrimeAllowedEngines } from '@/shared/workspace/mainAppHelpers';
 
 export function useStudioEngine() {
   const settings = useStudioStore((s) => s.settings);
@@ -18,13 +19,19 @@ export function useStudioEngine() {
 
   const isGenerating = useStudioStore((s) => s.isGenerating);
 
-  const resolvePrimeAllowedEngines = useCallback(() => {
-    return [settings.engine] as GenerationSettings['engine'][];
-  }, [settings.engine]);
-
+  // Use the shared resolvePrimeAllowedEngines instead of shadowing it.
+  // Previously this was redefined locally as () => [settings.engine] which
+  // made isPrimeEngineAllowed always return true for the current engine only,
+  // completely bypassing plan gating.
   const isPrimeEngineAllowed = useCallback(
-    (engine: GenerationSettings['engine']) => resolvePrimeAllowedEngines().includes(engine),
-    [resolvePrimeAllowedEngines]
+    (engine: GenerationSettings['engine']) => {
+      const allowed = resolvePrimeAllowedEngines({
+        hasUnlimitedAccess: false, // not available in this hook
+        isPaidBillingPlan: false,  // not available in this hook
+      });
+      return allowed.includes(engine);
+    },
+    []
   );
 
   const getEngineVoiceCatalog = useCallback(
