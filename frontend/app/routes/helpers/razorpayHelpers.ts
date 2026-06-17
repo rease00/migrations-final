@@ -31,6 +31,21 @@ export function razorpayWebhookSecret(env?: Record<string, string | undefined>):
   return String(e.RAZORPAY_WEBHOOK_SECRET || '').trim();
 }
 
+/**
+ * Get Razorpay plan ID mapping. Format: JSON object with planKey → plan_id.
+ * Example: {"launcher":"plan_xxxx","starter":"plan_xxxx","creator":"plan_xxxx","pro":"plan_xxxx","scale":"plan_xxxx"}
+ * Stored in RAZORPAY_PLAN_IDS env var.
+ */
+export function razorpayPlanIdMap(env?: Record<string, string | undefined>): Record<string, string> {
+  const e = resolveEnv(env);
+  const raw = String(e.RAZORPAY_PLAN_IDS || '{}').trim();
+  try {
+    return JSON.parse(raw) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
 /** Razorpay API call with basic auth */
 export async function razorpayReq<T>(
   method: string,
@@ -87,4 +102,182 @@ function hexToBytes(hex: string): Uint8Array {
     bytes[i / 2] = parseInt(hex.substr(i, 2), 16);
   }
   return bytes;
+}
+
+// ── Subscription Management ───────────────────────────────────────────
+
+/**
+ * Create a Razorpay subscription for a user.
+ * Uses pre-configured plan IDs from RAZORPAY_PLAN_IDS env var.
+ * Returns subscription with short_url for redirect.
+ *
+ * @param planKey - Plan key (launcher, starter, creator, pro, scale)
+ * @param userId - User's UID
+ * @param env - Environment bindings
+ * @param options - Optional: total_count, customer_notify, etc.
+ */
+export async function createRazorpaySubscription(
+  planKey: string,
+  userId: string,
+  env?: Record<string, string | undefined>,
+  options: {
+    totalCount?: number;
+    customerNotify?: boolean;
+    couponCode?: string;
+    expireBy?: number;
+  } = {},
+): Promise<Record<string, unknown>> {
+  const plans = razorpayPlanIdMap(env);
+  const planId = plans[planKey];
+  if (!planId) {
+    throw new Error(`No Razorpay plan ID configured for plan key: ${planKey}. Set RAZORPAY_PLAN_IDS env var.`);
+  }
+
+  const body: Record<string, unknown> = {
+    plan_id: planId,
+    total_count: options.totalCount ?? 24,
+    customer_notify: options.customerNotify ?? true,
+    notes: {
+      uid: userId,
+      planKey,
+    },
+  };
+
+  if (options.expireBy) {
+    body.expire_by = options.expireBy;
+  }
+
+  return razorpayReq<Record<string, unknown>>(
+    "POST",
+    "/subscriptions",
+    body,
+    env,
+  );
+}
+
+/**
+ * Cancel a Razorpay subscription.
+ * By default cancels at the end of the current billing cycle.
+ * Set `immediate` to true for immediate cancellation with possible refund.
+ *
+ * @param subscriptionId - Razorpay subscription ID (sub_xxxx)
+ * @param immediate - Whether to cancel immediately (default: false)
+ * @param env - Environment bindings
+ */
+export async function cancelRazorpaySubscription(
+  subscriptionId: string,
+  immediate: boolean = false,
+  env?: Record<string, string | undefined>,
+): Promise<Record<string, unknown>> {
+  const path = immediate
+    ? `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`
+    : `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`;
+
+  // Razorpay cancel endpoint: POST /v1/subscriptions/{id}/cancel
+  // Optional body: { "cancel_at_cycle_end": true } for end-of-cycle
+  return razorpayReq<Record<string, unknown>>(
+    "POST",
+    path,
+    immediate ? {} : { cancel_at_cycle_end: true },
+    env,
+  );
+}
+
+/**
+ * Pause a Razorpay subscription.
+ *
+ * @param subscriptionId - Razorpay subscription ID
+ * @param env - Environment bindings
+ */
+export async function pauseRazorpaySubscription(
+  subscriptionId: string,
+  env?: Record<string, string | undefined>,
+): Promise<Record<string, unknown>> {
+  return razorpayReq<Record<string, unknown>>(
+    "POST",
+    `/subscriptions/${encodeURIComponent(subscriptionId)}/pause`,
+    { pause_at: "cycle_end" },
+    env,
+  );
+}
+
+/**
+ * Resume a paused Razorpay subscription.
+ *
+ * @param subscriptionId - Razorpay subscription ID
+ * @param env - Environment bindings
+ */
+export async function resumeRazorpaySubscription(
+  subscriptionId: string,
+  env?: Record<string, string | undefined>,
+): Promise<Record<string, unknown>> {
+  return razorpayReq<Record<string, unknown>>(
+    "POST",
+    `/subscriptions/${encodeURIComponent(subscriptionId)}/resume`,
+    {},
+    env,
+  );
+}
+
+/**
+ * Fetch subscription details from Razorpay.
+ *
+ * @param subscriptionId - Razorpay subscription ID
+ * @param env - Environment bindings
+ */
+export async function getRazorpaySubscription(
+  subscriptionId: string,
+  env?: Record<string, string | undefined>,
+): Promise<Record<string, unknown>> {
+  return razorpayReq<Record<string, unknown>>(
+    "GET",
+    `/subscriptions/${encodeURIComponent(subscriptionId)}`,
+    undefined,
+    env,
+  );
+}
+
+/**
+ * Create a Razorpay order for one-time payments (token packs, VC packs).
+ *
+ * @param amountInPaise - Amount in paise (₹1 = 100 paise)
+ * @param receipt - Unique receipt ID
+ * @param notes - Metadata notes
+ * @param env - Environment bindings
+ */
+export async function createRazorpayOrder(
+  amountInPaise: number,
+  receipt: string,
+  notes: Record<string, string>,
+  env?: Record<string, string | undefined>,
+): Promise<{ id: string; amount: number; currency: string; receipt: string; status: string }> {
+  return razorpayReq<{ id: string; amount: number; currency: string; receipt: string; status: string }>(
+    "POST",
+    "/orders",
+    {
+      amount: amountInPaise,
+      currency: "INR",
+      receipt,
+      notes,
+    },
+    env,
+  );
+}
+
+/**
+ * Fetch a list of invoices/ payments for a user's subscription.
+ *
+ * @param subscriptionId - Razorpay subscription ID
+ * @param env - Environment bindings
+ */
+export async function getSubscriptionInvoices(
+  subscriptionId: string,
+  env?: Record<string, string | undefined>,
+): Promise<{ items: Record<string, unknown>[] }> {
+  return razorpayReq<{ items: Record<string, unknown>[] }>(
+    "GET",
+    `/subscriptions/${encodeURIComponent(subscriptionId)}/invoices`,
+    undefined,
+    env,
+  );
 }

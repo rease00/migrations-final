@@ -27,6 +27,11 @@ import { getTursoClient } from "@/shared/db/client";
 import { safeJsonParse } from "@/shared/utils/safeJson";
 import { isFeatureEnabled } from "@/shared/config/featureFlags";
 import { r2, r2Keys } from "@/lib/r2-native";
+import { hasActiveConsent } from "./consentService";
+import { walletDebit } from "../services/billing/walletService";
+
+/** Standard VC credit cost per voice clone job (debited after successful completion). */
+const VC_COST_PER_CLONE = 1;
 
 const VOICE_CLONE_DOMAIN = "voiceClone";
 const DEFAULT_PROVIDER_LABEL = "hosted-runtime";
@@ -666,6 +671,31 @@ const executeVoiceCloneJob = async (
       ownerUid,
       stripJobAudioBase64(runtimePayload),
     );
+
+    // 💰 Debit VC credits after successful job completion
+    // Balance was checked at creation time; actual deduction happens now
+    // to prevent charging for failed/cancelled jobs.
+    try {
+      const debitDb = getTursoClient();
+      await walletDebit(debitDb, {
+        uid: ownerUid,
+        bucket: "vcSpendable",
+        amount: VC_COST_PER_CLONE,
+        reason: "voice_clone:job_completed",
+        metadata: { jobId: record.id, requestId: record.payload?.requestId },
+      });
+      console.log(
+        `[VoiceClone] Debited ${VC_COST_PER_CLONE} VC credit(s) for job ${record.id} (uid=${ownerUid})`,
+      );
+    } catch (debitError) {
+      // Log but do NOT block completion — the audio was already generated.
+      // The debit can be retried manually or via a background reconciliation job.
+      console.error(
+        `[VoiceClone] Debit failed for completed job ${record.id} (uid=${ownerUid}):`,
+        debitError,
+      );
+    }
+
     await saveVoiceCloneJobRecord({
       ...(latest || record),
       status: "completed",
@@ -714,6 +744,18 @@ const startVoiceCloneJob = async (
   payload: VoiceCloneRenderRequest,
 ): Promise<Response> => {
   const user = await requireServerUser(request);
+
+  // 🔒 Consent check: user must have active BIPA/GDPR consent before accepting a clone job
+  const activeConsent = await hasActiveConsent(user.uid);
+  if (!activeConsent) {
+    return Response.json(
+      {
+        error:
+          "Voice cloning requires explicit consent. Please accept the consent terms in Account Settings first.",
+      },
+      { status: 403 },
+    );
+  }
 
   // 🔒 VC balance check: read from account_entitlements
   try {

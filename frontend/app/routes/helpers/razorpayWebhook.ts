@@ -19,7 +19,12 @@ export async function handleRazorpayWebhook(
     return Response.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  const event = JSON.parse(rawBody);
+  let event: Record<string, any>;
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return Response.json({ error: "Invalid JSON payload" }, { status: 400 });
+  }
   const eventType = event.event || "";
   const eventId = String(event.id || "");
 

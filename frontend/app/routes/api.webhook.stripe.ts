@@ -1,4 +1,8 @@
 /**
+ * ⚠️ STRIPE HAS BEEN FULLY REMOVED — Razorpay is the sole payment provider.
+ * This file is kept temporarily to prevent 404s from any in-flight Stripe webhooks.
+ * Delete this file after confirming no pending Stripe webhooks remain (wait 7 days).
+ *
  * Stripe Webhook Handler — DEDICATED ENDPOINT (thin wrapper)
  *
  * This is a standalone Cloudflare Pages Function that ONLY handles
@@ -10,11 +14,6 @@
  *
  * Heavy processing (R2 receipt storage, email sending) is deferred via
  * ctx.waitUntil() so Stripe gets a fast 200 response.
- *
- * ACTIVE PAYMENT PROVIDER: Stripe (primary) — Razorpay is "in development — not active".
- * All subscription, token-pack, and VC-pack billing flows go through Stripe.
- * Razorpay code in api.v2.billing.ts is kept for reference during migration
- * and will be removed after Razorpay integration is fully verified.
  *
  * ═══════════════════════════════════════════════════════════════════════
  * Endpoint:  POST /api/webhook/stripe

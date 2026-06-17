@@ -1,4 +1,6 @@
 /**
+ * ⚠️ Stripe has been fully removed. Razorpay is the sole payment provider.
+ *
  * Wallet Service — Atomic wallet operations with transaction isolation
  *
  * All wallet credit/debit/conversion operations MUST go through this service

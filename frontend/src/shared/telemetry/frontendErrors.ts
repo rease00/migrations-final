@@ -84,7 +84,7 @@ export const reportFrontendError = async (payload: FrontendErrorPayload): Promis
   };
   try {
     await requestJson<{ ok: boolean }>(
-      '/ops/guardian/frontend-errors',
+      '/ops/frontend-errors',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

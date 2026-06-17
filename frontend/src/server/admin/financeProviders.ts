@@ -777,3 +777,110 @@ export const syncModalProviderSnapshot = async (env?: Record<string, string | un
     };
   }
 };
+
+/**
+ * Fetch Razorpay payouts for the given period and return a ProviderSnapshot.
+ * Calls the Razorpay Payouts API and normalizes the response.
+ * Payouts are transfers from the Razorpay merchant account to vendors/contractors.
+ */
+export async function syncRazorpayPayouts(
+  env?: Record<string, string | undefined>,
+): Promise<{ snapshot: ProviderSnapshot }> {
+  const e = resolveEnv(env);
+  const lastAttemptAt = nowIso();
+  const keySecret = asString(e.RAZORPAY_KEY_SECRET);
+  const keyId = asString(e.RAZORPAY_KEY_ID);
+  const hasConfig = Boolean(keySecret && keyId);
+
+  if (!hasConfig) {
+    return {
+      snapshot: {
+        provider: 'razorpay',
+        displayName: 'Razorpay Payouts',
+        source: 'razorpay_payouts_api',
+        configured: false,
+        supported: true,
+        status: 'missing',
+        stale: true,
+        currency: 'INR',
+        actualWindows: { todayInr: 0, last7dInr: 0, monthInr: 0, trailing30dInr: 0 },
+        series: [],
+        topDrivers: [],
+        providerCoverage: 0,
+        lastAttemptAt,
+        detail: 'Configure RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to sync Razorpay payouts.',
+      },
+    };
+  }
+
+  try {
+    const auth = btoa(`${keyId}:${keySecret}`);
+    const response = await fetch('https://api.razorpay.com/v1/payouts', {
+      headers: {
+        authorization: `Basic ${auth}`,
+        accept: 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Razorpay payouts API failed (${response.status})`);
+    }
+
+    const payload = await response.json() as {
+      items?: Array<{
+        id: string;
+        amount: number;
+        fee: number;
+        tax: number;
+        status: string;
+        utr?: string;
+        created_at: number;
+        purpose?: string;
+        description?: string;
+      }>;
+    };
+
+    const items = Array.isArray(payload.items) ? payload.items : [];
+    const rows = items.map((item) => {
+      const payoutDate = new Date((item.created_at || 0) * 1000).toISOString().slice(0, 10) || lastAttemptAt.slice(0, 10);
+      // amount is in paise; convert to INR
+      const amountInr = roundInr(asPositiveNumber(item.amount) / 100);
+      return {
+        bucket: payoutDate,
+        amountInr,
+        label: `Payout ${item.status}`,
+        detail: `UTR: ${item.utr || 'N/A'}, Purpose: ${item.purpose || item.description || 'N/A'}, Fee: ₹${(asPositiveNumber(item.fee) / 100).toFixed(2)}`,
+      };
+    });
+
+    return {
+      snapshot: buildSnapshotFromRows('razorpay', 'Razorpay Payouts', 'razorpay_payouts_api', rows, {
+        configured: true,
+        supported: true,
+        lastAttemptAt,
+        detail: rows.length > 0
+          ? `Synced ${rows.length.toLocaleString()} Razorpay payout entries.`
+          : 'Razorpay payouts sync completed with no entries.',
+      }),
+    };
+  } catch (error) {
+    return {
+      snapshot: {
+        provider: 'razorpay',
+        displayName: 'Razorpay Payouts',
+        source: 'razorpay_payouts_api',
+        configured: true,
+        supported: true,
+        status: 'warning',
+        stale: true,
+        currency: 'INR',
+        actualWindows: { todayInr: 0, last7dInr: 0, monthInr: 0, trailing30dInr: 0 },
+        series: [],
+        topDrivers: [],
+        providerCoverage: 0,
+        lastAttemptAt,
+        detail: `Razorpay payouts sync failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+      },
+    };
+  }
+}

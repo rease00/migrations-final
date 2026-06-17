@@ -209,6 +209,13 @@ export const VoiceCloneJobSchema = z.object({
 });
 export type VoiceCloneJob = z.infer<typeof VoiceCloneJobSchema>;
 
+/**
+ * Base64-encoded audio data forwarded to the Modal runtime for voice clone.
+ * Validates string shape; decoded size check (max 25MB) is enforced in the
+ * route handler since Buffer is only available server-side.
+ */
+export const AudioBase64String = SafeString.max(35_000_000).optional();
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Library / publishing schemas
 // ─────────────────────────────────────────────────────────────────────────────

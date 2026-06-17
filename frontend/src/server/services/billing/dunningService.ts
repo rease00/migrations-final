@@ -1,4 +1,6 @@
 /**
+ * ⚠️ Stripe has been fully removed. Razorpay is the sole payment provider.
+ *
  * Dunning Service — Subscription payment failure management
  *
  * Handles the dunning process when recurring payments fail.

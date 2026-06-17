@@ -13,6 +13,30 @@ import { createLogger, generateRequestId } from "../observability/logger";
 import { respond, respondError, ErrorCode } from "./response";
 import { RequestValidationError } from "../validation/requestSchemas";
 import { sanitizeError } from "@/shared/utils/sanitizeError";
+
+/**
+ * Validate the CSRF token by comparing the `__Host-csrf-token` cookie
+ * with the `x-csrf-token` request header. Returns true if both are
+ * present and match, false otherwise.
+ *
+ * This is the server-side half of the CSRF protection scheme:
+ *   - A non-HTTP-only cookie (`__Host-csrf-token`) is set on every SSR response
+ *   - Client-side JS reads the cookie and includes its value as an
+ *     `X-CSRF-Token` header on mutation requests (POST/PUT/DELETE/PATCH)
+ *   - The server rejects the request if the header and cookie don't match
+ *
+ * Call this BEFORE processing any mutation request body.
+ */
+function validateCsrfToken(request: Request): boolean {
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const csrfCookieMatch = cookieHeader.match(
+    /(?:^|;\s*)__Host-csrf-token=([^;]+)/,
+  );
+  const csrfCookieValue = csrfCookieMatch ? csrfCookieMatch[1] : null;
+  const csrfHeaderValue = request.headers.get("x-csrf-token");
+  if (!csrfCookieValue || !csrfHeaderValue) return false;
+  return csrfCookieValue === csrfHeaderValue;
+}
 import { creditSignupBonus } from "@/services/signupBonusService";
 import { sendEmail } from "../email/service";
 import { renderTosAcceptanceEmail } from "../email/templates";
@@ -207,13 +231,31 @@ export function apiHandler(
       );
     }
 
+    // ── 2.5 CSRF Validation ──────────────────────────────────────────
+    // Validate CSRF token for mutation methods on authenticated endpoints.
+    // The `__Host-csrf-token` cookie is set by the SSR entry point
+    // (entry.server.tsx). API routes called from the SPA carry this cookie
+    // and the corresponding `x-csrf-token` header. Webhook endpoints
+    // (bypassAuth) have their own signature verification and are skipped.
+    const mutationMethods = new Set(["POST", "PUT", "DELETE", "PATCH"]);
+    if (!options.bypassAuth && mutationMethods.has(request.method.toUpperCase())) {
+      if (!validateCsrfToken(request)) {
+        return respondError(
+          "CSRF validation failed",
+          403,
+          undefined,
+          ErrorCode.AUTH_ERROR,
+        );
+      }
+    }
+
     const requestId = generateRequestId();
     let reqLog = log.withRequestId(requestId);
 
     try {
       let userContext: ApiUserContext | undefined;
 
-      // ── 2. Authentication Check ──
+      // ── 3. Authentication Check ──
       if (!options.bypassAuth) {
         const session = await auth.api.getSession({
           headers: request.headers,
@@ -256,7 +298,7 @@ export function apiHandler(
         }
         const isDevBypassAdmin = bypassUids.has(uid);
 
-        // ── 3. Lazy Sync User Profile in Turso ──
+        // ── 4. Lazy Sync User Profile in Turso ──
         const lastSync = syncCache.get(uid);
         if (!lastSync || now - lastSync > SYNC_CACHE_TTL) {
           try {
@@ -332,7 +374,7 @@ export function apiHandler(
           entitlements,
         };
 
-        // ── 5. Token Limit Enforcer ──
+        // ── 6. Token Limit Enforcer ──
         if (options.enforceTokenLimit && !userContext.isAdmin) {
           const textLimit =
             userContext.entitlements.monthlyTextLimit || 100_000;
@@ -359,7 +401,7 @@ export function apiHandler(
         reqLog = log.withUser(requestId, userContext.uid);
       }
 
-      // ── 6. Execute Route Handler ──
+      // ── 7. Execute Route Handler ──
       const response = await handler(
         request,
         userContext,
@@ -375,12 +417,12 @@ export function apiHandler(
         }
       }
 
-      // ── 7. Request-ID Header ──
+      // ── 8. Request-ID Header ──
       if (!responseHeaders.has("x-request-id")) {
         responseHeaders.set("x-request-id", requestId);
       }
 
-      // ── 8. Cache-Control Headers ──
+      // ── 9. Cache-Control Headers ──
       // Only set Cache-Control if the route handler didn't already set it.
       // Routes with user-specific data use 'private'. Public endpoints
       // (bypassAuth) can be CDN-cached. Mutations always no-store.

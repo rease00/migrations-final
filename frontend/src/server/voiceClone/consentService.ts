@@ -154,8 +154,10 @@ export async function hasActiveConsent(uid: string): Promise<boolean> {
 /**
  * Withdraw all active consent records for a user (GDPR right to withdraw).
  *
- * R2 CASCADE: All voice clone artifacts in the VF_ARTIFACTS bucket belonging
- * to this user are deleted as part of the withdrawal.
+ * R2 CASCADE: Voice clone artifacts in the VF_ARTIFACTS bucket AND voice
+ * clone audio files in the AUDIO_BUCKET belonging to this user are deleted
+ * as part of the withdrawal. Both buckets are scanned because audio content
+ * and artifact metadata are stored separately for lifecycle management.
  *
  * @param method - How withdrawal was triggered: "web" (settings page), "api", "admin_override"
  *
@@ -180,7 +182,7 @@ export async function withdrawConsent(uid: string, method: string = "web"): Prom
     args: [now, uid],
   });
 
-  // 3. Cascade delete voice clone artifacts from R2
+  // 3a. Cascade delete voice clone artifact metadata from VF_ARTIFACTS bucket (r2.artifacts)
   let r2DeletedCount = 0;
   let r2FailCount = 0;
   try {
@@ -193,19 +195,47 @@ export async function withdrawConsent(uid: string, method: string = "web"): Prom
       r2DeletedCount = deleteResults.filter((r) => r.status === "fulfilled").length;
       r2FailCount = deleteResults.filter((r) => r.status === "rejected").length;
       console.log(
-        `[AUDIT] Consent WITHDRAW R2 cleanup: uid=${uid} deleted=${r2DeletedCount} failed=${r2FailCount}`,
+        `[AUDIT] Consent WITHDRAW R2 artifacts cleanup: uid=${uid} deleted=${r2DeletedCount} failed=${r2FailCount}`,
       );
     }
   } catch (error) {
-    console.error(`[Consent] R2 cleanup failed for uid=${uid}:`, error);
+    console.error(`[Consent] R2 artifacts cleanup failed for uid=${uid}:`, error);
     r2FailCount = -1; // signal complete failure
+  }
+
+  // 3b. Cascade delete voice clone audio files from AUDIO_BUCKET (r2.audio)
+  // Audio is stored at key: voice-clone/{jobId}/input.wav (via writeR2Object in api.v2.voiceClone.ts)
+  let audioDeletedCount = 0;
+  let audioFailCount = 0;
+  try {
+    const jobsResult = await db.execute({
+      sql: "SELECT id FROM voice_clone_jobs WHERE owner_uid = ?",
+      args: [uid],
+    });
+    const jobIds = jobsResult.rows.map((r: any) => String(r.id || "")).filter(Boolean);
+    if (jobIds.length > 0) {
+      const audioKeys = jobIds.map((jobId: string) => `voice-clone/${jobId}/input.wav`);
+      const deleteResults = await Promise.allSettled(
+        audioKeys.map((key: string) => r2.audio.delete(key)),
+      );
+      audioDeletedCount = deleteResults.filter((r) => r.status === "fulfilled").length;
+      audioFailCount = deleteResults.filter((r) => r.status === "rejected").length;
+      console.log(
+        `[AUDIT] Consent WITHDRAW audio cleanup: uid=${uid} deleted=${audioDeletedCount} failed=${audioFailCount}`,
+      );
+    }
+  } catch (error) {
+    console.error(`[Consent] Audio R2 cleanup failed for uid=${uid}:`, error);
+    audioFailCount = -1;
   }
 
   // 4. Audit log
   console.log(
     `[AUDIT] Consent WITHDRAWN: uid=${uid} method=${method} ` +
     `consentIds=[${activeConsentIds.join(",")}] ` +
-    `r2Deleted=${r2DeletedCount} r2Failed=${r2FailCount} at=${new Date(now).toISOString()}`,
+    `r2Deleted=${r2DeletedCount} r2Failed=${r2FailCount} ` +
+    `audioDeleted=${audioDeletedCount} audioFailed=${audioFailCount} ` +
+    `at=${new Date(now).toISOString()}`,
   );
 
   // 5. Also delete voice_clone_artifacts DB records for this user

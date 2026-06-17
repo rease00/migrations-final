@@ -62,7 +62,12 @@ export async function handleReceiptView(
     }
     receiptData += decoder.decode();
 
-    const receipt = JSON.parse(receiptData);
+    let receipt: Record<string, any>;
+    try {
+      receipt = JSON.parse(receiptData);
+    } catch {
+      return new Response("Invalid receipt data", { status: 500 });
+    }
     const amountTotal = asPositiveNumber(receipt.amountTotal);
     const amountFormatted = `${String(receipt.currency || 'INR').toUpperCase()} ${(amountTotal / 100).toFixed(2)}`;
 
