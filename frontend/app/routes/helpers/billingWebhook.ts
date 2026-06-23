@@ -15,6 +15,7 @@ import { storeBillingReceipt } from "../../../src/server/services/r2-lifecycle";
 import { getPlanConfig } from "@/shared/plans";
 import { sendEmail } from "../../../src/server/email/service";
 import { renderReceiptEmail, renderPaymentConfirmationEmail } from "../../../src/server/email/templates";
+import { safeJsonParse } from "../../../src/shared/utils/safeJson";
 import {
   asString,
   asPositiveNumber,
@@ -23,6 +24,10 @@ import {
   razorpayReq,
   razorpayWebhookSecret,
   verifyRazorpaySignature,
+  stripeReq,
+  stripeWebhookSecret,
+  verifyStripeSignature,
+  resolveEnv,
   readAccountEntitlements,
   writeAccountEntitlements,
   writeBillingRecord,
@@ -557,4 +562,291 @@ async function handleSubscriptionUpdated(
   }, now);
 
   return respond({});
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// STRIPE WEBHOOK HANDLER — coexists with Razorpay during migration
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Handle an incoming Stripe webhook event.
+ * Verifies the HMAC signature, deduplicates by event ID,
+ * and processes the relevant event type.
+ */
+export async function handleStripeWebhook(
+  request: Request,
+  ctx: { waitUntil?: (p: Promise<unknown>) => void },
+  env?: Record<string, string | undefined>,
+): Promise<Response> {
+  const rawBody = await request.clone().text();
+  const signatureHeader = request.headers.get("stripe-signature") || "";
+  const secret = stripeWebhookSecret(env);
+
+  const e = resolveEnv(env);
+  const isProd = e.ENVIRONMENT === "production" || e.NODE_ENV === "production";
+  if (isProd && !secret) {
+    console.error("[Webhook Error] STRIPE_WEBHOOK_SECRET is missing in production environment!");
+    return respondError("Webhook secret configuration error.", 500);
+  }
+
+  if (secret) {
+    if (!(await verifyStripeSignature(rawBody, signatureHeader, secret))) {
+      return respondError("Invalid Stripe webhook signature.", 400);
+    }
+  } else {
+    console.error("[Webhook Error] STRIPE_WEBHOOK_SECRET is not configured.");
+    return respondError("Stripe webhook config required.", 503);
+  }
+
+  const event = safeJsonParse<{
+    id?: string;
+    type?: string;
+    data?: { object?: Record<string, unknown> };
+  }>(rawBody, {});
+  const eventId = asString(event.id);
+  const db = getTursoClient();
+
+  // Deduplicate: skip if we've already processed this event ID
+  if (eventId) {
+    const existing = await db.execute({
+      sql: "SELECT id FROM billing_webhook_events WHERE id = ? LIMIT 1",
+      args: [eventId],
+    });
+    if (existing.rows.length === 0) {
+      const now = currentIso();
+      await writeBillingRecord(
+        db,
+        "billing_webhook_events",
+        "id",
+        eventId,
+        { id: eventId, type: asString(event.type), createdAt: now },
+        now,
+      );
+    }
+  }
+
+  const object = event.data?.object || {};
+
+  // ── checkout.session.completed ─────────────────────────────────
+  if (event.type === "checkout.session.completed") {
+    return handleCheckoutSessionCompleted(object, eventId, event, ctx, env);
+  }
+
+  // ── customer.subscription.updated / deleted ─────────────────────
+  if (
+    event.type === "customer.subscription.updated" ||
+    event.type === "customer.subscription.deleted"
+  ) {
+    return handleSubscriptionChanged(object, event, env);
+  }
+
+  // ── charge.refunded / charge.dispute.created ────────────────────
+  if (event.type === "charge.refunded" || event.type === "charge.dispute.created") {
+    return handleChargeDispute(object, env);
+  }
+
+  return respond({ ok: true });
+}
+
+async function handleCheckoutSessionCompleted(
+  object: Record<string, unknown>,
+  _eventId: string | undefined,
+  event: { id?: string; type?: string },
+  ctx: { waitUntil?: (p: Promise<unknown>) => void } | undefined,
+  env?: Record<string, string | undefined>,
+): Promise<Response> {
+  const metadata =
+    object.metadata && typeof object.metadata === "object"
+      ? (object.metadata as Record<string, unknown>)
+      : {};
+  const uid = asString(metadata.uid || object.client_reference_id);
+  const kind = asString(metadata.billingKind);
+
+  if (!uid) return respond({ ok: true });
+  const db = getTursoClient();
+
+  if (kind === "subscription") {
+    const subscriptionId = asString(object.subscription);
+    const customerId = asString(object.customer);
+    if (subscriptionId && customerId) {
+      const subscription = await stripeReq<Record<string, unknown>>(
+        "GET",
+        `/subscriptions/${encodeURIComponent(subscriptionId)}`,
+      );
+      const planKey = normalizePlanKey(
+        asString(metadata.planKey) ||
+          (subscription.metadata && typeof subscription.metadata === "object"
+            ? asString((subscription.metadata as Record<string, unknown>).planKey)
+            : "free"),
+      );
+      const planRow = planKey === "free" ? null : BILLING_PLAN_ROWS.find((r) => r.key === planKey);
+      const now = currentIso();
+      const current = await readAccountEntitlements(db, uid);
+      await writeAccountEntitlements(
+        db,
+        uid,
+        {
+          ...current,
+          uid,
+          plan: planRow?.name || "Free",
+          status: asString(subscription.status) || "active",
+          monthlyVfLimit: planKey === "free" ? 10_000 : planRow?.vfCredits || 10_000,
+          stripeCustomerId: customerId,
+          subscriptionId,
+          earlyAccess: getPlanConfig(planKey).earlyAccess || false,
+          updatedAt: now,
+        },
+        now,
+      );
+
+      const pConf = getPlanConfig(planKey);
+      await db.execute({
+        sql: "UPDATE user_profiles SET plan = ?, tts_rpm = ?, monthly_text_limit = ?, updated_at = ? WHERE uid = ?",
+        args: [pConf.name, pConf.ttsSuccessRpm, pConf.monthlyTextLimit, now, uid],
+      });
+    }
+  } else if (kind === "token-pack") {
+    const now = currentIso();
+    const current = await readAccountEntitlements(db, uid);
+    const currentPaidVf = asPositiveNumber(current?.paidVfBalance);
+    const nextPaidVf = currentPaidVf + asPositiveNumber(metadata.packVf);
+    await writeAccountEntitlements(
+      db,
+      uid,
+      { ...current, uid, paidVfBalance: nextPaidVf, updatedAt: now },
+      now,
+    );
+    const packKey = asString(metadata.packKey);
+    if (BILLING_INTRODUCTORY_OFFERS.some((r) => r.key === packKey)) {
+      await db.execute({
+        sql: "UPDATE user_profiles SET intro_offer_claimed = 1, updated_at = ? WHERE uid = ?",
+        args: [now, uid],
+      });
+    }
+  } else if (kind === "vc-token-pack") {
+    const credited = asPositiveNumber(metadata.packVc);
+    await atomicUpdateEntitlementsBalance(db, uid, {
+      vcPaidBalance: credited,
+      vcSpendableBalance: credited,
+    });
+  }
+
+  // Store billing receipt in R2 for compliance/audit
+  const sessionId = asString(object.id);
+  if (sessionId) {
+    storeBillingReceipt(
+      env || {},
+      uid,
+      sessionId,
+      {
+        eventId: asString(event.id),
+        type: event.type,
+        kind,
+        billingKind: kind,
+        sessionId,
+        uid,
+        amountTotal: object.amount_total,
+        currency: object.currency,
+        customer: object.customer,
+        customerEmail: object.customer_email || (object.customer_details as Record<string, unknown> | undefined)?.email,
+        metadata,
+        createdAt: currentIso(),
+      },
+    ).catch((err: unknown) => {
+      console.error('[Billing] Failed to store receipt in R2:', (err as Error).message);
+    });
+  }
+
+  return respond({ ok: true });
+}
+
+async function handleSubscriptionChanged(
+  object: Record<string, unknown>,
+  event: { type?: string },
+  _env?: Record<string, string | undefined>,
+): Promise<Response> {
+  const metadata =
+    object.metadata && typeof object.metadata === "object"
+      ? (object.metadata as Record<string, unknown>)
+      : {};
+  const uid = asString(metadata.uid);
+  if (!uid) return respond({ ok: true });
+
+  const db = getTursoClient();
+  const planKey = normalizePlanKey(asString(metadata.planKey));
+  const planRow = planKey === "free" ? null : BILLING_PLAN_ROWS.find((r) => r.key === planKey);
+  const now = currentIso();
+  const current = await readAccountEntitlements(db, uid);
+  await writeAccountEntitlements(
+    db,
+    uid,
+    {
+      ...current,
+      uid,
+      plan: planRow?.name || "Free",
+      status: asString(object.status) || (planKey === "free" ? "free_active" : "active"),
+      monthlyVfLimit: planKey === "free" ? 10_000 : planRow?.vfCredits || 10_000,
+      stripeCustomerId: asString(object.customer) || asString(current?.stripeCustomerId),
+      subscriptionId: asString(object.id) || asString(current?.subscriptionId),
+      earlyAccess: getPlanConfig(planKey).earlyAccess || false,
+      updatedAt: now,
+    },
+    now,
+  );
+
+  const pConf = getPlanConfig(
+    event.type === "customer.subscription.deleted" ? "free" : planKey,
+  );
+  await db.execute({
+    sql: "UPDATE user_profiles SET plan = ?, tts_rpm = ?, monthly_text_limit = ?, updated_at = ? WHERE uid = ?",
+    args: [pConf.name, pConf.ttsSuccessRpm, pConf.monthlyTextLimit, now, uid],
+  });
+
+  return respond({ ok: true });
+}
+
+async function handleChargeDispute(
+  object: Record<string, unknown>,
+  _env?: Record<string, string | undefined>,
+): Promise<Response> {
+  const metadata =
+    object.metadata && typeof object.metadata === "object"
+      ? (object.metadata as Record<string, unknown>)
+      : {};
+  const uid = asString(metadata.uid);
+  const kind = asString(metadata.billingKind);
+  if (!uid) return respond({ ok: true });
+
+  const db = getTursoClient();
+  const now = currentIso();
+  const current = await readAccountEntitlements(db, uid);
+
+  if (kind === "token-pack") {
+    const refundedVf = asPositiveNumber(metadata.packVf);
+    const nextPaidVf = Math.max(0, asPositiveNumber(current?.paidVfBalance) - refundedVf);
+    await writeAccountEntitlements(
+      db,
+      uid,
+      { ...current, uid, paidVfBalance: nextPaidVf, updatedAt: now },
+      now,
+    );
+  } else if (kind === "vc-token-pack") {
+    const refundedVc = asPositiveNumber(metadata.packVc);
+    const nextVcPaid = Math.max(0, asPositiveNumber(current?.vcPaidBalance) - refundedVc);
+    const nextVcSpendable = Math.max(0, asPositiveNumber(current?.vcSpendableBalance) - refundedVc);
+    await writeAccountEntitlements(
+      db,
+      uid,
+      {
+        ...current,
+        uid,
+        vcPaidBalance: nextVcPaid,
+        vcSpendableBalance: nextVcSpendable,
+        updatedAt: now,
+      },
+      now,
+    );
+  }
+
+  return respond({ ok: true });
 }

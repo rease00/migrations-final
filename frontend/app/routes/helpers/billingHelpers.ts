@@ -428,3 +428,192 @@ export const summarizeRazorpayPayment = (payment: Record<string, unknown> | null
     createdAt: payment.created_at ? toIso(payment.created_at) : null,
   };
 };
+
+// ── Stripe API (coexists with Razorpay during migration) ──────────────────
+
+export const STRIPE_API_BASE = "https://api.stripe.com/v1";
+export const BILLING_PROVIDER_STRIPE = "stripe";
+
+export const stripeKey = (env?: Record<string, string | undefined>): string => {
+  const e = resolveEnv(env);
+  const k = String(e.STRIPE_SECRET_KEY || '').trim();
+  if (!k) throw new Error("STRIPE_SECRET_KEY is missing. Set STRIPE_SECRET_KEY in your environment variables.");
+  return k;
+};
+
+export const stripeWebhookSecret = (env?: Record<string, string | undefined>): string => {
+  const e = resolveEnv(env);
+  return String(e.STRIPE_WEBHOOK_SECRET || '').trim();
+};
+
+export const encodeStripeForm = (
+  v: unknown,
+  prefix?: string,
+  target: URLSearchParams = new URLSearchParams(),
+): URLSearchParams => {
+  if (v === undefined || v === null) {
+    if (prefix) target.append(prefix, "");
+    return target;
+  }
+  if (Array.isArray(v)) {
+    v.forEach((item, i) =>
+      encodeStripeForm(item, prefix ? `${prefix}[${i}]` : String(i), target),
+    );
+    return target;
+  }
+  if (typeof v === "object") {
+    Object.entries(v as Record<string, unknown>).forEach(([k, n]) =>
+      encodeStripeForm(n, prefix ? `${prefix}[${k}]` : k, target),
+    );
+    return target;
+  }
+  if (prefix) target.append(prefix, String(v));
+  return target;
+};
+
+export const stripeReq = async <T>(
+  method: "GET" | "POST",
+  path: string,
+  opts: { form?: Record<string, unknown>; idempotencyKey?: string } = {},
+): Promise<T> => {
+  const secret = stripeKey();
+  const h = new Headers({ Authorization: `Bearer ${secret}` });
+  let body: string | undefined;
+  if (method === "POST") {
+    h.set("Content-Type", "application/x-www-form-urlencoded");
+    body = encodeStripeForm(opts.form || {}).toString();
+  }
+  if (opts.idempotencyKey) h.set("Idempotency-Key", opts.idempotencyKey);
+  const res = await fetch(`${STRIPE_API_BASE}${path}`, {
+    method,
+    headers: h,
+    ...(body !== undefined ? { body } : {}),
+  });
+  const p = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(
+      asString((p as { error?: { message?: string } }).error?.message) || "Stripe request failed.",
+    );
+  }
+  return p as T;
+};
+
+export const ensureStripeCustomer = async (
+  dbInstance: Client,
+  user: { uid: string; email: string },
+): Promise<string> => {
+  const entitlements = await readAccountEntitlements(dbInstance, user.uid);
+  const existing = asString(entitlements.stripeCustomerId);
+  if (existing) return existing;
+
+  const profile = await readUserProfile(dbInstance, user.uid);
+  const created = await stripeReq<{ id: string }>("POST", "/customers", {
+    idempotencyKey: `stripe-customer:${normalizeOpToken(user.uid)}`,
+    form: {
+      email: user.email || undefined,
+      name: asString(
+        profile?.display_name || profile?.displayName || profile?.user_id || user.uid,
+      ),
+      metadata: { uid: user.uid, userId: asString(profile?.user_id || "") },
+    },
+  });
+
+  const now = currentIso();
+  const current = await readAccountEntitlements(dbInstance, user.uid);
+  await writeAccountEntitlements(
+    dbInstance,
+    user.uid,
+    { ...current, stripeCustomerId: created.id, uid: user.uid, updatedAt: now },
+    now,
+  );
+  await writeBillingRecord(dbInstance, "billing_stripe_customers", "customer_id", created.id, { uid: user.uid }, now);
+  return created.id;
+};
+
+// ── Stripe Signature Verification ──────────────────────────────────────
+
+const constantTimeEqual = async (a: string, b: string): Promise<boolean> => {
+  if (a.length !== b.length) return false;
+  const enc = new TextEncoder();
+  const subtle = globalThis.crypto?.subtle;
+  if (subtle) {
+    const ab1 = await subtle.importKey('raw', enc.encode(a), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const ab2 = await subtle.importKey('raw', enc.encode(b), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig1 = new Uint8Array(await subtle.sign('HMAC', ab1, enc.encode(a)));
+    const sig2 = new Uint8Array(await subtle.sign('HMAC', ab2, enc.encode(b)));
+    let result = 0;
+    for (let i = 0; i < sig1.length; i++) {
+      result |= (sig1[i]! ^ sig2[i]!);
+    }
+    return result === 0;
+  }
+  let result = 0;
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return result === 0;
+};
+
+export const verifyStripeSignature = async (
+  payload: string,
+  signatureHeader: string,
+  secret: string,
+): Promise<boolean> => {
+  const fields = Object.fromEntries(
+    signatureHeader.split(",").map((e) => {
+      const [k, ...v] = e.split("=");
+      return [k, v.join("=")];
+    }),
+  );
+  const timestamp = asString(fields.t);
+  const signature = asString(fields.v1);
+  if (!timestamp || !signature) return false;
+  const timestampMs = Number(timestamp) * 1000;
+  if (Number.isFinite(timestampMs)) {
+    const ageMs = Date.now() - timestampMs;
+    if (ageMs > 5 * 60 * 1000 || ageMs < -5 * 60 * 1000) return false;
+  }
+  const signedPayload = `${timestamp}.${payload}`;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+  );
+  const signatureBytes = await crypto.subtle.sign('HMAC', key, enc.encode(signedPayload));
+  const expected = Array.from(new Uint8Array(signatureBytes))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+  try {
+    return await constantTimeEqual(signature, expected);
+  } catch {
+    return false;
+  }
+};
+
+// ── Stripe Response Summarizers ────────────────────────────────────────
+
+export const summarizeSubscription = (sub: Record<string, unknown> | null) => ({
+  id: asString(sub?.id) || null,
+  status: asString(sub?.status) || "inactive",
+  active: ["trialing", "active", "past_due"].includes(asLower(sub?.status)),
+  cancelAtPeriodEnd: Boolean(sub?.cancel_at_period_end),
+  cancelAt: toIso(sub?.cancel_at),
+  currentPeriodStart: toIso(sub?.current_period_start),
+  currentPeriodEnd: toIso(sub?.current_period_end),
+  nextBillingAt: toIso(sub?.current_period_end),
+  startedAt: toIso(sub?.start_date),
+  trialEnd: toIso(sub?.trial_end),
+  latestInvoiceId: asString(sub?.latest_invoice) || null,
+});
+
+export const summarizePaymentMethod = (pm: Record<string, unknown> | null) => {
+  if (!pm) return null;
+  const card = pm.card && typeof pm.card === "object" ? (pm.card as Record<string, unknown>) : {};
+  return {
+    id: asString(pm.id) || null,
+    brand: asString(card.brand) || null,
+    last4: asString(card.last4) || null,
+    funding: asString(card.funding) || null,
+    expMonth: asPositiveInt(card.exp_month) || null,
+    expYear: asPositiveInt(card.exp_year) || null,
+  };
+};

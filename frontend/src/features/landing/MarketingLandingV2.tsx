@@ -249,10 +249,8 @@ export function MarketingLandingV2({
               </div>
               <div className="lp-proof-strip" data-vf-reveal style={d(360)}>
                 <span className="lp-proof-chip"><ShieldCheck size={14} /> Powered by Google Cloud</span>
-                <span className="lp-proof-chip"><Zap size={14} /> ₹139 Launcher</span>
                 <span className="lp-proof-chip"><Globe size={14} /> 80+ Languages</span>
                 <span className="lp-proof-chip"><AudioLines size={14} /> Multi-Speaker Scenes</span>
-                <span className="lp-proof-chip"><Sparkles size={14} /> 1,000 VF Free</span>
               </div>
             </div>
 

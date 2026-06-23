@@ -41,7 +41,7 @@ export const DeepfakeFooterTool: React.FC = () => {
                 body: formData,
             });
 
-            const data = await response.json().catch(() => ({} as Record<string, unknown>));
+            const data = await response.json() as Record<string, unknown>;
 
             if (!response.ok || !data.ok) {
                 throw new Error(String(data.error || data.detail || 'Authenticity check failed. Upload a supported WAV export and try again.'));
