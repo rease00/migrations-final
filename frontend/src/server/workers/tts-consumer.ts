@@ -7,6 +7,8 @@ import type { Client } from '@libsql/client/web'
 import { TTS_STORAGE_DURATION_DAYS, retryWithBackoff } from '../../lib/r2-native'
 import { studioAudioKey, novelAudioKey } from '@/shared/r2Keys'
 import { ttsJobCacheKey } from '@/shared/cacheKeys'
+import { createLogger } from '../observability/logger'
+import { createAnalytics } from '../observability/analytics'
 import {
   assertVertexNotBlocked,
   buildTtsSafetySettings,
@@ -15,7 +17,7 @@ import {
 } from '../services/vertex.server'
 
 /** Map engine string to tts-router tier enum. */
-function engineToTier(engine?: string): 'ECONOMY' | 'STANDARD' | 'PREMIUM' | 'PREMIUM_V2' {
+function engineToTier(engine?: string): 'STANDARD' | 'PREMIUM' | 'PREMIUM_V2' {
   const e = String(engine || '').trim().toUpperCase();
   if (e === 'PRIME_V2') return 'PREMIUM_V2';
   if (e === 'PRIME') return 'PREMIUM';
@@ -73,6 +75,47 @@ interface UserJobCacheState {
   createdAt?: string
 }
 
+/**
+ * Push a progress update to the TTS Progress Durable Object for real-time
+ * WebSocket delivery. This is a non-blocking, best-effort operation — the
+ * DO is optional and Turso/KV remain the source of truth.
+ *
+ * Uses a minimal `any` type for the DO namespace because the full
+ * DurableObjectNamespace type from `cloudflare:workers` doesn't cover
+ * the dynamic property access pattern used here (`env.TTS_PROGRESS_DO`).
+ */
+async function pushProgressToDo(
+  env: any,
+  uid: string,
+  jobId: string,
+  state: UserJobCacheState,
+): Promise<void> {
+  try {
+    const doNamespace: any = env?.TTS_PROGRESS_DO;
+    if (!doNamespace || typeof doNamespace.idFromName !== 'function') return;
+
+    const doId = doNamespace.idFromName(uid);
+    const stub = doNamespace.get(doId);
+    await stub.fetch(new Request('http://do/progress', {
+      method: 'POST',
+      body: JSON.stringify({
+        jobId,
+        status: state.status,
+        progress: state.status === 'completed' ? 100 : state.status === 'running' ? 50 : state.status === 'failed' ? 0 : 0,
+        data: {
+          warning: state.warning,
+          code: state.code,
+          error: state.error,
+          audioKey: state.audioKey,
+        },
+      }),
+    }));
+  } catch {
+    // Non-blocking — DO is a real-time optimization, not the source of truth.
+    // If DO is unavailable, fall back to polling via KV.
+  }
+}
+
 async function writeUserJobCache(
   env: any,
   uid: string,
@@ -82,7 +125,7 @@ async function writeUserJobCache(
   try {
     const kv = env.CACHE as KVNamespace | undefined
     if (!kv) {
-      console.error('[tts-consumer] KV binding not available')
+      createLogger('tts-consumer').warn('kv_binding_unavailable', { feature: 'userJobCache' })
       return
     }
     const value = JSON.stringify({ ...state, uid })
@@ -92,8 +135,14 @@ async function writeUserJobCache(
     // Never let a cache write failure propagate. The audio is already in
     // R2; the worst case is the UI keeps polling for ~5min until the row
     // expires. Logged for observability.
-    console.error('[tts-consumer] user job cache write failed:', (err as Error).message)
+    createLogger('tts-consumer').error('user_job_cache_write_failed', { error: (err as Error).message })
   }
+
+  // ── Non-blocking DO progress push ─────────────────────────────────
+  // After writing to KV, also push the update to the Durable Object for
+  // real-time WebSocket delivery. This is best-effort — failures are
+  // silently caught.
+  await pushProgressToDo(env, uid, jobId, state).catch(() => {});
 }
 
 async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, env: any): Promise<void> {
@@ -151,6 +200,10 @@ async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, en
     ts: now,
     engine: 'PRIME',
     voice,
+    aiGenerated: true,
+    regulatoryDisclosure: 'This audio was created by V-Flow AI synthetic voice technology',
+    modelVersion: engine === 'VECTOR' ? 'gemini-2.5-flash-tts' : engine === 'PRIME_V2' ? 'gemini-3.1-flash-tts' : 'gemini-2.5-pro-tts',
+    contentId: crypto.randomUUID(),
   }
   const watermarked = await applyMetadataWatermark(audioBuf.buffer.slice(0, audioBuf.byteLength) as ArrayBuffer, wmPayload)
   const r2Key = studioAudioKey(job.uid, genId)
@@ -236,7 +289,7 @@ async function handleBillingWebhook(job: JobPayload, env: any): Promise<void> {
 }
 
 export async function handleTtsQueue(batch: any, env: any): Promise<void> {
-  const delays = [5_000, 25_000, 0]
+  const delays = [5_000, 25_000]
   const projects: VertexProjectConfig[] = []
   const envMap = env as unknown as Record<string, string | undefined>
   const sa1 = String(envMap.VERTEX_SA_PROJECT_1 || envMap.VERTEX_SA_SERVICE_ACCOUNT_JSON || envMap.GOOGLE_APPLICATION_CREDENTIALS_JSON || '').trim()
@@ -284,6 +337,7 @@ export async function handleTtsQueue(batch: any, env: any): Promise<void> {
         case 'watermark:apply': {
           const genId = String(job.payload.genId || '')
           const voice = String(job.payload.voice || 'Kore')
+          const engine = String(job.payload.engine || '').trim() || undefined
           const audioKey = studioAudioKey(job.uid, genId)
           const obj = await retryWithBackoff(
             () => env.AUDIO_BUCKET.get(audioKey),
@@ -301,6 +355,10 @@ export async function handleTtsQueue(batch: any, env: any): Promise<void> {
             ts: Date.now(),
             engine: 'PRIME',
             voice,
+            aiGenerated: true,
+            regulatoryDisclosure: 'This audio was created by V-Flow AI synthetic voice technology',
+            modelVersion: engine === 'VECTOR' ? 'gemini-2.5-flash-tts' : engine === 'PRIME_V2' ? 'gemini-3.1-flash-tts' : 'gemini-2.5-pro-tts',
+            contentId: crypto.randomUUID(),
           }
           const watermarked = await applyMetadataWatermark(audioBuf, wmPayload)
           await retryWithBackoff(

@@ -10,7 +10,10 @@
  * Auth: Requires valid user session + ownership match.
  */
 
-import { asString, asPositiveNumber, currentIso } from "../../helpers/billingHelpers";
+import { createLogger } from "../../../src/server/observability/logger";
+import { asString, asPositiveNumber, currentIso } from "./billingHelpers";
+
+const receiptLog = createLogger("billing.receipt-view");
 import { renderReceiptEmail } from "../../../src/server/email/templates";
 import { getTursoClient } from '@/shared/db/client';
 
@@ -81,7 +84,7 @@ export async function handleReceiptView(
       currency: String(receipt.currency || 'INR').toUpperCase(),
       amountFormatted,
       paymentMethod: 'Card',
-      paymentGateway: 'Stripe',
+      paymentGateway: 'Razorpay',
       status: 'completed',
       createdAt: String(receipt.createdAt),
       createdAtFormatted: new Date().toLocaleDateString('en-IN', {
@@ -99,7 +102,7 @@ export async function handleReceiptView(
       },
     });
   } catch (err) {
-    console.error('[ReceiptView] Error:', err);
+    receiptLog.error('receipt_load_failed', { error: String(err) });
     return new Response('Failed to load receipt', { status: 500 });
   }
 }

@@ -193,8 +193,8 @@ function addSecurityHeaders(response) {
           "style-src 'self'; " +
           "img-src 'self' data: blob:; " +
           "media-src 'self' data: blob:; " +
-          "connect-src 'self' https://*.googleapis.com https://*.cloudflare.com https://*.stripe.com wss:; " +
-          "frame-src 'self' https://*.stripe.com; " +
+          "connect-src 'self' https://*.googleapis.com https://*.cloudflare.com wss:; " +
+          "frame-src 'self'; " +
           "object-src 'none'; " +
           "base-uri 'self'; " +
           "form-action 'self'; " +
@@ -265,7 +265,21 @@ export async function onRequest(context) {
 
   if (!isStatic) {
     const rateLimitResponse = await checkRateLimit(request, env, path);
-    if (rateLimitResponse) return rateLimitResponse;
+    if (rateLimitResponse) {
+      // Track rate limit block via Analytics Engine (non-blocking)
+      try {
+        const analytics = env.ANALYTICS;
+        if (analytics && typeof analytics.writeDataPoint === 'function') {
+          const userId = request.headers.get('CF-Connecting-IP') || 'unknown';
+          analytics.writeDataPoint({
+            blobs: [path, 'blocked', userId],
+            doubles: [],
+            indexes: ['rate_limit'],
+          });
+        }
+      } catch (_) {}
+      return rateLimitResponse;
+    }
   }
 
   // ── Pass to next handler (Pages Functions or static assets) ────

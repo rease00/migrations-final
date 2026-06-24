@@ -4,7 +4,8 @@ export type LegalDocumentId =
   | 'acceptable-use'
   | 'cookies'
   | 'billing-refunds'
-  | 'copyright';
+  | 'copyright'
+  | 'ai-disclosure';
 
 export interface LegalSection {
   heading: string;
@@ -28,6 +29,7 @@ export interface LegalLink {
 export const LEGAL_LINKS: LegalLink[] = [
   { path: '/legal/terms', label: 'Terms' },
   { path: '/legal/privacy', label: 'Privacy' },
+  { path: '/legal/ai-disclosure', label: 'AI Disclosure' },
   { path: '/legal/acceptable-use', label: 'Acceptable Use' },
   { path: '/legal/cookies', label: 'Cookies' },
   { path: '/legal/billing-refunds', label: 'Billing & Refunds' },
@@ -100,10 +102,19 @@ const LEGAL_DOCUMENTS: LegalDocument[] = [
         ],
       },
       {
-        heading: '9. Governing framework and contact',
+        heading: '9. AI-generated content and deepfake disclosure',
+        paragraphs: [
+          'You must clearly and conspicuously disclose to any end listener that audio content delivered through V-Flow AI is AI-generated synthetic speech when such audio could reasonably be mistaken for a real person\'s speech. This disclosure must be in a clear and distinguishable manner at the time of first exposure.',
+          'You may not use V-Flow AI to generate audio that impersonates a candidate for public office within 60 days of an election (as required by California AB 730, Texas SB 1601, and similar state laws).',
+          'You may not use V-Flow AI to generate non-consensual intimate audio content. Violation will result in immediate account termination and may be reported to law enforcement.',
+          'V-Flow AI generates AI content and may not qualify as a passive intermediary under Section 79 of the Information Technology Act, 2000 (India). You acknowledge that V-Flow AI acts as an information content provider for AI-generated outputs.',
+        ],
+      },
+      {
+        heading: '10. Governing framework and contact',
         paragraphs: [
           'These Terms are designed with India-first legal framing and global user protections in mind, including rights-style disclosures for international users.',
-          'For legal notices or questions, contact legal@v-flow-ai.com.',
+          'For legal notices or questions, contact support@v-flow-ai.com.',
         ],
       },
     ],
@@ -155,7 +166,7 @@ const LEGAL_DOCUMENTS: LegalDocument[] = [
         heading: '6. User rights',
         paragraphs: [
           'Depending on your region, you may request access, correction, deletion, portability, and restriction/objection rights where applicable.',
-          'You can submit requests through support@v-flow-ai.com or legal@v-flow-ai.com. We may need to verify identity before fulfilling requests.',
+          'You can submit requests through support@v-flow-ai.com. We may need to verify identity before fulfilling requests.',
         ],
       },
       {
@@ -183,7 +194,6 @@ const LEGAL_DOCUMENTS: LegalDocument[] = [
         heading: '10. Contact',
         paragraphs: [
           'For privacy requests: support@v-flow-ai.com',
-          'For legal/privacy escalation: legal@v-flow-ai.com',
         ],
       },
     ],
@@ -201,6 +211,7 @@ const LEGAL_DOCUMENTS: LegalDocument[] = [
         paragraphs: [
           'Do not use V-Flow AI for unlawful conduct, harassment, hate speech, explicit non-consensual content, fraud, impersonation, or deceptive manipulation.',
           'Do not upload or generate content that infringes intellectual property or violates privacy/personality rights.',
+          'Creating or distributing AI-generated audio that impersonates a political candidate within 60 days of an election is strictly prohibited.',
         ],
       },
       {
@@ -270,7 +281,7 @@ const LEGAL_DOCUMENTS: LegalDocument[] = [
     title: 'Billing and Refund Policy',
     description:
       'How billing, renewals, and refunds work for V-Flow AI plans.',
-    lastUpdated: 'March 14, 2026',
+    lastUpdated: 'June 24, 2026',
     sections: [
       {
         heading: '1. Current product state',
@@ -294,17 +305,78 @@ const LEGAL_DOCUMENTS: LegalDocument[] = [
         ],
       },
       {
-        heading: '4. Refund baseline',
+        heading: '4. Refund policy — credit-based adjustments',
         paragraphs: [
-          'Except where required by law, completed billing periods, consumed usage credits, and delivered digital services are generally non-refundable.',
-          'Refund exceptions may be made for duplicate billing, technical charging errors, or legally mandated rights.',
+          'V-Flow AI delivers digital services (AI-generated audio) that are non-reversible once rendered. As such, completed billing periods, consumed usage credits, and delivered digital services are non-refundable in cash.',
+          'Where a valid billing error, duplicate charge, or technical issue is confirmed, V-Flow AI will issue a VF credit adjustment to your account rather than a cash refund. Credits do not expire and may be applied to any future generation.',
+          'If you believe you are entitled to a refund under applicable consumer protection law (e.g., EU Consumer Rights Directive 14-day right of withdrawal for digital content where performance has not begun), contact support@v-flow-ai.com within 14 days of purchase.',
         ],
       },
       {
-        heading: '5. Support',
+        heading: '5. Chargebacks and disputes',
+        paragraphs: [
+          'If you initiate a chargeback or payment dispute, V-Flow AI may temporarily suspend your account pending resolution.',
+          'Abuse of the dispute process (e.g., filing chargebacks after consuming credits) may result in permanent account termination.',
+        ],
+      },
+      {
+        heading: '6. Support',
         paragraphs: [
           'For billing help and dispute intake: support@v-flow-ai.com.',
-          'For legal billing escalations: legal@v-flow-ai.com.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ai-disclosure',
+    path: '/legal/ai-disclosure',
+    title: 'AI Disclosure',
+    description:
+      'Transparency information about AI-generated content on V-Flow AI, as required by the EU AI Act and applicable regulations.',
+    lastUpdated: 'June 24, 2026',
+    sections: [
+      {
+        heading: '1. AI-generated content notice',
+        paragraphs: [
+          'V-Flow AI uses artificial intelligence to generate synthetic speech audio. All audio output produced by this platform is AI-generated and does not represent the voice of a real person unless explicit voice cloning consent has been obtained from the voice owner.',
+          'In accordance with the EU AI Act (Regulation 2024/1689), Article 50 — Transparency obligations for certain AI systems, all AI-generated audio content is clearly marked and disclosed.',
+        ],
+      },
+      {
+        heading: '2. What AI generates',
+        paragraphs: [
+          'Text-to-speech: Written scripts are converted to spoken audio by AI voice models (Google Vertex AI, OpenVoice, Seed VC).',
+          'Voice cloning: With explicit owner consent, a reference audio sample is used to create a synthetic voice profile. The cloned voice is AI-generated — not a recording of the original speaker.',
+          'Multi-speaker scenes: Multiple AI voices are combined and stitched to produce a dialogue or narration with different speakers.',
+        ],
+      },
+      {
+        heading: '3. EU AI Act compliance',
+        paragraphs: [
+          'V-Flow AI classifies its AI systems under the EU AI Act as follows: voice generation and voice cloning are general-purpose AI systems used for content generation — not classified as high-risk under Annex III.',
+          'Transparency obligations under Article 50 are met through: (a) the AI disclosure banner on all public-facing pages, (b) the "AI-Generated" label on all audio output, (c) this AI Disclosure policy document, and (d) deepfake disclosure in voice clone consent flow.',
+          'For users in the EU, AI-generated content that could reasonably be mistaken for a real person\'s speech must be disclosed. V-Flow AI proactively discloses this for all users globally.',
+        ],
+      },
+      {
+        heading: '4. Intermediary status',
+        paragraphs: [
+          'V-Flow AI generates AI content and may not qualify as a passive intermediary under Section 79 of the Information Technology Act, 2000 (India) or Section 230 of the Communications Decency Act (US). The platform exercises control over content generation and is an information content provider for AI-generated outputs.',
+          'For users in India, V-Flow AI complies with the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021. Grievance related to AI-generated content can be sent to support@v-flow-ai.com with a 24-hour acknowledgment and 15-day resolution commitment.',
+        ],
+      },
+      {
+        heading: '5. Deepfake and synthetic media policy',
+        paragraphs: [
+          'Voice cloning on V-Flow AI produces synthetic media. Use of cloned or generated voices for impersonation, fraud, defamation, political manipulation, non-consensual likeness, or any deceptive purpose is strictly prohibited.',
+          'Users who clone voices must confirm: (a) they are 18 years of age or older, (b) they own the voice or have explicit written permission from the voice owner, and (c) they will not use the output for prohibited purposes.',
+          'V-Flow AI reserves the right to suspend or terminate accounts that violate this policy and to cooperate with law enforcement.',
+        ],
+      },
+      {
+        heading: '6. Contact',
+        paragraphs: [
+          'For questions about AI disclosure, synthetic media, or compliance: support@v-flow-ai.com.',
         ],
       },
     ],
@@ -334,7 +406,7 @@ const LEGAL_DOCUMENTS: LegalDocument[] = [
       {
         heading: '3. Takedown requests',
         paragraphs: [
-          'If you believe your copyright or related rights are being infringed, send a notice to legal@v-flow-ai.com with sufficient identifying details, ownership basis, and requested action.',
+          'If you believe your copyright or related rights are being infringed, send a notice to support@v-flow-ai.com with sufficient identifying details, ownership basis, and requested action.',
           'Good-faith misuse or fraudulent notices may lead to enforcement action under applicable law.',
         ],
       },

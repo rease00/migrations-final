@@ -16,8 +16,11 @@ import {
   respondError,
   respondCreated,
 } from "../../src/server/middleware/response";
+import { createLogger } from "../../src/server/observability/logger";
 import { createHash } from "node:crypto";
 import { writeR2Object, getR2SignedObjectUrl } from "../../src/lib/r2";
+
+const vcLog = createLogger("api.voice-clone");
 import { getTursoClient } from "@/shared/db/client";
 import { isFeatureEnabled } from "@/shared/config/featureFlags";
 import {
@@ -60,6 +63,7 @@ const toJobStatusResponse = (record: any) => {
     },
     result: record.result,
     error: record.error,
+    ai_generated: true,
   };
 };
 
@@ -155,7 +159,7 @@ export const loader = apiHandler(
         sql: "SELECT id, owner_uid, payload_json, created_at, updated_at FROM voice_clone_jobs WHERE owner_uid = ? ORDER BY created_at DESC LIMIT 100",
         args: [user.uid],
       });
-      const rows = result.rows as Array<{
+      const rows = result.rows as unknown as Array<{
         id: string;
         owner_uid: string;
         payload_json: string;
@@ -197,8 +201,8 @@ export const loader = apiHandler(
       }
       sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?";
       args.push(query.limit, query.offset);
-      const result = await db.execute({ sql, args });
-      const rows = result.rows as Array<{
+      const result = await db.execute(sql, args as [string, string, string, string, number, number]);
+      const rows = result.rows as unknown as Array<{
         id: string; owner_uid: string; payload_json: string;
         created_at: string; updated_at: string;
       }>;
@@ -329,7 +333,7 @@ export const action = apiHandler(
           );
         }
       } catch (e) {
-        console.error("[VoiceClone] Balance check error:", e);
+        vcLog.error("balance_check_error", { error: String(e) });
         return respondError(
           "Unable to verify account balance. Please try again later.",
           503,
@@ -437,7 +441,7 @@ export const action = apiHandler(
       try {
         await writeR2Object(r2Path, buffer, "audio/wav");
       } catch (e: any) {
-        console.error("R2 write error:", e);
+        vcLog.error("r2_write_error", { error: String(e) });
         return respondError(`R2 write failed: ${e.message}`, 500);
       }
 
@@ -445,7 +449,7 @@ export const action = apiHandler(
       try {
         referenceAudioUrl = await getR2SignedObjectUrl(r2Path);
       } catch (e) {
-        console.error("Failed to generate signed URL:", e);
+        vcLog.error("signed_url_failed", { error: String(e) });
       }
 
       // ── BIPA/GDPR: Record server-side consent audit trail ──
@@ -468,7 +472,7 @@ export const action = apiHandler(
           "api", // method: recorded via API
         );
       } catch (e) {
-        console.error("Failed to record consent:", e);
+        vcLog.error("consent_record_failed", { error: String(e) });
         return respondError(
           "Consent recording failed. Cannot proceed without audit trail.",
           500,
@@ -535,9 +539,7 @@ export const action = apiHandler(
           );
         }
         // Log that audio was passed (not stored — just forwarded to runtime)
-        console.log(
-          `[VoiceClone] sourceAudioBase64 provided for job ${jobId}: ${cleanBase64.length} base64 chars (~${Math.round((cleanBase64.length * 3) / 4 / 1024)} KB decoded)`,
-        );
+        vcLog.info("source_audio_provided", { jobId, base64Chars: cleanBase64.length, decodedKb: Math.round((cleanBase64.length * 3) / 4 / 1024) });
       }
 
       const modalPayload = {
@@ -589,7 +591,7 @@ export const action = apiHandler(
             rpmQuotaHit: isRpmQuotaError(err),
             retryAttempt: 0,
           });
-          console.error("Error invoking Modal voice-clone/start:", err);
+          vcLog.error("modal_start_error", { error: String(err) });
         });
 
       return respondCreated(toJobStatusResponse(record));

@@ -28,10 +28,6 @@ GCP_PROJECT_1_API_KEY=
 GCP_PROJECT_2_API_KEY=
 GCP_PROJECT_3_API_KEY=
 
-# ── Stripe ────────────────────────────────────────────────────────────
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=
-
 # ── R2 Buckets ────────────────────────────────────────────────────────
 R2_AUDIO_BUCKET_NAME=
 R2_NOVEL_STORAGE_BUCKET_NAME=
