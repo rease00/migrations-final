@@ -11,8 +11,8 @@ import { GoogleServiceAccount, resolveGoogleCloudProjectId, resolveGoogleCloudLo
 const DEFAULT_TRANSLATION_MODEL = String(
   process.env.VF_READER_TRANSLATION_MODEL
   || process.env.VF_AI_TEXT_DEFAULT_MODEL
-  || 'gemini-3.1-flash-lite',
-).trim() || 'gemini-3.1-flash-lite';
+  || 'gemini-2.5-flash-lite',
+).trim() || 'gemini-2.5-flash-lite';
 
 const MAX_TRANSLATION_CHARS = 20_000;
 

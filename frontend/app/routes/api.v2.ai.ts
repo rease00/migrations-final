@@ -222,10 +222,11 @@ const callVertexAiText = async (
   systemPrompt: string,
   userPrompt: string,
   temperature: number,
+  model: string = 'gemini-2.5-flash-lite',
 ): Promise<string> => {
   const data = await callVertexGenerateContent(
     saJson,
-    "gemini-2.5-flash-lite",
+    model,
     [{ role: "user", parts: [{ text: userPrompt }] }],
     { temperature },
     systemPrompt,
@@ -288,6 +289,7 @@ export const action = apiHandler(
           effectiveSystemPrompt,
           prompt,
           safeTemp,
+          (body as any).model || undefined,
         );
         // Record input prompt characters as AI text usage
         if (user?.uid) {
@@ -329,6 +331,7 @@ export const action = apiHandler(
               SCRIPT_SYSTEM_PROMPT,
               chapterText,
               0.3,
+              'gemini-3.1-flash-lite',
             );
             const lines = result
               .split("\n")

@@ -518,6 +518,7 @@ export const AiGenerateTextSchema = z.object({
   prompt: NonEmptyString.max(100_000),
   context: SafeString.max(50_000).optional(),
   temperature: z.coerce.number().min(0).max(1).optional(),
+  model: SafeString.max(100).optional(),
 });
 export type AiGenerateText = z.infer<typeof AiGenerateTextSchema>;
 

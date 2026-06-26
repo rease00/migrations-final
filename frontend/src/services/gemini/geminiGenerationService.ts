@@ -173,7 +173,7 @@ export async function callGeminiWithFallback(
     const result = await vertexAi.generateContent({
       prompt,
       systemPrompt: options.systemPrompt,
-      model: options.model ?? 'gemini-3.1-flash-lite',
+      model: options.model ?? 'gemini-2.5-flash-lite',
       temperature: 0.7,
       jsonMode: options.jsonMode,
     });
@@ -189,20 +189,22 @@ async function callGeminiRuntimeText(
   systemPrompt: string,
   userPrompt: string,
   settings: Pick<GenerationSettings, 'geminiApiKey'>,
-  jsonMode: boolean = false
+  jsonMode: boolean = false,
+  directorModel?: string,
 ): Promise<string> {
   const baseUrl = resolveMediaBackendBaseUrl();
+  const bodyJson: Record<string, unknown> = {
+    systemPrompt,
+    userPrompt,
+    jsonMode,
+    apiKey: resolveGeminiApiKey(settings),
+    temperature: 0.7,
+  };
+  if (directorModel) bodyJson.model = directorModel;
   const response = await authFetch(`${baseUrl}/ai/generate-text`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemPrompt,
-      userPrompt,
-      jsonMode,
-      // Optional user key can still be passed to runtime endpoint.
-      apiKey: resolveGeminiApiKey(settings),
-      temperature: 0.7,
-    }),
+    body: JSON.stringify(bodyJson),
   }, { requireAuth: true });
 
   const payload = await response.json().catch(() => null) as { text?: string } | null;
@@ -421,7 +423,8 @@ export const generateText = async (
   systemPrompt: string,
   userPrompt: string,
   settings: GenerationSettings,
-  jsonMode: boolean = false
+  jsonMode: boolean = false,
+  directorModel?: string,
 ): Promise<string> => {
   const dispatchPlan = resolveAssistantTextDispatchPlan(settings);
   
@@ -445,7 +448,7 @@ export const generateText = async (
       if (!geminiKey) throw new Error("Personal Gemini key is enabled, but API key is missing.");
       return await callGeminiWithFallback(userPrompt, geminiKey, { systemPrompt, jsonMode });
     }
-    return await callGeminiRuntimeText(systemPrompt, userPrompt, settings, jsonMode);
+    return await callGeminiRuntimeText(systemPrompt, userPrompt, settings, jsonMode, directorModel);
     
   } catch (e: any) {
     throw new Error(cleanErrorMessage(e));

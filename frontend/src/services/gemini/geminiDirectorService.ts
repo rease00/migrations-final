@@ -47,7 +47,7 @@ Output ONLY the script with NO additional commentary.`;
   const userPrompt = `Format this text:\n"${text}"`;
   
   try {
-    const result = await generateText(systemPrompt, userPrompt, settings, false);
+    const result = await generateText(systemPrompt, userPrompt, settings, false, 'gemini-3.1-flash-lite');
     return result.replace(/^Here is the.*?:\s*/i, '').trim();
   } catch (e: any) {
     throw new Error(cleanErrorMessage(e));
@@ -230,7 +230,7 @@ IMPORTANT: Return ONLY valid JSON with NO additional text.`;
   const userPrompt = `Direct this text (preserve its original language/script exactly):\n"${text.substring(0, 50000)}"`;
   
   try {
-    const resultText = await generateText(systemPrompt, userPrompt, settings, true);
+    const resultText = await generateText(systemPrompt, userPrompt, settings, true, 'gemini-3.1-flash-lite');
     const json = extractJSON(resultText) as any;
     
     if (!json || !json.script) {
