@@ -20,13 +20,16 @@ import { renderConsentConfirmationEmail, renderSecurityAlertEmail } from "../ema
 import { getCached } from "@/shared/cacheService";
 import { getKv } from "@/shared/kv";
 import { r2, r2Keys } from "@/lib/r2-native";
+import { createLogger } from "../observability/logger";
+
+const consentLog = createLogger("voiceClone.consent");
 
 /** Current consent text version — bump when wording changes. */
-export const CONSENT_TEXT_VERSION = "1.0";
+export const CONSENT_TEXT_VERSION = "1.1";
 
 /** The consent text the user must agree to before voice cloning. */
 export const CONSENT_TEXT =
-  "I explicitly consent to V-Flow AI collecting, processing, and storing my voice biometric data for the purpose of voice cloning. I confirm that I am the person whose voice is being cloned, OR I have explicit written permission from that person. I understand that my voice data may be retained for up to 30 days and can be withdrawn at any time. I acknowledge that providing false information may result in account termination and legal liability.";
+  "I explicitly consent to V-Flow AI collecting, processing, and storing my voice biometric data for the purpose of voice cloning. I confirm that I am 18 years of age or older. I confirm that I am the person whose voice is being cloned, OR I have explicit written permission from that person. I understand that my voice data may be retained for up to 30 days and can be withdrawn at any time. I acknowledge that providing false information may result in account termination and legal liability. IMPORTANT: Voice cloning produces AI-generated synthetic speech (\"deepfake\"). I will NOT use cloned voices for impersonation, fraud, defamation, political manipulation, non-consensual likeness, or any deceptive purpose. Violations may result in immediate account termination and legal action.";
 
 /** Look up user email from user_profiles table. */
 async function lookupUserEmail(uid: string): Promise<string | null> {
@@ -90,10 +93,14 @@ export async function recordConsent(
   });
 
   // ── Audit log ──
-  console.log(
-    `[AUDIT] Consent GRANTED: uid=${uid} consentId=${id} method=${method} ` +
-    `ip=${ipAddress} hash=${audioSampleHash.slice(0, 12)} at=${new Date(now).toISOString()}`,
-  );
+  consentLog.info("consent_granted", {
+    uid,
+    consentId: id,
+    method,
+    ip: ipAddress,
+    audioHash: audioSampleHash.slice(0, 12),
+    timestamp: new Date(now).toISOString(),
+  });
 
   // ── Auto-send consent confirmation email (fire-and-forget) ──
   lookupUserEmail(uid).then((email) => {
@@ -194,12 +201,15 @@ export async function withdrawConsent(uid: string, method: string = "web"): Prom
       );
       r2DeletedCount = deleteResults.filter((r) => r.status === "fulfilled").length;
       r2FailCount = deleteResults.filter((r) => r.status === "rejected").length;
-      console.log(
-        `[AUDIT] Consent WITHDRAW R2 artifacts cleanup: uid=${uid} deleted=${r2DeletedCount} failed=${r2FailCount}`,
-      );
+      consentLog.info("withdraw_r2_cleanup", {
+        uid,
+        deleted: r2DeletedCount,
+        failed: r2FailCount,
+        type: "artifacts",
+      });
     }
   } catch (error) {
-    console.error(`[Consent] R2 artifacts cleanup failed for uid=${uid}:`, error);
+    consentLog.error("r2_artifacts_cleanup_failed", { uid, error: String(error) });
     r2FailCount = -1; // signal complete failure
   }
 
@@ -220,23 +230,28 @@ export async function withdrawConsent(uid: string, method: string = "web"): Prom
       );
       audioDeletedCount = deleteResults.filter((r) => r.status === "fulfilled").length;
       audioFailCount = deleteResults.filter((r) => r.status === "rejected").length;
-      console.log(
-        `[AUDIT] Consent WITHDRAW audio cleanup: uid=${uid} deleted=${audioDeletedCount} failed=${audioFailCount}`,
-      );
+      consentLog.info("withdraw_audio_cleanup", {
+        uid,
+        deleted: audioDeletedCount,
+        failed: audioFailCount,
+      });
     }
   } catch (error) {
-    console.error(`[Consent] Audio R2 cleanup failed for uid=${uid}:`, error);
+    consentLog.error("audio_r2_cleanup_failed", { uid, error: String(error) });
     audioFailCount = -1;
   }
 
   // 4. Audit log
-  console.log(
-    `[AUDIT] Consent WITHDRAWN: uid=${uid} method=${method} ` +
-    `consentIds=[${activeConsentIds.join(",")}] ` +
-    `r2Deleted=${r2DeletedCount} r2Failed=${r2FailCount} ` +
-    `audioDeleted=${audioDeletedCount} audioFailed=${audioFailCount} ` +
-    `at=${new Date(now).toISOString()}`,
-  );
+  consentLog.info("consent_withdrawn", {
+    uid,
+    method,
+    activeConsentIds,
+    r2Deleted: r2DeletedCount,
+    r2Failed: r2FailCount,
+    audioDeleted: audioDeletedCount,
+    audioFailed: audioFailCount,
+    timestamp: new Date(now).toISOString(),
+  });
 
   // 5. Also delete voice_clone_artifacts DB records for this user
   try {
@@ -245,7 +260,7 @@ export async function withdrawConsent(uid: string, method: string = "web"): Prom
       args: [uid],
     });
   } catch (error) {
-    console.error(`[Consent] DB artifact cleanup failed for uid=${uid}:`, error);
+    consentLog.error("db_artifact_cleanup_failed", { uid, error: String(error) });
   }
 
   // ── Auto-send withdrawal confirmation email (fire-and-forget) ──

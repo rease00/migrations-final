@@ -18,16 +18,20 @@
  *       Increase from 1 to 10 to process up to 10 messages per batch.
  */
 
+import { createLogger } from '../src/server/observability/logger';
 import type { Client } from '@libsql/client/web';
+
+const queueLog = createLogger('queue');
 
 // ── Types ─────────────────────────────────────────────────────────────
 
 interface QueueJobPayload {
-  type: 'tts:batch' | 'novel:import' | 'billing:webhook' | 'studio:cleanup' | 'watermark:apply';
+  type: 'tts:batch' | 'billing:webhook' | 'studio:cleanup' | 'watermark:apply';
   uid: string;
   payload: Record<string, unknown>;
   createdAt: string;
   error?: string;
+  retryCount?: number;
 }
 
 interface QueueMessage {
@@ -106,7 +110,7 @@ async function persistFailedJob(
       ],
     });
   } catch (dbError) {
-    console.error(`[queue] ${source}: DB write failed for job ${job.uid}:`, dbError);
+    queueLog.error('db_write_failed', { source, jobUid: job.uid, error: String(dbError) });
   }
 }
 
@@ -115,16 +119,14 @@ async function handleDlqMessages(messages: QueueMessage[]): Promise<void> {
   for (const message of messages) {
     const job = message.body;
 
-    console.error(JSON.stringify({
-      type: 'dlq_message',
+    queueLog.error('dlq_message', {
       queue: DLQ_QUEUE_NAME,
       jobType: job.type,
       uid: job.uid,
       error: job.error || 'Unknown DLQ error',
       retryCount: job.retryCount ?? 0,
       messageId: message.id,
-      timestamp: new Date().toISOString(),
-    }));
+    });
 
     // Update job status to failed in DB with full context
     await persistFailedJob(job, job.error || 'Exhausted all retries — landed in DLQ', 'dlq');
@@ -161,7 +163,7 @@ export async function onRequest(context: {
       timestamp: new Date().toISOString(),
       durationMs: Date.now() - startTime,
     };
-    console.log(JSON.stringify(metrics));
+    queueLog.info('dlq_metrics', metrics as unknown as Record<string, unknown>);
 
     return new Response(JSON.stringify({ handled: batch.messages.length, queue: DLQ_QUEUE_NAME }), {
       status: 200,
@@ -180,21 +182,35 @@ export async function onRequest(context: {
   let failed = 0;
   let lastError: Error | null = null;
 
-  for (const message of batch.messages) {
-    try {
-      await handleTtsQueue({ messages: [message] }, env);
-      processed++;
-    } catch (error) {
-      const errMsg = error instanceof Error ? error.message : String(error);
-      console.error(JSON.stringify({
-        type: 'queue_error',
-        jobType: message.body.type,
-        uid: message.body.uid,
-        error: errMsg,
-        timestamp: new Date().toISOString(),
-      }));
-      failed++;
-      lastError = error instanceof Error ? error : new Error(errMsg);
+  // ── Batch processing with concurrency limit of 3 ──────────────
+  // Uses Promise.allSettled so that one failure does not stop others.
+  // The batch is split into chunks of 3, processed sequentially.
+  const CONCURRENCY_LIMIT = 3;
+
+  for (let i = 0; i < batch.messages.length; i += CONCURRENCY_LIMIT) {
+    const chunk = batch.messages.slice(i, i + CONCURRENCY_LIMIT);
+    const results = await Promise.allSettled(
+      chunk.map(async (message) => {
+        await handleTtsQueue({ messages: [message] }, env);
+      }),
+    );
+
+    for (let j = 0; j < results.length; j++) {
+      const result = results[j];
+      const message = chunk[j]!;
+      if (result.status === 'fulfilled') {
+        processed++;
+      } else {
+        const error = result.reason;
+        const errMsg = error instanceof Error ? error.message : String(error);
+        queueLog.error('queue_error', {
+          jobType: message.body.type,
+          uid: message.body.uid,
+          error: errMsg,
+        });
+        failed++;
+        lastError = error instanceof Error ? error : new Error(errMsg);
+      }
     }
   }
 
@@ -217,7 +233,7 @@ export async function onRequest(context: {
     timestamp: new Date().toISOString(),
     durationMs: Date.now() - startTime,
   };
-  console.log(JSON.stringify(metrics));
+  queueLog.info('queue_metrics', metrics as unknown as Record<string, unknown>);
 
   return new Response(JSON.stringify({ processed, failed }), {
     status: 200,

@@ -88,7 +88,7 @@ export const LegalCenter: React.FC<LegalCenterProps> = ({ activeDocument }) => {
               ))}
             </div>
             <div className="mt-8 rounded-2xl border border-sky-100 bg-sky-50 p-4 text-xs leading-relaxed text-sky-800">
-              Questions about these policies can be sent to legal@v-flow-ai.com.
+              Questions about these policies can be sent to support@v-flow-ai.com.
             </div>
           </article>
         )}

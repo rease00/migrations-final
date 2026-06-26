@@ -1,7 +1,0 @@
-1379|      return Response.json({ error: "Coupon not found." }, { status: 404 });
-1380|    const input = filterAllowedFields(
-1381|      await readJsonBody(request),
-1382|      ALLOWED_COUPON_FIELDS,
-1383|    );
-1384|    const coupon = { ...before, ...input, updatedAt: nowIso() } as AnyRecord;
-1385|    await writeCollectionRecord(db, "coupons", couponId, coupon, true);

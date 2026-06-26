@@ -92,9 +92,9 @@ const makeBillingIdempotencyKey = (operation: string, subject: string, extra?: s
   return semanticKey;
 };
 
-export type BillingPlanName = 'Free' | 'Launcher' | 'Starter' | 'Creator' | 'Pro' | 'Scale';
-export type BillingPlanKey = 'launcher' | 'starter' | 'creator' | 'pro' | 'scale';
-export type TokenPackKey = 'micro' | 'standard' | 'mega' | 'ultra' | 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6' | 'primev2_pack1' | 'primev2_pack2' | 'primev2_pack3' | 'primev2_pack4' | 'primev2_pack5' | 'primev2_pack6';
+export type BillingPlanName = 'Free' | 'Starter' | 'Creator' | 'Pro' | 'Scale';
+export type BillingPlanKey = 'starter' | 'creator' | 'pro' | 'scale';
+export type TokenPackKey = 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6' | 'primev2_pack1' | 'primev2_pack2' | 'primev2_pack3' | 'primev2_pack4' | 'primev2_pack5' | 'primev2_pack6';
 export type BillingVcPackKey = 'starter' | 'standard' | 'growth' | 'pro' | 'scale';
 export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'PRIME_V2';
 
@@ -143,7 +143,6 @@ export interface AccountEntitlements {
     byEngine: Record<string, { chars: number; vf: number }>;
   };
   billing: {
-    stripeCustomerId?: string | null;
     subscriptionId?: string | null;
     currencyMode?: string;
     billingCountry?: string | null;
@@ -171,6 +170,10 @@ export interface AccountEntitlements {
     vcMonthKey?: string;
     spendableNowByEngine: Record<TtsEngineKey, number>;
     vffMonthKey?: string;
+    /** ISO date string of when purchased pack VF credits expire. */
+    packVfExpiresAt?: string;
+    /** ISO date string of when purchased VC pack credits expire. */
+    packVcExpiresAt?: string;
   };
 }
 
@@ -190,7 +193,7 @@ export interface AccountBillingPlanSummary {
   };
   tokenPackDiscountPercent?: number | undefined;
   vcTokenPackDiscountPercent?: number | undefined;
-  launcherOfferConsumed?: boolean | undefined;
+  // launcherOfferConsumed removed — launcher plan no longer offered
 }
 
 export interface AccountInvoiceSummary {
@@ -228,10 +231,8 @@ export interface AccountBillingSummary {
   billing: {
     provider?: string | null | undefined;
     hasBillingManagement?: boolean | undefined;
-    stripeReady?: boolean | undefined;
     hasPortalAccess?: boolean | undefined;
     paymentGateway?: string | null | undefined;
-    stripeCustomerId?: string | null | undefined;
     subscriptionId?: string | null | undefined;
     customerId?: string | null | undefined;
     billingCountry?: string | null | undefined;
@@ -452,6 +453,36 @@ export const deleteAccount = async (
   }
 };
 
+/**
+ * GDPR Art. 20: Right to Data Portability — Trigger a JSON download
+ * of all user data from the server export endpoint.
+ */
+export const exportAccountData = async (
+  baseUrl?: string
+): Promise<void> => {
+  const response = await authFetch(
+    `${toBaseUrl(baseUrl)}/account/export`,
+    { method: 'GET' },
+    { requireAuth: true }
+  );
+  if (!response.ok) {
+    throw await parseResponseError(response);
+  }
+  // Trigger file download in the browser
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  // Extract filename from Content-Disposition header or use fallback
+  const disposition = response.headers.get('Content-Disposition') || '';
+  const filenameMatch = disposition.match(/filename="?(.+?)"?$/);
+  a.download = filenameMatch?.[1] || `vflow-data-export.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
 export const createCheckoutSession = async (
   plan: BillingPlanKey | 'plus' | 'launch',
   baseUrl?: string,
@@ -498,6 +529,48 @@ export const resumeBillingSubscription = async (baseUrl?: string): Promise<Billi
     { requireAuth: true }
   ));
   return normalizeSubscriptionActionResult(payload);
+};
+
+export const createBillingSubscription = async (
+  planKey: string,
+  baseUrl?: string,
+  options?: { totalCount?: number }
+): Promise<BillingSubscriptionActionResult> => {
+  const payload = await readJsonOrThrow<Record<string, any>>(await authFetch(
+    `${toBaseUrl(baseUrl)}/billing/subscription/create`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        planKey,
+        totalCount: options?.totalCount ?? 24,
+      }),
+    },
+    { requireAuth: true }
+  ));
+  return normalizeSubscriptionActionResult(payload);
+};
+
+export const pauseBillingSubscription = async (baseUrl?: string): Promise<BillingSubscriptionActionResult> => {
+  const payload = await readJsonOrThrow<Record<string, any>>(await authFetch(
+    `${toBaseUrl(baseUrl)}/billing/subscription/pause`,
+    { method: 'POST' },
+    { requireAuth: true }
+  ));
+  return normalizeSubscriptionActionResult(payload);
+};
+
+export const fetchSubscriptionStatus = async (baseUrl?: string): Promise<BillingSubscriptionActionResult & { subscription?: Record<string, any> | null }> => {
+  const payload = await readJsonOrThrow<Record<string, any>>(await authFetch(
+    `${toBaseUrl(baseUrl)}/billing/subscription/status`,
+    { method: 'GET' },
+    { requireAuth: true }
+  ));
+  const result: BillingSubscriptionActionResult & { subscription?: Record<string, any> | null } = normalizeSubscriptionActionResult(payload);
+  if (payload?.subscription !== undefined) {
+    result.subscription = payload.subscription;
+  }
+  return result;
 };
 
 export const fetchAccountBillingSummary = async (baseUrl?: string): Promise<AccountBillingSummary> => {

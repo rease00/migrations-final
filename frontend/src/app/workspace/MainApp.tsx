@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 import React, {
   Suspense,
   lazy,
@@ -201,7 +200,7 @@ export function MainApp() {
     if (isPhone) {
       setV2RightPanelOpen(false);
     }
-  }, [isPhone]);
+  }, [isPhone, setV2RightPanelOpen]);
   const [v2Stability, setV2Stability] = useState(0.75);
   const [v2HeaderEngineDropdownOpen, setV2HeaderEngineDropdownOpen] =
     useState(false);
@@ -575,6 +574,7 @@ export function MainApp() {
     if (nextTab && nextTab !== activeTab) {
       setActiveTab(nextTab);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, activeTab]);
 
   const openBillingCenter = useCallback(() => {
@@ -587,6 +587,7 @@ export function MainApp() {
     setIsMobileMenuOpen(false);
     const returnPathWithBillingOpen = `/app/studio?billing_open=1`;
     router.push(resolveLoginPath("login", returnPathWithBillingOpen));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [helpers.hasSessionIdentity, isGuestSession]);
 
   const handleSignOut = async () => {
@@ -626,7 +627,7 @@ export function MainApp() {
         await billingActions.startTokenPackCheckout(selectedTokenPack);
       await billingActions.launchCheckout(result, {
         onSuccess: () => {
-          router.push(`${APP_ROUTE_PATHS.billing}?billing=success`);
+          router.push(`/app/profile?billing=success`);
         },
         onDismiss: () => {
           setIsBuyingTokenPack(false);
@@ -662,6 +663,7 @@ export function MainApp() {
         : prev,
     );
     setStudioRailTab("cast");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggleStudioMultiSpeaker = useCallback(() => {
@@ -672,6 +674,7 @@ export function MainApp() {
     }
     setSettings((prev) => ({ ...prev, multiSpeakerEnabled: true }));
     setStudioRailTab("cast");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.multiSpeakerEnabled]);
 
   const openVoiceConversionForVoiceId = useCallback(
@@ -699,6 +702,7 @@ export function MainApp() {
       });
       setIsVoiceCloneModalOpen(true);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [enableStudioMultiSpeaker, helpers.getVoiceById, settings.engine],
   );
 
@@ -752,6 +756,7 @@ export function MainApp() {
         "success",
       );
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [settings.engine, helpers.showToast, speakerVcReferenceMap],
   );
 
@@ -953,11 +958,6 @@ export function MainApp() {
                   )
                 }
               />
-            </Suspense>
-          )}
-          {activeTab === Tab.BILLING && (
-            <Suspense fallback={<CardSkeleton count={3} />}>
-              <BillingCenter />
             </Suspense>
           )}
           {activeTab === Tab.ADMIN && helpers.hasAdminConsoleAccess && (

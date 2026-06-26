@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { LANGUAGES } from '../constants';
-import { MarketingLanding } from '../src/features/landing/MarketingLanding';
+import { MarketingLandingV2 as MarketingLanding } from '../src/features/landing/MarketingLandingV2';
 import {
   DEFAULT_UI_BRAND_THEME,
   UI_BRAND_THEME_CONFIGS,

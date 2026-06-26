@@ -10,7 +10,6 @@ import {
   parseScriptToBlocks,
   serializeBlocksToScript,
 } from '@services/scriptBlocks';
-import { ProofreadCluster } from '@/components/ProofreadCluster';
 
 /**
  * Expressive TTS cue-tag description suggestions.
@@ -79,9 +78,8 @@ interface BlockScriptEditorProps {
   disabled?: boolean;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
-  onProofread?: (mode: 'grammar' | 'flow' | 'novel') => void;
+  onProofread?: (mode: 'grammar' | 'flow') => void;
   isProofreadBusy?: boolean;
-  novelLabel?: string;
   detectedLang?: string | null;
   onImport?: () => void;
   isImporting?: boolean;
@@ -124,7 +122,6 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
   onToggleFullscreen,
   onProofread,
   isProofreadBusy = false,
-  novelLabel = 'Audio Novel',
   detectedLang,
   onImport,
   isImporting,
@@ -362,7 +359,7 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
     <div className={`vf-block-editor relative flex h-full min-h-0 flex-col ${className}`}>
       {/* ── Unified Toolbar ── */}
       <div className="flex items-center border-b border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] px-2.5 py-1.5 gap-1.5 overflow-hidden min-h-[38px]">
-        {/* LEFT: Mode toggle + Undo/Redo + Audio Novel */}
+        {/* LEFT: Mode toggle + Undo/Redo */}
         <div className="flex items-center gap-0.5 shrink-0">
 
           {/* Mode Toggle */}
@@ -386,16 +383,6 @@ export const BlockScriptEditor: React.FC<BlockScriptEditorProps> = ({
               <Redo className="h-2.5 w-2.5" />
             </button>
           </div>
-
-          {/* Audio Novel */}
-          {onProofread && (
-            <ProofreadCluster
-              isBusy={isProofreadBusy}
-              onProofread={onProofread}
-              novelLabel={novelLabel}
-              showOnlyNovel={true}
-            />
-          )}
 
           {/* Add Block */}
           {mode === 'blocks' && (

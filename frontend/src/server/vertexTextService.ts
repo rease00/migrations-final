@@ -6,6 +6,7 @@
  */
 
 import { vertexAi } from '../services/vertexAiRest';
+import { GoogleServiceAccount, resolveGoogleCloudProjectId, resolveGoogleCloudLocation } from './googleCredentials';
 
 const DEFAULT_TRANSLATION_MODEL = String(
   process.env.VF_READER_TRANSLATION_MODEL
@@ -27,12 +28,6 @@ const getVertexProjectId = (credentials: GoogleServiceAccount): string => (
 
 const getVertexClientKey = (credentials: GoogleServiceAccount): string => (
   `${getVertexProjectId(credentials)}:${resolveGoogleCloudLocation()}:${credentials.clientEmail}`
-);
-
-const sanitizeText = (value: string): string => (
-  String(value || '')
-    .replace(/\r/g, '\n')
-    .trim()
 );
 
 export const isVertexTextConfigured = async (): Promise<boolean> => {
@@ -93,7 +88,7 @@ export const translateTextWithVertex = async (
   if (!result) {
     throw new Error('Vertex AI returned empty translated text.');
   }
-  return result;
+  return result.text;
 };
 
 export const generateTextWithVertex = async (
@@ -120,7 +115,7 @@ export const generateTextWithVertex = async (
   if (!result) {
     throw new Error('Vertex AI returned empty generated text.');
   }
-  return result;
+  return result.text;
 };
 
 export { DEFAULT_TRANSLATION_MODEL, MAX_TRANSLATION_CHARS };

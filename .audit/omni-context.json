@@ -1,45 +1,29 @@
 {
-  "sessionId": "omni-20260611-reaudit",
-  "timestamp": "2026-06-11T18:00:00.000Z",
+  "sessionId": "omni-20260623-1535",
+  "timestamp": "2026-06-23T15:35:00Z",
   "projectRoot": "c:\\Users\\rease\\Desktop\\vflowai",
   "stack": {
     "frontend": {
-      "framework": "React 19.2.4",
-      "router": "React Router v7.1.5 (SSR)",
-      "build": "Vite 6",
-      "styling": "Tailwind CSS 4.0.9",
-      "state": "Zustand (per-slice stores)",
-      "ui": "Radix UI + Framer Motion 12",
+      "framework": "React 19.2",
+      "router": "React Router v8.0.1 (SSR + SPA hybrid)",
+      "build": "Vite 7 + react-router dev",
+      "styling": "Tailwind CSS 4",
+      "state": "Zustand 5",
+      "ui": "Radix UI + Framer Motion",
       "validation": "Zod",
-      "testing": "Vitest (single-thread 30s) + Playwright"
+      "testing": "Vitest"
     },
     "backend": {
-      "runtime": "Cloudflare Workers (7 workers: admin, api, app, auth, billing, landing, novel, studio)",
-      "orm": "Drizzle ORM 0.45 + libsql (Turso native)",
-      "auth": "better-auth 1.6 with Drizzle adapter + Firebase 11.4 (dual)",
-      "storage": "Cloudflare R2 (3 buckets: vf-novel-storage, vf-audio-storage, vf-billing-receipts), KV",
-      "ai": "Vertex AI REST (Gemini TTS, Gemini models) + @google-cloud/text-to-speech SDK",
-      "billing": "Stripe",
-      "queue": "Cloudflare Queues (vf-tts-jobs)",
-      "rate_limiting": "Cloudflare native rate limiting (TTS_LIMITER: 15rpm, VOICE_CLONE_LIMITER: 15rpm)"
+      "runtime": "Cloudflare Pages Functions (single project)",
+      "orm": "libsql/Turso native (no Drizzle ORM for queries, Drizzle for schema)",
+      "auth": "better-auth 1.6.11 (Kysely adapter with LibsqlDialect)",
+      "storage": "R2 (5 buckets) + KV",
+      "ai": "Vertex AI REST",
+      "billing": "Razorpay (Stripe fully removed, returns 410)"
     }
   },
   "focusAreas": "all",
   "auditDir": ".audit/",
   "reportsDir": ".audit/reports/",
-  "masterContextFile": "c:\\Users\\rease\\Desktop\\vflowai\\.master\\shared-context.json",
-  "keyRequirements": {
-    "framework": "React Router v7 full stack, Cloudflare Pages max, minimize Workers",
-    "database": "Turso native only (no D1)",
-    "rateLimiting": "Cloudflare native only, remove software/db rate limiting, 15 RPM per user for TTS and Voice Cloning",
-    "storage": "R2 for artifacts, watermark metadata, watermark branding audio, CDN, billing, payment receipts. TTS audio stored 7 days only",
-    "ai": "REST API only for all Vertex AI (no gRPC/SDK client libraries)",
-    "ssr": "Landing page only SSR+full SEO, rest of app full SPA on Cloudflare Pages",
-    "architecture": "Split monolith to modular, domain-based modules, low latency",
-    "cleanCode": "Remove dead code, redundancies, unnecessary modules/dependencies",
-    "region": "Cloudflare auto-assign region for TTS generation, monitor GCP regions with 3 project API keys and RPM tracking",
-    "security": "Full security analysis (OWASP Top 10)",
-    "cost": "Best cost strategy, free tier start, 10M+ users auto-scale, everything automated"
-  },
-  "instructions": "You are a sub-agent launched by Omni Audit for comprehensive full-stack deep audit. Read this context before starting. Exhaustively scan your assigned domain for ALL possible findings: bugs, anti-patterns, tech debt, optimization opportunities, security gaps, accessibility violations, performance bottlenecks, testing gaps, and best-practice violations. Write your JSON report to .audit/reports/<agent-name>.json when done."
+  "instructions": "You are a sub-agent launched by Omni Audit. Read this context before starting. Write your JSON report to .audit/reports/<agent-name>.json when done."
 }

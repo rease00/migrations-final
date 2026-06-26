@@ -26,6 +26,8 @@
  * Legacy code still uses process.env directly. Migrate gradually.
  */
 
+import { createLogger } from '../observability/logger';
+
 let _env: Record<string, unknown> = {};
 
 /**
@@ -68,7 +70,7 @@ export function getEnvOrThrow(key: string): string {
       typeof _env[key] !== 'undefined'
         ? 'env bindings'
         : 'process.env';
-    console.warn(`[env] Missing required env var: ${key} (checked in ${source})`);
+    createLogger('env').warn('missing_required_env_var', { key, source });
     throw new Error(
       `Missing required environment variable: ${key}. ` +
       `Set it in wrangler.jsonc, .env, or process.env before starting.`,
@@ -97,4 +99,31 @@ export function getEnvInt(key: string, defaultValue = 0): number {
   const val = _env[key] ?? process.env[key] ?? String(defaultValue);
   const n = parseInt(String(val), 10);
   return isNaN(n) ? defaultValue : n;
+}
+
+/**
+ * Get the raw environment binding map. Returns the combined env bindings
+ * (set via setEnv()) merged with process.env for string/number values.
+ * In RR8, loaders no longer receive env via context.env, so callers that
+ * need the full binding map (e.g. apiWrapper.ts) should use this instead.
+ */
+export function getRawEnv(): Record<string, unknown> {
+  const result: Record<string, unknown> = { ..._env };
+
+  // Merge in process.env values that aren't npm/node internals
+  for (const key of Object.keys(process.env)) {
+    if (!key.startsWith('npm_') && !key.startsWith('_')) {
+      if (!(key in result)) {
+        result[key] = process.env[key];
+      }
+    }
+  }
+
+  // Merge in __vfRuntimeBindings for object-type bindings (R2, KV, Queue)
+  const rtBindings = (globalThis as Record<string, unknown>).__vfRuntimeBindings;
+  if (rtBindings && typeof rtBindings === 'object') {
+    Object.assign(result, rtBindings);
+  }
+
+  return result;
 }

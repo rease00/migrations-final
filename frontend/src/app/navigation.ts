@@ -6,7 +6,6 @@ export const APP_ROUTE_PATHS = {
   voices: "/app/voices",
   runs: "/app/runs",
   admin: "/app/admin",
-  billing: "/app/billing",
   settings: "/app/settings",
   account: "/app/account",
   login: "/app/login",
@@ -30,9 +29,9 @@ const INTERNAL_NEXT_ALLOWLIST = new Set<string>([
   APP_ROUTE_PATHS.voices,
   APP_ROUTE_PATHS.runs,
   APP_ROUTE_PATHS.admin,
-  APP_ROUTE_PATHS.billing,
   APP_ROUTE_PATHS.settings,
   APP_ROUTE_PATHS.account,
+  "/app/billing",
   PUBLIC_ROUTE_PATHS.billing,
   APP_ROUTE_PATHS.onboarding,
   APP_ROUTE_PATHS.profile,
@@ -108,12 +107,7 @@ export const shouldBootstrapAccountDataForPath = (
   }
   return (
     safePath === APP_ROUTE_PATHS.profile ||
-    safePath === APP_ROUTE_PATHS.billing ||
     safePath === PUBLIC_ROUTE_PATHS.billing ||
-    safePath.startsWith("/app") ||
-    // Novel app routes (standalone app with /library, /billing, /account)
-    safePath.startsWith("/library") ||
-    safePath === "/billing" ||
-    safePath === "/account"
+    safePath.startsWith("/app")
   );
 };

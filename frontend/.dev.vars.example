@@ -33,6 +33,15 @@ R2_AUDIO_BUCKET_NAME=
 R2_NOVEL_STORAGE_BUCKET_NAME=
 R2_BILLING_RECEIPTS_BUCKET_NAME=
 
+# ── Email (Gmail API via Google Workspace) ───────────────────────────
+GOOGLE_SERVICE_ACCOUNT_EMAIL=
+GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY=
+EMAIL_FROM=noreply@v-flow-ai.com
+EMAIL_FROM_NAME=V-Flow AI
+EMAIL_REPLY_TO=support@v-flow-ai.com
+EMAIL_ADMIN=rease@v-flow-ai.com
+EMAIL_ENABLED=true
+
 # ── Firebase ──────────────────────────────────────────────────────────
 FIREBASE_PROJECT_ID=
 FIREBASE_CLIENT_EMAIL=

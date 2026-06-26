@@ -1,0 +1,73 @@
+﻿
+[1m[46m RUN [49m[22m [36mv3.2.6 [39m[90mC:/Users/rease/Desktop/vflowai/frontend[39m
+
+ [31mΓ¥»[39m tests/db/billingWebhookEvents.test.ts [2m([22m[2m13 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 76[2mms[22m[39m
+   [32mΓ£ô[39m billing_webhook_events table[2m > [22mINSERT[2m > [22mshould create a webhook event with required fields[32m 16[2mms[22m[39m
+[31m   [31m├ù[31m billing_webhook_events table[2m > [22mINSERT[2m > [22mshould create a webhook event with all fields[39m[32m 13[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+   [32mΓ£ô[39m billing_webhook_events table[2m > [22mINSERT[2m > [22mshould allow NULL stripeEventId[32m 3[2mms[22m[39m
+   [32mΓ£ô[39m billing_webhook_events table[2m > [22mINSERT[2m > [22mshould allow NULL processedAt[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m billing_webhook_events table[2m > [22mSELECT[2m > [22mshould read back a webhook event by id[32m 3[2mms[22m[39m
+   [32mΓ£ô[39m billing_webhook_events table[2m > [22mSELECT[2m > [22mshould return empty for non-existent event[32m 2[2mms[22m[39m
+[31m   [31m├ù[31m billing_webhook_events table[2m > [22mUPDATE[2m > [22mshould update status and processedAt[39m[32m 3[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+   [32mΓ£ô[39m billing_webhook_events table[2m > [22mUPDATE[2m > [22mshould update payloadJson[32m 3[2mms[22m[39m
+   [32mΓ£ô[39m billing_webhook_events table[2m > [22mDELETE[2m > [22mshould delete a webhook event[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m billing_webhook_events table[2m > [22mUNIQUE constraint violations (webhook deduplication)[2m > [22mshould reject duplicate event id (deduplication guard)[32m 5[2mms[22m[39m
+   [32mΓ£ô[39m billing_webhook_events table[2m > [22mUNIQUE constraint violations (webhook deduplication)[2m > [22mshould allow different ids with same stripeEventId[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m billing_webhook_events table[2m > [22mDEFAULT values[2m > [22mshould default status to "received" and payloadJson to "{}"[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m billing_webhook_events table[2m > [22mNULL handling[2m > [22mshould accept NULL for optional columns[32m 1[2mms[22m[39m
+node.exe : 
+At line:1 char:1
++ & "C:\nvm4w\nodejs/node.exe" "C:\nvm4w\nodejs/node_modules/npm/bin/np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m[1m[41m Failed Tests 2 
+[49m[22m[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m
+
+[41m[1m FAIL [22m[49m tests/db/billingWebhookEvents.test.ts[2m > 
+[22mbilling_webhook_events table[2m > [22mINSERT[2m > [22mshould create a 
+webhook event with all fields
+[31m[1mTypeError[22m: value.getTime is not a function[39m
+[90m [2mΓ¥»[22m SQLiteTimestamp.mapToDriverValue 
+../node_modules/src/sqlite-core/columns/integer.ts:[2m151:22[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m238:69[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m185:17[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m189:17[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»Γ
+Ä»[1/2]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m tests/db/billingWebhookEvents.test.ts[2m > 
+[22mbilling_webhook_events table[2m > [22mUPDATE[2m > [22mshould update 
+status and processedAt
+[31m[1mTypeError[22m: value.getTime is not a function[39m
+[90m [2mΓ¥»[22m SQLiteTimestamp.mapToDriverValue 
+../node_modules/src/sqlite-core/columns/integer.ts:[2m151:22[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m238:69[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m189:17[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m189:17[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»Γ
+Ä»[2/2]ΓÄ»[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m11 passed[39m[22m[90m (13)[39m
+[2m   Start at [22m 21:47:51
+[2m   Duration [22m 3.03s[2m (transform 178ms, setup 185ms, collect 1.27s, tests 76ms, environment 973ms, prepare 199ms)[22m
+

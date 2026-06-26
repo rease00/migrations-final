@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { MarketingLanding } from '../src/features/landing/MarketingLanding';
+import { MarketingLandingV2 as MarketingLanding } from '../src/features/landing/MarketingLandingV2';
 
 describe('marketing landing', () => {
   it('renders the compact overview route with sticky page tabs and guided next navigation', () => {
@@ -21,12 +21,11 @@ describe('marketing landing', () => {
     expect(html).toContain('>Single Voice<');
     expect(html).toContain('>Prime Scenes<');
     expect(html).toContain('>AI Direction<');
-    expect(html).toContain('Audition voices.');
-    expect(html).toContain('Approve the final take.');
-    expect(html).toContain('V-Flow AI product tour');
-    expect(html).toContain('V-Flow AI gives creators one clear path');
-    expect(html).toContain('Four product lanes, one cleaner review flow.');
-    expect(html).toContain('Use the public tour to choose your lane');
+    expect(html).toContain('Script to voice.');
+    expect(html).toContain('No filler.');
+    expect(html).toContain('Production-ready voice studio');
+    expect(html).toContain('Text to speech. Multi-voice scenes. AI-powered script direction.');
+    expect(html).toContain('Four lanes, one clean flow.');
     expect(html).toContain('New account creation is temporarily paused while we finish launch checks.');
     expect(html).toContain('If you already have access, sign in and continue in the studio. Public signup will open soon.');
     expect(html).toContain('Next: Single Voice');

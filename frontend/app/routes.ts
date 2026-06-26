@@ -10,6 +10,7 @@ export default [
   index("routes/landing.tsx", { id: "landing-index" }),
   route("landing", "routes/landing.tsx", { id: "landing-page" }),
   route("landing/:tab", "routes/landing.tsx", { id: "landing-tab" }),
+  // billing route — redirects to /landing (see routes/billing.tsx)
   route("billing", "routes/billing.tsx", { id: "billing-page" }),
   route("legal", "routes/legal.tsx", { id: "legal-page" }),
   route("legal/:slug", "routes/legal.tsx", { id: "legal-slug" }),
@@ -18,6 +19,9 @@ export default [
   // API proxy and assets
   route("api/v2/account/*", "routes/api.v2.account.ts", {
     id: "api-v2-account",
+  }),
+  route("api/v2/characters/*", "routes/api.v2.characters.ts", {
+    id: "api-v2-characters",
   }),
   route("api/v2/billing/*", "routes/api.v2.billing.ts", {
     id: "api-v2-billing",

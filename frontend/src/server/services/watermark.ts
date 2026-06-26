@@ -6,6 +6,12 @@ export interface WatermarkPayload {
   ts: number
   engine: string
   voice: string
+  // NEW — EU AI Act Article 50(2) compliance
+  aiGenerated: true
+  regulatoryDisclosure: string
+  modelVersion: string
+  contentId: string
+  clonedVoiceConsentId?: string
 }
 
 const WAV_HEADER_SIZE = 44
@@ -190,15 +196,23 @@ function buildPrivateDataString(uid: string): string {
   }, null, 0)
 }
 
-async function buildPrivateDataJson(uid: string, gen: string, ts: number, engine: string, voice: string): Promise<string> {
-  const hash = await sha256Bytes(uid)
-  return JSON.stringify({
+async function buildPrivateDataJson(payload: WatermarkPayload): Promise<string> {
+  const hash = await sha256Bytes(payload.uid)
+  const obj: Record<string, unknown> = {
     u: bytesToHex(hash).slice(0, 16),
-    g: gen,
-    ts,
-    e: engine,
-    v: voice,
-  })
+    g: payload.gen,
+    ts: payload.ts,
+    e: payload.engine,
+    v: payload.voice,
+    ai: payload.aiGenerated,
+    rd: payload.regulatoryDisclosure,
+    mv: payload.modelVersion,
+    ci: payload.contentId,
+  }
+  if (payload.clonedVoiceConsentId) {
+    obj.cv = payload.clonedVoiceConsentId
+  }
+  return JSON.stringify(obj)
 }
 
 function embedPrivFrame(wavBuf: Uint8Array, privJson: string): Uint8Array {
@@ -266,6 +280,11 @@ function extractPrivFrame(buf: Uint8Array): WatermarkPayload | null {
                   ts: data.ts || 0,
                   engine: data.e || '',
                   voice: data.v || '',
+                  aiGenerated: true,
+                  regulatoryDisclosure: data.rd || '',
+                  modelVersion: data.mv || '',
+                  contentId: data.ci || '',
+                  clonedVoiceConsentId: data.cv || undefined,
                 }
               } catch {}
             }
@@ -286,7 +305,7 @@ function extractSamplesFromWav(buf: Uint8Array): { samples: Int16Array; sampleRa
 export async function applyMetadataWatermark(buffer: ArrayBuffer, payload: WatermarkPayload): Promise<ArrayBuffer> {
   const buf = new Uint8Array(buffer)
   if (isMp3(buf)) {
-    const privJson = await buildPrivateDataJson(payload.uid, payload.gen, payload.ts, payload.engine, payload.voice)
+    const privJson = await buildPrivateDataJson(payload)
     const privFrameData = encodeUtf8(privJson)
     const frameHeader = new Uint8Array(10)
     const frameHeaderView = new DataView(frameHeader.buffer)
@@ -328,7 +347,7 @@ export async function applyMetadataWatermark(buffer: ArrayBuffer, payload: Water
   }
   const header = buildWavHeaderFromSpec(pcmBuf.byteLength, samplesData.sampleRate)
   const wavBase = concatChunks([header, pcmBuf])
-  const privJson = await buildPrivateDataJson(payload.uid, payload.gen, payload.ts, payload.engine, payload.voice)
+  const privJson = await buildPrivateDataJson(payload)
   const wavBuf = embedPrivFrame(wavBase, privJson)
   return wavBuf.buffer.slice(wavBuf.byteOffset, wavBuf.byteOffset + wavBuf.byteLength)
 }
@@ -358,6 +377,11 @@ export function extractMetadataWatermark(buffer: ArrayBuffer): WatermarkPayload 
                 ts: data.ts || 0,
                 engine: data.e || '',
                 voice: data.v || '',
+                aiGenerated: true,
+                regulatoryDisclosure: data.rd || '',
+                modelVersion: data.mv || '',
+                contentId: data.ci || '',
+                clonedVoiceConsentId: data.cv || undefined,
               }
             } catch {}
           }

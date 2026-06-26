@@ -14,16 +14,8 @@ export interface RedirectRule {
  * Points users to /upcoming-soon (which explains the feature is coming back).
  */
 export const LEGACY_REDIRECTS: RedirectRule[] = [
-  { from: '/library',          to: '/upcoming-soon', type: 'exact',    status: 301 },
-  { from: '/library/*',        to: '/upcoming-soon', type: 'wildcard', status: 301 },
-  { from: '/reader',           to: '/upcoming-soon', type: 'prefix',   status: 301 },
-  { from: '/reader/*',         to: '/upcoming-soon', type: 'wildcard', status: 301 },
-  { from: '/novel',            to: '/upcoming-soon', type: 'prefix',   status: 301 },
-  { from: '/novel/*',          to: '/upcoming-soon', type: 'wildcard', status: 301 },
   { from: '/token',            to: '/upcoming-soon', type: 'prefix',   status: 301 },
   { from: '/token/*',          to: '/upcoming-soon', type: 'wildcard', status: 301 },
-  { from: '/app/reader',       to: '/upcoming-soon', type: 'exact',    status: 301 },
-  { from: '/app/novel',        to: '/upcoming-soon', type: 'exact',    status: 301 },
 ];
 
 /**

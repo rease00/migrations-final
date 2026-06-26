@@ -6,8 +6,6 @@
  */
 
 export interface EmailConfig {
-  /** Resend API key — required for sending. */
-  resendApiKey: string;
   /** "From" email address shown to recipients. */
   fromEmail: string;
   /** "From" display name. */
@@ -30,7 +28,6 @@ export function getEmailConfig(env?: Record<string, string | undefined>): EmailC
   const e = env || (typeof process !== 'undefined' ? process.env : {}) as Record<string, string | undefined>;
 
   return {
-    resendApiKey: String(e.RESEND_API_KEY || '').trim(),
     fromEmail: String(e.EMAIL_FROM || 'noreply@v-flow-ai.com').trim(),
     fromName: String(e.EMAIL_FROM_NAME || 'V-Flow AI').trim(),
     replyTo: String(e.EMAIL_REPLY_TO || 'support@v-flow-ai.com').trim(),
@@ -40,10 +37,4 @@ export function getEmailConfig(env?: Record<string, string | undefined>): EmailC
   };
 }
 
-/**
- * Build the canonical "From" header string.
- * Example: "V-Flow AI <noreply@v-flow-ai.com>"
- */
-export function buildFromHeader(config: EmailConfig): string {
-  return `${config.fromName} <${config.fromEmail}>`;
-}
+

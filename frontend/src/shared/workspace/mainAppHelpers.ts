@@ -5,9 +5,8 @@ import { getPlanConfig } from '@/shared/plans';
 
 export const PRIME_ACCESS_LOCK_MESSAGE = 'Prime is available on paid subscriptions or with paid token balance.';
 
-export const normalizePlanToken = (planName: unknown): 'free' | 'launcher' | 'starter' | 'creator' | 'pro' | 'scale' => {
+export const normalizePlanToken = (planName: unknown): 'free' | 'starter' | 'creator' | 'pro' | 'scale' => {
   const token = String(planName || '').trim().toLowerCase();
-  if (token === 'launch' || token === 'launcher') return 'launcher';
   if (token === 'starter') return 'starter';
   if (token === 'creator') return 'creator';
   if (token === 'pro') return 'pro';
@@ -22,7 +21,7 @@ export const resolveTokenPackDiscountPercent = (
   if (Number.isFinite(entitlementDiscount) && entitlementDiscount > 0) {
     return Math.max(0, Math.round(entitlementDiscount));
   }
-  if (planToken === 'launcher') return 0;
+
   if (planToken === 'starter') return 5;
   if (planToken === 'creator') return 5;
   if (planToken === 'pro') return 10;

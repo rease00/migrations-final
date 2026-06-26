@@ -5,7 +5,7 @@ import { decodeBase64 } from '../bytes'
 import { getTursoClient } from '@/shared/db/client'
 import type { Client } from '@libsql/client/web'
 import { TTS_STORAGE_DURATION_DAYS, retryWithBackoff } from '../../lib/r2-native'
-import { studioAudioKey, novelAudioKey } from '@/shared/r2Keys'
+import { studioAudioKey } from '@/shared/r2Keys'
 import { ttsJobCacheKey } from '@/shared/cacheKeys'
 import { createLogger } from '../observability/logger'
 import { createAnalytics } from '../observability/analytics'
@@ -38,7 +38,7 @@ async function fetchWithTimeout(url: string, opts: RequestInit & { timeoutMs?: n
 }
 
 interface JobPayload {
-  type: 'tts:batch' | 'novel:import' | 'billing:webhook' | 'studio:cleanup' | 'watermark:apply'
+  type: 'tts:batch' | 'billing:webhook' | 'studio:cleanup' | 'watermark:apply'
   uid: string
   payload: Record<string, unknown>
   createdAt: string
@@ -214,6 +214,20 @@ async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, en
     }),
     `handleTtsBatch:put:${r2Key}`,
   )
+  // Record in synthetic content registry (EU AI Act Art. 50 traceability)
+  try {
+    const db = getTursoClient()
+    const crypto = await import('node:crypto')
+    const textHash = crypto.createHash('sha256').update(text).digest('hex')
+    await db.execute({
+      sql: `INSERT INTO content_registry (id, user_id, engine, model_version, input_text_hash, voice_id, audio_r2_key, generation_id, watermark_content_id, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO NOTHING`,
+      args: [wmPayload.contentId, job.uid, 'PRIME', wmPayload.modelVersion, textHash, voice, r2Key, genId, wmPayload.contentId, now],
+    })
+  } catch {
+    // Non-blocking — registry insert must never fail the TTS generation
+  }
   // Persist the user-facing job state (PENDING -> COMPLETED) so the UI
   // polling endpoint can return the audio + any safety warning.
   await writeUserJobCache(env, job.uid, jobId, {
@@ -224,54 +238,6 @@ async function handleTtsBatch(job: JobPayload, router: MultiProjectTtsRouter, en
     payload: job.payload,
     createdAt: job.createdAt,
   })
-}
-
-async function handleNovelImport(job: JobPayload, router: MultiProjectTtsRouter, env: any): Promise<void> {
-  const bookId = String(job.payload.bookId || '')
-  const chapterId = String(job.payload.chapterId || '')
-  const text = String(job.payload.text || '')
-  if (!bookId || !chapterId || !text) throw new Error('novel:import requires bookId, chapterId, text')
-  const route = await router.getOptimalRoute('STANDARD')
-  const token = await router.getAccessToken(route.saJson, `vertex:token:${route.projectIdx}`)
-  const body = {
-    contents: [{ role: 'user', parts: [{ text }] }],
-    generationConfig: {
-      responseModalities: ['AUDIO'],
-      speechConfig: {
-        voiceConfig: { prebuiltVoiceConfig: { voiceName: String(job.payload.voice || 'Kore') } },
-      },
-    },
-    // GCP NATIVE SAFETY FILTER — same threshold as the studio path. Novel
-    // imports can be very long, so a single banned phrase in chapter 30
-    // would otherwise burn the whole book's Vertex quota. Safety runs at
-    // the model level on the FULL input.
-    safetySettings: buildTtsSafetySettings(env as Record<string, string | undefined>),
-  }
-  const res = await fetchWithTimeout(route.endpoint, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    timeoutMs: 60_000,
-  })
-  if (!res.ok) {
-    const errText = await res.text().catch(() => `${res.status}`)
-    throw new Error(`Novel TTS failed (${res.status}): ${errText}`)
-  }
-  const data = await res.json()
-  // Apply the same safety verdict / soft-warning handling as the studio path.
-  assertVertexNotBlocked(data as any)
-  const audio = extractVertexAudio(data as any)
-  if (!audio) throw new Error('Novel TTS returned empty audio')
-  const audioBuf = decodeBase64(audio.data)
-  const audioKey = novelAudioKey(job.uid, bookId, chapterId)
-  const expiresAt = new Date(Date.now() + TTS_STORAGE_DURATION_DAYS * 24 * 60 * 60 * 1000).toISOString()
-  await retryWithBackoff(
-    () => env.AUDIO_BUCKET.put(audioKey, audioBuf, {
-      httpMetadata: { contentType: 'audio/wav' },
-      customMetadata: { uid: job.uid, bookId, chapterId, createdAt: new Date().toISOString(), expiresAt },
-    }),
-    `handleNovelImport:put:${audioKey}`,
-  )
 }
 
 async function handleBillingWebhook(job: JobPayload, env: any): Promise<void> {
@@ -321,11 +287,6 @@ export async function handleTtsQueue(batch: any, env: any): Promise<void> {
           await handleTtsBatch(job, router, env)
           break
         }
-        case 'novel:import': {
-          if (!router) throw new Error('Vertex AI TTS not configured')
-          await handleNovelImport(job, router, env)
-          break
-        }
         case 'billing:webhook': {
           await handleBillingWebhook(job, env)
           break
@@ -368,6 +329,21 @@ export async function handleTtsQueue(batch: any, env: any): Promise<void> {
             }),
             `watermark:apply:put:${audioKey}`,
           )
+          // Record in synthetic content registry for retroactive watermarking
+          try {
+            const inputText = String(job.payload.text || '')
+            const crypto = await import('node:crypto')
+            const textHash = crypto.createHash('sha256').update(inputText).digest('hex')
+            const db = getTursoClient()
+            await db.execute({
+              sql: `INSERT INTO content_registry (id, user_id, engine, model_version, input_text_hash, voice_id, audio_r2_key, generation_id, watermark_content_id, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO NOTHING`,
+              args: [wmPayload.contentId, job.uid, 'PRIME', wmPayload.modelVersion, textHash, voice, audioKey, genId, wmPayload.contentId, Date.now()],
+            })
+          } catch {
+            // Non-blocking — registry insert must never fail the watermark operation
+          }
           break
         }
         default: {

@@ -7,6 +7,9 @@ import {
   redeemCoupon,
   resumeBillingSubscription,
   startVcTokenPackCheckout as startVcTokenPackCheckoutSession,
+  createBillingSubscription,
+  pauseBillingSubscription,
+  fetchSubscriptionStatus,
   type BillingCheckoutLaunch,
   type BillingSubscriptionActionResult,
   type RazorpayCheckoutOptions,
@@ -280,6 +283,18 @@ export const useBillingActions = ({ baseUrl, returnPath = BILLING_PUBLIC_PATH }:
     return resumeBillingSubscription(baseUrl);
   }, [baseUrl]);
 
+  const startSubscription = useCallback(async (planKey: string, totalCount?: number): Promise<BillingSubscriptionActionResult> => {
+    return createBillingSubscription(planKey, baseUrl, { totalCount });
+  }, [baseUrl]);
+
+  const pauseRecurringSubscription = useCallback(async (): Promise<BillingSubscriptionActionResult> => {
+    return pauseBillingSubscription(baseUrl);
+  }, [baseUrl]);
+
+  const checkSubscriptionStatus = useCallback(async (): Promise<BillingSubscriptionActionResult & { subscription?: Record<string, any> | null }> => {
+    return fetchSubscriptionStatus(baseUrl);
+  }, [baseUrl]);
+
   const redeemWalletCoupon = useCallback(async (code: string) => {
     return redeemCoupon(code, baseUrl);
   }, [baseUrl]);
@@ -293,6 +308,9 @@ export const useBillingActions = ({ baseUrl, returnPath = BILLING_PUBLIC_PATH }:
     startRazorpayCheckout,
     cancelRecurringSubscription,
     resumeRecurringSubscription,
+    startSubscription,
+    pauseRecurringSubscription,
+    checkSubscriptionStatus,
     redeemWalletCoupon,
   };
 };

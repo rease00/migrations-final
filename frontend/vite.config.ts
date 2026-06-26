@@ -172,7 +172,6 @@ export default defineConfig(async ({ ssrBuild }) => {
       'drizzle-orm',
       'kysely',
       'better-auth',
-      'stripe',
       '@sentry/node',
       'google-auth-library',
       'nodemailer',

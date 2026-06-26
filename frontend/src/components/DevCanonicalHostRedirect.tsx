@@ -5,7 +5,7 @@ const DEV_LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', '0.0.0.0']);
 export const DevCanonicalHostRedirect: React.FC = () => {
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (process.env.NODE_ENV !== 'development') return;
+    if ((process.env.NODE_ENV as string) !== 'development') return;
     const currentHost = String(window.location.hostname || '').trim().toLowerCase();
     if (!DEV_LOOPBACK_HOSTS.has(currentHost)) return;
 

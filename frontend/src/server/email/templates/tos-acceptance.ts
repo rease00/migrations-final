@@ -182,7 +182,7 @@ export function renderTosAcceptanceEmail(data: TosAcceptanceData): { subject: st
             <td style="padding:0 32px 32px 32px;">
               <p style="margin:0;font-size:11px;color:#475569;text-align:center;line-height:1.6;">
                 This is an automated record of your Terms of Service acceptance. 
-                Keep this email for your records. For legal inquiries, contact legal@v-flow-ai.com.
+                Keep this email for your records. For inquiries, contact support@v-flow-ai.com.
               </p>
             </td>
           </tr>

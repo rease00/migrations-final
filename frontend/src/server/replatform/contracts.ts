@@ -30,7 +30,7 @@ export const REPLATFORM_CONTRACT_DOMAINS: ReplatformContractDomain[] = [
     notes: [
       'Billing account summary, checkout, portal, subscription, token-pack, wallet conversion, and webhook routes now have native Next.js handlers.',
       'The compatibility proxy still covers remaining billing fallbacks and proxy-mode account billing rollouts.',
-      'Stripe and Razorpay server clients should converge behind Next.js routes in the next migration slice.',
+      'Razorpay server clients should converge behind Next.js routes in the next migration slice.',
     ],
   },
   {

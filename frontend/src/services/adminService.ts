@@ -19,3 +19,6 @@ export * from './admin/automation';
 export * from './admin/incidents';
 export * from './admin/flags';
 export * from './admin/moderation';
+export * from './admin/billingOpsAdmin';
+export * from './admin/gstAdmin';
+export * from './admin/systemHealthAdmin';

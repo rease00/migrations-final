@@ -216,7 +216,7 @@ describe('api.v2.admin route handlers', () => {
   describe('Authentication & Authorization', () => {
     it('returns 401 when no session (no Authorization header)', async () => {
       // Mock apiHandler to return 401 for missing user
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest('http://localhost/api/v2/admin'),
         params: {},
@@ -248,7 +248,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest('http://localhost/api/v2/admin/users', 'GET', null, 'Bearer user-token'),
         params: {},
@@ -272,7 +272,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest('http://localhost/api/v2/admin', 'GET', null, 'Bearer admin-token'),
         params: {},
@@ -306,7 +306,7 @@ describe('api.v2.admin route handlers', () => {
       );
       mockQueryRows.mockResolvedValue([]);
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/dashboard/summary',
@@ -339,7 +339,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/dashboard/summary',
@@ -373,7 +373,7 @@ describe('api.v2.admin route handlers', () => {
       );
       mockQueryRows.mockResolvedValue([]);
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest('http://localhost/api/v2/admin/users', 'GET', null, 'Bearer admin-token'),
         params: {},
@@ -422,7 +422,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/users?limit=10&offset=0',
@@ -487,7 +487,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/users?q=alice',
@@ -528,7 +528,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/users/target-uid',
@@ -568,7 +568,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/users/target-uid',
@@ -602,7 +602,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/users/delete-me',
@@ -652,7 +652,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/coupons',
@@ -681,7 +681,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/coupons',
@@ -711,7 +711,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/coupons',
@@ -755,7 +755,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/coupons',
@@ -787,7 +787,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/coupons/nonexistent',
@@ -829,7 +829,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/coupons/cpn-existing',
@@ -870,7 +870,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/audio/analyze',
@@ -911,7 +911,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/actions/reverse-transaction',
@@ -940,7 +940,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/actions/reverse-transaction',
@@ -979,7 +979,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/actions/reverse-transaction',
@@ -1013,7 +1013,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/nonexistent/path',
@@ -1054,7 +1054,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       const res = await loader({
         request: makeRequest(
           'http://localhost/api/v2/admin/actor',
@@ -1095,7 +1095,7 @@ describe('api.v2.admin route handlers', () => {
         },
       );
 
-      const { loader } = await import('../../app/routes/api.v2.admin');
+      const { loader } = await import('../app/routes/api.v2.admin');
       // super_admin should be able to access users (users.read)
       const res = await loader({
         request: makeRequest(

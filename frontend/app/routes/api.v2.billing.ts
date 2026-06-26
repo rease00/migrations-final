@@ -1,29 +1,19 @@
 /**
- * Billing API Routes (REST API only — webhooks moved to dedicated handler)
+ * Billing API Routes (REST API only)
  *
  * ═══════════════════════════════════════════════════════════════════════
- * ACTIVE PAYMENT PROVIDER: Stripe (primary)
- *
- * Razorpay is "in development — NOT active". Razorpay endpoints are kept
- * for reference during migration and will be removed after Razorpay
- * integration is fully verified.
- *
- * Stripe webhooks are handled by the DEDICATED endpoint at:
- *   POST /api/webhook/stripe
- *
- * That file has its OWN loader/action that ONLY handles webhook events,
- * verifies Stripe signature, deduplicates by event ID, and returns 200
- * quickly before processing async.
- *
+ * SOLE PAYMENT PROVIDER: Razorpay
+ * Stripe has been fully removed.
  * ═══════════════════════════════════════════════════════════════════════
  *
- * Webhook forwarding: ./helpers/billingWebhook.ts
+ * Webhook handler:    ./helpers/billingWebhook.ts
  * Shared helpers:     ./helpers/billingHelpers.ts
  */
 import { type ActionFunctionArgs } from "react-router";
 import { safeJsonParse } from "../../src/shared/utils/safeJson";
 import { apiHandler } from "../../src/server/middleware/apiWrapper";
-import { respond, respondError } from "../../src/server/middleware/response";
+import { respond, respondError, ErrorCode } from "../../src/server/middleware/response";
+import { createLogger } from "../../src/server/observability/logger";
 import { getTursoClient } from "@/shared/db/client";
 import {
   getPlanConfig,
@@ -36,25 +26,24 @@ import {
   asPositiveInt,
   currentIso,
   toIso,
-  stripeReq,
   readAccountEntitlements,
   writeAccountEntitlements,
   writeBillingRecord,
   atomicUpdateEntitlementsBalance,
-  ensureStripeCustomer,
-  summarizeSubscription,
-  summarizePaymentMethod,
   normalizePlanKey,
   applyPercentDiscount,
   normalizeOpToken,
-  BILLING_PROVIDER_STRIPE,
+  BILLING_PROVIDER_RAZORPAY,
   BILLING_PLAN_ROWS,
   BILLING_INTRODUCTORY_OFFERS,
   IS_DEV_MOCK,
   readUserProfile,
 } from "./helpers/billingHelpers";
+
+// Razorpay subscription helpers (dynamic import to avoid circular deps)
+const razorpay = () => import("./helpers/razorpayHelpers");
 import { isBillingCheckoutLocked } from "@/shared/billing/checkoutLock";
-import { handleStripeWebhook } from "./helpers/billingWebhook";
+
 import { z } from "zod";
 import { calculateTotalWithFee } from "@/shared/billing/fees";
 import {
@@ -88,50 +77,7 @@ export const loader = apiHandler(async (request, user, _params, ctx) => {
         ? null
         : BILLING_PLAN_ROWS.find((r) => r.key === planKey);
     const planName = planKey === "free" ? "Free" : planRow?.name || planKey;
-    // Stripe is the active primary provider — STRIPE_SECRET_KEY presence gates readiness.
-    const stripeReady = Boolean(
-      (ctx.env as Record<string, unknown>).STRIPE_SECRET_KEY,
-    );
-    const customerId = asString(entitlements.stripeCustomerId);
     const subscriptionId = asString(entitlements.subscriptionId);
-
-    let subscription: Record<string, unknown> | null = null;
-    let invoices: Array<Record<string, unknown>> = [];
-    let paymentMethod: Record<string, unknown> | null = null;
-
-    // FIXNEW-20: Parallelize invoices + subscription calls (600-1200ms → ~300-500ms)
-    if (stripeReady && (customerId || subscriptionId)) {
-      const [invoiceResult, subResult] = await Promise.all([
-        customerId
-          ? stripeReq<{ data?: Array<Record<string, unknown>> }>(
-              "GET",
-              `/invoices?customer=${encodeURIComponent(customerId)}&limit=10`,
-            )
-          : Promise.resolve(null),
-        subscriptionId
-          ? stripeReq<Record<string, unknown>>(
-              "GET",
-              `/subscriptions/${encodeURIComponent(subscriptionId)}`,
-            )
-          : Promise.resolve(null),
-      ]);
-      invoices = invoiceResult?.data
-        ? Array.isArray(invoiceResult.data)
-          ? invoiceResult.data
-          : []
-        : [];
-      subscription = subResult;
-    }
-    // Payment method depends on subscription result (needs default_payment_method)
-    const defaultPaymentMethodId = asString(
-      (subscription?.default_payment_method as string) || "",
-    );
-    if (stripeReady && defaultPaymentMethodId) {
-      paymentMethod = await stripeReq<Record<string, unknown>>(
-        "GET",
-        `/payment_methods/${encodeURIComponent(defaultPaymentMethodId)}`,
-      );
-    }
 
     return respond({
       generatedAt: currentIso(),
@@ -166,7 +112,7 @@ export const loader = apiHandler(async (request, user, _params, ctx) => {
           firstCycleInr: planRow?.firstCycleInr || 0,
           recurringInr: planRow?.recurringInr || 0,
           discountPercent:
-            planRow && planRow.firstCycleInr > 0 && planRow.key !== "launcher"
+            planRow && planRow.firstCycleInr > 0
               ? Math.max(
                   0,
                   Math.round(
@@ -185,94 +131,50 @@ export const loader = apiHandler(async (request, user, _params, ctx) => {
         ),
       },
       billing: {
-        provider: BILLING_PROVIDER_STRIPE,
-        hasBillingManagement: stripeReady,
-        stripeReady,
-        hasPortalAccess: stripeReady && Boolean(customerId),
-        paymentGateway: BILLING_PROVIDER_STRIPE,
-        stripeCustomerId: customerId || null,
+        provider: "razorpay",
+        hasBillingManagement: Boolean(subscriptionId),
+        hasPortalAccess: false,
+        paymentGateway: "razorpay",
         subscriptionId: subscriptionId || null,
-        customerId: customerId || null,
+        customerId: null,
         billingCountry: asString(entitlements.billingCountry) || null,
         currencyMode: asString(entitlements.currencyMode) || null,
       },
-      subscription: summarizeSubscription(subscription),
-      paymentMethod: summarizePaymentMethod(paymentMethod),
+      subscription: null,
+      paymentMethod: null,
       tokenPack: {
         discountPercent: asPositiveInt(entitlements.tokenPackDiscountPercent),
       },
-      invoices: invoices.map((inv: Record<string, unknown>) => ({
-        id: asString(inv.id),
-        number: asString(inv.number) || null,
-        status: asString(inv.status) || "open",
-        description: asString(inv.description) || null,
-        currency: asString(inv.currency || "inr").toUpperCase(),
-        amountDueMinor: asPositiveInt(inv.amount_due),
-        amountPaidMinor: asPositiveInt(inv.amount_paid),
-        amountRemainingMinor: asPositiveInt(inv.amount_remaining),
-        createdAt: toIso(inv.created),
-        dueAt: toIso(inv.due_date),
-        paidAt: toIso(
-          inv.status_transitions && typeof inv.status_transitions === "object"
-            ? (inv.status_transitions as Record<string, unknown>).paid_at
-            : null,
-        ),
-        periodStart: toIso(inv.period_start),
-        periodEnd: toIso(inv.period_end),
-        hostedInvoiceUrl: asString(inv.hosted_invoice_url) || null,
-        invoicePdf: asString(inv.invoice_pdf) || null,
-        billingReason: asString(inv.billing_reason) || null,
-      })),
-      warnings: stripeReady
-        ? []
-        : ["Stripe billing is not configured in this environment."],
+      invoices: [],
+      warnings: [],
     });
   }
 
   return respondError("Not Found", 404, undefined, ErrorCode.NOT_FOUND);
-}, { rateLimitType: "api" });
+}, {});
 
 export const action = async (args: ActionFunctionArgs) => {
   const url = new URL(args.request.url);
   const normalizedPath = url.pathname.replace(/\/$/, "");
 
-  // 1. Webhooks — DEPRECATED ROUTES
+  // 1. Webhooks — consolidated handler
   // ═════════════════════════════════════════════════════════════════════
-  // Webhooks are now handled by dedicated endpoints for reliability.
-  // These backward-compat routes will be removed after migration.
-  //
-  //   Stripe webhook:  POST /api/webhook/stripe    (api.webhook.stripe.ts)
-  //   Razorpay webhook: POST /api/v2/billing/razorpay/webhook  (legacy)
+  // All webhook traffic routes to billingWebhook.ts which handles
+  // Razorpay events: payments, subscriptions, refunds.
   // ═════════════════════════════════════════════════════════════════════
 
-  // 1a. Razorpay webhook (legacy — kept for Razorpay migration reference)
-  if (normalizedPath.endsWith("/v2/billing/razorpay/webhook")) {
+  // 1. Razorpay webhook — consolidated handler in billingWebhook.ts
+  if (normalizedPath.endsWith("/v2/billing/razorpay/webhook") || normalizedPath.endsWith("/v2/billing/webhook")) {
     const handler = apiHandler(
       async (request, _user, _params, ctx) => {
-        const { handleRazorpayWebhook } = await import("./helpers/razorpayWebhook");
+        const { handleRazorpayWebhook } = await import("./helpers/billingWebhook");
         return handleRazorpayWebhook(
           request,
-          ctx,
+          ctx.ctx ?? { waitUntil: undefined } as { waitUntil?: (p: Promise<unknown>) => void },
           ctx.env as Record<string, string | undefined>,
         );
       },
-      { bypassAuth: true, rateLimitType: "api" },
-    );
-    return handler(args);
-  }
-
-  // 1b. Stripe webhook (legacy — delegates to dedicated handler)
-  //     ⚠️ Migrate Stripe Dashboard endpoint to POST /api/webhook/stripe
-  if (normalizedPath.endsWith("/v2/billing/webhook")) {
-    const handler = apiHandler(
-      async (request, _user, _params, ctx) => {
-        return handleStripeWebhook(
-          request,
-          ctx,
-          ctx.env as Record<string, string | undefined>,
-        );
-      },
-      { bypassAuth: true, rateLimitType: "api" },
+      { bypassAuth: true },
     );
     return handler(args);
   }
@@ -289,212 +191,296 @@ export const action = async (args: ActionFunctionArgs) => {
       return respondError("Billing checkout is temporarily paused.", 503, { errorCode: "CHECKOUT_LOCKED" }, ErrorCode.PAYMENT_REQUIRED);
     }
 
-    // A. /checkout-session
-    if (normalizedPath.endsWith("/v2/billing/checkout-session")) {
-      const body = await parseJsonBody(request, CheckoutSessionSchema);
+    // ── Razorpay Subscription Management ─────────────────────────────
+    // NOTE: These routes replace the legacy Stripe subscription routes.
+    // They use the billing_subscriptions table (defined in schema.ts) and
+    // razorpayHelpers for all Razorpay API interactions.
+
+    // E1. /subscription/create — Create a new Razorpay subscription
+    if (normalizedPath.endsWith("/v2/billing/subscription/create")) {
+      const body = await parseJsonBody(request, z.object({
+        planKey: z.string().min(1).max(50),
+        totalCount: z.number().int().positive().optional().default(24),
+        couponCode: z.string().max(50).optional(),
+      }));
       const planKey = normalizePlanKey(body.planKey);
       if (planKey === "free") {
-        return respondError("Unknown billing plan.", 400, undefined, ErrorCode.VALIDATION_ERROR);
+        return respondError("Cannot create subscription for free plan.", 400, undefined, ErrorCode.VALIDATION_ERROR);
       }
       const plan = BILLING_PLAN_ROWS.find((r) => r.key === planKey);
       if (!plan) {
         return respondError("Unknown billing plan.", 400, undefined, ErrorCode.VALIDATION_ERROR);
       }
 
-      // Coupon stack overflow protection:
-      // - Max 1 coupon per checkout (enforced by couponCode being a single string)
-      // - Max 50% total discount (checked below)
-      const requestedCouponCode = asString(body.couponCode);
-      if (requestedCouponCode) {
-        const couponResult = await db.execute({
-          sql: "SELECT payload_json FROM billing_coupons WHERE code = ? LIMIT 1",
-          args: [asUpper(requestedCouponCode)],
+      const rp = await razorpay();
+      const now = Date.now();
+
+      let razorpaySub: Awaited<ReturnType<typeof rp.createRazorpaySubscription>> | undefined;
+
+      try {
+        await db.execute("BEGIN");
+
+        // Create subscription in Razorpay
+        razorpaySub = await rp.createRazorpaySubscription(
+          planKey,
+          user.uid,
+          ctx.env as Record<string, string | undefined>,
+          { totalCount: body.totalCount },
+        );
+        const razorpaySubId = asString(razorpaySub.id);
+        if (!razorpaySubId) {
+          throw new Error("Razorpay did not return a subscription ID.");
+        }
+
+        // Store subscription in local billing_subscriptions table
+        const shortUrl = asString(razorpaySub.short_url);
+        await db.execute({
+          sql: `INSERT INTO billing_subscriptions (id, uid, plan_key, status, razorpay_customer_id,
+                 total_count, paid_count, failed_count, cancel_at_period_end, metadata_json, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                 plan_key = excluded.plan_key,
+                 status = excluded.status,
+                 updated_at = excluded.updated_at`,
+          args: [
+            razorpaySubId,
+            user.uid,
+            planKey,
+            asString(razorpaySub.status) || "created",
+            asString(razorpaySub.customer_id) || null,
+            body.totalCount,
+            JSON.stringify({ shortUrl, planName: plan.name }),
+            now,
+            now,
+          ],
         });
-        const couponRow = couponResult.rows[0] as { payload_json?: string } | undefined;
-        if (couponRow?.payload_json) {
-          const coupon = safeJsonParse(couponRow.payload_json, {}) as Record<string, unknown>;
-          const couponDiscountPercent = asPositiveInt(coupon.discountPercent || coupon.discount_percent, 0);
-          if (couponDiscountPercent >= 50) {
-            return respondError("Coupon discount exceeds maximum allowed (50%).", 400, undefined, ErrorCode.VALIDATION_ERROR);
-          }
+
+        // Update account entitlements
+        const current = await readAccountEntitlements(db, user.uid);
+        await writeAccountEntitlements(db, user.uid, {
+          ...current,
+          uid: user.uid,
+          plan: plan.name,
+          status: "active",
+          monthlyVfLimit: plan.vfCredits || 10_000,
+          subscriptionId: razorpaySubId,
+          earlyAccess: getPlanConfig(planKey).earlyAccess || false,
+          updatedAt: new Date().toISOString(),
+        }, new Date().toISOString());
+
+        await db.execute("COMMIT");
+      } catch (error: any) {
+        await db.execute("ROLLBACK");
+        return respondError(error.message || "Failed to create subscription.", 400, undefined, ErrorCode.PAYMENT_REQUIRED);
+      }
+
+      return respond({
+        provider: BILLING_PROVIDER_RAZORPAY,
+        kind: "subscription",
+        subscriptionId: asString(razorpaySub?.id),
+        shortUrl: asString(razorpaySub?.short_url),
+        status: asString(razorpaySub?.status),
+      });
+    }
+
+    // E2. /subscription/cancel — Cancel a Razorpay subscription
+    if (normalizedPath.endsWith("/v2/billing/subscription/cancel")) {
+      // First try to find subscription in billing_subscriptions table
+      const subResult = await db.execute({
+        sql: "SELECT id FROM billing_subscriptions WHERE uid = ? AND status IN ('active', 'created', 'authenticated') ORDER BY created_at DESC LIMIT 1",
+        args: [user.uid],
+      });
+      const subRow = subResult.rows[0] as { id?: string } | undefined;
+      const subscriptionId = asString(subRow?.id);
+
+      if (!subscriptionId) {
+        // Fallback: check account_entitlements for legacy subscriptionId
+        const entitlements = await readAccountEntitlements(db, user.uid);
+        const legacyId = asString(entitlements.subscriptionId);
+        if (!legacyId) {
+          return respondError("No active subscription found.", 400, undefined, ErrorCode.NOT_FOUND);
+        }
+        // If found in legacy, use that
+        try {
+          const rp = await razorpay();
+          await rp.cancelRazorpaySubscription(legacyId, false, ctx.env as Record<string, string | undefined>);
+        } catch (err: any) {
+          return respondError(err.message || "Failed to cancel subscription.", 400);
+        }
+        const now = currentIso();
+        const current = await readAccountEntitlements(db, user.uid);
+        await writeAccountEntitlements(db, user.uid, {
+          ...current,
+          uid: user.uid,
+          status: "canceled",
+          updatedAt: now,
+        }, now);
+        return respond({
+          provider: BILLING_PROVIDER_RAZORPAY,
+          message: "Subscription cancelled (legacy).",
+        });
+      }
+
+      try {
+        const rp = await razorpay();
+        await rp.cancelRazorpaySubscription(subscriptionId, false, ctx.env as Record<string, string | undefined>);
+
+        const now = Date.now();
+        await db.execute({
+          sql: "UPDATE billing_subscriptions SET status = ?, cancel_at_period_end = 1, updated_at = ? WHERE id = ?",
+          args: ["cancelled", now, subscriptionId],
+        });
+
+        // Update entitlements
+        const isoNow = new Date(now).toISOString();
+        const current = await readAccountEntitlements(db, user.uid);
+        await writeAccountEntitlements(db, user.uid, {
+          ...current,
+          uid: user.uid,
+          status: "canceled",
+          updatedAt: isoNow,
+        }, isoNow);
+      } catch (error: any) {
+        return respondError(error.message || "Failed to cancel subscription.", 400, undefined, ErrorCode.PAYMENT_REQUIRED);
+      }
+
+      return respond({
+        provider: BILLING_PROVIDER_RAZORPAY,
+        message: "Subscription cancelled.",
+      });
+    }
+
+    // E3. /subscription/pause — Pause a Razorpay subscription
+    if (normalizedPath.endsWith("/v2/billing/subscription/pause")) {
+      const subResult = await db.execute({
+        sql: "SELECT id FROM billing_subscriptions WHERE uid = ? AND status = 'active' ORDER BY created_at DESC LIMIT 1",
+        args: [user.uid],
+      });
+      const subRow = subResult.rows[0] as { id?: string } | undefined;
+      const subscriptionId = asString(subRow?.id);
+      if (!subscriptionId) {
+        return respondError("No active subscription found.", 400, undefined, ErrorCode.NOT_FOUND);
+      }
+
+      try {
+        const rp = await razorpay();
+        await rp.pauseRazorpaySubscription(subscriptionId, ctx.env as Record<string, string | undefined>);
+
+        const now = Date.now();
+        await db.execute({
+          sql: "UPDATE billing_subscriptions SET status = ?, updated_at = ? WHERE id = ?",
+          args: ["paused", now, subscriptionId],
+        });
+      } catch (error: any) {
+        return respondError(error.message || "Failed to pause subscription.", 400, undefined, ErrorCode.PAYMENT_REQUIRED);
+      }
+
+      return respond({
+        provider: BILLING_PROVIDER_RAZORPAY,
+        message: "Subscription paused.",
+      });
+    }
+
+    // E4. /subscription/resume — Resume a paused Razorpay subscription
+    if (normalizedPath.endsWith("/v2/billing/subscription/resume")) {
+      const subResult = await db.execute({
+        sql: "SELECT id FROM billing_subscriptions WHERE uid = ? AND status = 'paused' ORDER BY created_at DESC LIMIT 1",
+        args: [user.uid],
+      });
+      const subRow = subResult.rows[0] as { id?: string } | undefined;
+      const subscriptionId = asString(subRow?.id);
+      if (!subscriptionId) {
+        return respondError("No paused subscription found.", 400, undefined, ErrorCode.NOT_FOUND);
+      }
+
+      try {
+        const rp = await razorpay();
+        await rp.resumeRazorpaySubscription(subscriptionId, ctx.env as Record<string, string | undefined>);
+
+        const now = Date.now();
+        await db.execute({
+          sql: "UPDATE billing_subscriptions SET status = ?, updated_at = ? WHERE id = ?",
+          args: ["active", now, subscriptionId],
+        });
+      } catch (error: any) {
+        return respondError(error.message || "Failed to resume subscription.", 400, undefined, ErrorCode.PAYMENT_REQUIRED);
+      }
+
+      return respond({
+        provider: BILLING_PROVIDER_RAZORPAY,
+        message: "Subscription resumed.",
+      });
+    }
+
+    // E5. /subscription/status — Get subscription status
+    if (normalizedPath.endsWith("/v2/billing/subscription/status")) {
+      const subResult = await db.execute({
+        sql: `SELECT id, uid, plan_key, status, razorpay_customer_id,
+                     current_period_start, current_period_end,
+                     total_count, paid_count, failed_count,
+                     cancel_at_period_end, metadata_json,
+                     created_at, updated_at
+              FROM billing_subscriptions
+              WHERE uid = ?
+              ORDER BY created_at DESC
+              LIMIT 1`,
+        args: [user.uid],
+      });
+      const subRow = subResult.rows[0] as Record<string, unknown> | undefined;
+
+      if (!subRow) {
+        // Fallback: check account_entitlements for legacy subscription
+        const entitlements = await readAccountEntitlements(db, user.uid);
+        const legacyId = asString(entitlements.subscriptionId);
+        if (!legacyId) {
+          return respond({
+            provider: BILLING_PROVIDER_RAZORPAY,
+            subscription: null,
+          });
+        }
+
+        // Fetch from Razorpay API
+        try {
+          const rp = await razorpay();
+          const razorpaySub = await rp.getRazorpaySubscription(legacyId, ctx.env as Record<string, string | undefined>);
+          return respond({
+            provider: BILLING_PROVIDER_RAZORPAY,
+            subscription: {
+              id: legacyId,
+              status: asString(razorpaySub.status),
+              planKey: asString(razorpaySub.plan_id),
+              currentPeriodStart: asPositiveInt(razorpaySub.current_start),
+              currentPeriodEnd: asPositiveInt(razorpaySub.current_end),
+              totalCount: asPositiveInt(razorpaySub.total_count),
+              paidCount: asPositiveInt(razorpaySub.paid_count),
+              cancelAtPeriodEnd: asPositiveInt(razorpaySub.cancel_at_period_end),
+            },
+          });
+        } catch {
+          return respond({
+            provider: BILLING_PROVIDER_RAZORPAY,
+            subscription: null,
+          });
         }
       }
 
-      const customer = await ensureStripeCustomer(db, {
-        uid: user.uid,
-        email: user.email,
-      });
-      const session = await stripeReq<{ id: string; url: string }>(
-        "POST",
-        "/checkout/sessions",
-        {
-          idempotencyKey:
-            asString(request.headers.get("idempotency-key")) || undefined,
-          form: {
-            mode: "subscription",
-            customer,
-            success_url: asString(body.successUrl),
-            cancel_url: asString(body.cancelUrl),
-            client_reference_id: user.uid,
-            allow_promotion_codes: "true",
-            metadata: {
-              uid: user.uid,
-              planKey,
-              requestedCouponCode,
-              billingKind: "subscription",
-            },
-            subscription_data: {
-              metadata: {
-                uid: user.uid,
-                userId: asString(user.uid),
-                planKey,
-                billingKind: "subscription",
-              },
-            },
-            line_items: [
-              {
-                quantity: 1,
-                price_data: {
-                  currency: "inr",
-                  unit_amount: Math.round(plan.firstCycleInr * 100),
-                  recurring: { interval: "month" },
-                  product_data: {
-                    name: `V-Flow AI ${plan.name}`,
-                    metadata: {
-                      uid: user.uid,
-                      planKey,
-                      billingKind: "subscription",
-                    },
-                  },
-                },
-              },
-            ],
-          },
-        },
-      );
-
       return respond({
-        provider: BILLING_PROVIDER_STRIPE,
-        kind: "redirect",
-        redirectUrl: asString(session.url),
-        sessionId: asString(session.id),
-      });
-    }
-
-    // B. /portal-session
-    if (normalizedPath.endsWith("/v2/billing/portal-session")) {
-      const body = await parseJsonBody(request, PortalSessionSchema);
-      const customer = await ensureStripeCustomer(db, {
-        uid: user.uid,
-        email: user.email,
-      });
-      const portalConfig = String(
-        (ctx.env as Record<string, unknown>)
-          .STRIPE_BILLING_PORTAL_CONFIGURATION_ID || "",
-      );
-      const session = await stripeReq<{ url: string }>(
-        "POST",
-        "/billing_portal/sessions",
-        {
-          form: {
-            customer,
-            return_url: body.returnUrl,
-            ...(portalConfig ? { configuration: portalConfig } : {}),
-          },
+        provider: BILLING_PROVIDER_RAZORPAY,
+        subscription: {
+          id: asString(subRow.id),
+          uid: asString(subRow.uid),
+          planKey: asString(subRow.plan_key),
+          status: asString(subRow.status),
+          razorpayCustomerId: asString(subRow.razorpay_customer_id) || null,
+          currentPeriodStart: asPositiveInt(subRow.current_period_start),
+          currentPeriodEnd: asPositiveInt(subRow.current_period_end),
+          totalCount: asPositiveInt(subRow.total_count),
+          paidCount: asPositiveInt(subRow.paid_count),
+          failedCount: asPositiveInt(subRow.failed_count),
+          cancelAtPeriodEnd: asPositiveInt(subRow.cancel_at_period_end),
+          createdAt: asPositiveInt(subRow.created_at),
+          updatedAt: asPositiveInt(subRow.updated_at),
         },
-      );
-
-      return respond({
-        provider: BILLING_PROVIDER_STRIPE,
-        url: asString(session.url),
-      });
-    }
-
-    // C. /subscription/cancel
-    if (normalizedPath.endsWith("/v2/billing/subscription/cancel")) {
-      const entitlements = await readAccountEntitlements(db, user.uid);
-      const subscriptionId = asString(entitlements.subscriptionId);
-      if (!subscriptionId) {
-        return respondError("No active subscription found.", 400, undefined, ErrorCode.NOT_FOUND);
-      }
-
-      const subscription = await stripeReq<Record<string, unknown>>(
-        "POST",
-        `/subscriptions/${encodeURIComponent(subscriptionId)}`,
-        { form: { cancel_at_period_end: "true" } },
-      );
-      const planKey = normalizePlanKey(entitlements.plan);
-      const planRow =
-        planKey === "free"
-          ? null
-          : BILLING_PLAN_ROWS.find((r) => r.key === planKey);
-      const now = currentIso();
-      const current = await readAccountEntitlements(db, user.uid);
-      await writeAccountEntitlements(
-        db,
-        user.uid,
-        {
-          ...current,
-          uid: user.uid,
-          plan: asString(entitlements.plan) || "Free",
-          status: asString(subscription.status) || "active",
-          monthlyVfLimit:
-            planKey === "free" ? 10_000 : planRow?.vfCredits || 10_000,
-          stripeCustomerId: asString(entitlements.stripeCustomerId) || null,
-          subscriptionId,
-          earlyAccess: getPlanConfig(planKey).earlyAccess || false,
-          updatedAt: now,
-        },
-        now,
-      );
-
-      return respond({
-        provider: BILLING_PROVIDER_STRIPE,
-        message: "Subscription cancel scheduled.",
-      });
-    }
-
-    // D. /subscription/resume
-    if (normalizedPath.endsWith("/v2/billing/subscription/resume")) {
-      const entitlements = await readAccountEntitlements(db, user.uid);
-      const subscriptionId = asString(entitlements.subscriptionId);
-      if (!subscriptionId) {
-        return respondError("No active subscription found.", 400, undefined, ErrorCode.NOT_FOUND);
-      }
-
-      const subscription = await stripeReq<Record<string, unknown>>(
-        "POST",
-        `/subscriptions/${encodeURIComponent(subscriptionId)}`,
-        { form: { cancel_at_period_end: "false" } },
-      );
-      const planKey = normalizePlanKey(entitlements.plan);
-      const planRow =
-        planKey === "free"
-          ? null
-          : BILLING_PLAN_ROWS.find((r) => r.key === planKey);
-      const now = currentIso();
-      const current = await readAccountEntitlements(db, user.uid);
-      await writeAccountEntitlements(
-        db,
-        user.uid,
-        {
-          ...current,
-          uid: user.uid,
-          plan: asString(entitlements.plan) || "Free",
-          status: asString(subscription.status) || "active",
-          monthlyVfLimit:
-            planKey === "free" ? 10_000 : planRow?.vfCredits || 10_000,
-          stripeCustomerId: asString(entitlements.stripeCustomerId) || null,
-          subscriptionId,
-          earlyAccess: getPlanConfig(planKey).earlyAccess || false,
-          updatedAt: now,
-        },
-        now,
-      );
-
-      return respond({
-        provider: BILLING_PROVIDER_STRIPE,
-        message: "Subscription resumed.",
       });
     }
 
@@ -707,217 +693,77 @@ export const action = async (args: ActionFunctionArgs) => {
     // G. /token-pack/checkout-session
     if (normalizedPath.endsWith("/v2/billing/token-pack/checkout-session")) {
       const body = await parseJsonBody(request, TokenPackCheckoutSchema);
-      let pack = BILLING_TOKEN_PACK_ROWS.find((r) => r.key === body.pack);
-      let isIntro = false;
-      if (!pack) {
-        pack = BILLING_INTRODUCTORY_OFFERS.find(
-          (r) => r.key === asString(body.pack),
-        );
-        if (pack) {
-          isIntro = true;
-          // Check if user already claimed intro offer
-          const profileResult = await db.execute({
-            sql: "SELECT intro_offer_claimed FROM user_profiles WHERE uid = ? LIMIT 1",
-            args: [user.uid],
-          });
-          const profileRow = profileResult.rows[0] as { intro_offer_claimed?: number } | undefined;
-          if (profileRow?.intro_offer_claimed === 1) {
-            return respondError("Introductory offer already claimed.", 400);
-          }
-        }
-      }
-      if (!pack) {
-        return respondError("Unknown token pack.", 400);
-      }
+      const { razorpayReq } = await import("./helpers/razorpayHelpers");
 
-      const entitlements = await readAccountEntitlements(db, user.uid);
-      const discountPercent = asPositiveInt(
-        entitlements.tokenPackDiscountPercent,
-        0,
-      );
-      const finalAmountInr = applyPercentDiscount(
-        pack.priceInr,
-        discountPercent,
-      );
+      const pack = BILLING_TOKEN_PACK_ROWS.find((r) => r.key === body.pack)
+        || BILLING_INTRODUCTORY_OFFERS.find((r) => r.key === body.pack);
+      if (!pack) return respondError("Unknown token pack", 400, undefined, ErrorCode.VALIDATION_ERROR);
 
-      const customer = await ensureStripeCustomer(db, {
-        uid: user.uid,
-        email: user.email,
-      });
-      const session = await stripeReq<{ id: string; url: string }>(
+      const amount = Math.round(calculateTotalWithFee(pack.priceInr) * 100); // in paise
+      const order = await razorpayReq<{ id: string; amount: number; currency: string }>(
         "POST",
-        "/checkout/sessions",
+        "/orders",
         {
-          idempotencyKey:
-            asString(request.headers.get("idempotency-key")) || undefined,
-          form: {
-            mode: "payment",
-            customer,
-            success_url: asString(body.successUrl),
-            cancel_url: asString(body.cancelUrl),
-            client_reference_id: user.uid,
-            metadata: {
-              uid: user.uid,
-              billingKind: "token-pack",
-              packKey: pack.key,
-              packVf: pack.vf,
-              standardAmountInr: pack.priceInr,
-              finalAmountInr,
-              discountPercent,
-            },
-            line_items: [
-              {
-                quantity: 1,
-                price_data: {
-                  currency: "inr",
-                  unit_amount: Math.round(finalAmountInr * 100),
-                  product_data: {
-                    name: `V-Flow AI ${pack.label} Token Pack`,
-                    metadata: {
-                      uid: user.uid,
-                      billingKind: "token-pack",
-                      packKey: pack.key,
-                      packVf: pack.vf,
-                    },
-                  },
-                },
-              },
-            ],
+          amount,
+          currency: "INR",
+          receipt: `tp_${user.uid.slice(0, 8)}_${Date.now()}`,
+          notes: {
+            uid: user.uid,
+            packKey: pack.key,
+            packVf: pack.vf,
+            billingKind: "token-pack",
           },
         },
+        ctx.env as Record<string, string | undefined>
       );
 
-      // In dev mock mode: immediately credit VF balance (with idempotency protection)
-      if (IS_DEV_MOCK(ctx.env as Record<string, string | undefined>)) {
-        const mockTxnId = `mock_credit:${session.id}:${user.uid}:${pack.key}`;
-        try {
-          await db.execute("BEGIN");
-          // Idempotency check — skip if already credited (prevents double-credit on retry)
-          const existingCredit = await db.execute({
-            sql: "SELECT transaction_id FROM billing_wallet_transactions WHERE transaction_id = ? LIMIT 1",
-            args: [mockTxnId],
-          });
-          if (existingCredit.rows.length === 0) {
-            await atomicUpdateEntitlementsBalance(db, user.uid, {
-              paidVfBalance: pack.vf,
-            });
-            if (isIntro) {
-              await db.execute({
-                sql: "UPDATE user_profiles SET intro_offer_claimed = 1, updated_at = ? WHERE uid = ?",
-                args: [new Date().toISOString(), user.uid],
-              });
-            }
-            await writeBillingRecord(
-              db,
-              "billing_wallet_transactions",
-              "transaction_id",
-              mockTxnId,
-              {
-                uid: user.uid,
-                kind: "mock_credit",
-                bucket: "paidVF",
-                amount: pack.vf,
-                reason: "dev_mock_token_pack",
-                metadata: { sessionId: session.id, packKey: pack.key, isIntro },
-                createdAt: new Date().toISOString(),
-              },
-            );
-          }
-          await db.execute("COMMIT");
-        } catch (error) {
-          await db.execute("ROLLBACK");
-          console.error("Dev mock credit failed (session will still return):", error);
-        }
-      }
-
       return respond({
-        provider: BILLING_PROVIDER_STRIPE,
-        kind: "redirect",
-        redirectUrl: asString(session.url),
-        sessionId: asString(session.id),
+        orderId: order.id,
+        amount: order.amount,
+        currency: order.currency,
+        keyId: (ctx.env as Record<string, unknown>).RAZORPAY_KEY_ID as string,
         packKey: pack.key,
-        packVf: pack.vf,
-        standardAmountInr: pack.priceInr,
-        finalAmountInr,
-        discountPercent,
+        packLabel: pack.label,
+        customerName: user.displayName || user.email,
+        customerEmail: user.email,
       });
     }
 
-    // I. /vc-token-pack/checkout-session
+    // I. /vc-token-pack/checkout-session — Razorpay one-time order
     if (normalizedPath.endsWith("/v2/billing/vc-token-pack/checkout-session")) {
       const body = await parseJsonBody(request, VcTokenPackCheckoutSchema);
+      const { razorpayReq } = await import("./helpers/razorpayHelpers");
+
       const pack = BILLING_VC_PACK_ROWS.find((r) => r.key === body.pack);
-      if (!pack) {
-        return respondError("Unknown VC pack.", 400);
-      }
+      if (!pack) return respondError("Unknown VC token pack", 400, undefined, ErrorCode.VALIDATION_ERROR);
 
-      const entitlements = await readAccountEntitlements(db, user.uid);
-      const discountPercent = asPositiveInt(
-        entitlements.vcTokenPackDiscountPercent,
-        0,
-      );
-      const finalAmountInr = applyPercentDiscount(
-        pack.priceInr,
-        discountPercent,
-      );
-
-      const customer = await ensureStripeCustomer(db, {
-        uid: user.uid,
-        email: user.email,
-      });
-      const session = await stripeReq<{ id: string; url: string }>(
+      const amount = Math.round(calculateTotalWithFee(pack.priceInr) * 100); // in paise
+      const order = await razorpayReq<{ id: string; amount: number; currency: string }>(
         "POST",
-        "/checkout/sessions",
+        "/orders",
         {
-          idempotencyKey:
-            asString(request.headers.get("idempotency-key")) || undefined,
-          form: {
-            mode: "payment",
-            customer,
-            success_url: asString(body.successUrl),
-            cancel_url: asString(body.cancelUrl),
-            client_reference_id: user.uid,
-            metadata: {
-              uid: user.uid,
-              billingKind: "vc-token-pack",
-              packKey: pack.key,
-              packVc: pack.vc,
-              standardAmountInr: pack.priceInr,
-              finalAmountInr,
-              discountPercent,
-            },
-            line_items: [
-              {
-                quantity: 1,
-                price_data: {
-                  currency: "inr",
-                  unit_amount: Math.round(finalAmountInr * 100),
-                  product_data: {
-                    name: `V-Flow AI ${pack.label} VC Pack`,
-                    metadata: {
-                      uid: user.uid,
-                      billingKind: "vc-token-pack",
-                      packKey: pack.key,
-                      packVc: pack.vc,
-                    },
-                  },
-                },
-              },
-            ],
+          amount,
+          currency: "INR",
+          receipt: `vc_${user.uid.slice(0, 8)}_${Date.now()}`,
+          notes: {
+            uid: user.uid,
+            packKey: pack.key,
+            packVc: pack.vc,
+            billingKind: "vc-token-pack",
           },
         },
+        ctx.env as Record<string, string | undefined>
       );
 
       return respond({
-        provider: BILLING_PROVIDER_STRIPE,
-        kind: "redirect",
-        redirectUrl: asString(session.url),
-        sessionId: asString(session.id),
+        orderId: order.id,
+        amount: order.amount,
+        currency: order.currency,
+        keyId: (ctx.env as Record<string, unknown>).RAZORPAY_KEY_ID as string,
         packKey: pack.key,
-        packVc: pack.vc,
-        standardAmountInr: pack.priceInr,
-        finalAmountInr,
-        discountPercent,
+        packLabel: pack.label,
+        customerName: user.displayName || user.email,
+        customerEmail: user.email,
       });
     }
 
@@ -962,8 +808,90 @@ export const action = async (args: ActionFunctionArgs) => {
       });
     }
 
+    // K. /refund/request — Credit-first refund request intake
+    // ═══════════════════════════════════════════════════════════════════
+    // This endpoint classifies the refund request and applies the
+    // credit-first resolution (VF credits, not cash) per policy.
+    // Cash refunds (Razorpay API) are used ONLY for EU 14-day withdrawal
+    // or other legally-mandated refunds.
+    // ═══════════════════════════════════════════════════════════════════
+    if (normalizedPath.endsWith("/v2/billing/refund/request")) {
+      const body = await parseJsonBody(request, z.object({
+        paymentId: z.string().min(1),
+        reason: z.string().min(1).max(2000),
+        notes: z.string().max(2000).optional(),
+      }));
+
+      const { classifyRefundRequest, executeRefundDecision, getRefundPolicySummary } = await import(
+        "../../src/server/services/billing/refundService"
+      );
+
+      // Look up the payment from billing_invoices
+      const invoiceResult = await db.execute({
+        sql: "SELECT * FROM billing_invoices WHERE payment_id = ? AND uid = ? LIMIT 1",
+        args: [body.paymentId, user.uid],
+      });
+      const invoice = invoiceResult.rows[0] as Record<string, unknown> | undefined;
+
+      if (!invoice) {
+        return respondError("Payment not found for this account.", 404, undefined, ErrorCode.NOT_FOUND);
+      }
+
+      const paidAtStr = asString(invoice.paid_at);
+      const paidAt = paidAtStr ? new Date(paidAtStr) : new Date();
+      const daysSincePurchase = Math.max(0, Math.floor((Date.now() - paidAt.getTime()) / (1000 * 60 * 60 * 24)));
+
+      const refundInput = {
+        requestId: `refund_req_${normalizeOpToken(user.uid)}_${Date.now()}`,
+        uid: user.uid,
+        paymentId: body.paymentId,
+        amountPaise: asPositiveInt(invoice.amount, 0),
+        billingKind: asString(invoice.billing_kind),
+        packKey: asString(invoice.plan_key),
+        userReason: body.reason,
+        userNotes: body.notes,
+        paidAt: paidAtStr,
+        daysSincePurchase,
+      };
+
+      const decision = classifyRefundRequest(refundInput);
+
+      // If the decision is policy decline, return explanation without executing
+      if (decision.resolution === "policy_decline") {
+        return respond({
+          decision: {
+            category: decision.category,
+            resolution: decision.resolution,
+            explanation: decision.explanation,
+            userMessage: decision.userMessage,
+          },
+          policy: getRefundPolicySummary(),
+        });
+      }
+
+      // Execute the refund decision
+      const result = await executeRefundDecision(db, decision, refundInput, ctx.env as Record<string, string | undefined>);
+
+      if (!result.ok) {
+        return respondError(result.message, 500);
+      }
+
+      return respond({
+        decision: {
+          category: decision.category,
+          resolution: decision.resolution,
+          explanation: decision.explanation,
+          userMessage: decision.userMessage,
+          vfCreditAmount: decision.vfCreditAmount,
+          requiresRazorpayRefund: decision.requiresRazorpayRefund,
+        },
+        result: result.message,
+        policy: getRefundPolicySummary(),
+      });
+    }
+
     return respondError("Not Found", 404, undefined, ErrorCode.NOT_FOUND);
-  }, { rateLimitType: "api" });
+  }, {});
 
   return handler(args);
 };

@@ -1,0 +1,4 @@
+﻿src/server/middleware/apiWrapper.ts(76,5): error TS1128: Declaration or statement expected.
+src/server/middleware/apiWrapper.ts(76,6): error TS1128: Declaration or statement expected.
+src/server/middleware/apiWrapper.ts(77,3): error TS1128: Declaration or statement expected.
+src/server/middleware/apiWrapper.ts(114,1): error TS1128: Declaration or statement expected.

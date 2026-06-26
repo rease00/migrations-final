@@ -11,6 +11,9 @@ import type {
 import type { NotificationWireItem } from "@services/notificationService";
 
 import { safeJsonParse } from "@/shared/utils/safeJson";
+import { createLogger } from "../observability/logger";
+
+const accountLog = createLogger("account.service");
 import {
   SUBSCRIPTION_PLANS,
   normalizePlanKey as sharedNormalizePlanKey,
@@ -18,6 +21,8 @@ import {
   type PlanKey,
   type PlanConfig,
 } from "@/shared/plans";
+import { getCachedPlanConfigs, getCachedPlanConfig } from '@/server/kv/config-cache';
+import type { KVBinder } from '@/shared/cacheService';
 import type { ServerAuthedUserContext } from "../auth/requestAuth.ts";
 import { analyzeSupportRequest } from "../support/automation";
 import { withDbRetry } from "../db/retryHelper";
@@ -440,7 +445,6 @@ const defaultEntitlementDoc = (
     vcSpendableBalance: 0,
     currencyMode: "INR_BASE_AUTO_FX",
     billingCountry: null,
-    stripeCustomerId: null,
     subscriptionId: null,
     earlyAccess: plan.earlyAccess,
     updatedAt: new Date().toISOString(),
@@ -666,7 +670,7 @@ const writePersistedProfileRecord = async (
       [profile.uid, JSON.stringify(payload), now, JSON.stringify(payload), now],
     );
   } catch (error) {
-    console.error("[DB] writePersistedProfileRecord failed:", error);
+    accountLog.error("db_write_profile_failed", { error: String(error) });
   }
 };
 
@@ -698,7 +702,7 @@ const writePersistedUserIdIndex = async (
       [userId, uid, Date.now(), Date.now(), uid, Date.now()],
     );
   } catch (error) {
-    console.error("[DB] writePersistedUserIdIndex failed:", error);
+    accountLog.error("db_write_user_id_index_failed", { error: String(error) });
   }
 };
 
@@ -714,7 +718,7 @@ const deletePersistedUserIdIndex = async (
       [userId, uid],
     );
   } catch (error) {
-    console.error("[DB] deletePersistedUserIdIndex failed:", error);
+    accountLog.error("db_delete_user_id_index_failed", { error: String(error) });
   }
 };
 
@@ -735,7 +739,7 @@ const readPersistedEntitlementRecord = async (
       ? parsePersistedJsonRecord(row.payload_json)
       : null;
   } catch (error) {
-    console.error("[DB] readPersistedEntitlementRecord failed:", error);
+    accountLog.error("db_read_entitlement_failed", { error: String(error) });
   }
 
   if (d1Record) {
@@ -744,7 +748,7 @@ const readPersistedEntitlementRecord = async (
   return defaultDoc;
 };
 
-const readPersistedGenerationHistory = async (
+export const readPersistedGenerationHistory = async (
   uid: string,
 ): Promise<Record<string, unknown> | null> => {
   const db = getTursoClient();
@@ -828,15 +832,21 @@ const normalizeByEngineUsage = (
 
 export const getAccountEntitlements = async (
   user: ServerAuthedUserContext,
+  kv?: KVBinder,
 ): Promise<AccountEntitlements> => {
   const now = currentUtc();
-  const planFallback = getPlanConfig(user.userData?.plan);
+  // Use KV cache for plan config reads when available (reduces cold-start module eval cost)
+  const planFallback = kv
+    ? await getCachedPlanConfig(kv, String(user.userData?.plan ?? 'free'))
+    : getPlanConfig(user.userData?.plan);
   const entitlementDoc = await readPersistedEntitlementRecord(
     user.uid,
     planFallback.key,
   );
 
-  const plan = getPlanConfig(entitlementDoc.plan);
+  const plan = kv
+    ? await getCachedPlanConfig(kv, String(entitlementDoc.plan))
+    : getPlanConfig(entitlementDoc.plan);
   const monthKey = toMonthKey(now);
   const dayKey = toDayKey(now);
   const monthlyWindow = monthWindowUtc(now);
@@ -877,19 +887,25 @@ export const getAccountEntitlements = async (
       byEngine: dailyByEngine,
     },
     billing: {
-      stripeCustomerId: asString(entitlementDoc.stripeCustomerId) || null,
       subscriptionId: asString(entitlementDoc.subscriptionId) || null,
       currencyMode: asString(entitlementDoc.currencyMode) || "INR_BASE_AUTO_FX",
       billingCountry: asString(entitlementDoc.billingCountry) || null,
     },
     limits: {
       vfRates: { VECTOR: 1, PRIME: 1, PRIME_V2: 2 },
-      monthlyPlanCaps: Object.fromEntries(
-        Object.entries(PLAN_CONFIGS).map(([key, value]) => [
-          key,
-          value.monthlyVfLimit,
-        ]),
-      ),
+      monthlyPlanCaps: kv
+        ? Object.fromEntries(
+            Object.entries((await getCachedPlanConfigs(kv)).plans).map(([key, cfg]) => [
+              key,
+              cfg.monthlyVfLimit,
+            ]),
+          )
+        : Object.fromEntries(
+            Object.entries(PLAN_CONFIGS).map(([key, value]) => [
+              key,
+              value.monthlyVfLimit,
+            ]),
+          ),
       maxCharsPerGeneration: asPositiveInt(
         entitlementDoc.maxCharsPerGen,
         plan.maxCharsPerGen,
@@ -925,6 +941,8 @@ export const getAccountEntitlements = async (
           asPositiveNumber(entitlementDoc.vcPaidBalance),
       ),
       vcMonthKey: asString(entitlementDoc.vcMonthKey) || monthKey,
+      packVfExpiresAt: asString(entitlementDoc.packVfExpiresAt) || undefined,
+      packVcExpiresAt: asString(entitlementDoc.packVcExpiresAt) || undefined,
       spendableNowByEngine: {
         VECTOR:
           asPositiveNumber(entitlementDoc.paidVfBalance) +
@@ -1278,7 +1296,7 @@ export async function upsertUserProfileWithVersion(
     // Read current row to obtain the version
     const existing = await queryRow<{ version: number }>(
       db,
-      "SELECT version FROM users WHERE uid = ? LIMIT 1",
+      "SELECT version FROM user_profiles WHERE uid = ? LIMIT 1",
       [uid],
     );
 
@@ -1288,7 +1306,7 @@ export async function upsertUserProfileWithVersion(
       // First write: insert with version=1
       await execute(
         db,
-        `INSERT INTO users (uid, email, display_name, photo_url, role, is_admin, plan, status, version, created_at, updated_at)
+        `INSERT INTO user_profiles (uid, email, display_name, photo_url, role, is_admin, plan, status, version, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
          ON CONFLICT(uid) DO NOTHING`,
         [
@@ -1311,7 +1329,7 @@ export async function upsertUserProfileWithVersion(
     const oldVersion = existing.version;
     await execute(
       db,
-      `UPDATE users SET email = ?, display_name = ?, photo_url = ?, role = ?, is_admin = ?,
+      `UPDATE user_profiles SET email = ?, display_name = ?, photo_url = ?, role = ?, is_admin = ?,
        plan = ?, status = ?, version = ?, updated_at = ?
        WHERE uid = ? AND version = ?`,
       [
@@ -1335,6 +1353,139 @@ export async function upsertUserProfileWithVersion(
 
 // ─── GDPR Art. 17: Account Deletion (cascade to ALL user-owned tables) ──
 
+/**
+ * GDPR Art. 20: Right to Data Portability — Export all user data as JSON.
+ * Returns a structured object with every table that contains user data.
+ */
+export async function exportUserData(
+  uid: string,
+): Promise<Record<string, unknown>> {
+  const db = getTursoClient();
+  const data: Record<string, unknown> = {};
+
+  // Helper: query all rows for a table where `col` matches `uid`
+  const exportTable = async (
+    table: string,
+    col: string,
+  ): Promise<Record<string, unknown>[]> => {
+    try {
+      const result = await db.execute({
+        sql: `SELECT * FROM "${table}" WHERE "${col}" = ?`,
+        args: [uid],
+      });
+      return result.rows.map((row) => {
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(row)) {
+          const val = v as unknown;
+          if (typeof val === 'object' && val !== null && (val instanceof ArrayBuffer || val instanceof Uint8Array)) {
+            out[k] = Buffer.from(val as ArrayBuffer).toString('base64');
+          } else {
+            out[k] = v;
+          }
+        }
+        return out;
+      });
+    } catch {
+      return [];
+    }
+  };
+
+  // Helper: query by email for better-auth verification table
+  const exportByEmail = async (
+    table: string,
+    identifier: string,
+  ): Promise<Record<string, unknown>[]> => {
+    try {
+      const result = await db.execute({
+        sql: `SELECT * FROM "${table}" WHERE identifier = ?`,
+        args: [identifier],
+      });
+      return result.rows.map((row) => {
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(row)) {
+          const val = v as unknown;
+          if (typeof val === 'object' && val !== null && (val instanceof ArrayBuffer || val instanceof Uint8Array)) {
+            out[k] = Buffer.from(val as ArrayBuffer).toString('base64');
+          } else {
+            out[k] = v;
+          }
+        }
+        return out;
+      });
+    } catch {
+      return [];
+    }
+  };
+
+  // ── Fetch the user record + profile for email lookup ─────────
+  const userRow = await queryRow<{ id: string; email: string | null }>(
+    db,
+    'SELECT id, email FROM "user" WHERE id = ?',
+    [uid],
+  );
+  const email = userRow?.email || undefined;
+
+  // ── Better-Auth core ─────────────────────────────────────────
+  data.user = userRow ? [userRow] : [];
+  data.sessions = await exportTable('session', 'userId');
+  data.accounts = await exportTable('account', 'userId');
+  if (email) {
+    data.verifications = await exportByEmail('verification', email);
+  }
+
+  // ── Account & profiles ───────────────────────────────────────
+  data.userProfile = await exportTable('user_profiles', 'uid');
+  data.accountProfile = await exportTable('account_profiles', 'uid');
+  data.entitlements = await exportTable('account_entitlements', 'uid');
+  data.generationHistory = await exportTable('account_generation_history', 'uid');
+  data.characters = await exportTable('account_characters', 'uid');
+  data.notificationPreferences = await exportTable('account_notification_preferences', 'uid');
+  data.notificationInbox = await exportTable('account_notification_inbox', 'uid');
+  data.supportConversations = await exportTable('account_support_conversations', 'uid');
+  data.supportMessages = await exportTable('account_support_messages', 'uid');
+  data.userIdIndex = await exportTable('account_user_id_index', 'uid');
+
+  // ── Studio & generation ──────────────────────────────────────
+  data.studioSessions = await exportTable('studio_sessions', 'uid');
+  data.studioGenerations = await exportTable('studio_generations', 'uid');
+  data.studioCharacterPresets = await exportTable('studio_character_presets', 'uid');
+  data.studioQueue = await exportTable('studio_queue', 'user_id');
+  data.generations = await exportTable('generations', 'user_id');
+  data.ttsGenerationHistory = await exportTable('tts_generation_history', 'user_id');
+
+  // ── Voices & voice clone ─────────────────────────────────────
+  data.voices = await exportTable('voices', 'user_id');
+  data.voiceCloneJobs = await exportTable('voice_clone_jobs', 'owner_uid');
+  data.voiceCloneArtifacts = await exportTable('voice_clone_artifacts', 'owner_uid');
+  data.voiceCloneConsent = await exportTable('voice_clone_consent', 'uid');
+  data.watermarkMetadata = await exportTable('watermark_metadata', 'user_id');
+  data.watermarkBranding = await exportTable('watermark_branding', 'user_id');
+
+  // ── Billing & payments ───────────────────────────────────────
+  data.billingOperations = await exportTable('billing_operations', 'uid');
+  data.billingCouponRedemptions = await exportTable('billing_coupon_redemptions', 'uid');
+  data.billingWalletTransactions = await exportTable('billing_wallet_transactions', 'uid');
+  data.billingWebhookEvents = await exportTable('billing_webhook_events', 'uid');
+  data.wallets = await exportTable('wallets', 'uid');
+  data.transactions = await exportTable('transactions', 'uid');
+  data.monthlyTokens = await exportTable('monthly_tokens', 'uid');
+
+  // ── Jobs ─────────────────────────────────────────────────────
+  data.domainJobs = await exportTable('domain_jobs', 'uid');
+
+  // ── Metadata ─────────────────────────────────────────────────
+  data._exportMeta = {
+    exportedAt: new Date().toISOString(),
+    uid,
+    gdprArticle: 'Art. 20 — Right to Data Portability',
+    tables: Object.keys(data).filter((k) => !k.startsWith('_')),
+  };
+
+  return data;
+}
+
+// ─── GDPR Art. 17: Account Deletion (cascade to ALL user-owned tables) ──
+
 export async function deleteUserAccount(
   db: ReturnType<typeof getTursoClient>,
   uid: string,
@@ -1343,11 +1494,11 @@ export async function deleteUserAccount(
   await transaction(db, async () => {
     // Better-auth tables
     await db.execute({
-      sql: "DELETE FROM session WHERE userId = ?",
+      sql: "DELETE FROM session WHERE user_id = ?",
       args: [uid],
     });
     await db.execute({
-      sql: "DELETE FROM account WHERE userId = ?",
+      sql: "DELETE FROM account WHERE user_id = ?",
       args: [uid],
     });
     if (email) {
@@ -1411,11 +1562,11 @@ export async function deleteUserAccount(
 
     // Voice clone tables
     await db.execute({
-      sql: "DELETE FROM voice_clone_jobs WHERE ownerUid = ?",
+      sql: "DELETE FROM voice_clone_jobs WHERE owner_uid = ?",
       args: [uid],
     });
     await db.execute({
-      sql: "DELETE FROM voice_clone_artifacts WHERE ownerUid = ?",
+      sql: "DELETE FROM voice_clone_artifacts WHERE owner_uid = ?",
       args: [uid],
     });
     await db.execute({
@@ -1435,10 +1586,6 @@ export async function deleteUserAccount(
       args: [uid],
     });
     await db.execute({
-      sql: "DELETE FROM billing_stripe_customers WHERE uid = ?",
-      args: [uid],
-    });
-    await db.execute({
       sql: "DELETE FROM billing_coupon_redemptions WHERE uid = ?",
       args: [uid],
     });
@@ -1446,29 +1593,29 @@ export async function deleteUserAccount(
     // Wallets (uid column)
     await db.execute({ sql: "DELETE FROM wallets WHERE uid = ?", args: [uid] });
 
-    // Tables with userId column
+    // Tables with user_id column
     await db.execute({
-      sql: "DELETE FROM generations WHERE userId = ?",
+      sql: "DELETE FROM generations WHERE user_id = ?",
       args: [uid],
     });
     await db.execute({
-      sql: "DELETE FROM tts_generation_history WHERE userId = ?",
+      sql: "DELETE FROM tts_generation_history WHERE user_id = ?",
       args: [uid],
     });
     await db.execute({
-      sql: "DELETE FROM watermark_metadata WHERE userId = ?",
+      sql: "DELETE FROM watermark_metadata WHERE user_id = ?",
       args: [uid],
     });
     await db.execute({
-      sql: "DELETE FROM voices WHERE userId = ?",
+      sql: "DELETE FROM voices WHERE user_id = ?",
       args: [uid],
     });
     await db.execute({
-      sql: "DELETE FROM books WHERE userId = ?",
+      sql: "DELETE FROM studio_queue WHERE user_id = ?",
       args: [uid],
     });
     await db.execute({
-      sql: "DELETE FROM studio_queue WHERE userId = ?",
+      sql: "DELETE FROM content_registry WHERE user_id = ?",
       args: [uid],
     });
 
@@ -1484,7 +1631,35 @@ export async function deleteUserAccount(
 }
 
 /**
- * Prefixes for AUDIO_BUCKET that are scoped by user ID.
+ * ═══════════════════════════════════════════════════════════════════════
+ * AUDIO_BUCKET R2 Key Prefix Convention
+ * ═══════════════════════════════════════════════════════════════════════
+ *
+ * AUDIO_BUCKET (vf-audio-storage) stores ALL user-facing binary data.
+ * Despite its name, it is NOT just audio — it also stores PDF invoices,
+ * agreements, KYC identity docs, billing logs, receipts, profile blobs,
+ * and studio artifacts. Another bucket (VF_ARTIFACTS) stores non-audio
+ * generation artifacts.
+ *
+ * All keys follow the `v<version>/category/<uid>/...` convention:
+ *
+ *   v1/audio/{uid}/            → TTS audio output (studio generated WAV)
+ *   v1/tts/{uid}/              → TTS generation metadata
+ *   v1/invoices/{uid}/         → Invoice PDF + metadata JSON
+ *   v1/agreements/{uid}/       → Signed legal agreement PDFs
+ *   v1/kyc/{uid}/              → KYC identity documents (PDF/images)
+ *   v1/history/{uid}/          → TTS generation history metadata
+ *   v1/billing-logs/{uid}/     → Billing operational logs
+ *   v1/receipts/{uid}/         → Payment receipts
+ *   v1/profiles/{uid}.json     → User profile blob (single key, not prefix)
+ *   v1/artifacts/{uid}/        → Studio generation artifacts
+ *   v1/voice-clones/{uid}/     → Voice clone audio samples
+ *   v1/tts/{uid}/              → TTS history blobs
+ *
+ * Key generators are in src/shared/r2Keys.ts. When adding a new data type
+ * to AUDIO_BUCKET, add its prefix here AND update the key generator schema.
+ *
+ * These prefixes are used by deleteUserR2Files() for GDPR erasure.
  * Each prefix represents a document/object category that may contain
  * user personal data. ALL must be cleaned up for GDPR compliance.
  */
@@ -1586,6 +1761,6 @@ export async function deleteUserR2Files(env: any, uid: string): Promise<void> {
       } while (cursor);
     }
   } catch (e) {
-    console.warn("[deleteUserR2Files] R2 cleanup failed (non-critical):", e);
+    accountLog.warn("r2_cleanup_failed", { error: String(e) });
   }
 }

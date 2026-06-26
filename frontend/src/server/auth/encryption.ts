@@ -3,6 +3,10 @@
  * Uses Web Crypto API (AES-GCM) for compatibility with Cloudflare Workers and Node.js.
  */
 
+import { createLogger } from "../observability/logger";
+
+const encryptLog = createLogger("auth.encryption");
+
 const ENCRYPTION_ALGORITHM = "AES-GCM";
 const IV_LENGTH = 12; // Standard for AES-GCM
 const KEY_LENGTH = 256;
@@ -83,7 +87,7 @@ export const encryptPII = async (
 
     return `${saltBase64}:${ivBase64}:${cipherBase64}`;
   } catch (error) {
-    console.error("[Encryption Error]", error);
+    encryptLog.error("encryption_error", { error: String(error) });
     throw new Error("Failed to encrypt PII");
   }
 };
@@ -148,7 +152,7 @@ export const decryptPII = async (
 
     return new TextDecoder().decode(decryptedBuffer);
   } catch (error) {
-    console.error("[Decryption Error]", error);
+    encryptLog.error("decryption_error", { error: String(error) });
     // Return original if decryption fails (might be plain text from before migration)
     return encryptedText;
   }

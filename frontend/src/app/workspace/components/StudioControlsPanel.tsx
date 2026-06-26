@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from "react";
+import React, { Suspense, lazy, type ReactNode } from "react";
 import {
   Sliders,
   UploadCloud,
@@ -13,6 +13,7 @@ import {
   Users,
   Clock,
 } from "lucide-react";
+import type { VoiceOption } from "@/types";
 import { SectionCard } from "@/components/SectionCard";
 import { LANGUAGES } from "@/constants";
 import {
@@ -39,6 +40,11 @@ const StudioQueuePanel = lazy(async () => {
   return { default: module.StudioQueuePanel };
 });
 
+interface StudioRailTabsShape {
+  listProps: Record<string, unknown>;
+  getTabProps: (tabId: string, disabled?: boolean) => Record<string, unknown>;
+}
+
 interface StudioControlsPanelProps {
   isDarkUi: boolean;
   isPhone: boolean;
@@ -46,7 +52,7 @@ interface StudioControlsPanelProps {
   isNarrowDesktop: boolean;
   isShortPhone: boolean;
   shouldDockStudioPanelBelowEditor: boolean;
-  studioRailTabs: any;
+  studioRailTabs: StudioRailTabsShape;
   studioRailTabItems: Array<{ id: string; label: string; disabled?: boolean }>;
   getStudioRailTabDotClassName: (
     isActive: boolean,
@@ -59,12 +65,12 @@ interface StudioControlsPanelProps {
   handleCustomMusicTrackInputChange: (
     e: React.ChangeEvent<HTMLInputElement>,
   ) => void;
-  studioVoiceOptions: any[];
-  studioFreeVoiceOptions: any[];
-  studioProVoiceOptions: any[];
-  resolveVoiceDisplayMeta: (voice: any) => { name: string; countryTag: string };
-  resolveVoicePersonaLabel: (voice: any) => string;
-  isVoiceLockedForFreeTier: (engine: string, voice: any) => boolean;
+  studioVoiceOptions: VoiceOption[];
+  studioFreeVoiceOptions: VoiceOption[];
+  studioProVoiceOptions: VoiceOption[];
+  resolveVoiceDisplayMeta: (voice: VoiceOption) => { name: string; countryTag: string };
+  resolveVoicePersonaLabel: (voice: VoiceOption) => string;
+  isVoiceLockedForFreeTier: (engine: string, voice: VoiceOption) => boolean;
   openVoiceConversionForVoiceId: (
     voiceId: string,
     name?: string,
@@ -73,12 +79,12 @@ interface StudioControlsPanelProps {
   isStudioMultiSpeakerEnabled: boolean;
   hasStudioExplicitMultiSpeakerScript: boolean;
   castSpeakers: string[];
-  castVoiceOptions: any[];
-  castFreeVoiceOptions: any[];
+  castVoiceOptions: VoiceOption[];
+  castFreeVoiceOptions: VoiceOption[];
   isAutoAssigningCast: boolean;
   autoAssignCastVoices: () => Promise<void>;
   activeScriptLanguageCode: string;
-  studioCrewTags: any[];
+  studioCrewTags: string[];
   resolveMappedVoiceForSpeaker: (speaker: string) => string | undefined;
   enableStudioMultiSpeaker: () => void;
   shouldShowStudioQueuePanel: boolean;

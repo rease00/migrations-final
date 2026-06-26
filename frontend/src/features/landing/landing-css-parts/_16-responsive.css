@@ -36,7 +36,7 @@
 }
 
 @media (min-width: 900px) {
-  .lp-pricing-grid { grid-template-columns: repeat(3, 1fr); }
+  .lp-pricing-grid { grid-template-columns: repeat(4, 1fr); }
 }
 
 @media (min-width: 1024px) {

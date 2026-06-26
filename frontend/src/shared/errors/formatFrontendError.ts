@@ -121,7 +121,6 @@ const BALANCE_PATTERNS = [
 const BILLING_PATTERNS = [
   'checkout',
   'billing portal',
-  'stripe',
   'invoice',
   'payment',
   'coupon',

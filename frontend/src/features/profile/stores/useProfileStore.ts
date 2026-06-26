@@ -29,7 +29,6 @@ const normalizePlanNameForStats = (value: unknown): UserStats["planName"] => {
   const token = String(value || "")
     .trim()
     .toLowerCase();
-  if (token === "launcher" || token === "launch") return "Launcher";
   if (token === "starter") return "Starter";
   if (token === "creator") return "Creator";
   if (token === "pro") return "Pro";
@@ -45,21 +44,13 @@ const normalizePlanNameForStats = (value: unknown): UserStats["planName"] => {
 };
 
 const isPaidPlanName = (planName: UserStats["planName"]): boolean =>
-  planName === "Launcher" ||
   planName === "Starter" ||
   planName === "Creator" ||
   planName === "Pro" ||
   planName === "Scale" ||
   planName === "Enterprise";
 
-const normalizeActiveEngine = (value: unknown): ActiveTtsEngineKey => {
-  const token = String(value || "")
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  return token === "PRIME_V2" ? "PRIME_V2" : token === "PRIME" ? "PRIME" : "VECTOR";
-};
+import { normalizeActiveEngine } from '@/shared/utils/engine';
 
 const normalizeAllowedEngines = (input: unknown): ActiveTtsEngineKey[] => {
   if (!Array.isArray(input)) return ["VECTOR"];

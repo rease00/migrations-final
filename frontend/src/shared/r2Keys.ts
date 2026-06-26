@@ -52,7 +52,7 @@ export const adminConfigKey = (cfgKey: string): string =>
 
 // ─── Billing ────────────────────────────────────────────────────────
 
-/** Stripe webhook event. */
+/** Webhook event (generic). */
 export const webhookEventKey = (eventId: string): string =>
   keyWithExt(['billing', 'webhooks', eventId]);
 
@@ -108,14 +108,6 @@ export const ttsAudioKey = (uid: string, generationId: string): string =>
 export const studioAudioKey = (uid: string, genId: string): string =>
   keyWithExt(['audio', uid, 'studio', genId], 'wav');
 
-/** Novel/chapter TTS audio (draft stage). */
-export const novelAudioKey = (uid: string, bookId: string, chapterId: string): string =>
-  keyWithExt(['audio', uid, 'novel', 'draft', bookId, chapterId], 'wav');
-
-/** Published book chapter audio. */
-export const publishedChapterAudioKey = (bookId: string, chapterId: string): string =>
-  keyWithExt(['books', bookId, `${chapterId}_audio`], 'wav');
-
 // ─── Invoices ───────────────────────────────────────────────────────
 
 /** Invoice PDF document. */
@@ -150,7 +142,7 @@ export const historyMetadataKey = (uid: string, genId: string): string =>
 export const billingLogKey = (uid: string, logId: string): string =>
   keyWithExt(['billing-logs', uid, logId]);
 
-/** Billing receipt (Stripe session record). */
+/** Billing receipt (Razorpay session record). */
 export const billingReceiptKey = (uid: string, sessionId: string): string =>
   keyWithExt(['receipts', uid, sessionId]);
 
@@ -204,8 +196,6 @@ export const r2Keys = {
   kycDocument: kycDocumentKey,
   historyMetadata: historyMetadataKey,
   studioAudio: studioAudioKey,
-  novelAudio: novelAudioKey,
-  publishedChapterAudio: publishedChapterAudioKey,
   adminRecord: adminRecordKey,
   auditEvent: auditEventKey,
   adminConfig: adminConfigKey,

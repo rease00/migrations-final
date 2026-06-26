@@ -290,7 +290,7 @@ export const useCharacterStore = create<CharactersState>((set, get) => ({
     const payload: CharacterProfile = { ...character, id };
     void runD1WriteWithRetry(async () => {
       const response = await authFetch(
-        "/api/v1/account/characters",
+        "/api/v2/characters",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -318,7 +318,7 @@ export const useCharacterStore = create<CharactersState>((set, get) => ({
     if (DEFAULT_CHARACTERS.some((item) => item.id === id)) return;
     void runD1WriteWithRetry(async () => {
       const response = await authFetch(
-        `/api/v1/account/characters/${encodeURIComponent(id)}`,
+        `/api/v2/characters/${encodeURIComponent(id)}`,
         {
           method: "DELETE",
         },
@@ -387,16 +387,16 @@ export const useCharacterStore = create<CharactersState>((set, get) => ({
     set({ isSyncing: true });
     try {
       const response = await authFetch(
-        "/api/v1/account/characters",
+        "/api/v2/characters",
         undefined,
         { requireAuth: true },
       );
       if (!response.ok) {
         throw new Error(`Failed to fetch characters: ${response.status}`);
       }
-      const payload = await response.json();
-      const items = Array.isArray(payload?.characters)
-        ? payload.characters
+      const payload = await response.json() as { ok: boolean; data?: { characters?: any[] } };
+      const items = Array.isArray(payload?.data?.characters)
+        ? payload.data.characters
         : [];
       const next = items.filter(
         (item: any) => item && item.name && item.voiceId,
@@ -411,7 +411,7 @@ export const useCharacterStore = create<CharactersState>((set, get) => ({
       if (Array.isArray(localCharacters) && localCharacters.length > 0) {
         for (const character of localCharacters) {
           await authFetch(
-            "/api/v1/account/characters",
+            "/api/v2/characters",
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },

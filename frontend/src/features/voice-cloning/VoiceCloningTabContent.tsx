@@ -190,6 +190,7 @@ export default function VoiceCloningTabContent({
   // 4. Render
   return (
     <div
+      data-voice-clone-layout={layout}
       className={`flex h-full w-full ${isWorkspaceLayout ? "flex-row" : "flex-col"}`}
     >
       {showRail && isWorkspaceLayout && (

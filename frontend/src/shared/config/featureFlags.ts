@@ -9,7 +9,6 @@ const KNOWN_FEATURE_FLAGS = new Set<string>([
   'studio_v2',
   'billing_v2',
   'voice_clone_v2',
-  'reader_v2',
   'export_drive_enabled',
   'debug_logging',
   'maintenance_mode',

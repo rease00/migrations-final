@@ -25,6 +25,7 @@ describe('voice clone stem separation request builder', () => {
 
     const sourceBytes = new Uint8Array([0x49, 0x44, 0x33, 0x01, 0x02, 0x03, 0x04, 0x05]);
     const sourceAudio = new File([sourceBytes], 'mix.mp3', { type: 'audio/mpeg' });
+    sourceAudio.arrayBuffer = async () => sourceBytes.buffer as ArrayBuffer;
 
     const request = await buildVoiceCloneStemSeparationRequest({
       sourceAudio,

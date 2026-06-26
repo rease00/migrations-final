@@ -1,11 +1,11 @@
 import React from 'react';
-import { BookOpen, Coins, Mic, ShieldCheck, Volume2 } from 'lucide-react';
+import { BookOpen, Mic, ShieldCheck, Volume2 } from 'lucide-react';
 
 export enum WorkspaceTab {
   STUDIO = 'STUDIO',
   VOICE_CLONING = 'VOICE_CLONING',
-  BILLING = 'BILLING',
   ADMIN = 'ADMIN',
+  PROFILE = 'PROFILE',
 }
 
 export type WorkspaceNavSection = 'create' | 'account' | 'admin';
@@ -48,15 +48,6 @@ export const getWorkspaceTabs = (isAdmin: boolean): WorkspaceTabConfig[] => {
       displayLabel: 'Voices',
       section: 'create',
       route: '/app/voices',
-    },
-
-    {
-      id: WorkspaceTab.BILLING,
-      icon: <Coins size={18} />,
-      label: 'Billing',
-      displayLabel: 'Billing',
-      section: 'account',
-      route: '/app/billing',
     },
   ];
 

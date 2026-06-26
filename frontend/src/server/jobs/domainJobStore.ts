@@ -1,153 +1,214 @@
-import { safeJsonParse } from "@/shared/utils/safeJson";
-import { getCloudflareContext } from "../cfEnv";
+import { getTursoClient } from "@/shared/db/client";
+import type { Client } from '@libsql/client/web';
+import { createLogger } from '../observability/logger';
 
-const DOMAIN_JOB_D1_TABLE = "domain_jobs";
+const jobStoreLog = createLogger('domain-job-store');
+
 const memoryDomainJobs = new Map<string, DomainJobRecord<any, any, any>>();
+let coldStartLoaded = false;
 
-type DomainJobD1Statement = {
-  bind: (...values: unknown[]) => DomainJobD1Statement;
-  first: <T = Record<string, unknown>>() => Promise<T | null>;
-  all: <T = Record<string, unknown>>() => Promise<{ results: T[] }>;
-  run: () => Promise<unknown>;
-};
-
-type DomainJobD1Database = {
-  prepare: (sql: string) => DomainJobD1Statement;
-  exec: (sql: string) => Promise<unknown>;
-};
-
-let d1DatabasePromise: Promise<DomainJobD1Database | null> | null = null;
-let d1SchemaPromise: Promise<void> | null = null;
-
-const getD1Database = async (): Promise<DomainJobD1Database | null> => {
-  if (!d1DatabasePromise) {
-    d1DatabasePromise = (async () => {
-      try {
-        const { env } = await getCloudflareContext({ async: true });
-        const db = (env as { DB?: DomainJobD1Database }).DB;
-        return db && typeof db.prepare === "function" ? db : null;
-      } catch {
-        return null;
+/**
+ * Load all active/in-progress jobs from Turso into the memory Map on cold start.
+ * This ensures the write-through cache is populated after a Worker cold boot.
+ */
+async function ensureColdStartLoaded(): Promise<void> {
+  if (coldStartLoaded) return;
+  coldStartLoaded = true;
+  try {
+    const db = getTursoClient();
+    const result = await db.execute({
+      sql: `SELECT id, uid, type, status, payload_json, error_message,
+                   created_at, completed_at, updated_at
+            FROM domain_jobs
+            WHERE status IN ('queued', 'running')
+            ORDER BY created_at DESC
+            LIMIT 200`,
+      args: [],
+    });
+    for (const row of result.rows) {
+      const parsed = rebuildRecordFromRow(row);
+      if (parsed) {
+        memoryDomainJobs.set(parsed.id, parsed);
       }
-    })();
+    }
+  } catch (err) {
+    jobStoreLog.warn('cold_start_load_failed', { error: String(err) });
   }
-  return d1DatabasePromise;
+}
+
+/**
+ * Reconstruct a DomainJobRecord from a Turso row.
+ * The full record is stored in payload_json, with top-level columns
+ * (status, error_message) taking precedence for the latest state.
+ */
+function rebuildRecordFromRow(row: Record<string, unknown>): DomainJobRecord | null {
+  const payloadJson = String(row.payload_json || '{}');
+  let base: Record<string, unknown> = {};
+  try {
+    base = JSON.parse(payloadJson);
+    if (typeof base !== 'object' || Array.isArray(base)) base = {};
+  } catch {
+    base = {};
+  }
+
+  // Top-level columns override payload_json values
+  const id = String(row.id || base.id || '');
+  if (!id) return null;
+
+  return {
+    ...(base as Record<string, unknown>),
+    id,
+    ownerUid: String(row.uid || base.ownerUid || ''),
+    domain: String(row.type || base.domain || ''),
+    status: String(row.status || base.status || 'queued'),
+    error: String(row.error_message || base.error || '') || undefined,
+    createdAt: String(row.created_at || base.createdAt || new Date().toISOString()),
+    completedAt: String(row.completed_at || base.completedAt || '') || undefined,
+    updatedAt: String(row.updated_at || base.updatedAt || new Date().toISOString()),
+  } as unknown as DomainJobRecord;
+}
+
+/**
+ * Serialize a DomainJobRecord into Turso column values.
+ * The full record goes into payload_json; key fields are promoted
+ * to top-level columns for indexing and querying.
+ */
+function recordToRow(record: DomainJobRecord): {
+  id: string;
+  uid: string;
+  type: string;
+  status: string;
+  payloadJson: string;
+  errorMessage: string | null;
+  createdAt: string;
+  completedAt: string | null;
+  updatedAt: string;
+} {
+  const now = new Date().toISOString();
+  return {
+    id: record.id,
+    uid: record.ownerUid || '',
+    type: record.domain || 'unknown',
+    status: record.status || 'queued',
+    payloadJson: JSON.stringify(record),
+    errorMessage: record.error || null,
+    createdAt: record.createdAt || now,
+    completedAt: record.completedAt || null,
+    updatedAt: record.updatedAt || now,
+  };
+}
+
+// ── Turso Adapter Functions ──────────────────────────────────────────
+
+const getDb = (): Client => getTursoClient();
+
+const readTursoDomainJob = async (id: string): Promise<DomainJobRecord | null> => {
+  try {
+    const db = getDb();
+    const result = await db.execute({
+      sql: `SELECT id, uid, type, status, payload_json, error_message,
+                   created_at, completed_at, updated_at
+            FROM domain_jobs WHERE id = ? LIMIT 1`,
+      args: [id],
+    });
+    if (result.rows.length === 0) return null;
+    return rebuildRecordFromRow(result.rows[0] as Record<string, unknown>);
+  } catch (err) {
+    jobStoreLog.warn('turso_read_failed', { id, error: String(err) });
+    return null;
+  }
 };
 
-// Schema is created via Drizzle migrations — no DDL at runtime.
-// The `domain_jobs` table and its indexes are managed through
-// the migration pipeline (see packages/shared/drizzle/migrations).
-const ensureD1Schema = async (_db: DomainJobD1Database): Promise<void> => {
-  // no-op: schema handled by Drizzle migrations
+const writeTursoDomainJob = async (record: DomainJobRecord): Promise<void> => {
+  try {
+    const db = getDb();
+    const row = recordToRow(record);
+    await db.execute({
+      sql: `INSERT INTO domain_jobs (id, uid, type, status, payload_json, error_message, created_at, completed_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+              uid = excluded.uid,
+              type = excluded.type,
+              status = excluded.status,
+              payload_json = excluded.payload_json,
+              error_message = excluded.error_message,
+              completed_at = excluded.completed_at,
+              updated_at = excluded.updated_at`,
+      args: [
+        row.id, row.uid, row.type, row.status,
+        row.payloadJson, row.errorMessage,
+        row.createdAt, row.completedAt, row.updatedAt,
+      ],
+    });
+  } catch (err) {
+    jobStoreLog.warn('turso_write_failed', { id: record.id, error: String(err) });
+  }
 };
 
-const parsePayloadJson = (
-  value: string | null | undefined,
-): Record<string, unknown> | null => {
-  const raw = String(value || "").trim();
-  if (!raw) return null;
-  const parsed = safeJsonParse<unknown>(raw, null);
-  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-    ? (parsed as Record<string, unknown>)
-    : null;
+const deleteTursoDomainJob = async (id: string): Promise<void> => {
+  try {
+    const db = getDb();
+    await db.execute({
+      sql: 'DELETE FROM domain_jobs WHERE id = ?',
+      args: [id],
+    });
+  } catch (err) {
+    jobStoreLog.warn('turso_delete_failed', { id, error: String(err) });
+  }
 };
 
-const readD1DomainJob = async (id: string): Promise<DomainJobRecord | null> => {
-  const db = await getD1Database();
-  if (!db) return null;
-  await ensureD1Schema(db);
-  const row = await db
-    .prepare(
-      `SELECT payload_json FROM ${DOMAIN_JOB_D1_TABLE} WHERE id = ? LIMIT 1`,
-    )
-    .bind(id)
-    .first<{ payload_json?: string }>();
-  const parsed = parsePayloadJson(row?.payload_json || null);
-  return parsed ? (parsed as unknown as DomainJobRecord) : null;
+const listTursoDomainJobsForUid = async (uid: string): Promise<DomainJobRecord[]> => {
+  try {
+    const db = getDb();
+    const result = await db.execute({
+      sql: `SELECT id, uid, type, status, payload_json, error_message,
+                   created_at, completed_at, updated_at
+            FROM domain_jobs WHERE uid = ?
+            ORDER BY created_at DESC LIMIT 100`,
+      args: [uid],
+    });
+    return result.rows
+      .map((row) => rebuildRecordFromRow(row as Record<string, unknown>))
+      .filter((r): r is DomainJobRecord => r !== null);
+  } catch (err) {
+    jobStoreLog.warn('turso_list_uid_failed', { uid, error: String(err) });
+    return [];
+  }
 };
 
-const writeD1DomainJob = async (record: DomainJobRecord): Promise<void> => {
-  const db = await getD1Database();
-  if (!db) return;
-  await ensureD1Schema(db);
-  await db
-    .prepare(
-      `
-    INSERT INTO ${DOMAIN_JOB_D1_TABLE} (id, uid, payload_json, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      uid = excluded.uid,
-      payload_json = excluded.payload_json,
-      updated_at = excluded.updated_at
-  `,
-    )
-    .bind(
-      record.id,
-      record.ownerUid || "",
-      JSON.stringify(record),
-      record.createdAt,
-      record.updatedAt,
-    )
-    .run();
+const listAllTursoDomainJobs = async (): Promise<DomainJobRecord[]> => {
+  try {
+    const db = getDb();
+    const result = await db.execute({
+      sql: `SELECT id, uid, type, status, payload_json, error_message,
+                   created_at, completed_at, updated_at
+            FROM domain_jobs
+            ORDER BY created_at DESC LIMIT 200`,
+      args: [],
+    });
+    return result.rows
+      .map((row) => rebuildRecordFromRow(row as Record<string, unknown>))
+      .filter((r): r is DomainJobRecord => r !== null);
+  } catch (err) {
+    jobStoreLog.warn('turso_list_all_failed', { error: String(err) });
+    return [];
+  }
 };
 
-const deleteD1DomainJob = async (id: string): Promise<void> => {
-  const db = await getD1Database();
-  if (!db) return;
-  await ensureD1Schema(db);
-  await db
-    .prepare(`DELETE FROM ${DOMAIN_JOB_D1_TABLE} WHERE id = ?`)
-    .bind(id)
-    .run();
-};
-
-const listD1DomainJobsForUid = async (
-  uid: string,
-): Promise<DomainJobRecord[]> => {
-  const db = await getD1Database();
-  if (!db) return [];
-  await ensureD1Schema(db);
-  const response = await db
-    .prepare(
-      `SELECT payload_json FROM ${DOMAIN_JOB_D1_TABLE} WHERE uid = ? ORDER BY created_at DESC LIMIT 100`,
-    )
-    .bind(uid)
-    .all<{ payload_json?: string }>();
-  if (!Array.isArray(response?.results)) return [];
-  return response.results
-    .map((row) => parsePayloadJson(row?.payload_json || null))
-    .filter((r): r is Record<string, unknown> => r !== null)
-    .map((r) => r as unknown as DomainJobRecord);
-};
-
-const listAllD1DomainJobs = async (): Promise<DomainJobRecord[]> => {
-  const db = await getD1Database();
-  if (!db) return [];
-  await ensureD1Schema(db);
-  const response = await db
-    .prepare(
-      `SELECT payload_json FROM ${DOMAIN_JOB_D1_TABLE} ORDER BY created_at DESC LIMIT 200`,
-    )
-    .all<{ payload_json?: string }>();
-  if (!Array.isArray(response?.results)) return [];
-  return response.results
-    .map((row) => parsePayloadJson(row?.payload_json || null))
-    .filter((r): r is Record<string, unknown> => r !== null)
-    .map((r) => r as unknown as DomainJobRecord);
-};
-
-const countD1DomainJobs = async (days: number): Promise<number> => {
-  const db = await getD1Database();
-  if (!db) return 0;
-  await ensureD1Schema(db);
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-  const row = await db
-    .prepare(
-      `SELECT COUNT(*) as cnt FROM ${DOMAIN_JOB_D1_TABLE} WHERE created_at >= ?`,
-    )
-    .bind(since)
-    .first<{ cnt?: number }>();
-  return typeof row?.cnt === "number" ? row.cnt : 0;
+const countTursoDomainJobs = async (days: number): Promise<number> => {
+  try {
+    const db = getDb();
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    const result = await db.execute({
+      sql: 'SELECT COUNT(*) as cnt FROM domain_jobs WHERE created_at >= ?',
+      args: [since],
+    });
+    const cnt = Number((result.rows[0] as Record<string, unknown>)?.cnt ?? 0);
+    return Number.isFinite(cnt) ? cnt : 0;
+  } catch (err) {
+    jobStoreLog.warn('turso_count_failed', { error: String(err) });
+    return 0;
+  }
 };
 
 type NativeDomainJobStoreAdapter = {
@@ -269,10 +330,12 @@ const readLegacyDomainJobRecord = async <
 >(
   safeId: string,
 ): Promise<DomainJobRecord<TPayload, TResult, TProgress> | null> => {
-  const d1Record = await readD1DomainJob(safeId);
-  if (d1Record) {
-    memoryDomainJobs.set(safeId, d1Record);
-    return d1Record as DomainJobRecord<TPayload, TResult, TProgress>;
+  await ensureColdStartLoaded();
+
+  const tursoRecord = await readTursoDomainJob(safeId);
+  if (tursoRecord) {
+    memoryDomainJobs.set(safeId, tursoRecord);
+    return tursoRecord as DomainJobRecord<TPayload, TResult, TProgress>;
   }
 
   return (
@@ -289,7 +352,8 @@ const saveLegacyDomainJobRecord = async <
 >(
   safeRecord: DomainJobRecord<TPayload, TResult, TProgress>,
 ): Promise<DomainJobRecord<TPayload, TResult, TProgress>> => {
-  await writeD1DomainJob(safeRecord as DomainJobRecord);
+  await ensureColdStartLoaded();
+  await writeTursoDomainJob(safeRecord as DomainJobRecord);
   memoryDomainJobs.set(safeRecord.id, safeRecord);
   return safeRecord;
 };
@@ -304,6 +368,8 @@ const createLegacyDomainJobRecordIfAbsent = async <
   record: DomainJobRecord<TPayload, TResult, TProgress>;
   created: boolean;
 }> => {
+  await ensureColdStartLoaded();
+
   const existing = memoryDomainJobs.get(safeRecord.id) as
     | DomainJobRecord<TPayload, TResult, TProgress>
     | undefined;
@@ -311,16 +377,16 @@ const createLegacyDomainJobRecordIfAbsent = async <
     return { record: existing, created: false };
   }
 
-  const d1Existing = await readD1DomainJob(safeRecord.id);
-  if (d1Existing) {
-    memoryDomainJobs.set(safeRecord.id, d1Existing);
+  const tursoExisting = await readTursoDomainJob(safeRecord.id);
+  if (tursoExisting) {
+    memoryDomainJobs.set(safeRecord.id, tursoExisting);
     return {
-      record: d1Existing as DomainJobRecord<TPayload, TResult, TProgress>,
+      record: tursoExisting as DomainJobRecord<TPayload, TResult, TProgress>,
       created: false,
     };
   }
 
-  await writeD1DomainJob(safeRecord as DomainJobRecord);
+  await writeTursoDomainJob(safeRecord as DomainJobRecord);
   memoryDomainJobs.set(safeRecord.id, safeRecord);
   return { record: safeRecord, created: true };
 };
@@ -440,7 +506,8 @@ export const createDomainJob = async <
   payload?: TPayload | undefined;
 }): Promise<DomainJobRecord<TPayload>> => {
   const record = createDomainJobRecord<TPayload>(input);
-  await writeD1DomainJob(record as DomainJobRecord);
+  await ensureColdStartLoaded();
+  await writeTursoDomainJob(record as DomainJobRecord);
   memoryDomainJobs.set(record.id, record);
   return record;
 };
@@ -455,10 +522,12 @@ export const getDomainJob = async <
   const safeId = String(jobId || "").trim();
   if (!safeId) return null;
 
-  const d1Record = await readD1DomainJob(safeId);
-  if (d1Record) {
-    memoryDomainJobs.set(safeId, d1Record);
-    return d1Record as DomainJobRecord<TPayload, TResult, TProgress>;
+  await ensureColdStartLoaded();
+
+  const tursoRecord = await readTursoDomainJob(safeId);
+  if (tursoRecord) {
+    memoryDomainJobs.set(safeId, tursoRecord);
+    return tursoRecord as DomainJobRecord<TPayload, TResult, TProgress>;
   }
 
   return (
@@ -489,7 +558,8 @@ export const updateDomainJob = async <
     updatedAt: new Date().toISOString(),
   };
 
-  await writeD1DomainJob(updated as DomainJobRecord);
+  await ensureColdStartLoaded();
+  await writeTursoDomainJob(updated as DomainJobRecord);
   memoryDomainJobs.set(safeId, updated);
   return updated;
 };
@@ -498,7 +568,8 @@ export const deleteDomainJob = async (jobId: string): Promise<boolean> => {
   const safeId = String(jobId || "").trim();
   if (!safeId) return false;
 
-  await deleteD1DomainJob(safeId);
+  await ensureColdStartLoaded();
+  await deleteTursoDomainJob(safeId);
   return memoryDomainJobs.delete(safeId);
 };
 
@@ -511,12 +582,14 @@ export const listDomainJobs = async <
 ): Promise<DomainJobRecord<TPayload, TResult, TProgress>[]> => {
   const safeUid = String(ownerUid || "").trim();
 
-  const d1Records = await listD1DomainJobsForUid(safeUid);
-  if (d1Records.length > 0) {
-    for (const rec of d1Records) {
+  await ensureColdStartLoaded();
+
+  const tursoRecords = await listTursoDomainJobsForUid(safeUid);
+  if (tursoRecords.length > 0) {
+    for (const rec of tursoRecords) {
       memoryDomainJobs.set(rec.id, rec);
     }
-    return d1Records as DomainJobRecord<TPayload, TResult, TProgress>[];
+    return tursoRecords as DomainJobRecord<TPayload, TResult, TProgress>[];
   }
 
   return Array.from(memoryDomainJobs.values())
@@ -533,12 +606,14 @@ export const getAllDomainJobs = async <
   TResult = Record<string, unknown>,
   TProgress = Record<string, unknown>,
 >(): Promise<DomainJobRecord<TPayload, TResult, TProgress>[]> => {
-  const d1Records = await listAllD1DomainJobs();
-  if (d1Records.length > 0) {
-    for (const rec of d1Records) {
+  await ensureColdStartLoaded();
+
+  const tursoRecords = await listAllTursoDomainJobs();
+  if (tursoRecords.length > 0) {
+    for (const rec of tursoRecords) {
       memoryDomainJobs.set(rec.id, rec);
     }
-    return d1Records as DomainJobRecord<TPayload, TResult, TProgress>[];
+    return tursoRecords as DomainJobRecord<TPayload, TResult, TProgress>[];
   }
 
   return Array.from(memoryDomainJobs.values()).sort((a, b) =>
@@ -549,8 +624,10 @@ export const getAllDomainJobs = async <
 export const countDomainJobs = async (days: number): Promise<number> => {
   const safeDays = Math.max(0, typeof days === "number" ? Math.floor(days) : 0);
 
-  const d1Count = await countD1DomainJobs(safeDays);
-  if (d1Count > 0) return d1Count;
+  await ensureColdStartLoaded();
+
+  const tursoCount = await countTursoDomainJobs(safeDays);
+  if (tursoCount > 0) return tursoCount;
 
   if (safeDays === 0) return memoryDomainJobs.size;
 

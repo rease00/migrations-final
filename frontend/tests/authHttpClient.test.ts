@@ -13,9 +13,10 @@ vi.mock('../src/services/authSessionService', () => ({
 vi.mock('../src/features/auth/stores/useAuthStore', () => ({
   useAuthStore: {
     getState: () => ({
-      user: {
+      authReady: true,
+      user: mockSessionState.uid ? {
         uid: mockSessionState.uid,
-      },
+      } : null,
     }),
   },
 }));

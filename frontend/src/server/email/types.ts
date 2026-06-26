@@ -2,7 +2,7 @@
  * Email Service Types
  *
  * Central type definitions for the automated email notification system.
- * All email sending flows through a single Resend API wrapper.
+ * All email sending flows through a single Gmail API wrapper (Google Workspace).
  */
 
 /** Supported email categories — used for routing, preferences, and logging. */
@@ -11,6 +11,7 @@ export type EmailCategory =
   | 'billing:payment_confirmation'
   | 'billing:payment_failed'
   | 'billing:subscription_cancelled'
+  | 'billing:refund_notification'
   | 'consent:voice_clone'
   | 'consent:voice_clone_withdrawn'
   | 'legal:tos_accepted'
@@ -138,7 +139,7 @@ export interface SecurityAlertData {
   uid: string;
   userEmail: string;
   userName: string;
-  alertType: 'auto_suspended' | 'auto_unsuspended' | 'password_changed' | 'email_changed' | 'account_deleted';
+  alertType: 'auto_suspended' | 'auto_unsuspended' | 'password_changed' | 'email_changed' | 'account_deleted' | 'consent_withdrawn';
   reason: string;
   details?: string;
   timestamp: string;

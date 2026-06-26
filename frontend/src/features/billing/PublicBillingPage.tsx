@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router';
 import { useOptionalUser } from '@/features/auth/context/UserContext';
-import { BillingSurface } from './surface/BillingSurface';
+import { BillingCenter } from './center';
 
 export function PublicBillingPage() {
   const userCtx = useOptionalUser();
@@ -16,12 +16,10 @@ export function PublicBillingPage() {
   }, [userCtx?.isAuthenticated, userCtx?.authReady, location.search, navigate]);
 
   return (
-    <BillingSurface
+    <BillingCenter
       mode="public"
-      returnPath="/billing"
-      appBuyUrl="/app/billing"
-      homeUrl="/"
       isAuthenticated={Boolean(userCtx?.isAuthenticated)}
+      billingCountry={userCtx?.stats?.billingCountry}
     />
   );
 }

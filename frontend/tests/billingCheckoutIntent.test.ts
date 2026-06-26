@@ -89,7 +89,7 @@ describe('billingCheckoutIntent', () => {
     const intent = writeBillingCheckoutIntent(
       {
         kind: 'token-pack',
-        selection: { packKey: 'standard' },
+        selection: { packKey: 'pack2' },
         authMode: 'login',
         resumePath: '/billing',
         createdAt,

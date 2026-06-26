@@ -4,14 +4,11 @@ import { Command } from "cmdk";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Mic2,
-  BookOpen,
-  Library,
   Settings,
   Wand2,
   LayoutDashboard,
   Search,
   User,
-  CreditCard,
   LogOut,
   Flame,
 } from "lucide-react";
@@ -24,7 +21,6 @@ import { useNavigate } from "react-router";
  * Groups:
  *   Navigation  — top-level /app/* routes
  *   Studio      — generate, save draft, open voice picker
- *   Reader      — open library, continue listening
  *   Account     — profile, billing, sign out
  *
  * Open with: ⌘K (macOS) or Ctrl+K (Windows/Linux).
@@ -50,20 +46,6 @@ const NAV_ITEMS: CommandItem[] = [
     href: "/app/studio",
   },
   {
-    id: "reader",
-    label: "Reader",
-    description: "Open audio reader",
-    icon: <BookOpen className="h-4 w-4" />,
-    href: "/app/reader-v2",
-  },
-  {
-    id: "novel",
-    label: "Novels",
-    description: "Open novel writing app (separate platform)",
-    icon: <Library className="h-4 w-4" />,
-    href: import.meta.env.VITE_NOVEL_APP_URL || 'https://novel.v-flow-ai.com',
-  },
-  {
     id: "voices",
     label: "Voices",
     description: "Browse & preview all voices",
@@ -85,12 +67,6 @@ const ACCOUNT_ITEMS: CommandItem[] = [
     label: "Profile",
     icon: <User className="h-4 w-4" />,
     href: "/app/profile",
-  },
-  {
-    id: "billing",
-    label: "Billing & Plans",
-    icon: <CreditCard className="h-4 w-4" />,
-    href: "/app/billing",
   },
   {
     id: "settings",

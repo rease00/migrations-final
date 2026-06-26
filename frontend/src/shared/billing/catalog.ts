@@ -3,10 +3,6 @@
  *
  * All plan, token-pack, and VC-pack data is derived from shared/plans.ts.
  * Do NOT add independent price data here — import from @/shared/plans instead.
- *
- * Previously this file had its own duplicate values that diverged from shared/plans.ts
- * (e.g. launcher firstCycleInr was 129 instead of 139, starter vfCredits was 65000 instead of 75000).
- * These have been consolidated. All consumers must import from this file.
  */
 
 import {

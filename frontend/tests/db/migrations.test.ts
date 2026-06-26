@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { sql, eq } from "drizzle-orm";
-import * as schema from "../../../shared/schema";
+import * as schema from "../../src/shared/schema";
 
 /**
  * Migration tests — verify that the schema SQL in testDb.ts creates tables

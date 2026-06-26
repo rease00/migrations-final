@@ -118,9 +118,9 @@ describe("SidebarNavigation — navigation sections", () => {
     expect(markup).toContain("Voices");
   });
 
-  it("renders Billing tab label", () => {
+  it("renders Voices tab label", () => {
     const markup = renderToStaticMarkup(<SidebarNavigation {...baseProps} />);
-    expect(markup).toContain("Billing");
+    expect(markup).toContain("Voices");
   });
 
   it("renders Admin tab when isAdmin=true", () => {
@@ -131,7 +131,6 @@ describe("SidebarNavigation — navigation sections", () => {
   it("renders section headers when not desktop compact", () => {
     const markup = renderToStaticMarkup(<SidebarNavigation {...baseProps} />);
     expect(markup).toContain("Create");
-    expect(markup).toContain("Account");
   });
 
   it("sets aria-current='page' on the active tab", () => {
@@ -141,9 +140,9 @@ describe("SidebarNavigation — navigation sections", () => {
 
   it("does not set aria-current on non-active tabs", () => {
     const markup = renderToStaticMarkup(<SidebarNavigation {...baseProps} />);
-    // Studio is active, billing should not have aria-current
-    const billingIdx = markup.indexOf('aria-label="Billing"');
-    const snippet = markup.substring(billingIdx, billingIdx + 100);
+    // Studio is active, voices should not have aria-current
+    const voicesIdx = markup.indexOf('aria-label="Voices"');
+    const snippet = markup.substring(voicesIdx, voicesIdx + 100);
     expect(snippet).not.toContain('aria-current="page"');
   });
 });
@@ -289,15 +288,15 @@ describe("SidebarNavigation — mobile menu", () => {
 
 describe("SidebarNavigation — active tab", () => {
   it("highlights the active tab with correct aria attribute", () => {
-    uiStoreState.activeTab = WorkspaceTab.BILLING;
+    uiStoreState.activeTab = WorkspaceTab.VOICE_CLONING;
     const markup = renderToStaticMarkup(<SidebarNavigation {...baseProps} />);
-    // Billing button should have aria-current="page"
-    // Find the button element containing aria-label="Billing"
-    const billingBtnMatch = markup.match(
-      /<button[^>]*aria-label="Billing"[^>]*>/,
+    // Voices button should have aria-current="page"
+    // Find the button element containing aria-label="Voices"
+    const voicesBtnMatch = markup.match(
+      /<button[^>]*aria-label="Voices"[^>]*>/,
     );
-    expect(billingBtnMatch).toBeTruthy();
-    expect(billingBtnMatch![0]).toContain('aria-current="page"');
+    expect(voicesBtnMatch).toBeTruthy();
+    expect(voicesBtnMatch![0]).toContain('aria-current="page"');
   });
 
   it("no tab is highlighted when credits surface is open", () => {

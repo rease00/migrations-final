@@ -5,9 +5,19 @@ import { describe, expect, it, vi } from 'vitest';
 const replaceMock = vi.fn();
 const emitMock = vi.fn();
 
-vi.mock('react-router', () => ({
-  useNavigate: () => replaceMock,
-}));
+vi.mock('react-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router')>();
+  return {
+    ...actual,
+    useNavigate: () => replaceMock,
+    useRouteLoaderData: (id: string) => {
+      if (id === 'root') {
+        return { turnstileSiteKey: 'mock-site-key' };
+      }
+      return null;
+    },
+  };
+});
 
 vi.mock('../src/shared/notifications/NotificationProvider', () => ({
   NotificationProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,

@@ -1,7 +1,9 @@
 {
   "name": "v-flow-ai",
   "private": true,
-  "workspaces": ["frontend"],
+  "workspaces": [
+    "frontend"
+  ],
   "type": "module",
   "engines": {
     "node": ">=20.0.0 <23.0.0"
@@ -19,5 +21,11 @@
   },
   "devDependencies": {
     "cross-env": "^10.1.0"
+  },
+  "dependencies": {
+    "@cloudflare/workers-types": "^4.20260623.1",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.4.2",
+    "drizzle-orm": "^0.45.2"
   }
 }

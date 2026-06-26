@@ -1,8 +1,7 @@
 import { ActiveTtsEngineKey, GenerationSettings, UserStats, UserWalletStats, VfEngineUsage, VfUsageStats, VfUsageWindow } from '@/types';
+import { normalizeActiveEngine } from '@/shared/utils/engine';
 
 export const VF_UNIT = 'VF' as const;
-const normalizeActiveEngine = (engine: GenerationSettings['engine']): ActiveTtsEngineKey =>
-  engine === 'PRIME_V2' ? 'PRIME_V2' : engine === 'PRIME' ? 'PRIME' : 'VECTOR';
 
 export const VF_ENGINE_RATES: Record<ActiveTtsEngineKey, number> = {
   VECTOR: 1,

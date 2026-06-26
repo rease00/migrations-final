@@ -33,7 +33,7 @@ export type StudioEngine = z.infer<typeof StudioEngine>;
 /** POST /api/v2/studio/sessions */
 export const createStudioSessionSchema = z.object({
   name: z.string().min(1).max(200),
-  type: z.enum(['tts', 'voice-clone', 'audio-novel']),
+  type: z.enum(['tts', 'voice-clone']),
   settings: z.record(z.string(), z.unknown()).optional(),
 });
 export type CreateStudioSession = z.infer<typeof createStudioSessionSchema>;

@@ -17,8 +17,10 @@
  */
 
 import { getTursoClient } from '@/shared/db/client';
+import { getEdgeDB } from '../d1/client';
 import { safeJsonParse } from '@/shared/utils/safeJson';
 import { cleanupExpiredObjects } from '../services/r2-lifecycle';
+import { createLogger } from '../observability/logger';
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -41,8 +43,10 @@ export interface DailyMaintenanceResult {
 // ── Helpers ───────────────────────────────────────────────────────────
 
 /** Structured log helper that outputs JSON for Workers Analytics. */
+const cronLog = createLogger('cron.daily');
+
 function logStructured(event: string, data: Record<string, unknown>): void {
-  console.log(JSON.stringify({ event, ...data, timestamp: new Date().toISOString() }));
+  cronLog.info(event, data);
 }
 
 /** Timer wrapper that measures and logs a task. */
@@ -114,15 +118,15 @@ async function taskR2Cleanup(env: any): Promise<{ detail: string; itemsProcessed
 }
 
 // ── Task 2: Abuse Score Decay ─────────────────────────────────────────
-async function taskAbuseDecay(): Promise<{ detail: string; itemsProcessed: number }> {
-  const turso = getTursoClient();
-  const result = await turso.execute(`
+async function taskAbuseDecay(env: any): Promise<{ detail: string; itemsProcessed: number }> {
+  const d1 = getEdgeDB(env);
+  const result = await d1.prepare(`
     UPDATE abuse_flags SET
       score = MAX(0, score - 1),
       auto_suspended_at = CASE WHEN score <= 1 THEN NULL ELSE auto_suspended_at END
     WHERE score > 0
-  `);
-  const count = result.rowsAffected ?? 0;
+  `).run();
+  const count = result.meta.changes ?? 0;
   return { detail: `${count}decayed`, itemsProcessed: count };
 }
 
@@ -312,7 +316,7 @@ export async function runDailyMaintenance(env: any, ctx?: any): Promise<DailyMai
   results.push(await runTask('r2_cleanup', () => taskR2Cleanup(env)));
 
   // ── 2. Abuse Score Decay ──────────────────────────────────────────
-  results.push(await runTask('abuse_decay', () => taskAbuseDecay()));
+  results.push(await runTask('abuse_decay', () => taskAbuseDecay(env)));
 
   // ── 3. Payment Dunning ────────────────────────────────────────────
   results.push(await runTask('payment_dunning', () => taskPaymentDunning()));

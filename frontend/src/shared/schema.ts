@@ -101,6 +101,7 @@ export const accountProfiles = sqliteTable("account_profiles", {
   displayName: text("display_name"),
   email: text("email"),
   status: text("status").default("pending"),
+  avatarUrl: text("avatar_url"),
   payloadJson: text("payload_json").notNull().default("{}"),
   createdAt: timestamp("created_at"),
   updatedAt: timestamp("updated_at").notNull(),
@@ -264,6 +265,8 @@ export const studioSessions = sqliteTable(
     type: text("type").notNull().default("general"),
     status: text("status").notNull().default("active"),
     name: text("name"),
+    language: text("language").default("en"),
+    voiceId: text("voice_id"),
     payloadJson: text("payload_json").notNull().default("{}"),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
@@ -286,6 +289,8 @@ export const studioCharacterPresets = sqliteTable(
     voiceId: text("voice_id"),
     model: text("model"),
     engine: text("engine").default("PRIME"),
+    pitch: real("pitch").default(1.0),
+    speed: real("speed").default(1.0),
     payloadJson: text("payload_json").notNull().default("{}"),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
@@ -301,8 +306,11 @@ export const voiceCloneJobs = sqliteTable(
   {
     id: text("id").primaryKey().notNull(),
     ownerUid: text("owner_uid").notNull().references(() => users.uid, { onDelete: "cascade" }),
-    payloadJson: text("payload_json").notNull().default("{}"),
     status: text("status").notNull().default("queued"),
+    progress: integer("progress").default(0),
+    modelUrl: text("model_url"),
+    errorMessage: text("error_message"),
+    payloadJson: text("payload_json").notNull().default("{}"),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
   },
@@ -402,13 +410,11 @@ export const billingOperations = sqliteTable(
     uidCreatedIdx: index("idx_bo_uid_created").on(t.uid, t.createdAt),
   }),
 );
-// Stripe webhook event log
-// Refactored from jsonTable: typed columns for queried fields.
+// Webhook event log — used for Razorpay webhook deduplication
 export const billingWebhookEvents = sqliteTable(
   "billing_webhook_events",
   {
     id: text("id").primaryKey(),
-    stripeEventId: text("stripe_event_id"),
     type: text("type").notNull(),
     status: text("status").notNull().default("received"),
     payloadJson: text("payload_json").notNull().default("{}"),
@@ -416,7 +422,6 @@ export const billingWebhookEvents = sqliteTable(
     createdAt: timestamp("created_at").notNull(),
   },
   (t) => ({
-    stripeEventIdx: index("idx_bwe_stripe_event_id").on(t.stripeEventId),
     typeIdx: index("idx_bwe_type").on(t.type),
     statusIdx: index("idx_bwe_status").on(t.status),
   }),
@@ -425,28 +430,6 @@ export const billingWebhookEvents = sqliteTable(
 // payload_json retained for backward compat. New write paths should set
 // BOTH the typed columns AND keep payload_json in sync.
 
-// Stripe customer records linked to V-Flow users
-export const billingStripeCustomers = sqliteTable(
-  "billing_stripe_customers",
-  {
-    customerId: text("customer_id").primaryKey(),
-    uid: text("uid")
-      .notNull()
-      .references(() => users.uid, { onDelete: "cascade" }),
-    email: text("email"),
-    name: text("name"),
-    status: text("status").default("active"), // 'active' | 'incomplete' | 'past_due' | 'canceled' | 'deleted'
-    paymentMethodId: text("payment_method_id"),
-    metadata: text("metadata").default("{}"),
-    payloadJson: text("payload_json").notNull().default("{}"),
-    createdAt: timestamp("created_at"),
-    updatedAt: timestamp("updated_at").notNull(),
-  },
-  (t) => ({
-    uidIdx: index("idx_bsc_uid").on(t.uid),
-    statusIdx: index("idx_bsc_status").on(t.status),
-  }),
-);
 
 // Coupon/promo code definitions
 // Refactored from jsonTable: typed columns for queried fields.
@@ -507,7 +490,7 @@ export const billingWalletTransactions = sqliteTable(
     currency: text("currency").notNull().default("INR"),
     description: text("description"),
     status: text("status").notNull().default("completed"), // 'pending' | 'completed' | 'failed'
-    stripePaymentIntentId: text("stripe_payment_intent_id"),
+
     metadata: text("metadata").default("{}"),
     payloadJson: text("payload_json").notNull().default("{}"),
     createdAt: timestamp("created_at"),
@@ -517,6 +500,78 @@ export const billingWalletTransactions = sqliteTable(
     uidIdx: index("idx_bwt_uid").on(t.uid),
     statusIdx: index("idx_bwt_status").on(t.status),
     uidCreatedIdx: index("idx_bwt_uid_created").on(t.uid, t.createdAt),
+  }),
+);
+
+// ─── RAZORPAY BILLING TABLES (typed, no payload_json) ────────────────
+
+// Razorpay customer records — maps Razorpay customer_id to V-Flow user
+export const billingRazorpayCustomers = sqliteTable(
+  "billing_razorpay_customers",
+  {
+    razorpayCustomerId: text("razorpay_customer_id").primaryKey(),
+    uid: text("uid").notNull().references(() => users.uid, { onDelete: "cascade" }),
+    email: text("email"),
+    name: text("name"),
+    status: text("status").notNull().default("active"),
+    metadataJson: text("metadata_json").notNull().default("{}"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => ({
+    uidIdx: index("idx_brc_uid").on(t.uid),
+  }),
+);
+
+// Subscription records — mirrors Razorpay subscription state locally
+export const billingSubscriptions = sqliteTable(
+  "billing_subscriptions",
+  {
+    id: text("id").primaryKey(),
+    uid: text("uid").notNull().references(() => users.uid, { onDelete: "cascade" }),
+    planKey: text("plan_key").notNull(),
+    status: text("status").notNull().default("created"),
+    razorpayCustomerId: text("razorpay_customer_id"),
+    currentPeriodStart: integer("current_period_start"),
+    currentPeriodEnd: integer("current_period_end"),
+    totalCount: integer("total_count").notNull().default(24),
+    paidCount: integer("paid_count").notNull().default(0),
+    failedCount: integer("failed_count").notNull().default(0),
+    cancelAtPeriodEnd: integer("cancel_at_period_end").notNull().default(0),
+    metadataJson: text("metadata_json").notNull().default("{}"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => ({
+    uidIdx: index("idx_bs_uid").on(t.uid),
+    statusIdx: index("idx_bs_status").on(t.status),
+    planIdx: index("idx_bs_plan").on(t.planKey),
+  }),
+);
+
+// Invoice records — mirrors Razorpay invoice/payment state locally
+export const billingInvoices = sqliteTable(
+  "billing_invoices",
+  {
+    id: text("id").primaryKey(),
+    uid: text("uid").notNull().references(() => users.uid, { onDelete: "cascade" }),
+    subscriptionId: text("subscription_id"),
+    orderId: text("order_id"),
+    paymentId: text("payment_id"),
+    amount: integer("amount").notNull(),
+    currency: text("currency").notNull().default("INR"),
+    status: text("status").notNull().default("paid"),
+    billingKind: text("billing_kind").notNull(),
+    planKey: text("plan_key"),
+    receiptUrl: text("receipt_url"),
+    metadataJson: text("metadata_json").notNull().default("{}"),
+    paidAt: integer("paid_at"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => ({
+    uidIdx: index("idx_bi_uid").on(t.uid),
+    subIdx: index("idx_bi_subscription").on(t.subscriptionId),
+    paymentIdx: index("idx_bi_payment").on(t.paymentId),
   }),
 );
 
@@ -571,12 +626,14 @@ export const adminConfig = sqliteTable("admin_config", {
   configKey: text("config_key").primaryKey(),
   value: text("value").notNull().default(""),
   description: text("description"),
+  configType: text("config_type").default("string"),
+  updatedBy: text("updated_by"),
   payloadJson: text("payload_json").notNull().default("{}"),
   updatedAt: timestamp("updated_at").notNull(),
   createdAt: timestamp("created_at").notNull(),
 });
 
-// 4. VOICES, INTERNAL BOOKS, GENERATIONS, STUDIO QUEUE
+// 4. VOICES, GENERATIONS, STUDIO QUEUE
 export const voices = sqliteTable(
   "voices",
   {
@@ -589,6 +646,8 @@ export const voices = sqliteTable(
     description: text("description"),
     gender: text("gender"),
     accent: text("accent"),
+    language: text("language"),
+    tags: text("tags"),
     audioSampleUrl: text("audio_sample_url"),
     isCloned: integer("is_cloned", { mode: "boolean" }).default(false),
     engine: text("engine").default("VECTOR"),
@@ -602,28 +661,7 @@ export const voices = sqliteTable(
   }),
 );
 
-export const books = sqliteTable(
-  "books",
-  {
-    id: text("id").primaryKey(),
-    // FK: CASCADE — user's draft books are private; delete with user
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.uid, { onDelete: "cascade" }),
-    title: text("title").notNull(),
-    description: text("description"),
-    coverUrl: text("cover_url"),
-    genre: text("genre"),
-    language: text("language").default("en"),
-    status: text("status").default("draft"),
-    chapterCount: integer("chapter_count").default(0).notNull(),
-    createdAt: timestamp("created_at").notNull(),
-    updatedAt: timestamp("updated_at").notNull(),
-  },
-  (table) => ({
-    userIdIdx: index("idx_books_user_id").on(table.userId),
-  }),
-);
+// books table was removed — novel feature deprecated
 
 export const generations = sqliteTable(
   "generations",
@@ -859,3 +897,30 @@ export const watermarkBranding = sqliteTable("watermark_branding", {
   createdAt: timestamp("created_at").notNull(),
   jurisdictions: text("jurisdictions").default("[]"),
 });
+
+// ─── 10. CONTENT REGISTRY (India IT Rules 2021 compliance) ─────────
+// Synthetic content traceability for law enforcement readiness.
+// Every generated audio has a registry entry linking user, engine,
+// input hash, audio R2 key, and watermark content ID.
+export const contentRegistry = sqliteTable(
+  "content_registry",
+  {
+    id: text("id").primaryKey(),                          // UUID content ID
+    userId: text("user_id").notNull(),                    // FK → better-auth.user.id
+    engine: text("engine").notNull(),                     // VECTOR | PRIME | PRIME_V2
+    modelVersion: text("model_version").notNull(),        // e.g. gemini-2.5-flash-tts
+    inputTextHash: text("input_text_hash").notNull(),     // SHA-256 of input text (for tracing)
+    voiceId: text("voice_id"),                            // Voice ID used (nullable for non-cloned)
+    consentId: text("consent_id"),                        // FK → voice clone consent (nullable)
+    audioR2Key: text("audio_r2_key").notNull(),           // R2 object key for the generated audio
+    generationId: text("generation_id").notNull(),        // Generation UUID (links to job)
+    watermarkContentId: text("watermark_content_id"),     // Content ID embedded in watermark
+    createdAt: timestamp("created_at").notNull(),         // When the generation occurred
+  },
+  (table) => ({
+    userIdIdx: index("idx_content_registry_user_id").on(table.userId),
+    engineIdx: index("idx_content_registry_engine").on(table.engine),
+    createdAtIdx: index("idx_content_registry_created_at").on(table.createdAt),
+    inputTextHashIdx: index("idx_content_registry_input_hash").on(table.inputTextHash),
+  }),
+);

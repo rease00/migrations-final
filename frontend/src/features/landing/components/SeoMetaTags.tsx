@@ -48,14 +48,14 @@ const PAGE_SEO: Record<string, SeoConfig> = {
   },
   '/landing': {
     title: 'V-Flow AI — Features & Pricing',
-    description: 'Explore V-Flow AI features: Text-to-Speech, Voice Cloning, Audio Studio, Novel Publishing. Start free, scale with your needs.',
+    description: 'Explore V-Flow AI features: Text-to-Speech, Voice Cloning, Audio Studio. Start free, scale with your needs.',
     canonicalPath: '/landing',
     ogImage: `${BASE_URL}/images/og-features.png`,
     schemaType: 'WebPage',
   },
   '/landing/features': {
     title: 'V-Flow AI Features — TTS, Voice Cloning & Audio Studio',
-    description: 'Full-featured AI voice studio: 100+ voices, real-time TTS, voice cloning, audio watermarking, batch processing, and novel audio publishing.',
+    description: 'Full-featured AI voice studio: 100+ voices, real-time TTS, voice cloning, audio watermarking, and batch processing.',
     canonicalPath: '/landing/features',
     schemaType: 'WebPage',
   },
@@ -98,7 +98,7 @@ const PAGE_SEO: Record<string, SeoConfig> = {
   },
   '/library': {
     title: 'V-Flow AI — Your Library',
-    description: 'Access your V-Flow AI book library, manage your novel collection, and continue reading where you left off.',
+    description: 'Access your V-Flow AI library, manage your audio collection, and continue where you left off.',
     canonicalPath: '/library',
     robots: 'noindex, nofollow',
   },

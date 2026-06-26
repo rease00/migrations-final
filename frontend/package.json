@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0 <23.0.0"
+    "node": ">=22.22.0 <25.0.0"
   },
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 NODE_NO_WARNINGS=1 react-router dev --host 127.0.0.1",
@@ -15,6 +15,7 @@
     "cloudflare:deploy": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 react-router build && node scripts/generate-spa-shell.mjs && wrangler deploy",
     "typecheck": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 tsc --noEmit --project tsconfig.vite.json",
     "lint": "cross-env NODE_OPTIONS=--max-old-space-size=8192 UV_THREADPOOL_SIZE=16 npx eslint . --ext .ts,.tsx",
+    "test": "npm run test:ci",
     "test:ci": "cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 vitest run",
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "e2e:smoke": "node scripts/run-playwright-smoke.mjs launch",
@@ -31,6 +32,7 @@
   },
   "dependencies": {
     "@libsql/client": "^0.17.3",
+    "@libsql/kysely-libsql": "^0.4.1",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-popover": "^1.1.15",
     "@radix-ui/react-select": "^2.2.6",
@@ -49,21 +51,21 @@
     "google-auth-library": "^9.15.1",
     "idb": "8.0.3",
     "immer": "^11.1.8",
+    "kysely": "^0.29.2",
     "lucide-react": "0.554.0",
     "motion": "^12.40.0",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "react-router": "^7.15.1",
-    "@react-router/node": "^7.15.1",
-    "isbot": "^5.1.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "react-router": "^8.0.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "3.5.0",
     "vaul": "^1.1.2",
     "zustand": "^5.0.12"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.42.1",
     "@playwright/test": "1.56.1",
-    "@react-router/dev": "^7.15.1",
+    "@react-router/dev": "^8.0.1",
     "@tailwindcss/node": "4.0.9",
     "@tailwindcss/oxide": "4.0.9",
     "@tailwindcss/postcss": "4.0.9",
@@ -86,7 +88,7 @@
     "tailwindcss": "4.0.9",
     "tailwindcss-animate": "1.0.7",
     "typescript": "5.8.3",
-    "vite": "^6.4.2",
+    "vite": "^7.3.5",
     "vitest": "^3.2.6",
     "wrangler": "^4.95.0"
   }

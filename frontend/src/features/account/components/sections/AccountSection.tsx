@@ -17,16 +17,12 @@ interface AccountSectionProps {
   summary: any;
   planName: string;
   hasUnlimitedAccess: boolean;
-  readersSnapshot: any;
   accountOverviewItems: any[];
   allowedEngineSummary: string;
   renewalHeadline: string;
   recentActivity: any[];
   paymentMethodLabel: string;
   canManageBilling: boolean;
-  readersFavoritesSummary: string;
-  readersProgressSummary: string;
-  writerWorkspaceSummary: string;
   openWorkspacePath: (path: string) => void;
   APP_ROUTE_PATHS: any;
   setTab: (tab: any) => void;
@@ -42,8 +38,6 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
   accountOverviewItems,
   allowedEngineSummary,
   recentActivity,
-  readersFavoritesSummary,
-  readersSnapshot,
   openWorkspacePath,
   APP_ROUTE_PATHS,
   setTab,
@@ -103,29 +97,7 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
           </div>
         </div>
 
-        <div className={`rounded-xl border p-3 ${cardInsetClass(isDarkUi)}`}>
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-400">
-                <BookOpen size={13} />
-              </div>
-              <span className="text-xs font-bold text-[color:var(--vf-text)]">Novels</span>
-            </div>
-            <button onClick={() => openWorkspacePath(APP_ROUTE_PATHS.library)} className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-600/80 text-white hover:bg-cyan-500">
-              <ArrowRight size={10} />
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            <div className="rounded-lg bg-black/5 dark:bg-white/5 p-1.5">
-              <div className={labelClass(isDarkUi)}>Saved</div>
-              <div className="text-[11px] font-semibold text-[color:var(--vf-text)] truncate">{readersFavoritesSummary || '—'}</div>
-            </div>
-            <div className="rounded-lg bg-black/5 dark:bg-white/5 p-1.5">
-              <div className={labelClass(isDarkUi)}>Status</div>
-              <div className="text-[11px] font-semibold text-[color:var(--vf-text)]">{readersSnapshot.selectedProjectId ? 'Active' : 'Standby'}</div>
-            </div>
-          </div>
-        </div>
+
       </div>
 
       {/* Quick nav */}

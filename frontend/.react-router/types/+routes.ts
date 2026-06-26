@@ -41,6 +41,11 @@ type Pages = {
       "*": string;
     };
   };
+  "/api/v2/characters/*": {
+    params: {
+      "*": string;
+    };
+  };
   "/api/v2/billing/*": {
     params: {
       "*": string;
@@ -55,6 +60,9 @@ type Pages = {
     params: {
       "*": string;
     };
+  };
+  "/api/v2/ops/frontend-errors": {
+    params: {};
   };
   "/api/v2/ops/*": {
     params: {
@@ -139,7 +147,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/landing" | "/landing/:tab" | "/billing" | "/legal" | "/legal/:slug" | "/offline" | "/api/v2/account/*" | "/api/v2/billing/*" | "/api/v2/tts/*" | "/api/v2/ai/*" | "/api/v2/ops/*" | "/api/v2/admin/*" | "/api/v2/voice-clone/*" | "/api/auth/*" | "/robots.txt" | "/sitemap.xml" | "/app/login" | "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/studio" | "/app/billing" | "/app/voices" | "/app/admin" | "/app/settings" | "/app/runs" | "/app/*" | "/upcoming-soon" | "/redirect-old-paths" | "/*";
+    page: "/" | "/landing" | "/landing/:tab" | "/billing" | "/legal" | "/legal/:slug" | "/offline" | "/api/v2/account/*" | "/api/v2/characters/*" | "/api/v2/billing/*" | "/api/v2/tts/*" | "/api/v2/ai/*" | "/api/v2/ops/frontend-errors" | "/api/v2/ops/*" | "/api/v2/admin/*" | "/api/v2/voice-clone/*" | "/api/auth/*" | "/robots.txt" | "/sitemap.xml" | "/app/login" | "/app" | "/app/onboarding" | "/app/user-id-setup" | "/app/profile" | "/app/account" | "/app/studio" | "/app/billing" | "/app/voices" | "/app/admin" | "/app/settings" | "/app/runs" | "/app/*" | "/upcoming-soon" | "/redirect-old-paths" | "/*";
   };
   "routes/landing.tsx": {
     id: "landing-index";
@@ -170,6 +178,10 @@ type RouteFiles = {
     id: "api-v2-account";
     page: "/api/v2/account/*";
   };
+  "routes/api.v2.characters.ts": {
+    id: "api-v2-characters";
+    page: "/api/v2/characters/*";
+  };
   "routes/api.v2.billing.ts": {
     id: "api-v2-billing";
     page: "/api/v2/billing/*";
@@ -181,6 +193,10 @@ type RouteFiles = {
   "routes/api.v2.ai.ts": {
     id: "api-v2-ai";
     page: "/api/v2/ai/*";
+  };
+  "routes/api.v2.ops.frontendErrors.ts": {
+    id: "api-v2-ops-frontend-errors";
+    page: "/api/v2/ops/frontend-errors";
   };
   "routes/api.v2.ops.ts": {
     id: "api-v2-ops";
@@ -289,9 +305,11 @@ type RouteModules = {
   "legal-slug": typeof import("./app/routes/legal.tsx");
   "offline-page": typeof import("./app/routes/offline.tsx");
   "api-v2-account": typeof import("./app/routes/api.v2.account.ts");
+  "api-v2-characters": typeof import("./app/routes/api.v2.characters.ts");
   "api-v2-billing": typeof import("./app/routes/api.v2.billing.ts");
   "api-v2-tts": typeof import("./app/routes/api.v2.tts.ts");
   "api-v2-ai": typeof import("./app/routes/api.v2.ai.ts");
+  "api-v2-ops-frontend-errors": typeof import("./app/routes/api.v2.ops.frontendErrors.ts");
   "api-v2-ops": typeof import("./app/routes/api.v2.ops.ts");
   "api-v2-admin": typeof import("./app/routes/api.v2.admin.ts");
   "api-v2-voice-clone": typeof import("./app/routes/api.v2.voiceClone.ts");

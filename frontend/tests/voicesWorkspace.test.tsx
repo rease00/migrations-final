@@ -5,6 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { VoicesWorkspace } from '../src/features/voices/VoicesWorkspace';
 import type { CharacterProfile, VoiceOption } from '../types';
 
+vi.mock('react-router', () => ({
+  useNavigate: () => vi.fn(),
+  useParams: () => ({}),
+  useNavigation: () => ({ state: 'idle' }),
+}));
+
 const voices: VoiceOption[] = [
   {
     id: 'voice_1',

@@ -24,15 +24,77 @@
 import { createClient } from '@libsql/client';
 import { gzipSync } from 'node:zlib';
 
-// ── Tables to export (auth + entitlements + wallets + admin RBAC) ────────
+// ── Tables to export (ALL user-facing tables — covers every table in schema) ─
+// NOTE: admin_records, admin_config, kv_store, and rate_counters are excluded
+// as they contain system/config data, not user data. Add them back if needed.
 const TABLES = [
+  // ── Better-Auth core ─────────────────────────────────────────
   'user',
   'session',
   'account',
   'verification',
+
+  // ── Account & profiles ───────────────────────────────────────
+  'user_profiles',
+  'account_profiles',
   'account_entitlements',
+  'account_generation_history',
+  'account_characters',
+  'account_notification_preferences',
+  'account_notification_inbox',
+  'account_support_conversations',
+  'account_support_messages',
+  'account_user_id_index',
+
+  // ── Studio & generation ──────────────────────────────────────
+  'studio_sessions',
+  'studio_generations',
+  'studio_character_presets',
+  'studio_queue',
+  'generations',
+  'tts_generation_history',
+
+  // ── Voices & voice clone ─────────────────────────────────────
+  'voices',
+  'voice_clone_jobs',
+  'voice_clone_artifacts',
+  'voice_clone_consent',
+  'watermark_metadata',
+  'watermark_branding',
+
+  // ── Billing & payments ───────────────────────────────────────
+  'billing_operations',
+  'billing_coupon_redemptions',
+  'billing_coupons',
+  'billing_stripe_customers',
+  'billing_wallet_transactions',
+  'billing_webhook_events',
   'wallets',
+  'transactions',
+  'monthly_tokens',
+
+  // ── Content & publishing ─────────────────────────────────────
+  'books',
+  'chapters',
+  'published_books',
+  'published_books_store',
+  'published_chapters',
+  'published_imports',
+
+  // ── Library ──────────────────────────────────────────────────
+  'library_books_cache',
+  'library_reader_preferences',
+  'library_reader_progress',
+  'library_reader_sessions',
+  'reader_legal_ack',
+
+  // ── Jobs & domains ───────────────────────────────────────────
+  'domain_jobs',
+  'audio_novel_jobs',
+
+  // ── Admin (RBAC + audit) ────────────────────────────────────
   'admin_rbac_assignments',
+  'admin_audit_events',
 ];
 
 const RETENTION_DAYS = Number(process.env.BACKUP_RETENTION_DAYS || 90);

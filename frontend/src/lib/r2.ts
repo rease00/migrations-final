@@ -29,7 +29,7 @@ const readR2EnvValue = (key: string): string | undefined => {
   return value == null ? undefined : String(value);
 };
 
-const R2_BUCKET = readR2EnvValue('R2_BUCKET_NAME') || 'vf-novel-storage';
+const R2_BUCKET = readR2EnvValue('R2_BUCKET_NAME') || 'vf-audio-storage';
 const R2_PUBLIC_BASE_URL =
   import.meta.env.VITE_R2_AUDIO_URL ||
   readR2EnvValue('R2_PUBLIC_BASE_URL') ||

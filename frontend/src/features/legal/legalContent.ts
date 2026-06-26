@@ -105,13 +105,24 @@ const LEGAL_DOCUMENTS: LegalDocument[] = [
         heading: '9. AI-generated content and deepfake disclosure',
         paragraphs: [
           'You must clearly and conspicuously disclose to any end listener that audio content delivered through V-Flow AI is AI-generated synthetic speech when such audio could reasonably be mistaken for a real person\'s speech. This disclosure must be in a clear and distinguishable manner at the time of first exposure.',
-          'You may not use V-Flow AI to generate audio that impersonates a candidate for public office within 60 days of an election (as required by California AB 730, Texas SB 1601, and similar state laws).',
-          'You may not use V-Flow AI to generate non-consensual intimate audio content. Violation will result in immediate account termination and may be reported to law enforcement.',
-          'V-Flow AI generates AI content and may not qualify as a passive intermediary under Section 79 of the Information Technology Act, 2000 (India). You acknowledge that V-Flow AI acts as an information content provider for AI-generated outputs.',
+          'You may not use V-Flow AI to generate audio that impersonates a candidate for public office within 60 days of an election (as required by California AB 730, Texas SB 1601, New York\'s deepfake election law, and similar state laws). Violation will result in immediate account termination and may be reported to law enforcement.',
+          'You may not use V-Flow AI to generate non-consensual intimate audio or visual content depicting a real person without their express consent, as prohibited by California AB 602 (Civil Code § 1708.86) and similar laws. Violation will result in immediate account termination and may be reported to law enforcement.',
+          'V-Flow AI generates AI content and does not qualify as a passive intermediary under Section 79 of the Information Technology Act, 2000 (India). The platform exercises control over content generation and is an information content provider for AI-generated outputs. Users are solely responsible for ensuring their use of generated content complies with all applicable laws, including but not limited to the IT Rules 2021 and state-specific deepfake regulations.',
         ],
       },
       {
-        heading: '10. Governing framework and contact',
+        heading: '10. Grievance Officer (India IT Rules 2021)',
+        paragraphs: [
+          'In compliance with the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021, V-Flow AI has appointed a Grievance Officer to address user complaints and concerns regarding AI-generated content, platform usage, and data protection.',
+          'Grievance Officer Name: Wasim Akram (Platform Compliance Officer)',
+          'Email: support@v-flow-ai.com',
+          'Response Time: Written acknowledgment within 24 hours; resolution within 15 days from receipt.',
+          'To file a grievance, please email support@v-flow-ai.com with the subject line "Grievance — [brief description]" and include your account email, detailed description of the issue, and any supporting evidence.',
+          'V-Flow AI generates AI content and may not qualify as a passive intermediary under Section 79 of the Information Technology Act, 2000 (India). The platform exercises control over content generation and is an information content provider for AI-generated outputs.',
+        ],
+      },
+      {
+        heading: '11. Governing framework and contact',
         paragraphs: [
           'These Terms are designed with India-first legal framing and global user protections in mind, including rights-style disclosures for international users.',
           'For legal notices or questions, contact support@v-flow-ai.com.',
@@ -280,8 +291,8 @@ const LEGAL_DOCUMENTS: LegalDocument[] = [
     path: '/legal/billing-refunds',
     title: 'Billing and Refund Policy',
     description:
-      'How billing, renewals, and refunds work for V-Flow AI plans.',
-    lastUpdated: 'June 24, 2026',
+      'How billing, renewals, and refunds work for V-Flow AI plans — credit-first approach.',
+    lastUpdated: 'June 25, 2026',
     sections: [
       {
         heading: '1. Current product state',
@@ -305,24 +316,49 @@ const LEGAL_DOCUMENTS: LegalDocument[] = [
         ],
       },
       {
-        heading: '4. Refund policy — credit-based adjustments',
+        heading: '4. Refund policy — credit-first approach',
         paragraphs: [
-          'V-Flow AI delivers digital services (AI-generated audio) that are non-reversible once rendered. As such, completed billing periods, consumed usage credits, and delivered digital services are non-refundable in cash.',
-          'Where a valid billing error, duplicate charge, or technical issue is confirmed, V-Flow AI will issue a VF credit adjustment to your account rather than a cash refund. Credits do not expire and may be applied to any future generation.',
-          'If you believe you are entitled to a refund under applicable consumer protection law (e.g., EU Consumer Rights Directive 14-day right of withdrawal for digital content where performance has not begun), contact support@v-flow-ai.com within 14 days of purchase.',
+          'V-Flow AI delivers digital services (AI-generated audio, voice clones) that are non-reversible once rendered. As such, completed billing periods, consumed usage credits, and delivered digital content are non-refundable in cash.',
+          'VF CREDITS ARE THE PRIMARY RESOLUTION METHOD. Where a valid billing error, duplicate charge, or technical issue on our side is confirmed, V-Flow AI will issue a VF credit adjustment to your account rather than a cash refund. Credits are non-transferable and may not be exchanged, sold, or transferred to another account. They never expire and may be applied to any future generation across any engine.',
+          'Cash refunds (via Razorpay bank transfer) are used ONLY when legally mandated — such as the EU 14-day right of withdrawal under the Consumer Rights Directive 2011/83/EU. The EU 14-day withdrawal right is honored on a case-by-case basis; digital services that have been fully consumed or rendered are non-reversible and thus excluded from the right of withdrawal under Article 16 of the Directive. If you believe you qualify, contact support@v-flow-ai.com within 14 days of purchase.',
+          'Changed mind, dissatisfaction with AI output quality, or no longer needing the service does not qualify for a cash refund, as digital services are consumed at the moment of generation.',
         ],
       },
       {
-        heading: '5. Chargebacks and disputes',
+        heading: '5. Refund decision flow',
         paragraphs: [
-          'If you initiate a chargeback or payment dispute, V-Flow AI may temporarily suspend your account pending resolution.',
-          'Abuse of the dispute process (e.g., filing chargebacks after consuming credits) may result in permanent account termination.',
+          'When you submit a refund request, the following decision process applies:',
+          '• Billing error or duplicate charge → VF credit adjustment (no cash). If the total transaction value is ₹500 or less, adjustment is issued as VF credits only — no cash refund will be processed for amounts below this threshold.',
+          '• Technical issue on our side → Fix the issue + VF credit compensation.',
+          '• Changed mind or dissatisfied with output → Policy decline; goodwill VF credits may be offered on a case-by-case basis.',
+          '• EU 14-day withdrawal right → Cash refund via Razorpay (bank transfer) if exercised within 14 days of purchase; reviewed and honored on a case-by-case basis. Fully consumed digital services are excluded.',
+          '• Chargeback or dispute abuse → Immediate account suspension pending review. Abuse of the dispute process will result in permanent account termination and may be reported to relevant authorities.',
+          'All refund decisions are logged in our wallet transaction ledger for audit trail and compliance.',
         ],
       },
       {
-        heading: '6. Support',
+        heading: '6. What is non-refundable',
         paragraphs: [
-          'For billing help and dispute intake: support@v-flow-ai.com.',
+          '• AI-generated audio that has been rendered (digital service — irreversible).',
+          '• Completed billing periods and subscription months that have elapsed.',
+          '• Consumed VF or VC credits that have been used for generation.',
+          '• Delivered voice clone outputs, regardless of satisfaction with quality.',
+        ],
+      },
+      {
+        heading: '7. Chargebacks and disputes — permanent termination',
+        paragraphs: [
+          'If you initiate a chargeback or payment dispute through your bank, V-Flow AI will immediately suspend your account pending resolution. Suspended accounts cannot access the studio, initiate new generations, or download existing content.',
+          'Abuse of the dispute process — including filing a chargeback after fully consuming purchased credits, filing fraudulent disputes, or using chargebacks as a means to avoid legitimate payment obligations — will result in permanent account termination without exception and may be reported to relevant authorities and credit agencies.',
+          'If you believe a chargeback was filed in error, contact support@v-flow-ai.com with your payment details for immediate resolution before the dispute escalates.',
+        ],
+      },
+      {
+        heading: '8. Support and SLA',
+        paragraphs: [
+          'For billing help, refund requests, and dispute intake: support@v-flow-ai.com.',
+          'Include your registered email address and payment ID (pay_XXXX) for faster processing.',
+          'Our support team commits to a 48-hour response SLA for all billing and refund inquiries received via email. Complex cases requiring additional investigation will be acknowledged within 48 hours with an estimated resolution timeline.',
         ],
       },
     ],

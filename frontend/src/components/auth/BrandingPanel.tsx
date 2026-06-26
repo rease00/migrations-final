@@ -4,7 +4,7 @@ import { BrandLogo } from '../BrandLogo';
 const features = [
   { icon: '\uD83C\uDF99\uFE0F', text: 'Advanced Voice Cloning' },
   { icon: '\uD83D\uDDE3\uFE0F', text: 'Multi-Speaker Synthesis' },
-  { icon: '\uD83D\uDCDA', text: 'Novel Generation Workflows' },
+  { icon: '\uD83C\uDFA7\uFE0F', text: 'Audio Book Production' },
 ];
 
 export function BrandingPanel() {

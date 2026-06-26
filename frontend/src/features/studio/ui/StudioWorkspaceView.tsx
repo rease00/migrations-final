@@ -222,7 +222,6 @@ export const StudioWorkspaceView: React.FC<StudioWorkspaceViewProps> = ({
                       void handleProofread(mode);
                     }}
                     isProofreadBusy={isAiWriting}
-                    novelLabel="Audio Novel"
                     detectedLang={detectedLang}
                     onImport={() => studioImportInputRef.current?.click()}
                     isImporting={isStudioImporting}

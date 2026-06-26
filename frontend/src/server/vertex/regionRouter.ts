@@ -412,6 +412,8 @@ export function isRpmQuotaError(error: Error): boolean {
 
 // ─── Metrics ─────────────────────────────────────────────────────────
 
+import { createLogger, type LogContext } from '../observability/logger';
+
 export interface VertexAiMetrics {
   keyNumber: string;
   preferredRegion: string;
@@ -425,10 +427,8 @@ export interface VertexAiMetrics {
 /**
  * Log a structured Vertex AI call metric for observability.
  */
+const vertexLog = createLogger('vertex.region-router');
+
 export function logVertexAiMetrics(metrics: VertexAiMetrics): void {
-  console.log(JSON.stringify({
-    type: 'vertex-ai-call',
-    ...metrics,
-    timestamp: new Date().toISOString(),
-  }));
+  vertexLog.info('vertex_ai_call', metrics as unknown as LogContext);
 }

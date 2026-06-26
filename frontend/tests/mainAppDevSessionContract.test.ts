@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const studioTypesPath = fileURLToPath(new URL('../src/app/workspace/studioTypes.ts', import.meta.url));
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const studioTypesPath = resolve(__dirname, '../src/app/workspace/studioTypes.ts');
 
 describe('MainApp dev session contract', () => {
   it('defines the dev session heartbeat endpoint and configuration parameters', () => {

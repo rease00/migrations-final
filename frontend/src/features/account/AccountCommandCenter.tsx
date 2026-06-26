@@ -49,9 +49,6 @@ export const RedesignedAccountView: React.FC<{
             recentActivity={data.activityRows}
             paymentMethodLabel={data.paymentMethodLabel}
             canManageBilling={data.canManageBilling}
-            readersFavoritesSummary={data.readersFavoritesSummary}
-            readersProgressSummary={data.readersProgressSummary}
-            writerWorkspaceSummary={data.writerWorkspaceSummary}
             openWorkspacePath={(p) => window.location.assign(p)}
             setTab={data.setActiveTab}
             hasUnlimitedAccess={data.hasUnlimitedAccess}

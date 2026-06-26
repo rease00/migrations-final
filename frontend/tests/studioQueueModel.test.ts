@@ -100,7 +100,7 @@ describe('studio queue model', () => {
     );
 
     expect(items).toHaveLength(1);
-    expect(items[0]?.settingsSnapshot.engine).toBe('prime_v2');
+    expect(items[0]?.settingsSnapshot.engine).toBe('PRIME_V2');
   });
 
   it('accepts production engine labels when rebuilding persisted queue state', () => {

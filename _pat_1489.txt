@@ -1,7 +1,0 @@
-1488|        { status: 403 },
-1489|      );
-1490|    const input = await readJsonBody(request);
-1491|    const txId = asString(input.transactionId);
-1492|    if (!txId)
-1493|      return Response.json(
-1494|        { error: "Transaction ID is required." },

@@ -3,7 +3,7 @@
   "name": "v-flow-ai",
   "pages_build_output_dir": "build/client",
   "compatibility_date": "2026-06-13",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "smart_placement"],
   "triggers": {
     "crons": ["0 6 * * *"]
   },
@@ -14,6 +14,14 @@
   // For secrets, use `wrangler pages secret put` (see section below).
   "vars": {
     // ── Feature Flags ──────────────────────────────────────────────
+    // ── Auth & Database (dev defaults; use secrets in prod) ───────
+    "TURSO_DB_URL": "libsql://v-flow-ai-vflowai.aws-ap-south-1.turso.io",
+    "TURSO_DB_TOKEN": "dev-placeholder-override-via-env",
+    "BETTER_AUTH_SECRET": "dev-placeholder-override-via-env",
+    "BETTER_AUTH_URL": "http://localhost:3100/api/auth",
+    "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",
+    "ADMIN_EMAILS": "admin1@vflowai.com",
+    "CORS_ORIGIN": "http://localhost:3100,http://localhost:3101,http://localhost:3102,http://localhost:5173,http://127.0.0.1:3100",
     "NODE_ENV": "production",
     "VF_STUDIO_MODE": "native",
     "VF_ADMIN_OPS_MODE": "native",
@@ -29,12 +37,36 @@
     "VF_ADMIN_EUR_TO_INR": "92",
     "VF_ADMIN_GBP_TO_INR": "108",
 
+    // ── Sentry (error tracking; optional — no-op when empty) ──────
+    // Server-side: SENTRY_DSN (Cloudflare secret, preferred)
+    // Client-side: VITE_SENTRY_DSN (build-time, exposed to browser)
+    // "SENTRY_DSN": "https://<key>@<org>.ingest.us.sentry.io/<project_id>",
+    // "VITE_SENTRY_DSN": "https://<key>@<org>.ingest.us.sentry.io/<project_id>",
+
     // ── GCP / Vertex AI ────────────────────────────────────────────
     "VF_GEMINI_VERTEX_LOCATION": "us-central1",
     "GOOGLE_PROJECT_ID": "v-flow-ai-546c3",
     "GCP_PROJECT_1_REGION": "us-central1",
     "GCP_PROJECT_2_REGION": "europe-west1",
-    "GCP_PROJECT_3_REGION": "asia-east1"
+    "GCP_PROJECT_3_REGION": "asia-east1",
+
+    // ── App Runtime Config ────────────────────────────────────────────
+    "VF_READER_TTS_MODEL": "gemini-2.5-flash-tts",
+    "AUDIO_CACHE_TTL_DAYS": "7",
+    "VF_RUNTIME": "pages",
+    "VF_LOG_LEVEL": "info",
+    "VF_MEDIA_BACKEND_ORIGINS_JSON": "[]",
+    "VF_MEDIA_BACKEND_URLS_JSON": "[]",
+    "VF_MEDIA_BACKEND_URL": "",
+    "VF_SITE_PRIVATE_FORCE_PUBLIC": "false",
+    "VF_SPEAKER_ISOLATION_MIN_CALL_GAP_MS": "500",
+
+    // ── PII Encryption (dev placeholder; use secret in prod) ──────────
+    "VF_PII_ENCRYPTION_SECRET": "dev-placeholder-override-via-env",
+
+    // ── GCP API Keys (dev placeholders; use secrets in prod) ──────────
+    "GEMINI_API_KEY": "dev-placeholder-override-via-env",
+    "VF_GEMINI_API_KEY": "dev-placeholder-override-via-env"
 
     // ⚠️  SECRET PLACEHOLDER REMOVAL NOTICE  ⚠️
     // The following keys were previously listed as empty strings in `vars`:
@@ -53,8 +85,7 @@
     { "binding": "AUDIO_BUCKET", "bucket_name": "vf-audio-storage" },
     { "binding": "BILLING_RECEIPTS", "bucket_name": "vf-billing-receipts" },
     { "binding": "VF_WATERMARKS", "bucket_name": "vf-watermarks" },
-    { "binding": "VF_ARTIFACTS", "bucket_name": "vf-artifacts" },
-    { "binding": "R2_BUCKET", "bucket_name": "vflow-payloads" }
+    { "binding": "VF_ARTIFACTS", "bucket_name": "vf-artifacts" }
   ],
 
   // ── R2 Lifecycle Policies ──────────────────────────────────────────
@@ -67,7 +98,6 @@
   //   - vf-billing-receipts: Delete objects > 7 years (regulatory)
   //   - vf-watermarks:      Abort multipart uploads > 1 day
   //   - vf-artifacts:       Transition to Infrequent Access after 90 days
-  //   - vflow-payloads:     Delete incomplete multipart uploads > 1 day
   // See: https://developers.cloudflare.com/r2/buckets/lifecycles/
   // ────────────────────────────────────────────────────────────────────
   "kv_namespaces": [
@@ -87,14 +117,56 @@
     // before deploying to staging/preview. To create one:
     //   wrangler kv:namespace create "CACHE" --preview
     // Without a valid preview_id, `wrangler pages dev` will NOT have KV access.
-    { "binding": "CACHE", "id": "8d2f7a0a6d1c47ea8cb9a7d2e0862057", "preview_id": "preview-kv" /* TODO: replace with real preview KV namespace ID */ }
+    { "binding": "CACHE", "id": "8d2f7a0a6d1c47ea8cb9a7d2e0862057", "preview_id": "preview-kv" /* Run: wrangler kv:namespace create 'CACHE' --preview — then paste the preview_id here */ }
   ],
+  // ── D1 Edge Database ─────────────────────────────────────────
+  "d1_databases": [
+    { "binding": "EDGE_DB", "database_name": "vf-edge-data", "database_id": "vf-edge-data" /* Run: wrangler d1 info vf-edge-data — then paste the UUID here */ }
+  ],
+
+  // ── Durable Objects ──────────────────────────────────────────────
+  // TtsProgressDo: real-time TTS job progress push via WebSocket.
+  // Each DO instance is scoped to a userId — the userId string is used
+  // as the DO ID via idFromString() for deterministic routing.
+  // Migrations: tag-based, increment when adding/renaming DO classes.
+  "durable_objects": {
+    "bindings": [
+      { "name": "TTS_PROGRESS_DO", "class_name": "TtsProgressDo" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_classes": ["TtsProgressDo"] }
+  ],
+
+  "analytics_engine": [
+    { "binding": "ANALYTICS", "dataset": "vf_app_analytics" }
+  ],
+
   "queues": {
     "producers": [
       { "queue": "vf-tts-jobs", "binding": "JOB_QUEUE" }
     ],
+    // ── Queue Consumer Batch Sizes ──────────────────────────────────
+    // TTS queue (vf-tts-jobs):       max_batch_size = 1 (mandatory)
+    //   Audio processing must be sequential per job — parallel TTS
+    //   invocations would cause Vertex AI rate limits & audio overlaps.
+    //   Each consumer receives 1 message at a time.
+    //
+    // DLQ (vf-tts-jobs-dlq):         max_batch_size = 5 (billing webhooks)
+    //   Billing webhook retries are idempotent DB inserts — batching 5
+    //   at a time improves throughput without risk. TTS failures still
+    //   land here but at low volume; batch size 5 is safe for both.
+    //
+    // When adding NEW (non-TTS) queues, use:
+    //   max_batch_size = 5   — optimal throughput for idempotent,
+    //                          non-sequential workloads (email sends,
+    //                          analytics writes, cache invalidations)
+    //                          without exceeding the 10 msg batch ceiling.
+    //   max_retries  = 3     — default retry budget
+    // ──────────────────────────────────────────────────────────────────
     "consumers": [
-      { "queue": "vf-tts-jobs", "max_batch_size": 10, "max_retries": 5, "dead_letter_queue": "vf-tts-jobs-dlq" }
+      { "queue": "vf-tts-jobs", "max_batch_size": 1, "max_retries": 2, "dead_letter_queue": "vf-tts-jobs-dlq" },
+      { "queue": "vf-tts-jobs-dlq", "max_batch_size": 5, "max_retries": 0 }
     ]
   },
 
@@ -124,19 +196,14 @@
   //   RAZORPAY_WEBHOOK_SECRET         Razorpay webhook signing secret (required)
   //   TURSO_DATABASE_URL              Turso/libsql DB URL
   //   TURSO_AUTH_TOKEN                Turso auth token
-  //   RESEND_API_KEY                  Resend email API key
-  //   GOOGLE_SERVICE_ACCOUNT_KEY      Vertex AI service account JSON
+  //   GOOGLE_SERVICE_ACCOUNT_EMAIL           Gmail API service account email
+  //   GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY     Gmail API service account private key
+  //   GOOGLE_SERVICE_ACCOUNT_KEY             Vertex AI service account JSON
   //   TURNSTILE_SECRET_KEY            Cloudflare Turnstile secret
   //   GCP_PROJECT_1_API_KEY           GCP project 1 API key
   //   GCP_PROJECT_2_API_KEY           GCP project 2 API key
   //   GCP_PROJECT_3_API_KEY           GCP project 3 API key
   //   TURNSTILE_SITE_KEY              Cloudflare Turnstile site key
-  //
-  //   ═══ REMOVED ═══
-  //   STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET have been removed.
-  //   All payment processing now uses Razorpay exclusively. These
-  //   Stripe env vars are no longer needed. Remove from your env if set.
-  //   ═════════════════════════════════════════════════════════════
   //
   //   ═══ KEY REQUIREMENT ═══
   //   RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and RAZORPAY_WEBHOOK_SECRET
@@ -171,17 +238,14 @@
   //   wrangler pages secret put RAZORPAY_WEBHOOK_SECRET --project-name v-flow-ai
   //   wrangler pages secret put TURSO_DATABASE_URL --project-name v-flow-ai
   //   wrangler pages secret put TURSO_AUTH_TOKEN --project-name v-flow-ai
-  //   wrangler pages secret put RESEND_API_KEY --project-name v-flow-ai
+  //   wrangler pages secret put GOOGLE_SERVICE_ACCOUNT_EMAIL --project-name v-flow-ai
+  //   wrangler pages secret put GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY --project-name v-flow-ai
   //   wrangler pages secret put GOOGLE_SERVICE_ACCOUNT_KEY --project-name v-flow-ai
   //   wrangler pages secret put TURNSTILE_SECRET_KEY --project-name v-flow-ai
   //   wrangler pages secret put GCP_PROJECT_1_API_KEY --project-name v-flow-ai
   //   wrangler pages secret put GCP_PROJECT_2_API_KEY --project-name v-flow-ai
   //   wrangler pages secret put GCP_PROJECT_3_API_KEY --project-name v-flow-ai
   //   wrangler pages secret put TURNSTILE_SITE_KEY --project-name v-flow-ai
-  //
-  //  ⚠️ STRIPE secrets removed. Set them from your env if still present:
-  //     wrangler pages secret delete STRIPE_SECRET_KEY --project-name v-flow-ai
-  //     wrangler pages secret delete STRIPE_WEBHOOK_SECRET --project-name v-flow-ai
   //
   // Staging secrets (same keys, sandbox values):
   //   wrangler pages secret put <KEY> --project-name vflowai-staging
@@ -192,6 +256,13 @@
   // floods BEFORE they reach your Pages Function. The in-memory limiter
   // in _middleware.js handles fine-grained per-endpoint + per-user limits.
   // This single WAF rule is the only one included in the free tier.
+  //
+  // ⚠️ Pages Functions do NOT support `unsafe_bindings` for programmatic
+  // WAF configuration. To add more rate limiting rules beyond the 1 free
+  // rule below, use the Cloudflare Dashboard:
+  //   Dashboard → Security → WAF → Rate Limiting Rules
+  // Each additional rule costs ~$5/mo (or $0.10/mo under volume pricing).
+  // See: https://developers.cloudflare.com/waf/rate-limiting-rules/
   "rate_limiting": [
     { "name": "GLOBAL_LIMITER", "type": "fixed_window", "limit": 60, "period": 60, "action": "block",
       "description": "Global edge guard: 60 req/min per IP. Protects against DDoS and brute force floods before they hit your app. Free tier: 1 rule." }

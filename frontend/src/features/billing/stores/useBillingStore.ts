@@ -21,7 +21,7 @@ export const useBillingStore = create<BillingState>((set) => ({
   couponCode: '',
   isRedeemingCoupon: false,
   isBuyingTokenPack: false,
-  selectedTokenPack: 'standard' as TokenPackKey,
+  selectedTokenPack: 'pack2' as TokenPackKey,
   isRefreshingHistory: false,
   isClearingHistory: false,
 

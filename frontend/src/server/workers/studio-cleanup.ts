@@ -12,6 +12,7 @@
 
 import { getTursoClient } from '@/shared/db/client';
 import { cleanupExpiredObjects } from '../services/r2-lifecycle';
+import { createLogger } from '../observability/logger';
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -32,8 +33,10 @@ const R2_CLEANUP_MAX_ITERATIONS = 50;
 
 // ── Helpers ───────────────────────────────────────────────────────────
 
+const cleanupLog = createLogger('studio-cleanup');
+
 function logStructured(event: string, data: Record<string, unknown>): void {
-  console.log(JSON.stringify({ event, ...data, timestamp: new Date().toISOString() }));
+  cleanupLog.info(event, data);
 }
 
 /**

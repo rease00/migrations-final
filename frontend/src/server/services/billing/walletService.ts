@@ -1,6 +1,4 @@
 /**
- * ⚠️ Stripe has been fully removed. Razorpay is the sole payment provider.
- *
  * Wallet Service — Atomic wallet operations with transaction isolation
  *
  * All wallet credit/debit/conversion operations MUST go through this service
@@ -33,7 +31,7 @@
  */
 
 import type { Client } from "@libsql/client/web";
-import { currentIso, asPositiveNumber, asString, normalizeOpToken } from "../../../../app/routes/helpers/billingHelpers";
+import { currentIso, asPositiveNumber, asString, normalizeOpToken, readAccountEntitlements } from "../../../../app/routes/helpers/billingHelpers";
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -86,7 +84,7 @@ export async function walletCredit(
   }
 
   try {
-    await db.execute("BEGIN");
+    await db.execute("BEGIN IMMEDIATE");
 
     // Check idempotency
     if (idempotencyKey) {
@@ -170,8 +168,33 @@ export async function walletDebit(
     throw new Error(`Debit amount must be positive (got ${amount}).`);
   }
 
+  // ── Pack VC expiry enforcement ──
+  // For VC spendable bucket, check if pack VC credits have expired
+  if (bucket === 'vcSpendable') {
+    const current = await readAccountEntitlements(db, uid);
+    const packVcExpiresAt = asString(current?.packVcExpiresAt);
+    const vcBalance = asPositiveNumber(current?.vcSpendableBalance);
+    if (packVcExpiresAt && vcBalance > 0 && now > packVcExpiresAt) {
+      // Expired: zero the balance and throw
+      await db.execute({
+        sql: `UPDATE account_entitlements SET
+          payload_json = json_set(
+            json_set(
+              COALESCE(payload_json, '{}'),
+              '$.vcSpendableBalance', 0
+            ),
+            '$.packVcExpiresAt', ''
+          ),
+          updated_at = ?
+        WHERE uid = ?`,
+        args: [now, uid],
+      });
+      throw new Error(`Voice clone credits have expired (expired at ${packVcExpiresAt}). Please purchase a new pack.`);
+    }
+  }
+
   try {
-    await db.execute("BEGIN");
+    await db.execute("BEGIN IMMEDIATE");
 
     // Atomic debit with balance check in the WHERE clause
     const result = await db.execute({
@@ -243,7 +266,7 @@ export async function walletConvert(
   }
 
   try {
-    await db.execute("BEGIN");
+    await db.execute("BEGIN IMMEDIATE");
 
     // Debit from source with balance check
     const debitResult = await db.execute({

@@ -13,7 +13,7 @@ vi.mock('../src/contexts/UserContext', () => ({
   useOptionalUser: () => useUserMock(),
 }));
 
-import { VoiceCloningTabContent } from '../src/features/voice-cloning/VoiceCloningTabContent';
+import VoiceCloningTabContent from '../src/features/voice-cloning/VoiceCloningTabContent';
 
 describe('Voice cloning stress control visibility', () => {
   beforeEach(() => {

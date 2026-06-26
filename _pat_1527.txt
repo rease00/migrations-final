@@ -1,7 +1,0 @@
-1526|      resourceId: txId,
-1527|      meta: {
-1528|        ...filterAllowedFields(input, ALLOWED_REVERSE_TX_FIELDS),
-1529|        oneTimeUsed: true,
-1530|      },
-1531|    });
-1532|

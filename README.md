@@ -35,14 +35,14 @@ npm run deploy
 | Layer | Technology | What it does |
 |---|---|---|
 | **Edge** | Cloudflare Pages Functions | SSR for landing, API for everything |
-| **Frontend** | React 19 + React Router v7 + Vite 6 | SSR landing (SEO) + SPA studio (speed) |
+| **Frontend** | React 19 + React Router v8 + Vite 7 | SSR landing (SEO) + SPA studio (speed) |
 | **Database** | Turso/libSQL | Edge-distributed SQLite, $0→$9/mo |
 | **Auth** | better-auth + Google OAuth | Session-based, server-rendered |
-| **Storage** | Cloudflare R2 (4 buckets) | Audio files (7-day TTL), watermarks (90-day), receipts (permanent) |
+| **Storage** | Cloudflare R2 (5 buckets) | Audio, watermarks, receipts, artifacts, payloads |
 | **Async** | Cloudflare Queues | TTS generation pipeline with DLQ |
 | **AI** | Google Vertex AI (Gemini) | TTS, translation, multi-region failover |
 | **Cache** | Cloudflare KV | Job state, TTS cache, rate limits |
-| **Billing** | Stripe | Subscriptions, receipts archived to R2 |
+| **Billing** | Razorpay | Subscriptions, receipts archived to R2 |
 
 ### Request Flow
 
@@ -60,14 +60,14 @@ Browser → Cloudflare Edge (330 locations)
 | Category | Technologies |
 |---|---|
 | **Runtime** | Cloudflare Pages, Node.js ≥20 |
-| **Framework** | React 19.2.4, React Router 7.15.1, Vite 6.4 |
+| **Framework** | React 19.2.7, React Router 8.0.1, Vite 7.3.5 |
 | **Styling** | Tailwind CSS 4.0.9, Radix UI, framer-motion |
 | **State** | Zustand 5.0 |
 | **Database** | Turso/libSQL 0.17 |
 | **Auth** | better-auth 1.6 |
-| **Cloudflare** | Pages (Functions), R2 (4 buckets), KV, Queues |
+| **Cloudflare** | Pages (Functions), R2 (5 buckets), KV, Queues, Durable Objects |
 | **AI** | Google Vertex AI (Gemini TTS, Gemini Flash/Pro) |
-| **Billing** | Stripe |
+| **Billing** | Razorpay |
 | **Testing** | Vitest, Playwright |
 
 ---
@@ -131,8 +131,10 @@ vflowai/                          # Root — one package, one project
 
 ### Prerequisites
 
-- **Node.js** ≥20 (22.22.2 recommended)
-- **npm** ≥9
+- **Node.js** `>=22.22.0` (22.22.2 recommended — see `.nvmrc` / `.node-version`)
+- **npm** `>=9`
+- **Cloudflare account** with Workers/Pages enabled
+- **Turso account** (free tier sufficient for development)
 
 ### Setup
 
@@ -140,10 +142,14 @@ vflowai/                          # Root — one package, one project
 # 1. Install dependencies
 npm install
 
-# 2. Start dev server (hot reload on :3100)
+# 2. Configure environment variables
+cp .env.example .env.local
+# Edit .env.local with your values (see Environment Variables section below)
+
+# 3. Start dev server (hot reload on :3100)
 npm run dev
 
-# 3. Open browser
+# 4. Open browser
 open http://localhost:3100
 ```
 
@@ -210,8 +216,9 @@ CLOUDFLARE_ACCOUNT_ID=xxx CLOUDFLARE_API_TOKEN=xxx node scripts/r2-lifecycle-app
 | `TURSO_DB_TOKEN` | Turso dashboard | ✅ |
 | `GOOGLE_APPLICATION_CREDENTIALS_JSON` | GCP service account | ✅ |
 | `TURNSTILE_SITE_KEY` | Cloudflare Turnstile | ✅ |
-| `STRIPE_SECRET_KEY` | Stripe dashboard | ✅ |
-| `STRIPE_WEBHOOK_SECRET` | Stripe CLI | ✅ |
+| `RAZORPAY_KEY_ID` | Razorpay dashboard | ✅ |
+| `RAZORPAY_KEY_SECRET` | Razorpay dashboard | ✅ |
+| `RAZORPAY_WEBHOOK_SECRET` | Razorpay dashboard | ✅ |
 | `GOOGLE_CLIENT_ID` | Google Cloud Console | ✅ (OAuth) |
 | `GOOGLE_CLIENT_SECRET` | Google Cloud Console | ✅ (OAuth) |
 | `BETTER_AUTH_SECRET` | Generated | ✅ |
@@ -226,15 +233,7 @@ Set via `npx wrangler secret put <KEY>` or Cloudflare Pages dashboard.
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — Full system design
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — Development guide
 - [AGENTS.md](./AGENTS.md) — AI agent configuration
-npm install
-
-# 2. Configure environment variables
-cp frontend/.env.example frontend/.env.local
-# Edit .env.local with your values (see Environment Variables section)
-
-# 3. Start the dev server (http://localhost:3100)
-npm run dev
-```
+- [DEPLOYMENT_GUIDE.md](./docs/DEPLOYMENT_GUIDE.md) — Deployment guide
 
 ### Common Commands
 
@@ -317,7 +316,7 @@ All environment variables are documented in `frontend/.env.example`. Key categor
 | **Auth** | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Yes |
 | **Database** | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Yes |
 | **Vertex AI (3 projects)** | `GCP_PROJECT_{1,2,3}_NUMBER`, `GCP_PROJECT_{1,2,3}_API_KEY` | Yes |
-| **Stripe Billing** | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | For billing |
+| **Razorpay Billing** | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | For billing |
 | **PII Encryption** | `VF_PII_ENCRYPTION_SECRET` | Yes |
 | **Voice Clone** | `VF_VOICE_CLONE_RUNTIME_URL`, `VF_VOICE_CLONE_RUNTIME_TOKEN`, etc. | For voice cloning |
 | **Admin/Finance** | `VF_ADMIN_USD_TO_INR`, `VF_ADMIN_EUR_TO_INR`, `VF_ADMIN_GBP_TO_INR` | For finance dashboard |
@@ -358,7 +357,7 @@ Every PR automatically generates a preview deployment at `{branch}.v-flow-ai.pag
 - **Audio-Novel Production** — Chapter audio generation, cast assignment, live playback
 - **AI Translation** — Reader translation powered by Gemini
 - **Library & Reader** — Manage and consume audio content
-- **Billing** — Subscription plans (Free → Scale), token packs, Stripe integration
+- **Billing** — Subscription plans (Free → Scale), token packs, Razorpay integration
 - **Admin Dashboard** — Usage analytics, finance dashboard, user management
 
 ---

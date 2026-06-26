@@ -1,9 +1,12 @@
 import { getTursoClient } from '@/shared/db/client';
 import { safeJsonParse } from '@/shared/utils/safeJson';
 import { createLogger } from '@/server/observability/logger';
+import { SIGNUP_BONUS_VF } from '@/shared/plans';
 
 const log = createLogger('signup.bonus');
-const SIGNUP_BONUS_VF = 1000;
+
+// Re-export so consumers can reference it from a single source.
+export { SIGNUP_BONUS_VF };
 
 /** Inlined helpers — avoids importing server-only module (vf-service.ts). */
 async function readAccountEntitlements(

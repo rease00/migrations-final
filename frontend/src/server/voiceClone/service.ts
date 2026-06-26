@@ -1,5 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
+import { createLogger } from "../observability/logger";
 import { proxyBackendRequest } from "@/shared/api/proxyBackendRequest";
+
+const vcServiceLog = createLogger("voice-clone.service");
 import type {
   VoiceCloneBenchmarkArtifact,
   VoiceCloneBenchmarkResponse,
@@ -204,7 +207,7 @@ const readVoiceCloneArtifactD1Record = async (
       createdAt: String(row.created_at || ""),
     };
   } catch (error) {
-    console.error("[VoiceClone] DB read artifact error:", error);
+    vcServiceLog.error("db_read_artifact_error", { error: String(error) });
     return null;
   }
 };
@@ -237,7 +240,7 @@ const writeVoiceCloneArtifactD1Record = async (
       ],
     });
   } catch (error) {
-    console.error("[VoiceClone] DB write artifact error:", error);
+    vcServiceLog.error("db_write_artifact_error", { error: String(error) });
   }
 };
 
@@ -499,7 +502,6 @@ const toJobStatusResponse = (
     status: record.status,
     createdAtMs: toMs(record.createdAt),
     updatedAtMs: toMs(record.updatedAt),
-    lastUpdated: record.updatedAt || record.createdAt || "",
     ...(record.startedAt
       ? { startedAtMs: toMs(record.startedAt), startedAt: record.startedAt }
       : {}),
@@ -684,16 +686,11 @@ const executeVoiceCloneJob = async (
         reason: "voice_clone:job_completed",
         metadata: { jobId: record.id, requestId: record.payload?.requestId },
       });
-      console.log(
-        `[VoiceClone] Debited ${VC_COST_PER_CLONE} VC credit(s) for job ${record.id} (uid=${ownerUid})`,
-      );
+      vcServiceLog.info("vc_debited", { jobId: record.id, uid: ownerUid, amount: VC_COST_PER_CLONE });
     } catch (debitError) {
       // Log but do NOT block completion — the audio was already generated.
       // The debit can be retried manually or via a background reconciliation job.
-      console.error(
-        `[VoiceClone] Debit failed for completed job ${record.id} (uid=${ownerUid}):`,
-        debitError,
-      );
+      vcServiceLog.error("vc_debit_failed", { jobId: record.id, uid: ownerUid, error: String(debitError) });
     }
 
     await saveVoiceCloneJobRecord({
@@ -784,7 +781,7 @@ const startVoiceCloneJob = async (
       );
     }
   } catch (error) {
-    console.error("[VoiceClone] Balance check error:", error);
+    vcServiceLog.error("balance_check_error", { error: String(error) });
     return Response.json(
       {
         error:
@@ -1112,9 +1109,7 @@ const handleArtifactRequest = async (
     try {
       const token = authHeader.replace(/^Bearer\s+/i, "").trim();
       if (!token || token.length < 8) {
-        console.error(
-          `[SECURITY] Artifact download with invalid auth header: user=${user.uid} artifactId=${artifactId}`,
-        );
+        vcServiceLog.error("invalid_auth_header", { userId: user.uid, artifactId });
         return Response.json(
           { error: "Invalid authorization." },
           { status: 401 },
@@ -1139,10 +1134,7 @@ const handleArtifactRequest = async (
   // 🔒 Open redirect prevention: validate the download URL before redirecting
   const requestHost = new URL(request.url).hostname;
   if (!isAllowedRedirectUrl(record.downloadUrl, requestHost)) {
-    console.error(
-      `[SECURITY] Blocked redirect to untrusted domain: user=${user.uid} ` +
-      `artifactId=${artifactId} targetUrl=${record.downloadUrl}`,
-    );
+    vcServiceLog.error("blocked_untrusted_redirect", { userId: user.uid, artifactId, targetUrl: record.downloadUrl });
     return Response.json(
       { error: "Artifact download URL is not trusted." },
       { status: 403 },

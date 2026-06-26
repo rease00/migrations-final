@@ -10,6 +10,7 @@
     "types.ts",
     "constants.ts",
     "audio.dom.d.ts",
+    "cloudflare-env.d.ts",
     "index.css",
     "app/globals.css",
     "app/(app)/app/app-shell.css",

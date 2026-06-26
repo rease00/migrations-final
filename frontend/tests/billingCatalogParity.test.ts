@@ -14,51 +14,26 @@ const readText = (relativePath: string): string => readFileSync(fileURLToPath(ne
 
 describe('billing catalog parity', () => {
   it('keeps one canonical catalog with the expected plan and token keys', () => {
-    expect(BILLING_PLAN_KEYS).toEqual(['launcher', 'starter', 'creator', 'pro', 'scale']);
-    expect(BILLING_TOKEN_PACK_KEYS).toEqual(['pack1', 'pack2', 'pack3', 'pack4', 'pack5', 'pack6', 'primev2_pack1', 'primev2_pack2', 'primev2_pack3', 'primev2_pack4', 'primev2_pack5', 'primev2_pack6']);
+    expect(BILLING_PLAN_KEYS).toEqual(['starter', 'creator', 'pro', 'scale']);
+    expect(BILLING_TOKEN_PACK_KEYS).toEqual(['pack1', 'pack2', 'pack3', 'pack4', 'pack5', 'pack6']);
     expect(BILLING_VC_PACK_KEYS).toEqual(['starter', 'standard', 'growth', 'pro', 'scale']);
-    expect(BILLING_PLAN_ROWS.map((row) => row.name)).toEqual(['Launcher', 'Starter', 'Creator', 'Pro', 'Scale']);
-    expect(BILLING_PLAN_ROWS.map((row) => row.firstCycleInr)).toEqual([139, 450, 1499, 2999, 4500]);
-    expect(BILLING_PLAN_ROWS.map((row) => row.recurringInr)).toEqual([0, 428, 1424, 2699, 3825]);
-    expect(BILLING_TOKEN_PACK_ROWS.map((row) => row.label)).toEqual(['Pack 1', 'Pack 2', 'Pack 3', 'Pack 4', 'Pack 5', 'Pack 6', 'Prime V2 Pack 1', 'Prime V2 Pack 2', 'Prime V2 Pack 3', 'Prime V2 Pack 4', 'Prime V2 Pack 5', 'Prime V2 Pack 6']);
+    expect(BILLING_PLAN_ROWS.map((row) => row.name)).toEqual(['Starter', 'Creator', 'Pro', 'Scale']);
+    expect(BILLING_PLAN_ROWS.map((row) => row.firstCycleInr)).toEqual([249, 1499, 2999, 4999]);
+    expect(BILLING_PLAN_ROWS.map((row) => row.recurringInr)).toEqual([450, 1424, 2849, 4749]);
+    expect(BILLING_TOKEN_PACK_ROWS.map((row) => row.label)).toEqual(['Mini', 'Starter', 'Boost', 'Power', 'Pro Pack', 'Scale Pack']);
     expect(BILLING_VC_PACK_ROWS.map((row) => row.label)).toEqual(['Starter', 'Standard', 'Growth', 'Pro', 'Scale']);
     expect(BILLING_VC_PACK_ROWS.map((row) => row.vc)).toEqual([55, 200, 500, 1500, 2600]);
     expect(BILLING_VC_PACK_ROWS.map((row) => row.priceInr)).toEqual([110, 400, 1000, 3000, 5000]);
   });
 
-  it.skip('routes both wrappers through shared BillingSurface and keeps catalog ownership centralized', () => {
-    const billingSurfaceSource = readText('../src/features/billing/surface/BillingSurface.tsx');
-    const billingCenterSource = readText('../src/features/billing/AppBillingPage.tsx');
+  it('routes public billing page through BillingCenter', () => {
     const publicBillingPageSource = readText('../src/features/billing/PublicBillingPage.tsx');
-
-    expect(billingSurfaceSource).toContain("from '../catalog'");
-    expect(billingSurfaceSource).toContain('BILLING_PLAN_ROWS');
-    expect(billingSurfaceSource).toContain('BILLING_TOKEN_PACK_ROWS');
-    expect(billingSurfaceSource).toContain('BILLING_VC_PACK_ROWS');
-    expect(billingSurfaceSource).toContain("defaultVcPackKey = 'scale'");
-    expect(billingSurfaceSource).toContain('USD preview uses an approximate FX rate. Native pricing follows your billing country or browser locale. Checkout remains INR-based.');
-    expect(billingSurfaceSource).toContain('Switch VC pricing display to native currency');
-    expect(billingSurfaceSource).toContain('Best value');
-
-    expect(billingCenterSource).toContain("from './surface/BillingSurface'");
-    expect(billingCenterSource).toContain('mode="app"');
-    expect(billingCenterSource).toContain('walletSummary={walletSummary}');
-    expect(billingCenterSource).toContain('APP_ROUTE_PATHS.billing');
-    expect(billingCenterSource).toContain('vcTokenPackDiscountPercent={vcTokenPackDiscountPercent}');
-    expect(billingCenterSource).toContain('billingCountry={stats.billingCountry || null}');
-
-    expect(publicBillingPageSource).toContain("from './surface/BillingSurface'");
+    expect(publicBillingPageSource).toContain("from './center'");
     expect(publicBillingPageSource).toContain('mode="public"');
-    expect(publicBillingPageSource).toContain('homeUrl="/landing"');
-    expect(publicBillingPageSource).toContain('const BILLING_PATH = \'/billing\'');
-    expect(publicBillingPageSource).toContain('appBuyUrl={BILLING_PATH}');
-    expect(publicBillingPageSource).not.toContain('window.location.replace');
+  });
 
-    expect(billingCenterSource).not.toContain('const PLAN_ROWS');
-    expect(publicBillingPageSource).not.toContain('const PLAN_ROWS');
-    expect(billingSurfaceSource).not.toContain('const PLAN_ROWS');
-    expect(billingCenterSource).not.toContain('const TOKEN_PACK_ROWS');
-    expect(publicBillingPageSource).not.toContain('const TOKEN_PACK_ROWS');
-    expect(billingSurfaceSource).not.toContain('const TOKEN_PACK_ROWS');
+  it('routes app billing page through BillingCenter', () => {
+    const appBillingSource = readText('../src/features/billing/AppBillingPage.tsx');
+    expect(appBillingSource).toContain("from './PremiumBillingPage'");
   });
 });

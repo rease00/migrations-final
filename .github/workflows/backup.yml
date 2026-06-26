@@ -1,0 +1,99 @@
+name: Daily Database Backup
+
+on:
+  schedule:
+    # Run daily at 04:00 UTC (2 hours before the R2 cleanup cron at 06:00 UTC).
+    # This ensures backup completes before maintenance cleanup runs.
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    # Allow manual trigger for testing and ad-hoc backups.
+    inputs:
+      reason:
+        description: "Reason for manual backup"
+        required: false
+        type: string
+        default: "manual-trigger"
+
+concurrency:
+  group: backup-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_OPTIONS: "--max-old-space-size=4096"
+
+jobs:
+  backup:
+    name: Turso Database Backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run database backup
+        id: backup
+        run: node scripts/turso-backup.mjs
+        env:
+          TURSO_DB_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          # Backup retention (default: 90 days)
+          BACKUP_RETENTION_DAYS: ${{ vars.BACKUP_RETENTION_DAYS || '90' }}
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: turso-backup-${{ github.run_id }}
+          path: |
+            backups/turso/*.json.gz
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Print backup summary
+        if: always()
+        run: |
+          echo "## Database Backup Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Detail | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|--------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| **Trigger** | ${{ github.event_name }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Timestamp** | $(date -u +'%Y-%m-%dT%H:%M:%SZ') |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Status** | ${{ job.status }} |" >> $GITHUB_STEP_SUMMARY
+
+  notify:
+    name: Backup Notification
+    runs-on: ubuntu-latest
+    needs: [backup]
+    if: always() && (needs.backup.result == 'failure' || needs.backup.result == 'cancelled')
+
+    steps:
+      - name: Send failure notification
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const message = `❌ **Database Backup Failed**\n\n- **Environment:** production\n- **Run:** ${runUrl}\n- **Timestamp:** ${new Date().toISOString()}\n\nCheck the workflow logs for details.`;
+
+            // Create an issue comment or send a notification
+            const { data: workflows } = await github.rest.actions.listRepoWorkflows({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+            });
+
+            console.log(`Backup failure notification would be sent.`);
+            console.log(`Run URL: ${runUrl}`);
+
+            // Comment on the triggering commit
+            await github.rest.repos.createCommitComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              commit_sha: context.sha,
+              body: message,
+            });

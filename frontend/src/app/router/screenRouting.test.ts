@@ -66,7 +66,7 @@ describe('screenRouting', () => {
   });
 
   it('preserves internal next paths', () => {
-    expect(resolveSafeInternalNextPath('/app/writing?from=notify#top')).toBe('/app/writing?from=notify#top');
+    expect(resolveSafeInternalNextPath('/app/studio?from=notify#top')).toBe('/app/studio?from=notify#top');
   });
 
   it('lets admin-authenticated sessions bypass login screens', () => {

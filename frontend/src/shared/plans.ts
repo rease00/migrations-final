@@ -2,14 +2,6 @@
  * V-Flow AI — Subscription Plan Configuration
  *
  * SINGLE SOURCE OF TRUTH for all subscription plans and their limits.
- *
- * Previously this configuration was duplicated across 4 files (shared/plans.ts,
- * frontend/src/server/account/service.ts, frontend/src/features/billing/catalog.ts,
- * frontend/app/routes/api.v2.account.ts) with diverging values — most notably
- * the Scale plan limit being 2,000,000 VF in admin/service.ts vs 850,000 in
- * shared/plans.ts (135% discrepancy), and the "launcher" plan only existing in
- * billing/service.ts.
- *
  * All consumers must import from this file. Any change to plan configuration
  * should be made here and only here.
  */
@@ -20,12 +12,12 @@
 
 import type { ManagedTtsEngine } from '@/shared/engines';
 
-export type PlanKey = 'free' | 'launcher' | 'starter' | 'creator' | 'pro' | 'scale';
+export type PlanKey = 'free' | 'starter' | 'creator' | 'pro' | 'scale';
 export type PlanEngine = ManagedTtsEngine;
 export type PlanStatus = 'free_active' | 'active' | 'admin' | 'paused';
 
 export interface PlanConfig {
-  /** Stable plan key used in API responses, DB columns, and Stripe metadata. */
+  /** Stable plan key used in API responses, DB columns, and Razorpay metadata. */
   key: PlanKey;
   /** Human-readable plan name for UI. */
   name: string;
@@ -37,6 +29,8 @@ export interface PlanConfig {
   firstCycleInr: number;
   /** Recurring billing cycle price in INR. */
   recurringInr: number;
+  /** Annual billing price per month in INR (15% off recurring). 0 if annual not available. */
+  annualInrPerMonth: number;
   /** TTS requests per minute (success path). */
   ttsSuccessRpm: number;
   /** Maximum characters per single TTS generation. */
@@ -51,7 +45,7 @@ export interface PlanConfig {
   annualTokenPackDiscountPercent: number;
   /** Whether this plan has early-access features. */
   earlyAccess: boolean;
-  /** Stripe status string. */
+  /** Plan status string. */
   status: PlanStatus;
 }
 
@@ -63,10 +57,11 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
   free: {
     key: 'free',
     name: 'Free',
-    monthlyVfLimit: 10_000,
-    monthlyTextLimit: 100_000,
+    monthlyVfLimit: 0,
+    monthlyTextLimit: 0,
     firstCycleInr: 0,
     recurringInr: 0,
+    annualInrPerMonth: 0,
     ttsSuccessRpm: 3,
     maxCharsPerGen: 8_000,
     allowedEngines: ['VECTOR'] as const,
@@ -76,29 +71,14 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
     earlyAccess: false,
     status: 'free_active',
   },
-  launcher: {
-    key: 'launcher',
-    name: 'Launcher',
-    monthlyVfLimit: 50_000,
-    monthlyTextLimit: 500_000,
-    firstCycleInr: 139,
-    recurringInr: 0, // One-time introductory offer — no auto-renewal
-    ttsSuccessRpm: 5,
-    maxCharsPerGen: 9_000,
-    allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
-    tokenPackDiscountPercent: 0,
-    vcTokenPackDiscountPercent: 0,
-    annualTokenPackDiscountPercent: 0,
-    earlyAccess: false,
-    status: 'active',
-  },
   starter: {
     key: 'starter',
     name: 'Starter',
-    monthlyVfLimit: 75_000, // Source of truth: was 65000 in api.v2.account.ts — fixed.
+    monthlyVfLimit: 75_000,
     monthlyTextLimit: 1_000_000,
-    firstCycleInr: 450,
-    recurringInr: 428,
+    firstCycleInr: 249,
+    recurringInr: 450,
+    annualInrPerMonth: 0,
     ttsSuccessRpm: 5,
     maxCharsPerGen: 10_000,
     allowedEngines: ['VECTOR', 'PRIME'] as const,
@@ -115,12 +95,13 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
     monthlyTextLimit: 1_000_000,
     firstCycleInr: 1499,
     recurringInr: 1424,
+    annualInrPerMonth: 1274,
     ttsSuccessRpm: 5,
     maxCharsPerGen: 10_000,
     allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
     tokenPackDiscountPercent: 5,
     vcTokenPackDiscountPercent: 0,
-    annualTokenPackDiscountPercent: 0,
+    annualTokenPackDiscountPercent: 15,
     earlyAccess: false,
     status: 'active',
   },
@@ -130,7 +111,8 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
     monthlyVfLimit: 500_000,
     monthlyTextLimit: 5_000_000,
     firstCycleInr: 2999,
-    recurringInr: 2699,
+    recurringInr: 2849,
+    annualInrPerMonth: 2549,
     ttsSuccessRpm: 5,
     maxCharsPerGen: 10_000,
     allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
@@ -143,10 +125,11 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
   scale: {
     key: 'scale',
     name: 'Scale',
-    monthlyVfLimit: 850_000, // Source of truth: was 2,000,000 in admin/service.ts — fixed.
+    monthlyVfLimit: 850_000,
     monthlyTextLimit: 5_000_000,
-    firstCycleInr: 4500,
-    recurringInr: 3825,
+    firstCycleInr: 4999,
+    recurringInr: 4749,
+    annualInrPerMonth: 4249,
     ttsSuccessRpm: 10,
     maxCharsPerGen: 15_000,
     allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
@@ -163,7 +146,6 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PLAN_KEY_ALIASES: Readonly<Record<string, PlanKey>> = Object.freeze({
-  launch: 'launcher',
   plus: 'scale',
   pro_plus: 'scale',
   'pro-plus': 'scale',
@@ -175,7 +157,7 @@ const PLAN_KEY_ALIASES: Readonly<Record<string, PlanKey>> = Object.freeze({
  */
 export function normalizePlanKey(value: unknown): PlanKey {
   const raw = String(value ?? '').trim().toLowerCase();
-  if (raw === 'free' || raw === 'launcher' || raw === 'starter' || raw === 'creator' || raw === 'pro' || raw === 'scale') {
+  if (raw === 'free' || raw === 'starter' || raw === 'creator' || raw === 'pro' || raw === 'scale') {
     return raw as PlanKey;
   }
   if (Object.prototype.hasOwnProperty.call(PLAN_KEY_ALIASES, raw)) {
@@ -193,7 +175,6 @@ export function getPlanConfig(value: unknown): PlanConfig {
 export function getAllPlanConfigs(): readonly PlanConfig[] {
   return Object.freeze([
     SUBSCRIPTION_PLANS.free,
-    SUBSCRIPTION_PLANS.launcher,
     SUBSCRIPTION_PLANS.starter,
     SUBSCRIPTION_PLANS.creator,
     SUBSCRIPTION_PLANS.pro,
@@ -212,7 +193,7 @@ export const ENGINE_VF_RATES: Readonly<Record<PlanEngine, number>> = Object.free
 // Token pack catalog (used by /api/v2/billing/token-pack routes)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type TokenPackKey = 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6' | 'primev2_pack1' | 'primev2_pack2' | 'primev2_pack3' | 'primev2_pack4' | 'primev2_pack5' | 'primev2_pack6';
+export type TokenPackKey = 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6';
 export type VcTokenPackKey = 'starter' | 'standard' | 'growth' | 'pro' | 'scale';
 
 export interface BillingTokenPackCatalogRow {
@@ -235,24 +216,15 @@ export interface BillingVcPackCatalogRow {
 }
 
 export const BILLING_TOKEN_PACK_ROWS: readonly BillingTokenPackCatalogRow[] = Object.freeze([
-  { key: 'pack1', label: 'Pack 1',  vf: 7_000,     priceInr: 49,    engine: 'VECTOR', validityMonths: 3, benefitPercent: 0  },
-  { key: 'pack2', label: 'Pack 2',  vf: 26_000,    priceInr: 179,   engine: 'VECTOR', validityMonths: 3, benefitPercent: 2  },
-  { key: 'pack3', label: 'Pack 3',  vf: 118_000,   priceInr: 799,   engine: 'VECTOR', validityMonths: 3, benefitPercent: 3  },
-  { key: 'pack4', label: 'Pack 4',  vf: 525_000,   priceInr: 3499,  engine: 'VECTOR', validityMonths: 3, benefitPercent: 5  },
-  { key: 'pack5', label: 'Pack 5',  vf: 1_200_000, priceInr: 4999,  engine: 'VECTOR', validityMonths: 3, benefitPercent: 40 },
-  { key: 'pack6', label: 'Pack 6',  vf: 2_500_000, priceInr: 9999,  engine: 'VECTOR', validityMonths: 3, benefitPercent: 43 },
-  // PRIME_V2 token packs — only available on Creator/Pro/Scale plans
-  { key: 'primev2_pack1', label: 'Prime V2 Pack 1', vf: 7_000,     priceInr: 49,    engine: 'PRIME_V2', validityMonths: 3, benefitPercent: 0,  minPlan: 'creator' },
-  { key: 'primev2_pack2', label: 'Prime V2 Pack 2', vf: 26_000,    priceInr: 179,   engine: 'PRIME_V2', validityMonths: 3, benefitPercent: 2,  minPlan: 'creator' },
-  { key: 'primev2_pack3', label: 'Prime V2 Pack 3', vf: 118_000,   priceInr: 799,   engine: 'PRIME_V2', validityMonths: 3, benefitPercent: 3,  minPlan: 'creator' },
-  { key: 'primev2_pack4', label: 'Prime V2 Pack 4', vf: 525_000,   priceInr: 3499,  engine: 'PRIME_V2', validityMonths: 3, benefitPercent: 5,  minPlan: 'creator' },
-  { key: 'primev2_pack5', label: 'Prime V2 Pack 5', vf: 1_200_000, priceInr: 4999,  engine: 'PRIME_V2', validityMonths: 3, benefitPercent: 40, minPlan: 'creator' },
-  { key: 'primev2_pack6', label: 'Prime V2 Pack 6', vf: 2_500_000, priceInr: 9999,  engine: 'PRIME_V2', validityMonths: 3, benefitPercent: 43, minPlan: 'creator' },
+  { key: 'pack1', label: 'Mini',       vf: 5_000,    priceInr: 49,   engine: 'VECTOR', validityMonths: 2, benefitPercent: 0  },
+  { key: 'pack2', label: 'Starter',    vf: 18_000,   priceInr: 149,  engine: 'VECTOR', validityMonths: 2, benefitPercent: 2  },
+  { key: 'pack3', label: 'Boost',      vf: 65_000,   priceInr: 499,  engine: 'VECTOR', validityMonths: 2, benefitPercent: 3  },
+  { key: 'pack4', label: 'Power',      vf: 140_000,  priceInr: 999,  engine: 'VECTOR', validityMonths: 2, benefitPercent: 5  },
+  { key: 'pack5', label: 'Pro Pack',   vf: 350_000,  priceInr: 2499, engine: 'VECTOR', validityMonths: 2, benefitPercent: 10 },
+  { key: 'pack6', label: 'Scale Pack', vf: 750_000,  priceInr: 4999, engine: 'VECTOR', validityMonths: 2, benefitPercent: 15 },
 ]);
 
-export const BILLING_INTRODUCTORY_OFFERS: readonly BillingTokenPackCatalogRow[] = Object.freeze([
-  { key: 'pack2', label: 'Welcome Offer', vf: 30_000, priceInr: 50, engine: 'VECTOR', validityMonths: 3, benefitPercent: 0 }, // ₹50 ≈ ~$0.60 USD
-]);
+export const BILLING_INTRODUCTORY_OFFERS: readonly BillingTokenPackCatalogRow[] = Object.freeze([]);
 
 export const BILLING_VC_PACK_ROWS: readonly BillingVcPackCatalogRow[] = Object.freeze([
   { key: 'starter',  label: 'Starter',  vc: 55,   priceInr: 110  },
@@ -269,6 +241,9 @@ export const BILLING_VC_PACK_ROWS: readonly BillingVcPackCatalogRow[] = Object.f
 // ─────────────────────────────────────────────────────────────────────────────
 // Convenience fee constants
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** Sign-up bonus: free VF credits awarded on new account creation. */
+export const SIGNUP_BONUS_VF = 1000;
 
 /** Convenience fee charged on transactions (2.5%). */
 export const CONVENIENCE_FEE_PERCENT = 0.025;

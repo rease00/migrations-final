@@ -19,6 +19,7 @@ export const API_ROUTES = Object.freeze({
     supportMessages: `${API_ROUTE_FAMILIES.account}/support/messages`,
     mySupportConversations: `${API_ROUTE_FAMILIES.account}/support/conversations/me`,
     delete: `${API_ROUTE_FAMILIES.account}/delete`,
+    exportData: `${API_ROUTE_FAMILIES.account}/export`,
     kyc: `${API_ROUTE_FAMILIES.account}/kyc`,
     withdrawals: `${API_ROUTE_FAMILIES.account}/withdrawals`,
   },

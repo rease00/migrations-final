@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Activity, AlertTriangle, Coins, Key, Loader2, Megaphone, RefreshCw, Shield, Ticket, Users } from 'lucide-react';
+import { Activity, AlertTriangle, BarChart3, Coins, FileText, HeartPulse, Key, Loader2, Megaphone, RefreshCw, Shield, SlidersHorizontal, Ticket, Users } from 'lucide-react';
 import { useUser } from '../contexts/UserContext';
 import { useConfirmDialog } from '@/ui/useConfirmDialog';
 import { clearAdminUnlockToken, fetchAdminBroadcastNotices, type AdminNotice } from '../services/adminService';
@@ -14,6 +14,12 @@ const AdminRuntimePage = lazy(() => import('@/features/admin/pages/AdminRuntimeP
 const AdminMoneyPage = lazy(() => import('@/features/admin/pages/AdminMoneyPage').then(m => ({ default: m.AdminMoneyPage })));
 const AdminCouponsPage = lazy(() => import('@/features/admin/pages/AdminCouponsPage').then(m => ({ default: m.AdminCouponsPage })));
 const AdminSafetyPage = lazy(() => import('@/features/admin/pages/AdminSafetyPage').then(m => ({ default: m.AdminSafetyPage })));
+const AdminBillingPage = lazy(() => import('@/features/admin/pages/AdminBillingPage').then(m => ({ default: m.AdminBillingPage })));
+const AdminGstPage = lazy(() => import('@/features/admin/pages/AdminGstPage').then(m => ({ default: m.AdminGstPage })));
+const AdminSupportPage = lazy(() => import('@/features/admin/pages/AdminSupportPage').then(m => ({ default: m.AdminSupportPage })));
+const AdminAuditPage = lazy(() => import('@/features/admin/pages/AdminAuditPage').then(m => ({ default: m.AdminAuditPage })));
+const AdminSystemHealthPage = lazy(() => import('@/features/admin/pages/AdminSystemHealthPage').then(m => ({ default: m.AdminSystemHealthPage })));
+const AdminFeatureFlagsPage = lazy(() => import('@/features/admin/pages/AdminFeatureFlagsPage').then(m => ({ default: m.AdminFeatureFlagsPage })));
 
 type ToastKind = 'success' | 'error' | 'info';
 
@@ -73,15 +79,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   });
 
   const handleOnToast = (message: string, kind: ToastKind = 'info') => { onToast(message, kind); };
-  const showOpsSection = adminMainTab === 'runtime' || adminMainTab === 'safety' || adminMainTab === 'money';
+  const showOpsSection = adminMainTab === 'runtime' || adminMainTab === 'safety' || adminMainTab === 'money' || adminMainTab === 'system-health';
 
   const TABS: Array<{ id: AdminMainTab; label: string; icon: React.ReactNode }> = [
     { id: 'today', label: 'Today', icon: <Shield size={11} /> },
     { id: 'users', label: 'Users', icon: <Users size={11} /> },
     { id: 'runtime', label: 'Runtime', icon: <Activity size={11} /> },
     { id: 'money', label: 'Money', icon: <Coins size={11} /> },
+    { id: 'billing', label: 'Billing', icon: <BarChart3 size={11} /> },
     { id: 'coupons', label: 'Coupons', icon: <Ticket size={11} /> },
+    { id: 'gst', label: 'GST', icon: <FileText size={11} /> },
+    { id: 'support', label: 'Support', icon: <HeartPulse size={11} /> },
     { id: 'safety', label: 'Safety', icon: <Key size={11} /> },
+    { id: 'audit-log', label: 'Audit', icon: <FileText size={11} /> },
+    { id: 'system-health', label: 'Health', icon: <Activity size={11} /> },
+    { id: 'feature-flags', label: 'Flags', icon: <SlidersHorizontal size={11} /> },
   ];
 
   return (
@@ -159,6 +171,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   withSaving={async (key, action, fallback) => { try { return await action(); } catch { onToast(fallback || 'Action failed.', 'error'); throw new Error(fallback); } }}
                   isSaving=""
                 />
+              )}
+              {adminMainTab === 'billing' && (
+                <AdminBillingPage adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} />
+              )}
+              {adminMainTab === 'gst' && (
+                <AdminGstPage adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} />
+              )}
+              {adminMainTab === 'support' && (
+                <AdminSupportPage adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} />
+              )}
+              {adminMainTab === 'audit-log' && (
+                <AdminAuditPage adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} />
+              )}
+              {adminMainTab === 'system-health' && (
+                <AdminSystemHealthPage adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} />
+              )}
+              {adminMainTab === 'feature-flags' && (
+                <AdminFeatureFlagsPage adminApiBaseUrl={adminApiBaseUrl} onToast={handleOnToast} />
               )}
             </Suspense>
             {showOpsSection && (

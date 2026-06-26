@@ -45,7 +45,7 @@ export const BooleanLike = z
 /** Resolves to `free` for unknown plan keys (matches `normalizePlanKey` behavior). */
 export const PlanKeyEnum = z.enum([
   "free",
-  "launcher",
+  // "launcher" — removed, no longer offered
   "starter",
   "creator",
   "pro",
@@ -130,7 +130,7 @@ export type NotificationPreferences = z.infer<
 /** POST /v2/account/support/messages */
 export const SupportMessageSchema = z.object({
   conversationId: SafeString.optional(),
-  message: NonEmptyString.max(10_000),
+  text: NonEmptyString.max(10_000),
   attachments: z
     .array(
       z.object({
@@ -215,33 +215,6 @@ export type VoiceCloneJob = z.infer<typeof VoiceCloneJobSchema>;
  * route handler since Buffer is only available server-side.
  */
 export const AudioBase64String = SafeString.max(35_000_000).optional();
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Library / publishing schemas
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** POST /v2/publishing/books */
-export const PublishBookSchema = z.object({
-  title: NonEmptyString.max(200),
-  description: SafeString.max(2000).optional(),
-  genre: SafeString.max(50).optional(),
-  language: SafeString.max(10).default("en"),
-  coverUrl: z.string().url().max(2048).optional(),
-  status: z.enum(["draft", "published", "archived"]).default("draft"),
-  chapterPrice: PositiveFloat.max(99.99).default(0),
-  fullNovelPrice: PositiveFloat.max(999.99).default(0),
-});
-export type PublishBook = z.infer<typeof PublishBookSchema>;
-
-/** POST /v2/publishing/import */
-export const PublishImportSchema = z.object({
-  source: z.enum(["text", "pdf", "image", "url"]).default("text"),
-  content: SafeString.max(5_000_000).optional(),
-  url: z.string().url().max(2000).optional(),
-  filename: SafeString.max(200).optional(),
-  contentType: SafeString.max(100).optional(),
-});
-export type PublishImport = z.infer<typeof PublishImportSchema>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Admin schemas

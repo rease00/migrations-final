@@ -33,7 +33,6 @@ import {
   Sparkles,
   CloudLightning,
   CloudCheck,
-  Coins,
   BarChart3,
   User,
   Settings as SettingsIcon,
@@ -372,7 +371,6 @@ export function StudioShellV2() {
                   { id: "ws-studio", icon: Mic, label: "Studio Dashboard", route: "/app" },
                   { id: "ws-voices", icon: Mic2, label: "Voice Library", route: "/app/voices" },
                   { id: "ws-runs", icon: BarChart3, label: "Runs & Analytics", route: "/app/runs" },
-                  { id: "ws-billing", icon: Coins, label: "Billing & Credits", route: "/app/billing" },
                 ] as const).map((item) => {
                   const isCurrent = item.id === "ws-studio";
                   return (
@@ -401,7 +399,7 @@ export function StudioShellV2() {
                   type="button"
                   onClick={() => {
                     setIsMobileMenuOpen(false);
-                    navigate("/app/billing");
+                    navigate("/app/profile");
                   }}
                   className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-[color:var(--vf-text-muted)] hover:bg-white/5 transition-all"
                 >
@@ -582,7 +580,6 @@ export function StudioShellV2() {
             {([
               { id: "ws-studio", icon: Mic, label: "Studio", route: "/app" },
               { id: "ws-voices", icon: Mic2, label: "Voices", route: "/app/voices" },
-              { id: "ws-billing", icon: Coins, label: "Billing", route: "/app/billing" },
               { id: "ws-runs", icon: BarChart3, label: "Runs", route: "/app/runs" },
             ] as const).map((item) => {
               const isCurrent = item.id === "ws-studio";
@@ -618,7 +615,7 @@ export function StudioShellV2() {
           <div className="flex flex-col items-center gap-2 mt-auto">
             <button
               type="button"
-              onClick={() => navigate("/app/billing")}
+              onClick={() => navigate("/app/profile")}
               className="flex flex-col items-center justify-center h-10 w-10 rounded-xl text-[var(--vf-color-text-muted)] hover:bg-white/5 hover:text-[color:var(--vf-text)] transition-all"
               title="Account"
             >

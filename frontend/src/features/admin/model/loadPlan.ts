@@ -28,15 +28,33 @@ export type AdminDataSection =
   | 'incidents'
   | 'featureFlags'
   | 'automationRuns'
-  | 'moderationReports';
+  | 'moderationReports'
+  // New sections for Admin Panel & Operations Architect
+  | 'billingSubscriptions'
+  | 'billingInvoices'
+  | 'billingPayments'
+  | 'gstRecords'
+  | 'gstInvoices'
+  | 'gstFilingSummary'
+  | 'supportTickets'
+  | 'systemHealth'
+  | 'systemCache'
+  | 'auditLogExport'
+  | 'accountCleanup';
 
 const ADMIN_MAIN_TAB_SECTIONS: Record<AdminMainTab, readonly AdminDataSection[]> = {
-  today: ['dashboardSummary', 'runtimeSummary', 'moneySummary', 'supportQueues', 'incidents', 'featureFlags'],
+  today: ['dashboardSummary', 'runtimeSummary', 'moneySummary', 'supportQueues', 'incidents', 'featureFlags', 'systemHealth'],
   users: ['users', 'userTimeline'],
   runtime: ['runtimeSummary', 'geminiPools', 'ops', 'alerts', 'scheduler', 'featureFlags'],
   money: ['moneySummary'],
+  billing: ['billingSubscriptions', 'billingInvoices', 'billingPayments', 'accounting'],
   coupons: ['coupons'],
+  gst: ['gstRecords', 'gstInvoices', 'gstFilingSummary'],
+  support: ['supportConversations', 'supportQueues', 'supportTickets', 'supportAiPolicy'],
   safety: ['supportConversations', 'supportQueues', 'supportAiPolicy', 'adminNotices', 'adminUnlockStatus', 'audit', 'audioMetadata', 'incidents', 'moderationReports', 'automationRuns', 'featureFlags'],
+  'audit-log': ['audit', 'auditLogExport', 'audioMetadata'],
+  'system-health': ['systemHealth', 'systemCache', 'runtimeSummary', 'geminiPools'],
+  'feature-flags': ['featureFlags', 'runtimeSummary'],
 };
 
 const ADMIN_OPS_TAB_SECTIONS: Record<OpsTab, readonly AdminDataSection[]> = {
@@ -85,6 +103,17 @@ export const ADMIN_REFRESH_ALL_SECTIONS: readonly AdminDataSection[] = [
   'featureFlags',
   'automationRuns',
   'moderationReports',
+  'billingSubscriptions',
+  'billingInvoices',
+  'billingPayments',
+  'gstRecords',
+  'gstInvoices',
+  'gstFilingSummary',
+  'supportTickets',
+  'systemHealth',
+  'systemCache',
+  'auditLogExport',
+  'accountCleanup',
 ] as const;
 
 export const resolveAdminSectionsForView = (

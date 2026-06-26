@@ -29,6 +29,7 @@ import {
   resolveGcpServiceAccount,
 } from '../googleCredentials';
 import { readEnvBoolean, readEnvValue } from '../../shared/runtime/env';
+import { safeJsonParse } from '../../shared/utils/safeJson';
 
 const CLOUD_PLATFORM_SCOPE = 'https://www.googleapis.com/auth/cloud-platform';
 const DEFAULT_USD_TO_INR = 86;
@@ -166,7 +167,7 @@ const parseBigQueryRows = (
 };
 
 const buildSnapshotFromRows = (
-  provider: 'gcp' | 'modal',
+  provider: 'gcp' | 'modal' | 'razorpay',
   displayName: string,
   source: string,
   rows: Array<{ bucket: string; amountInr: number; label: string; detail?: string }>,
@@ -247,7 +248,7 @@ const buildSnapshotFromRows = (
 const getGoogleAuthClient = async () => {
   const credentials = await resolveGcpServiceAccount();
   const auth = new GoogleAuth({
-    ...getGoogleCloudAuthOptions(credentials),
+    ...getGoogleCloudAuthOptions(credentials ?? undefined),
     scopes: [CLOUD_PLATFORM_SCOPE],
   });
   return auth.getClient();
@@ -275,6 +276,7 @@ const normalizeBigQueryProjectId = async (env?: Record<string, string | undefine
   );
   if (explicit) return explicit;
   const credentials = await resolveGcpServiceAccount();
+  if (!credentials) throw new Error('No GCP service account credentials found');
   return credentials.projectId;
 };
 

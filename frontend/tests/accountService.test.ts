@@ -64,7 +64,7 @@ describe('billing checkout idempotency headers', () => {
 
     const { createTokenPackCheckoutSession, startVcTokenPackCheckout } = await import('../services/accountService');
 
-    await createTokenPackCheckoutSession('standard', 'https://backend.example.test');
+    await createTokenPackCheckoutSession('pack2', 'https://backend.example.test');
     await startVcTokenPackCheckout('scale', 'https://backend.example.test');
 
     expect(requestJsonMock).toHaveBeenCalledTimes(2);
@@ -83,7 +83,7 @@ describe('billing checkout idempotency headers', () => {
     const vcPackHeaders = new Headers((requestJsonMock.mock.calls[1]?.[1] as RequestInit | undefined)?.headers);
 
     expect(tokenPackHeaders.get('Idempotency-Key')).toContain('token-pack');
-    expect(tokenPackHeaders.get('Idempotency-Key')).toContain('standard');
+    expect(tokenPackHeaders.get('Idempotency-Key')).toContain('pack2');
     expect(vcPackHeaders.get('Idempotency-Key')).toContain('vc-token-pack');
     expect(vcPackHeaders.get('Idempotency-Key')).toContain('scale');
   });

@@ -2,6 +2,8 @@ import { type ManagedTtsEngine, ALL_ENGINE_IDS, normalizeManagedTtsEngine } from
 export type { ManagedTtsEngine };
 export { ALL_ENGINE_IDS, normalizeManagedTtsEngine };
 export type TtsStoragePolicy = 'ephemeral' | 'durable-r2';
+import { getCachedEngineConfigs } from '@/server/kv/config-cache';
+import type { KVBinder } from '@/shared/cacheService';
 
 // ── Engine Definition (Single Source of Truth) ──────────────────────────
 
@@ -45,7 +47,7 @@ export const ENGINES: Record<ManagedTtsEngine, EngineDefinition> = {
     status: 'GA',
     supportedFormats: ['wav', 'mp3', 'ogg'],
     voiceCount: 30,
-    allowedPlans: ['free', 'launcher', 'starter', 'creator', 'pro', 'scale'],
+    allowedPlans: ['free', 'starter', 'creator', 'pro', 'scale'],
   },
   PRIME: {
     id: 'PRIME',
@@ -59,7 +61,7 @@ export const ENGINES: Record<ManagedTtsEngine, EngineDefinition> = {
     status: 'GA',
     supportedFormats: ['wav', 'mp3', 'ogg'],
     voiceCount: 30,
-    allowedPlans: ['launcher', 'starter', 'creator', 'pro', 'scale'],
+    allowedPlans: ['starter', 'creator', 'pro', 'scale'],
   },
   PRIME_V2: {
     id: 'PRIME_V2',
@@ -70,11 +72,11 @@ export const ENGINES: Record<ManagedTtsEngine, EngineDefinition> = {
     speedBounds: { min: 0.25, max: 4.0, default: 1.0 },
     vfRate: 2,
     rpmQuota: 5,
-    // Promoted to GA 2026-06-17 — Launcher (one-time trial) + Creator/Pro/Scale
+    // Promoted to GA — Creator/Pro/Scale
     status: 'GA',
     supportedFormats: ['wav', 'mp3', 'ogg'],
     voiceCount: 30,
-    allowedPlans: ['launcher', 'creator', 'pro', 'scale'],
+    allowedPlans: ['creator', 'pro', 'scale'],
   },
 };
 
@@ -125,11 +127,50 @@ export const buildRuntimePolicyMeta = (
 // ── Engine Config Validation ────────────────────────────────────────────
 
 /**
- * Get the engine configuration for a given engine ID, validating that it is
- * available for the specified plan.
+ * Get engine configuration with optional KV caching.
+ * When `kv` is provided, reads from KV cache (300s TTL) instead of the
+ * static `ENGINES` object, reducing cold-start module eval cost.
+ *
+ * Falls back to the synchronous `getEngineConfig` if KV is unavailable
+ * or the cache lookup fails.
+ *
+ * @param kv - Optional KV namespace binding (from env.CACHE).
+ * @param engineId - The engine identifier (case-insensitive, normalized).
+ * @param plan - The plan key (e.g. "free", "starter", "creator", "pro", "scale").
+ * @returns The `EngineDefinition` for the engine.
+ */
+export async function getCachedEngineConfig(
+  kv: KVBinder | undefined,
+  engineId: string,
+  plan: string,
+): Promise<EngineDefinition> {
+  if (kv) {
+    try {
+      const cached = await getCachedEngineConfigs(kv);
+      const normalized = normalizeManagedTtsEngine(engineId);
+      const config = cached.engines[normalized];
+      if (config) {
+        // Validate plan access using the cached config's display order
+        const engineDef = ENGINES[normalized];
+        if (engineDef && engineDef.allowedPlans.includes(plan.toLowerCase())) {
+          return engineDef;
+        }
+      }
+    } catch {
+      // KV cache miss or error — fall through to synchronous lookup
+    }
+  }
+  return getEngineConfig(engineId, plan);
+}
+
+/**
+ * Get engine configuration with validation against the user's plan.
+ *
+ * This is the synchronous fallback used when no KV binding is available.
+ * For KV-cached reads, use `getCachedEngineConfig` instead.
  *
  * @param engineId - The engine identifier (case-insensitive, normalized).
- * @param plan - The plan key (e.g. "free", "launcher", "starter", "creator", "pro", "scale").
+ * @param plan - The plan key (e.g. "free", "starter", "creator", "pro", "scale").
  * @returns The `EngineDefinition` for the engine.
  * @throws If the engine is unknown or not available on the given plan.
  */

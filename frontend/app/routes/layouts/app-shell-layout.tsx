@@ -17,7 +17,7 @@ import { useShallow } from "zustand/react/shallow";
 import { RouteErrorBoundary } from "@/ui/RouteErrorBoundary";
 import { RouteLoadingShell } from "@/ui/RouteLoadingShell";
 import type { RootLoaderData } from "../../root";
-import type { Route } from "./+types/layouts/app-shell-layout";
+import type { Route } from "./+types/app-shell-layout";
 
 const LiveWallpaper = React.lazy(() =>
   import("@/components/LiveWallpaper").then((m) => ({

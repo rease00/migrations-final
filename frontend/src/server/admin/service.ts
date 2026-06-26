@@ -84,22 +84,6 @@ const DEFAULT_FINANCE_CASH_ACCOUNTS = Object.freeze([
     source: 'manual',
   },
   {
-    accountId: 'stripe_available',
-    name: 'Stripe Available',
-    type: 'stripe_available',
-    balanceInr: 0,
-    editable: true,
-    source: 'manual',
-  },
-  {
-    accountId: 'stripe_pending',
-    name: 'Stripe Pending',
-    type: 'stripe_pending',
-    balanceInr: 0,
-    editable: true,
-    source: 'manual',
-  },
-  {
     accountId: 'wallet_liability',
     name: 'Wallet Liability',
     type: 'wallet_liability',
@@ -124,13 +108,6 @@ const PLAN_META = {
     maxCharsPerGeneration: SUBSCRIPTION_PLANS.free.maxCharsPerGen,
     earlyAccess: SUBSCRIPTION_PLANS.free.earlyAccess,
     status: SUBSCRIPTION_PLANS.free.status,
-  },
-  Launcher: {
-    plan: 'Launcher',
-    monthlyVfLimit: SUBSCRIPTION_PLANS.launcher.monthlyVfLimit,
-    maxCharsPerGeneration: SUBSCRIPTION_PLANS.launcher.maxCharsPerGen,
-    earlyAccess: SUBSCRIPTION_PLANS.launcher.earlyAccess,
-    status: SUBSCRIPTION_PLANS.launcher.status,
   },
   Starter: {
     plan: 'Starter',
@@ -274,7 +251,6 @@ const queryRecords = async (
 
 const normalizePlanName = (value: unknown): keyof typeof PLAN_META => {
   const token = asLower(value);
-  if (token === 'launcher' || token === 'launch') return 'Launcher';
   if (token === 'starter') return 'Starter';
   if (token === 'creator') return 'Creator';
   if (token === 'pro') return 'Pro';
@@ -315,7 +291,6 @@ const buildFallbackEntitlements = (uid: string, userData: AnyRecord | null, enti
       byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, PRIME_V2: { chars: 0, vf: 0 } },
     },
     billing: {
-      stripeCustomerId: asString(entitlementsDoc?.stripeCustomerId) || null,
       subscriptionId: asString(entitlementsDoc?.subscriptionId) || null,
       currencyMode: asString(entitlementsDoc?.currencyMode) || 'INR_BASE_AUTO_FX',
       billingCountry: asString(entitlementsDoc?.billingCountry) || null,
@@ -1267,7 +1242,6 @@ const integrationsUsageHandler = async (request: NextRequest): Promise<Response>
       },
     },
     integrations: [
-      { integration: 'stripe', windows: { total: { requests: 0, success: 0, clientErrors: 0, serverErrors: 0, errorRatePct: 0, avgLatencyMs: 0, p95LatencyMs: 0, maxLatencyMs: 0 } } },
       { integration: 'primary-ai', windows: { total: { requests: 0, success: 0, clientErrors: 0, serverErrors: 0, errorRatePct: 0, avgLatencyMs: 0, p95LatencyMs: 0, maxLatencyMs: 0 } } },
     ],
     gateway: getReplatformRuntimeSummary(),
@@ -1816,7 +1790,7 @@ const buildAccountingSummary = (records: Array<{ id: string; data: AnyRecord }>)
 const buildAccountingResponseMeta = (): AnyRecord => ({
   currency: 'INR',
   timezone: 'UTC',
-  sourceStatus: { stripeInvoices: 'native', cloudRunCpu: 'native', usageEvents: 'native' },
+  sourceStatus: { cloudRunCpu: 'native', usageEvents: 'native' },
   warnings: [],
 });
 
@@ -2022,12 +1996,10 @@ const buildCashSnapshot = async (): Promise<AnyRecord> => {
   const outstandingWithdrawalsInr = await readOutstandingWithdrawalsInr();
   const findBalance = (accountId: string): number => asNumber(accounts.find((item) => item.accountId === accountId)?.balanceInr || 0);
   const bankCashInr = findBalance('bank_main');
-  const stripeAvailableInr = findBalance('stripe_available');
-  const stripePendingInr = findBalance('stripe_pending');
   const walletLiabilityInr = findBalance('wallet_liability');
   const fixedMonthlyBurnInr = findBalance('fixed_monthly_burn');
-  const availableCashInr = roundTwo(bankCashInr + stripeAvailableInr);
-  const pendingCashInr = roundTwo(stripePendingInr);
+  const availableCashInr = roundTwo(bankCashInr);
+  const pendingCashInr = roundTwo(0);
   const liabilityInr = roundTwo(walletLiabilityInr + outstandingWithdrawalsInr);
   const netAvailableCashInr = roundTwo(availableCashInr - liabilityInr);
   return {

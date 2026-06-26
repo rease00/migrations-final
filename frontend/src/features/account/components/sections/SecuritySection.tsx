@@ -151,7 +151,7 @@ export const SecurityHub: React.FC<SecurityHubProps> = ({
             <div className="max-w-xl">
               <h3 className="text-sm font-black tracking-tighter text-vf-text">Purge Account Infrastructure</h3>
               <p className={cn('mt-1 text-xs font-bold leading-relaxed tracking-tight', isDarkUi ? 'text-slate-400/80' : 'text-slate-500/80')}>
-                Initiating account termination is an irreversible operation. This will immediately decommission your Novel workspaces, custom voice models, and all generation artifacts. 
+                Initiating account termination is an irreversible operation. This will immediately decommission your workspaces, custom voice models, and all generation artifacts. 
                 <span className="block mt-2 font-black text-rose-500/90 uppercase tracking-widest text-xs">Access will be permanently revoked.</span>
               </p>
             </div>

@@ -6,6 +6,7 @@ import { createLogger } from '../observability/logger';
 
 const log = createLogger('vf.service');
 
+const asString = (v: unknown): string => String(v ?? '').trim()
 const asNumber = (v: unknown, f = 0): number => { const n = Number(v); return Number.isFinite(n) ? n : f }
 const asPositiveNumber = (v: unknown, f = 0): number => Math.max(0, asNumber(v, f))
 const asPositiveInt = (v: unknown, f = 0): number => Math.max(0, Math.floor(asNumber(v, f)))
@@ -68,8 +69,17 @@ export async function deductVfFromBalance(
       monthlyVfUsed = 0
     }
 
+    // ── Pack VF expiry enforcement ──
+    // If pack VF credits have exceeded their 2-month validity, zero them out
+    // so expired credits cannot be consumed.
+    let currentPaidVf = asPositiveNumber(entitlements.paidVfBalance)
+    const packVfExpiresAt = asString(entitlements.packVfExpiresAt)
+    if (packVfExpiresAt && currentPaidVf > 0 && now.toISOString() > packVfExpiresAt) {
+      log.info('pack_vf_expired', { uid, packVfExpiresAt, expiredAmount: currentPaidVf })
+      currentPaidVf = 0
+    }
+
     const planAllowanceRemaining = Math.max(0, monthlyVfLimit - monthlyVfUsed)
-    const currentPaidVf = asPositiveNumber(entitlements.paidVfBalance)
 
     let nextMonthlyVfUsed = monthlyVfUsed
     let nextPaidVf = currentPaidVf
@@ -90,14 +100,20 @@ export async function deductVfFromBalance(
     }
 
     const nowIso = now.toISOString()
-    await writeAccountEntitlements(db, uid, {
+    // If pack VF expired, also clear the expiry field and zero the balance
+    const writePayload: Record<string, any> = {
       ...entitlements,
       uid,
       monthlyVfUsed: nextMonthlyVfUsed,
       paidVfBalance: nextPaidVf,
       periodKey: currentMonthKey,
-      updatedAt: nowIso
-    }, nowIso)
+      updatedAt: nowIso,
+    }
+    if (packVfExpiresAt && nowIso > packVfExpiresAt && asPositiveNumber(entitlements.paidVfBalance) > 0) {
+      writePayload.packVfExpiresAt = ''
+      writePayload.paidVfBalance = 0
+    }
+    await writeAccountEntitlements(db, uid, writePayload, nowIso)
 
     await db.execute('COMMIT');
 

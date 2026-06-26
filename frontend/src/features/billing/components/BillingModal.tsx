@@ -2,33 +2,35 @@ import React, { useMemo, useCallback, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useOptionalUser } from '@/features/auth/context/UserContext';
-import { BillingSurface } from '../surface/BillingSurface';
+import { BillingCenter } from '../center';
+import type { BillingWalletSummary } from '../center';
 
 interface BillingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  source?: 'studio' | 'novels';
 }
 
-export function BillingModal({ isOpen, onClose, source = 'studio' }: BillingModalProps) {
+export function BillingModal({ isOpen, onClose }: BillingModalProps) {
   const userCtx = useOptionalUser();
 
-  const walletSummary = useMemo(() => {
+  const walletSummary: BillingWalletSummary | null = useMemo(() => {
     if (!userCtx?.stats?.wallet) return null;
+    const w = userCtx.stats.wallet;
+    const limits = userCtx.stats.limits;
     return {
-      monthlyFree: Math.max(0, Number(userCtx.stats.wallet.monthlyFreeRemaining || 0)),
-      paidBalance: Math.max(0, Number(userCtx.stats.wallet.paidVfBalance || 0)),
-      spendableVf: Math.max(
-        0,
-        Number(
-          userCtx.stats.wallet.spendableNowByEngine?.VECTOR ||
-          userCtx.stats.wallet.spendableNowByEngine?.PRIME ||
-          0
-        )
-      ),
+      spendableVf: Math.max(0, Number(w.spendableNowByEngine?.VECTOR || w.spendableNowByEngine?.PRIME || 0)),
+      freeRemaining: Math.max(0, Number(w.monthlyFreeRemaining || 0)),
+      freeLimit: Math.max(0, Number(w.monthlyFreeLimit || 1000)),
+      paidVf: Math.max(0, Number(w.paidVfBalance || 0)),
+      vcSpendable: Math.max(0, Number(w.vcSpendableBalance || 0)),
+      vcLimit: Math.max(0, Number((w.vcFreeBalance || 0) + (w.vcGrantedBalance || 0) + (w.vcPaidBalance || 0))),
+      planKey: (userCtx.stats.planName || 'free').toLowerCase() as any,
+      planName: userCtx.stats.planName || 'Free',
       hasUnlimitedAccess: Boolean(userCtx.hasUnlimitedAccess),
+      tokenPackDiscountPercent: limits?.tokenPackDiscountPercent || 0,
+      vcTokenPackDiscountPercent: limits?.vcTokenPackDiscountPercent || 0,
     };
-  }, [userCtx?.stats?.wallet, userCtx?.hasUnlimitedAccess]);
+  }, [userCtx?.stats?.wallet, userCtx?.stats?.planName, userCtx?.stats?.limits, userCtx?.hasUnlimitedAccess]);
 
   const handleRefreshEntitlements = useCallback(async () => {
     if (userCtx?.refreshEntitlements) {
@@ -121,15 +123,12 @@ export function BillingModal({ isOpen, onClose, source = 'studio' }: BillingModa
 
             {/* Billing content container */}
             <div className="flex-1 overflow-y-auto min-h-0 bg-[color:var(--vf-bg)] select-text">
-              <BillingSurface
+              <BillingCenter
                 mode="app"
-                returnPath={source === 'novels' ? '/app/novel' : '/app/studio'}
-                appBuyUrl={source === 'novels' ? '/app/novel' : '/app/studio'}
-                homeUrl="/"
                 isAuthenticated={Boolean(userCtx?.isAuthenticated)}
+                wallet={walletSummary}
                 onBackToWorkspace={onClose}
                 onRefreshEntitlements={handleRefreshEntitlements}
-                walletSummary={walletSummary}
               />
             </div>
           </motion.div>

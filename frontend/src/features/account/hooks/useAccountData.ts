@@ -52,7 +52,6 @@ import {
   SupportLoadState,
   SupportLoadOptions,
   BillingProfileSaveState,
-  ReadersWorkspaceSnapshot,
 } from '../model/types';
 import { consumeBillingReturnState } from '../services/billingReturnState';
 import {
@@ -122,7 +121,7 @@ export function useAccountData(initialTab?: AccountTabKey) {
   const hasSessionIdentity = Boolean(String(user.uid || '').trim());
   const { emit, prefs, setPrefs } = useNotifications();
   const baseUrl = '/api/v1';
-  const billingActions = useBillingActions({ baseUrl, returnPath: APP_ROUTE_PATHS.billing });
+  const billingActions = useBillingActions({ baseUrl, returnPath: '/app/profile' });
 
   const [themeChoice, setThemeChoiceState] = useState<ThemeChoice>(() => {
     if (rootData) {
@@ -290,13 +289,6 @@ export function useAccountData(initialTab?: AccountTabKey) {
       setActiveTab(initialTab);
     }
   }, [initialTab]);
-  const [readersSnapshot, setReadersSnapshot] = useState<ReadersWorkspaceSnapshot>({
-    favoritesCount: 0,
-    lastPlayedTitle: '',
-    selectedProjectId: '',
-    selectedChapterId: '',
-  });
-  
   const [highlightedConversationId, setHighlightedConversationId] = useState<string>('');
   const [deleteConfirmPhrase, setDeleteConfirmPhrase] = useState('');
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
@@ -390,18 +382,6 @@ export function useAccountData(initialTab?: AccountTabKey) {
     [supportConversations]
   );
 
-  const readersFavoritesSummary = readersSnapshot.favoritesCount > 0
-    ? `${readersSnapshot.favoritesCount} saved title${readersSnapshot.favoritesCount === 1 ? '' : 's'}`
-    : 'No saved titles yet';
-  const readersProgressSummary = readersSnapshot.lastPlayedTitle
-    ? `Continue ${readersSnapshot.lastPlayedTitle}`
-    : 'No reader resume point saved yet';
-  const writerWorkspaceSummary = readersSnapshot.selectedProjectId
-    ? readersSnapshot.selectedChapterId
-      ? 'Project and chapter progress are saved locally'
-      : 'Project selected and ready for chapter drafting'
-    : 'No active writer project yet';
-
   const allowedEngines = useMemo(
     () => resolvePrimeAllowedEngines({
       hasUnlimitedAccess,
@@ -419,9 +399,7 @@ export function useAccountData(initialTab?: AccountTabKey) {
   const accountOverviewItems = useMemo(() => ([
     { id: 'current-plan', label: 'Current plan', value: planName, detail: summary.subscription.status || 'Active' },
     { id: 'studio-access', label: 'Studio access', value: allowedEngineSummary, detail: 'Generation engines' },
-    { id: 'readers', label: 'Novels', value: readersFavoritesSummary, detail: readersProgressSummary },
-    { id: 'writer', label: 'Writer', value: readersSnapshot.selectedProjectId ? 'Draft in progress' : 'Writer ready', detail: writerWorkspaceSummary },
-  ]), [allowedEngineSummary, planName, readersFavoritesSummary, readersProgressSummary, readersSnapshot.selectedProjectId, summary.subscription.status, writerWorkspaceSummary]);
+  ]), [allowedEngineSummary, planName, summary.subscription.status]);
 
   return {
     user,
@@ -463,12 +441,8 @@ export function useAccountData(initialTab?: AccountTabKey) {
     canManageBilling,
     billingActionVisibility,
     providerSummary,
-    readersFavoritesSummary,
-    readersProgressSummary,
-    writerWorkspaceSummary,
     allowedEngineSummary,
     accountOverviewItems,
-    readersSnapshot,
     projectedUsage,
     isProjectedUsageVisible,
     supportText,

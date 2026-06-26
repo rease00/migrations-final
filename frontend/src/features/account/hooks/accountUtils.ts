@@ -6,19 +6,11 @@ import {
   BillingPlanKey,
   AccountBillingProfile
 } from '@services/accountService';
-
-export const normalizePlanKey = (value: unknown): 'free' | BillingPlanKey => {
-  const token = String(value || '').trim().toLowerCase();
-  if (token === 'launcher' || token === 'launch') return 'launcher';
-  if (token === 'starter') return 'starter';
-  if (token === 'creator') return 'creator';
-  if (token === 'pro') return 'pro';
-  if (token === 'scale' || token === 'plus' || token === 'pro-plus' || token === 'pro_plus') return 'scale';
-  return 'free';
-};
+import { normalizeActiveEngine } from '@/shared/utils/engine';
+import { normalizePlanKey } from '@/shared/utils/plan';
+export { normalizePlanKey };
 
 export const toPlanName = (planKey: 'free' | BillingPlanKey): AccountBillingSummary['plan']['name'] => {
-  if (planKey === 'launcher') return 'Launcher';
   if (planKey === 'starter') return 'Starter';
   if (planKey === 'creator') return 'Creator';
   if (planKey === 'pro') return 'Pro';
@@ -38,11 +30,6 @@ export const buildFallbackBillingSummary = (
   const planKey = normalizePlanKey(stats.planName);
   const planName = toPlanName(planKey);
   const isPaidPlan = planKey !== 'free';
-
-  const normalizeActiveEngine = (value: unknown): TtsEngineKey => {
-    const token = String(value || '').trim().toUpperCase();
-    return token === 'PRIME' ? 'PRIME' : 'VECTOR';
-  };
 
   const normalizeAllowedEngines = (value: unknown): TtsEngineKey[] => {
     if (!Array.isArray(value)) return [];
@@ -92,10 +79,8 @@ export const buildFallbackBillingSummary = (
     billing: {
       provider: 'razorpay',
       hasBillingManagement: isPaidPlan,
-      stripeReady: false,
       hasPortalAccess: false,
       paymentGateway: 'razorpay',
-      stripeCustomerId: null,
       subscriptionId: null,
       customerId: null,
       billingCountry: null,

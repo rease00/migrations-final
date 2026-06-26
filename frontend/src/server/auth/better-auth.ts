@@ -2,8 +2,12 @@ import { betterAuth } from "better-auth";
 import type { Auth } from "better-auth";
 import { twoFactor } from "better-auth/plugins";
 import { multiSession } from "better-auth/plugins";
+import { LibsqlDialect } from "@libsql/kysely-libsql";
 import { getEnv } from "../utils/env";
+import { createLogger } from "../observability/logger";
 import { sendEmail } from "../email/service";
+
+const betterAuthLog = createLogger("auth.better-auth");
 
 let _auth: ReturnType<typeof betterAuth> | null = null;
 
@@ -29,24 +33,39 @@ export function getBetterAuth(): ReturnType<typeof betterAuth> {
     );
   }
 
+  const dbUrl = getEnv("TURSO_DB_URL");
+  const dbToken = getEnv("TURSO_DB_TOKEN");
+
   _auth = betterAuth({
     database: {
-      type: "libsql",
-      url: getEnv("TURSO_DB_URL"),
-      token: getEnv("TURSO_DB_TOKEN"),
+      dialect: new LibsqlDialect({
+        url: dbUrl,
+        authToken: dbToken,
+      }),
     },
     baseURL: getEnv("BETTER_AUTH_URL", "http://localhost:3100/api/auth"),
     trustedOrigins: [
-      // 🔒 Production-only origins. Localhost is excluded for security.
-      // In dev, set BETTER_AUTH_URL=http://localhost:3100/api/auth to add
-      // the dev server origin dynamically.
+      // 🔒 Production-only origins.
       "https://v-flow-ai.com",
       "https://www.v-flow-ai.com",
       "https://app.v-flow-ai.com",
       "https://staging.v-flow-ai.com",
+      // Dev origins — only enabled in non-production.
+      ...(isProd ? [] : [
+        "http://localhost:3100",
+        "http://localhost:3101",
+        "http://localhost:3102",
+        "http://localhost:3103",
+        "http://127.0.0.1:3100",
+        "http://127.0.0.1:3101",
+        "http://127.0.0.1:3102",
+        "http://127.0.0.1:3103",
+        ...(getEnv("BETTER_AUTH_URL") ? [getEnv("BETTER_AUTH_URL")] : []),
+        ...(getEnv("PLAYWRIGHT_BASE_URL") ? [getEnv("PLAYWRIGHT_BASE_URL")] : []),
+      ]),
       // Production origins from env (set these in deploy env, not hardcoded).
-      ...(getEnv("BETTER_AUTH_URL") ? [getEnv("BETTER_AUTH_URL")] : []),
-      ...(getEnv("PLAYWRIGHT_BASE_URL") ? [getEnv("PLAYWRIGHT_BASE_URL")] : []),
+      ...(isProd && getEnv("BETTER_AUTH_URL") ? [getEnv("BETTER_AUTH_URL")] : []),
+      ...(isProd && getEnv("PLAYWRIGHT_BASE_URL") ? [getEnv("PLAYWRIGHT_BASE_URL")] : []),
     ],
     secret,
     socialProviders: {
@@ -58,12 +77,12 @@ export function getBetterAuth(): ReturnType<typeof betterAuth> {
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
-      minPasswordLength: 12, // 🔒 Increased from 8 — OWASP recommends ≥12
+      minPasswordLength: isProd ? 12 : 8, // 🔒 12 in prod, relaxed for dev
       requireUppercase: true,
       requireLowercase: true,
       requireNumbers: true,
       requireSpecialChars: true, // 🔒 Require at least one special character
-      requireEmailVerification: true, // 🔒 Now enforced — RESEND_API_KEY must be set
+      requireEmailVerification: isProd, // 🔒 Only enforced in production
       maxFailedAttempts: 5, // 🔒 Lock account after 5 failed attempts
       resetPasswordTokenExpiresIn: 3600, // Password reset link expires in 1 hour
       revokeSessionsOnPasswordReset: true, // 🔒 Invalidate all old sessions on password change
@@ -73,16 +92,7 @@ export function getBetterAuth(): ReturnType<typeof betterAuth> {
       autoSignInAfterVerification: true,
       expiresIn: 86400, // 24 hours
       sendVerificationEmail: async (data: { user: { email: string }; url: string; token: string }) => {
-        // Email verification via Resend API.
-        // Requires RESEND_API_KEY environment variable.
-        const resendKey = getEnv("RESEND_API_KEY");
-        if (!resendKey) {
-          // 🔒 Safe log: do NOT log user email or verification URL (contains one-time token)
-          console.warn(
-            "[EMAIL VERIFICATION] RESEND_API_KEY not configured — verification email would have been sent.",
-          );
-          return;
-        }
+        // Email verification via Gmail API (Google Workspace service account).
         const html = `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>Verify your email</title></head>

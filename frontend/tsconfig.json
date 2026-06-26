@@ -28,8 +28,17 @@
       "@services/*": [
         "./src/services/*",
         "./src/features/account/services/*"
+      ],
+      "./+types/*": [
+        "./.react-router/types/app/routes/+types/*",
+        "./.react-router/types/app/routes/layouts/+types/*",
+        "./.react-router/types/app/+types/*"
       ]
     },
+    "rootDirs": [
+      ".",
+      "./.react-router/types"
+    ],
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "esModuleInterop": true,

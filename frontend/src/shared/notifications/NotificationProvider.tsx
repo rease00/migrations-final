@@ -520,9 +520,9 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
     try {
       const rows = await fetchAccountNotifications(undefined, { limit: 150 });
       const normalized = rows
-        .map((row) => coercePersistedNotification(row, Date.now()))
-        .filter((row): row is AppNotification => Boolean(row))
-        .filter((row) => isNotificationVisibleForClient(row, canSeeAdminNotifications))
+        .map((row: any) => coercePersistedNotification(row, Date.now()))
+        .filter((row: any): row is AppNotification => Boolean(row))
+        .filter((row: any) => isNotificationVisibleForClient(row, canSeeAdminNotifications))
       notificationsRef.current = normalized;
       setNotifications(normalized);
       persistedSyncErrorCountRef.current = 0;
@@ -819,7 +819,7 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
       return next;
     });
     if (patch && hasSessionIdentity) {
-      void patchNotificationPreferences(patch).then((remote) => {
+      void patchNotificationPreferences(patch).then((remote: any) => {
         setPrefsState((prev) => coerceNotificationPrefs({ ...prev, ...remote }));
       }).catch(() => undefined);
     }

@@ -5,7 +5,7 @@ import { useOptionalUser } from "../../../src/features/auth/context/UserContext"
 import { requireServerUser } from "../../../src/server/auth/requestAuth";
 import { RouteErrorBoundary } from "../../../src/ui/RouteErrorBoundary";
 import { RouteLoadingShell } from "../../../src/ui/RouteLoadingShell";
-import type { Route } from "./+types/layouts/auth-guard";
+import type { Route } from "./+types/auth-guard";
 
 export function meta({}: Route.MetaArgs) {
   return [

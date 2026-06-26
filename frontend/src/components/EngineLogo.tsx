@@ -1,6 +1,7 @@
 ﻿import React from "react";
 import { Crown, Zap } from "lucide-react";
 import { ActiveTtsEngineKey, GenerationSettings } from "@/types";
+import { normalizeActiveEngine } from "@/shared/utils/engine";
 
 type LogoSize = "sm" | "md" | "lg";
 type LogoVariant = "filled" | "ringed";
@@ -47,10 +48,6 @@ const ENGINE_STYLE: Record<
     Icon: Zap,
   },
 };
-
-const normalizeActiveEngine = (
-  engine: GenerationSettings["engine"],
-): ActiveTtsEngineKey => (engine === "PRIME_V2" ? "PRIME_V2" : engine === "PRIME" ? "PRIME" : "VECTOR");
 
 export const EngineLogo = React.memo(function EngineLogo({
   engine,

@@ -40,22 +40,20 @@ const d = (ms: number): CSSProperties =>
 const HERO_METER = [0.42, 0.76, 0.54, 0.92, 0.62, 0.88, 0.48, 0.72] as const;
 
 const TRUST_ITEMS = [
-  'Prime Engine',
+  '3 Premium Engines',
   '80+ Languages',
   'Multi-Speaker Scenes',
   'AI Director',
   '30 AI Voices',
   'Token-Based Billing',
-  '₹139 Launcher — One-Time',
   'Real-Time Preview',
-  'API Access',
 ] as const;
 
 const NAV_LINKS = [
   { label: 'Features', href: '#features' },
   { label: 'Demos', href: '#demos' },
   { label: 'How it works', href: '#how-it-works' },
-  { label: 'Pricing', href: '#pricing' },
+  { label: 'Pricing', href: '/billing' },
 ] as const;
 
 const STEPS = [
@@ -89,36 +87,45 @@ const FAQ_ITEMS = [
     a: '80+ languages including English, Hindi, Spanish, Japanese, Arabic, French, German, Russian, Portuguese, Chinese, and more — with native script support for RTL languages like Arabic, Hebrew, and Urdu.',
   },
   {
-    q: 'How does billing work?',
-    a: 'New users get 1,000 VF free as a signup bonus. After that, you buy VF token packs (starting at ₹49) or purchase plans. The Launcher pack at ₹139 is a one-time introductory offer — 50,000 VF, all engines, valid for one month with no auto-renewal. A 2.5% convenience fee is added at checkout (₹3 on ₹139). International payments accepted. Powered by Razorpay.',
-  },
-  {
     q: 'Can I use multiple voices in one scene?',
     a: 'Yes — assign different voices to different speakers in a script. The AI Director can detect speakers automatically, or you can tag them manually using (SpeakerName): format. Each speaker renders sequentially and the audio is stitched together.',
   },
   {
-    q: 'What\'s the best way to start?',
-    a: 'Sign up, get 1,000 VF free. Then grab the Launcher pack at ₹139 (~$1.70 USD) — it\'s a one-time purchase (not a subscription) that gives you 50,000 VF with access to all three engines. No commitment, no auto-renewal.',
+    q: 'How does the AI Director work?',
+    a: 'Write or paste any story into the editor and press AI Director. It detects every speaker, tags emotions line by line, and outputs a cast-ready script you can render immediately. No manual tagging required.',
+  },
+  {
+    q: 'What is a VF credit?',
+    a: 'VF (Voice Flow) credits are the token unit for rendering audio. Different voices, engines, and languages consume different amounts. You get 1,000 VF free on signup, and can buy affordable credit packs to keep going.',
+  },
+  {
+    q: 'Is there a free tier?',
+    a: 'Yes — new accounts start with 1,000 VF free. No credit card required to get started.',
+  },
+  {
+    q: 'How does billing work?',
+    a: 'New users get 1,000 VF free as a signup bonus. After that, you can buy one-time token packs (starting at ₹49 for 5K VF) or subscribe to a plan (Starter at ₹249/mo, Creator at ₹1,499/mo, Pro at ₹2,999/mo). All payments are processed in INR via Razorpay — international credit and debit cards are supported.',
+  },
+  {
+    q: "What's the best way to start?",
+    a: "Sign up, get 1,000 VF free. Then grab the Starter token pack at ₹49 for 5,000 VF to test the waters, or jump straight to the Creator plan at ₹1,499/mo for 225,000 VF with all three engines. No commitment — cancel anytime.",
   },
   {
     q: 'What payment methods are accepted?',
-    a: 'All major credit and debit cards (Visa, Mastercard, Amex), UPI, Netbanking, wallets — powered by Razorpay. International cards accepted. Registered office: West Bengal, India. No tax charged (below threshold).',
+    a: 'All major credit and debit cards (Visa, Mastercard, Amex) are accepted. Pricing is in INR — international cards are supported and your bank handles the currency conversion. No tax is charged on purchases below the applicable threshold.',
   },
   {
     q: 'How do I get watermark-free audio?',
-    a: 'Any purchase — from a ₹49 token pack to a subscription — automatically verifies your identity and removes the watermark from all future downloads. No separate KYC process needed.',
+    a: 'Free-tier renders include an invisible metadata watermark and a brief audible brand tone. Any purchase — from a ₹49 token pack to a subscription plan — removes both watermarks from all future downloads automatically.',
   },
   {
     q: 'Where do the AI voices come from?',
-    a: 'The VECTOR, PRIME, and PRIME_V2 engines are powered by Google\'s Vertex AI platform — the same infrastructure trusted by enterprises worldwide. We don\'t train our own models; we integrate industry-leading technology so you get reliable, high-quality output without the complexity. Voice cloning features use a separate GPU cloud backend.',
+    a: "The VECTOR, PRIME, and PRIME_V2 engines are powered by Google's Vertex AI platform — the same infrastructure trusted by enterprises worldwide. We don't train our own models; we integrate industry-leading technology so you get reliable, high-quality output without the complexity. Voice cloning features use a separate GPU cloud backend.",
   },
-] as const;
-
-type PlanHighlight = { name: string; price: string; credits: string; note: string; featured?: boolean };
-const PLAN_HIGHLIGHTS: readonly PlanHighlight[] = [
-  { name: 'Launcher', price: '₹139', credits: '50K', note: 'One-time, all engines', featured: true },
-  { name: 'Creator', price: '₹1,499 / ~$18', credits: '225K', note: 'For regular production' },
-  { name: 'Pro', price: '₹2,999 / ~$36', credits: '500K', note: 'For heavy production' },
+  {
+    q: 'Who builds this?',
+    a: 'V-Flow AI is a solo-built product focused on doing a few things well rather than promising everything. Updates ship frequently based on real usage.',
+  },
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -225,7 +232,7 @@ export function MarketingLandingV2({
             <div className="lp-hero__copy">
               <div className="lp-hero__badge" data-vf-reveal style={d(60)}>
                 <span className="lp-hero__badge-dot" />
-                Production-ready voice studio
+                All audio is AI-generated synthetic speech
               </div>
               <h1 className="lp-hero__title" data-vf-reveal style={d(140)}>
                 Script to voice.
@@ -453,8 +460,6 @@ export function MarketingLandingV2({
         {/* ═══════════════ TESTIMONIALS ═══════════════ */}
         <LandingTestimonials />
 
-        {/* ═══════════════ PRICING (hidden until ready) ════════════════════ */}
-
         {/* ═══════════════ FEATURES ═══════════════════ */}
         <section className="lp-features lp-page__body" id="features">
           <div className="lp-section">
@@ -504,11 +509,11 @@ export function MarketingLandingV2({
         </section>
 
         {/* ═══════════════ FAQ ════════════════════════ */}
-        <section className="lp-faq" id="faq">
+        <section className="lp-faq" id="faq" aria-labelledby="faq-heading">
           <div className="lp-section">
             <div className="lp-section-head" data-vf-reveal>
               <p className="lp-eyebrow"><BookOpen size={13} /> FAQ</p>
-              <h2 className="lp-section-title">Common questions, straight answers.</h2>
+              <h2 className="lp-section-title" id="faq-heading">Common questions, straight answers.</h2>
             </div>
             <div className="lp-faq-grid" data-vf-reveal>
               {FAQ_ITEMS.map((item, i) => (
@@ -560,7 +565,6 @@ export function MarketingLandingV2({
               <a href="#features" className="lp-footer__link">Features</a>
               <a href="#demos" className="lp-footer__link">Demos</a>
               <a href="#how-it-works" className="lp-footer__link">How it works</a>
-              <a href="#pricing" className="lp-footer__link">Pricing</a>
               <a href="#faq" className="lp-footer__link">FAQ</a>
             </nav>
           </div>

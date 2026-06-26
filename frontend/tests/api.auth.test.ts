@@ -35,7 +35,7 @@ vi.mock('../../src/server/auth/better-auth', () => ({
 }));
 
 // ─── Mock: env utils ────────────────────────────────────────────────────────
-vi.mock('../../src/server/utils/env', () => ({
+vi.mock('../src/server/utils/env', () => ({
   getEnv: vi.fn((key: string) => {
     const map: Record<string, string> = {
       NODE_ENV: 'development',
@@ -109,7 +109,7 @@ describe('api.auth route', () => {
         plan: 'pro',
       });
 
-      const { loader } = await import('../../app/routes/api.auth');
+      const { loader } = await import('../app/routes/api.auth');
       const res = await loader({
         request: authRequest('http://localhost/api/auth/me'),
         params: {},
@@ -129,7 +129,7 @@ describe('api.auth route', () => {
     it('returns 401 when no session', async () => {
       mockGetSession.mockResolvedValueOnce(null);
 
-      const { loader } = await import('../../app/routes/api.auth');
+      const { loader } = await import('../app/routes/api.auth');
       const res = await loader({
         request: authRequest('http://localhost/api/auth/me'),
         params: {},
@@ -149,7 +149,7 @@ describe('api.auth route', () => {
       });
       mockedQueryRow.mockResolvedValueOnce(undefined);
 
-      const { loader } = await import('../../app/routes/api.auth');
+      const { loader } = await import('../app/routes/api.auth');
       const res = await loader({
         request: authRequest('http://localhost/api/auth/me'),
         params: {},
@@ -166,7 +166,7 @@ describe('api.auth route', () => {
       // URL doesn't end in /me — should delegate to auth.handler
       mockGetSession.mockResolvedValueOnce(null);
 
-      const { loader } = await import('../../app/routes/api.auth');
+      const { loader } = await import('../app/routes/api.auth');
       const res = await loader({
         request: authRequest('http://localhost/api/auth/sessions'),
         params: {},
@@ -183,7 +183,7 @@ describe('api.auth route', () => {
   // ══════════════════════════════════════════════════════════════════════════
   describe('POST /api/auth (action)', () => {
     it('forwards to auth.handler for sign-in', async () => {
-      const { action } = await import('../../app/routes/api.auth');
+      const { action } = await import('../app/routes/api.auth');
       const res = await action({
         request: authRequest('http://localhost/api/auth/sign-in', {
           method: 'POST',
@@ -208,7 +208,7 @@ describe('api.auth route', () => {
 
       mockExecute.mockResolvedValue({ rowsAffected: 1 });
 
-      const { action } = await import('../../app/routes/api.auth');
+      const { action } = await import('../app/routes/api.auth');
       await action({
         request: authRequest('http://localhost/api/auth/sign-in', {
           method: 'POST',
@@ -247,7 +247,7 @@ describe('api.auth route', () => {
 
       mockExecute.mockResolvedValue({ rowsAffected: 1 });
 
-      const { action } = await import('../../app/routes/api.auth');
+      const { action } = await import('../app/routes/api.auth');
       await action({
         request: authRequest('http://localhost/api/auth/sign-in', {
           method: 'POST',
@@ -283,13 +283,13 @@ describe('api.auth route', () => {
 
     it('does not auto-create in production mode', async () => {
       // Override env to production
-      const envModule = await import('../../src/server/utils/env');
+      const envModule = await import('../src/server/utils/env');
       vi.mocked(envModule.getEnv).mockImplementation((key: string) => {
         if (key === 'NODE_ENV') return 'production';
         return '';
       });
 
-      const { action } = await import('../../app/routes/api.auth');
+      const { action } = await import('../app/routes/api.auth');
       await action({
         request: authRequest('http://localhost/api/auth/sign-in', {
           method: 'POST',
@@ -314,7 +314,7 @@ describe('api.auth route', () => {
 
       mockExecute.mockResolvedValue({ rowsAffected: 1 });
 
-      const { action } = await import('../../app/routes/api.auth');
+      const { action } = await import('../app/routes/api.auth');
       await action({
         request: authRequest('http://localhost/api/auth/sign-in', {
           method: 'POST',
@@ -348,7 +348,7 @@ describe('api.auth route', () => {
         .mockResolvedValueOnce(null);
       mockExecute.mockResolvedValue({ rowsAffected: 1 });
 
-      const { action } = await import('../../app/routes/api.auth');
+      const { action } = await import('../app/routes/api.auth');
       await action({
         request: authRequest('http://localhost/api/auth/sign-in', {
           method: 'POST',
@@ -381,14 +381,14 @@ describe('api.auth route', () => {
       });
 
       // Also set TURNstile_SECRET_KEY in env
-      const envModule = await import('../../src/server/utils/env');
+      const envModule = await import('../src/server/utils/env');
       vi.mocked(envModule.getEnv).mockImplementation((key: string) => {
         if (key === 'NODE_ENV') return 'development';
         if (key === 'TURNSTILE_SECRET_KEY') return 'test-secret-key';
         return '';
       });
 
-      const { action } = await import('../../app/routes/api.auth');
+      const { action } = await import('../app/routes/api.auth');
       const res = await action({
         request: authRequest('http://localhost/api/auth/sign-in', {
           method: 'POST',
@@ -410,7 +410,7 @@ describe('api.auth route', () => {
     });
 
     it('passes through when TURNSTILE_SECRET_KEY is not configured', async () => {
-      const envModule = await import('../../src/server/utils/env');
+      const envModule = await import('../src/server/utils/env');
       vi.mocked(envModule.getEnv).mockImplementation((key: string) => {
         if (key === 'NODE_ENV') return 'development';
         if (key === 'TURNSTILE_SECRET_KEY') return '';
@@ -419,7 +419,7 @@ describe('api.auth route', () => {
 
       const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-      const { action } = await import('../../app/routes/api.auth');
+      const { action } = await import('../app/routes/api.auth');
       const res = await action({
         request: authRequest('http://localhost/api/auth/sign-in', {
           method: 'POST',
@@ -444,7 +444,7 @@ describe('api.auth route', () => {
   // ══════════════════════════════════════════════════════════════════════════
   describe('Edge cases', () => {
     it('handles malformed JSON body in action gracefully', async () => {
-      const { action } = await import('../../app/routes/api.auth');
+      const { action } = await import('../app/routes/api.auth');
       const res = await action({
         request: authRequest('http://localhost/api/auth/sign-in', {
           method: 'POST',
@@ -459,7 +459,7 @@ describe('api.auth route', () => {
     });
 
     it('handles empty body in action', async () => {
-      const { action } = await import('../../app/routes/api.auth');
+      const { action } = await import('../app/routes/api.auth');
       const res = await action({
         request: authRequest('http://localhost/api/auth/sign-in', {
           method: 'POST',

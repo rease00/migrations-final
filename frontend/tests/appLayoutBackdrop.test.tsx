@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 vi.mock('../src/app/errors/AppErrorBoundary', () => ({
   AppErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -32,11 +35,11 @@ vi.mock('react-router', async (importOriginal) => {
 
 import AppLayout from '../app/routes/layouts/app-shell-layout';
 
-const layoutSourcePath = fileURLToPath(new URL('../app/routes/layouts/app-shell-layout.tsx', import.meta.url));
-const rootSourcePath = fileURLToPath(new URL('../app/root.tsx', import.meta.url));
-const themeDomSourcePath = fileURLToPath(new URL('../src/shared/theme/themeDom.ts', import.meta.url));
-const mainAppSourcePath = fileURLToPath(new URL('../src/app/workspace/MainApp.tsx', import.meta.url));
-const cssSourcePath = fileURLToPath(new URL('../src/styles/app-shell.css', import.meta.url));
+const layoutSourcePath = resolve(__dirname, '../app/routes/layouts/app-shell-layout.tsx');
+const rootSourcePath = resolve(__dirname, '../app/root.tsx');
+const themeDomSourcePath = resolve(__dirname, '../src/shared/theme/themeDom.ts');
+const mainAppSourcePath = resolve(__dirname, '../src/app/workspace/MainApp.tsx');
+const cssSourcePath = resolve(__dirname, '../src/styles/app-shell.css');
 
 describe('app layout backdrop', () => {
   it('renders one shared wallpaper layer and the app shell contract', () => {

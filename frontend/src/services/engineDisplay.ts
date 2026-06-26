@@ -1,10 +1,8 @@
-import { type ManagedTtsEngine, normalizeManagedTtsEngine, ENGINE_DISPLAY_NAMES } from '@/shared/engines';
+import { type ManagedTtsEngine, ENGINE_DISPLAY_NAMES } from '@/shared/engines';
 import type { GenerationSettings } from '@/types';
+import { normalizeActiveEngine } from '@/shared/utils/engine';
 
 type ActiveTtsEngineKey = ManagedTtsEngine;
-
-const normalizeActiveEngine = (engine: GenerationSettings['engine']): ActiveTtsEngineKey =>
-  normalizeManagedTtsEngine(engine);
 
 // Re-export for backward compatibility — client-safe, no server data.
 export { ENGINE_DISPLAY_NAMES };

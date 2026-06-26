@@ -1,13 +1,12 @@
 ﻿/* eslint-disable react-refresh/only-export-components */
 import React from 'react';
 import { Bell, CalendarClock, CircleDollarSign, CreditCard, History, MessageSquareText, MonitorSmartphone, Moon, ShieldCheck, Sparkles, Sun, Wallet } from 'lucide-react';
+import { ENGINE_ORDER } from '@/shared/constants/engines';
 import { EngineLogo } from '../EngineLogo';
 import { GenerationSettings, VfUsageWindow } from '@/types';
 import { AccountBillingSummary } from '@services/accountService';
 import { getEngineDisplayName } from '@services/engineDisplay';
 import { AccountTabKey } from './accountCenterTabs';
-
-export const ENGINE_ORDER: GenerationSettings['engine'][] = ['VECTOR', 'PRIME', 'PRIME_V2'];
 
 export const surfaceClass = (isDarkUi: boolean): string =>
   isDarkUi

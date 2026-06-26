@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import "./globals.css";
 import { DevCanonicalHostRedirect } from "@/components/DevCanonicalHostRedirect";
 import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
+import { CookieConsent } from "@/features/landing/CookieConsent";
 import { FullAppProviders } from "@/app/providers/FullAppProviders";
 import { useUiStore } from "@/features/workspace/stores/useUiStore";
 import {
@@ -95,23 +96,31 @@ export interface RootLoaderData {
 }
 
 export async function loader({ request, context }: LoaderFunctionArgs): Promise<RootLoaderData> {
-  const contextSnapshot = (context as { resolvedTheme?: RootLoaderData | undefined })?.resolvedTheme;
+  // In RR7, the context was a plain object made available to loaders as
+  // `context.appContext` (injected by entry.server.tsx for nonce,
+  // csrfToken, and resolvedTheme). In RR8, load context is a
+  // RouterContextProvider — these extra props are no longer accessible.
+  // Theme is parsed from cookies as a reliable fallback.
+  // nonce is still generated in entry.server.tsx but no longer passed
+  // through load context; it falls back to empty (Turnstile script is
+  // skipped in SSR when nonce is not available, which is acceptable as
+  // Turnstile is loaded client-side after hydration).
   const cookieHeader = request.headers.get("Cookie");
   const fromCookies = await parseResolvedUiTheme(cookieHeader);
 
-  const themeMode = contextSnapshot?.themeMode ?? fromCookies.themeMode;
-  const brandTheme = contextSnapshot?.brandTheme ?? fromCookies.brandTheme;
-  const motionLevel = contextSnapshot?.motionLevel ?? fromCookies.motionLevel;
-  const fontScale = contextSnapshot?.fontScale ?? fromCookies.fontScale;
-  const staticMode = contextSnapshot?.staticMode ?? fromCookies.staticMode;
+  const themeMode = fromCookies.themeMode;
+  const brandTheme = fromCookies.brandTheme;
+  const motionLevel = fromCookies.motionLevel;
+  const fontScale = fromCookies.fontScale;
+  const staticMode = fromCookies.staticMode;
   const resolvedTheme = resolveUiResolvedTheme(themeMode, SYSTEM_RESOLVED_THEME);
 
-  // Extract CSP nonce and CSRF token from the app context (set by entry.server.tsx).
-  // After hydration these will be empty, which is fine — the browser retains
-  // the CSRF cookie and Turnstile script is already loaded from the SSR pass.
-  const fullContext = context as { appContext?: { nonce?: string; csrfToken?: string } };
-  const nonce = fullContext?.appContext?.nonce ?? "";
-  const csrfToken = fullContext?.appContext?.csrfToken ?? "";
+  // nonce is generated in entry.server.tsx after loaders run.
+  // It's NOT available in the loader context in RR8.
+  // The Turnstile script (which needs nonce for CSP) is SSR-only;
+  // after hydration, the browser CSP nonce is no longer needed.
+  const nonce = "";
+  const csrfToken = "";
 
   // Turnstile site key is a public value — safe to expose client-side.
   // In production this MUST be set via wrangler.jsonc vars. No hardcoded
@@ -289,6 +298,7 @@ export default function Root() {
         <ServiceWorkerRegistrar />
         <FullAppProviders>
           <ThemeStoreHydration />
+          <CookieConsent />
           <main id="main-content" tabIndex={-1}>
             <Outlet />
           </main>

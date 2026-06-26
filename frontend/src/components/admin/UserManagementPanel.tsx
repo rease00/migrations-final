@@ -49,7 +49,7 @@ export interface UserManagementPanelProps {
   handleSaveAllUsers: () => Promise<void>;
 }
 
-const planOptions = ['Free', 'Launcher', 'Starter', 'Creator', 'Pro', 'Scale'] as const;
+const planOptions = ['Free', 'Starter', 'Creator', 'Pro', 'Scale'] as const;
 
 const asNumber = (value: unknown): number => {
   const next = Number(value || 0);

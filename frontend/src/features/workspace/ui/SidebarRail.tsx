@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Mic, Coins, Mic2, Lock, BookOpen, ArrowLeftRight, Settings, User } from 'lucide-react';
+import { Mic, Mic2, Lock, Settings, User } from 'lucide-react';
 import { WorkspaceTab as Tab } from '@/features/workspace/model/tabs';
 
 interface SidebarRailProps {
@@ -26,7 +26,6 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
       <div className="flex flex-col items-center gap-3 flex-1">
         {([
           { id: Tab.STUDIO, icon: Mic, label: "Studio", route: "/app/studio" },
-          { id: Tab.BILLING, icon: Coins, label: "Billing", route: "/app/billing" },
           { id: Tab.VOICE_CLONING, icon: Mic2, label: "Voices", route: "/app/voices" },
         ] as const).map((item) => {
           const isCurrent = activeTab === item.id;
@@ -91,23 +90,6 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         )}
       </div>
 
-      {/* Novel App — external link to separate deployment */}
-      <div className="w-full flex flex-col items-center gap-2.5 my-4 py-3 border-t border-b border-[color:var(--vf-border)]/40">
-        <span className="text-[8px] font-bold tracking-wider text-[color:var(--vf-text-muted)] uppercase">Switch App</span>
-        <div className="flex flex-col gap-2">
-          <a
-            href={import.meta.env.VITE_NOVEL_APP_URL || 'https://novel.v-flow-ai.com'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group relative flex flex-col items-center justify-center h-12 w-12 rounded-xl transition-all duration-300 bg-gradient-to-b from-violet-600/20 to-indigo-600/10 text-violet-300 border border-violet-500/20 hover:border-violet-400/40 hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(139,92,246,0.15)] cursor-pointer"
-            title="Switch to Novels Platform (opens in new tab)"
-          >
-            <BookOpen size={16} className="transition-transform duration-300 group-hover:scale-110 group-hover:translate-y-[-2px]" />
-            <ArrowLeftRight size={10} className="absolute bottom-1 text-violet-400 animate-pulse group-hover:rotate-180 transition-transform duration-500" />
-            <span className="text-[8px] mt-0.5 font-black uppercase tracking-wider text-violet-300/80">Novels</span>
-          </a>
-        </div>
-      </div>
 
       {/* Bottom actions (Settings + Profile) */}
       <div className="flex flex-col items-center gap-2 mt-auto">

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { X, Mic, Mic2, Lock, BookOpen, ArrowLeftRight, Settings, User } from 'lucide-react';
+import { X, Mic, Mic2, Lock, Settings, User } from 'lucide-react';
 import { WorkspaceTab as Tab } from '@/features/workspace/model/tabs';
 
 interface MobileNavDrawerProps {
@@ -145,19 +145,6 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
             </nav>
 
             <div className="border-t border-[color:var(--vf-border)]/40 pt-4 flex flex-col gap-2.5 mt-auto">
-              <a
-                href={import.meta.env.VITE_NOVEL_APP_URL || 'https://novel.v-flow-ai.com'}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border border-[color:var(--vf-accent-primary)]/30 group cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <BookOpen size={16} className="text-[color:var(--vf-accent-secondary)]" />
-                  <span>Novels Platform</span>
-                </div>
-                <ArrowLeftRight size={14} className="text-[color:var(--vf-accent-secondary)]" />
-              </a>
 
               <button
                 type="button"

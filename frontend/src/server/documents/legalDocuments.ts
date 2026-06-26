@@ -43,7 +43,7 @@ ${renderSections(doc.sections)}
 <hr />
 <p style="font-size:13px;color:#64748b;">
   For questions about these terms, contact
-  <a href="mailto:legal@v-flow-ai.com">legal@v-flow-ai.com</a>.
+  <a href="mailto:support@v-flow-ai.com">support@v-flow-ai.com</a>.
 </p>`;
 
   return {
@@ -67,7 +67,7 @@ ${renderSections(doc.sections)}
   <a href="mailto:support@v-flow-ai.com">support@v-flow-ai.com</a>
   &nbsp;|&nbsp;
   Legal escalation:
-  <a href="mailto:legal@v-flow-ai.com">legal@v-flow-ai.com</a>
+  <a href="mailto:support@v-flow-ai.com">support@v-flow-ai.com</a>
 </p>`;
 
   return {
@@ -87,7 +87,7 @@ export function renderAcceptableUsePolicy(): { subject: string; html: string } {
 ${renderSections(doc.sections)}
 <hr />
 <p style="font-size:13px;color:#64748b;">
-  To report a violation: <a href="mailto:legal@v-flow-ai.com">legal@v-flow-ai.com</a>
+  To report a violation: <a href="mailto:support@v-flow-ai.com">support@v-flow-ai.com</a>
 </p>`;
 
   return {
@@ -130,7 +130,7 @@ ${renderSections(doc.sections)}
 <p style="font-size:13px;color:#64748b;">
   Billing support: <a href="mailto:support@v-flow-ai.com">support@v-flow-ai.com</a>
   &nbsp;|&nbsp;
-  Billing escalations: <a href="mailto:legal@v-flow-ai.com">legal@v-flow-ai.com</a>
+  Billing escalations: <a href="mailto:support@v-flow-ai.com">support@v-flow-ai.com</a>
 </p>`;
 
   return {
@@ -150,7 +150,7 @@ export function renderCopyrightPolicy(): { subject: string; html: string } {
 ${renderSections(doc.sections)}
 <hr />
 <p style="font-size:13px;color:#64748b;">
-  DMCA / takedown requests: <a href="mailto:legal@v-flow-ai.com">legal@v-flow-ai.com</a>
+  DMCA / takedown requests: <a href="mailto:support@v-flow-ai.com">support@v-flow-ai.com</a>
 </p>`;
 
   return {

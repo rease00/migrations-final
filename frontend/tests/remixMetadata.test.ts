@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { meta as landingMeta } from '../app/routes/landing';
-import { meta as billingMeta } from '../app/routes/billing';
+
 import { meta as legalMeta } from '../app/routes/legal';
 
 describe('Remix Route Metadata', () => {
@@ -42,19 +42,7 @@ describe('Remix Route Metadata', () => {
     });
   });
 
-  describe('Billing Route', () => {
-    it('returns billing metadata', () => {
-      const result = billingMeta({
-        params: {},
-        data: undefined,
-        location: {} as any,
-        matches: [],
-      });
-      expect(result).toContainEqual({ title: 'Pricing & Plans — V-Flow AI' });
-      expect(result).toContainEqual({ name: 'description', content: 'Affordable credit packs and flexible subscription tiers designed to fit any voice production workload. Scale dynamically from solo creator to large teams.' });
-      expect(result).toContainEqual({ property: 'og:url', content: 'https://v-flow-ai.com/billing' });
-    });
-  });
+  // Billing route is now a redirect to /landing — no meta export to test.
 
   describe('Legal Route', () => {
     it('returns default legal metadata when no slug is provided', () => {

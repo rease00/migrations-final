@@ -155,3 +155,26 @@ globalThis.cancelAnimationFrame =
 // ---------------------------------------------------------------------------
 Element.prototype.scrollTo = Element.prototype.scrollTo ?? vi.fn();
 Element.prototype.scrollIntoView = Element.prototype.scrollIntoView ?? vi.fn();
+
+// ---------------------------------------------------------------------------
+// Blob.prototype.arrayBuffer polyfill (needed by older JSDOM implementations)
+// ---------------------------------------------------------------------------
+if (typeof Blob !== "undefined" && !Blob.prototype.arrayBuffer) {
+  Blob.prototype.arrayBuffer = function (this: Blob) {
+    return new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(this);
+    });
+  };
+}
+
+// ---------------------------------------------------------------------------
+// HTMLCanvasElement getContext stub (prevents "Not implemented: getContext" errors in JSDOM)
+// ---------------------------------------------------------------------------
+if (typeof HTMLCanvasElement !== "undefined") {
+  HTMLCanvasElement.prototype.getContext = function () {
+    return null;
+  } as any;
+}

@@ -7,6 +7,9 @@ export {
   resumeBillingSubscription,
   startVcTokenPackCheckout,
   convertVfToVc,
+  createBillingSubscription,
+  pauseBillingSubscription,
+  fetchSubscriptionStatus,
 } from '@services/accountService';
 
 export type {

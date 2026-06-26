@@ -7,6 +7,7 @@ import {
   Zap,
   ChevronRight,
   RefreshCw,
+  Clock,
 } from 'lucide-react';
 /* ────────────────────────────── Types ────────────────────────────── */
 
@@ -17,6 +18,10 @@ export interface WalletBalances {
   vfFreeRemaining: number;
   vfPaid: number;
   vcSpendable: number;
+  /** ISO date string of when purchased pack VF credits expire. */
+  packVfExpiresAt?: string;
+  /** ISO date string of when purchased VC pack credits expire. */
+  packVcExpiresAt?: string;
 }
 
 export interface WalletViewProps {
@@ -33,6 +38,22 @@ function fmt(n: number): string {
   return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(
     Math.max(0, n),
   );
+}
+
+function formatExpiry(isoDate: string | undefined): string | null {
+  if (!isoDate) return null;
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('en-IN', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function isExpired(isoDate: string | undefined): boolean {
+  if (!isoDate) return false;
+  return new Date(isoDate).getTime() <= Date.now();
 }
 
 const TAB_META: Record<WalletTab, { label: string; icon: React.ReactNode; color: string }> = {
@@ -111,20 +132,36 @@ export default function WalletView({
       {/* ── Balance cards ── */}
       <div className="p-4 sm:p-6">
         {activeTab === 'vf' && (
-          <BalanceGrid
-            items={[
-              { label: 'Spendable', value: fmt(balances.vfSpendable), unit: 'VF' },
-              { label: 'Free remaining', value: fmt(balances.vfFreeRemaining), unit: 'VF' },
-              { label: 'Paid credits', value: fmt(balances.vfPaid), unit: 'VF' },
-            ]}
-          />
+          <>
+            <BalanceGrid
+              items={[
+                { label: 'Spendable', value: fmt(balances.vfSpendable), unit: 'VF' },
+                { label: 'Free remaining', value: fmt(balances.vfFreeRemaining), unit: 'VF' },
+                { label: 'Paid credits', value: fmt(balances.vfPaid), unit: 'VF' },
+              ]}
+            />
+            {balances.packVfExpiresAt && (
+              <PackExpiryBadge
+                expiresAt={balances.packVfExpiresAt}
+                label="Pack VF credits"
+              />
+            )}
+          </>
         )}
         {activeTab === 'vc' && (
-          <BalanceGrid
-            items={[
-              { label: 'Spendable', value: fmt(balances.vcSpendable), unit: 'VC' },
-            ]}
-          />
+          <>
+            <BalanceGrid
+              items={[
+                { label: 'Spendable', value: fmt(balances.vcSpendable), unit: 'VC' },
+              ]}
+            />
+            {balances.packVcExpiresAt && (
+              <PackExpiryBadge
+                expiresAt={balances.packVcExpiresAt}
+                label="Pack VC credits"
+              />
+            )}
+          </>
         )}
         {/* ── Action buttons ── */}
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -162,6 +199,29 @@ function BalanceGrid({ items }: { items: { label: string; value: string; unit: s
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+/* ────────── Pack expiry badge ────────── */
+
+function PackExpiryBadge({ expiresAt, label }: { expiresAt: string; label: string }) {
+  const expired = isExpired(expiresAt);
+  const formatted = formatExpiry(expiresAt);
+  if (!formatted) return null;
+  return (
+    <div className={`mt-2 flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs ${
+      expired
+        ? 'border-red-500/20 bg-red-500/8 text-red-300'
+        : 'border-amber-500/20 bg-amber-500/8 text-amber-300'
+    }`}>
+      <Clock className="h-3.5 w-3.5 shrink-0" />
+      <span>
+        {expired
+          ? `${label} expired on ${formatted}`
+          : `${label} valid until ${formatted}`
+        }
+      </span>
     </div>
   );
 }

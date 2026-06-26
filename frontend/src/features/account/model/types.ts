@@ -25,7 +25,7 @@ export interface AccountTabMeta {
 export const ACCOUNT_TAB_META: Record<AccountTabKey, AccountTabMeta> = {
   account: {
     title: 'Account',
-    detail: 'Identity plus platform access across Studio and Novels.',
+    detail: 'Identity plus platform access for V-Flow AI Studio.',
   },
   billing: {
     title: 'Billing',

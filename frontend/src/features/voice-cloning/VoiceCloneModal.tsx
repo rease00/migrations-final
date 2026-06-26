@@ -414,9 +414,9 @@ export const VoiceCloneModal: React.FC<VoiceCloneModalProps> = ({
             ) : null}
 
             <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-              <p className="font-semibold">Consent and safety</p>
+              <p className="font-semibold">Consent, age verification &amp; deepfake notice</p>
               <p className="mt-1">
-                Only upload voice samples you have explicit rights to use. Non-consensual cloning, impersonation, fraud, and deceptive content are prohibited.
+                By proceeding, you confirm you are <strong>18 years of age or older</strong> and own the voice sample (or have explicit written permission from the owner). Voice cloning produces AI-generated synthetic speech (deepfake). Non-consensual cloning, impersonation, fraud, deception, and political manipulation are <strong>strictly prohibited</strong>. Violations result in immediate account termination and may be reported to law enforcement.
               </p>
             </div>
 

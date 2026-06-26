@@ -1,0 +1,81 @@
+﻿
+[1m[46m RUN [49m[22m [36mv3.2.6 [39m[90mC:/Users/rease/Desktop/vflowai/frontend[39m
+
+ [31mΓ¥»[39m tests/db/wallets.test.ts [2m([22m[2m28 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 99[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mINSERT[2m > [22mshould create a wallet with all defaults[32m 13[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mINSERT[2m > [22mshould create a wallet with custom balances[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mINSERT[2m > [22mshould create wallets for multiple users[32m 4[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mSELECT[2m > [22mshould read back a wallet by uid[32m 3[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mSELECT[2m > [22mshould return empty for non-existent wallet[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mSELECT[2m > [22mshould return all wallets when no filter is applied[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mUPDATE (balance management)[2m > [22mshould increment vffBalance (credit user)[32m 3[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mUPDATE (balance management)[2m > [22mshould decrement vffBalance (debit user)[32m 3[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mUPDATE (balance management)[2m > [22mshould allow zero and negative balance values[32m 3[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mUPDATE (balance management)[2m > [22mshould update multiple balance columns atomically[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mUPDATE (balance management)[2m > [22mshould update only targeted wallet[32m 4[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mUPDATE (balance management)[2m > [22mshould update monthlyFreeRemaining[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mUPDATE (balance management)[2m > [22mshould handle large balance values[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mDELETE[2m > [22mshould delete a wallet[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mDELETE[2m > [22mshould not affect other wallets when deleting one[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mDELETE[2m > [22mshould handle delete on empty table gracefully[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mUNIQUE constraint violations[2m > [22mshould reject duplicate uid (primary key)[32m 3[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mUNIQUE constraint violations[2m > [22mshould allow different uids for different wallets[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mDEFAULT values[2m > [22mshould default all balances to 0[32m 2[2mms[22m[39m
+[31m   [31m├ù[31m wallets table[2m > [22mNULL handling[2m > [22mshould NOT allow NULL on required uid column[39m[32m 17[2mms[22m[39m
+[31m     ΓåÆ promise resolved "ResultSetImpl{ columns: [], ΓÇª(4) }" instead of rejecting[39m
+   [32mΓ£ô[39m wallets table[2m > [22mNULL handling[2m > [22mshould NOT allow NULL on required vffBalance column[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mNULL handling[2m > [22mshould NOT allow NULL on required updatedAt column[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mNULL handling[2m > [22mshould NOT allow NULL on required createdAt column[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mTimestamp handling[2m > [22mshould store and retrieve Date objects as integers[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mTimestamp handling[2m > [22mshould store different timestamps for createdAt and updatedAt[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mBalance management scenarios[2m > [22mshould simulate full credit-debit cycle[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mBalance management scenarios[2m > [22mshould simulate paid balance top-up and usage[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m wallets table[2m > [22mBalance management scenarios[2m > [22mshould handle vcFreeBalance and vcPaidBalance independently[32m 2[2mms[22m[39m
+node.exe : 
+At line:1 char:1
++ & "C:\nvm4w\nodejs/node.exe" "C:\nvm4w\nodejs/node_modules/npm/bin/np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m[1m[41m Failed Tests 1 
+[49m[22m[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m
+
+[41m[1m FAIL [22m[49m tests/db/wallets.test.ts[2m > [22mwallets 
+table[2m > [22mNULL handling[2m > [22mshould NOT allow NULL on required 
+uid column
+[31m[1mAssertionError[22m: promise resolved "ResultSetImpl{ columns: [], 
+ΓÇª(4) }" instead of rejecting[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- Error {[39m
+[32m-   "message": "rejected promise",[39m
+[31m+ {[39m
+[31m+   "columnTypes": [],[39m
+[31m+   "columns": [],[39m
+[31m+   "lastInsertRowid": "1",[39m
+[31m+   "rows": [],[39m
+[31m+   "rowsAffected": 1,[39m
+[2m  }[22m
+
+[36m [2mΓ¥»[22m tests/db/wallets.test.ts:[2m493:7[22m[39m
+    [90m491| [39m          createdAt[33m:[39m [35mnew[39m 
+[33mDate[39m([34m1000[39m)[33m,[39m
+    [90m492| [39m        })[33m,[39m
+    [90m493| [39m      
+)[33m.[39mrejects[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m   | [39m      [31m^[39m
+    [90m494| [39m    })[33m;[39m
+    [90m495| [39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»Γ
+Ä»[1/1]ΓÄ»[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m27 passed[39m[22m[90m (28)[39m
+[2m   Start at [22m 21:43:00
+[2m   Duration [22m 3.02s[2m (transform 177ms, setup 190ms, collect 974ms, tests 99ms, environment 1.15s, prepare 216ms)[22m
+

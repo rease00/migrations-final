@@ -688,6 +688,17 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
         <div>
           <h3 className="text-[13px] font-black text-[color:var(--vf-text)] tracking-wider uppercase">Generated Audio Stream</h3>
           <div className="mt-1.5 flex items-center gap-2">
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest"
+              style={{
+                background: 'rgba(234, 179, 8, 0.15)',
+                color: '#ca8a04',
+                border: '1px solid rgba(234, 179, 8, 0.3)',
+              }}
+              title="This audio is AI-generated synthetic speech"
+            >
+              AI-Generated
+            </span>
             {liveIndex >= 0 ? (
               <span
                 className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider"
@@ -850,6 +861,14 @@ export const AudioPlayer = React.forwardRef<any, AudioPlayerProps>(({
                 backgroundImage: `linear-gradient(90deg, var(--vf-brand-accent-primary, #38e8d0) ${volume * 100}%, transparent ${volume * 100}%)`,
               }}
             />
+          </div>
+
+          {/* AI-Generated disclosure badge */}
+          <div className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400/80" title="This audio was created by AI voice synthesis">
+            <svg className="h-2.5 w-2.5" viewBox="0 0 20 20" fill="currentColor">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+            </svg>
+            AI-Generated
           </div>
 
           {/* Save Local Download */}

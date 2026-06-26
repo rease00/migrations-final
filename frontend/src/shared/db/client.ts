@@ -2,7 +2,7 @@
 // getEnv() is Cloudflare Workers–compatible (env.handler argument)
 // and falls back to process.env for Node.js dev environments.
 import { createClient, type Client, type InArgs, type InValue } from '@libsql/client/web';
-import { getEnv } from '@/server/utils/env';
+import { getEnv } from '@/shared/utils/env';
 
 interface DbEnv {
   TURSO_DB_URL?: string;

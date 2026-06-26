@@ -92,7 +92,7 @@ const normalizeLatency = (value: unknown): number | null => {
 
 export const pickLowestLatencyRuntimeEngine = (
   candidates: Partial<Record<GenerationSettings['engine'], RuntimeLatencyCandidate | null | undefined>>,
-  engineOrder: readonly GenerationSettings['engine'][] = ['VECTOR', 'PRIME']
+  engineOrder: readonly GenerationSettings['engine'][] = ['VECTOR', 'PRIME', 'PRIME_V2']
 ): GenerationSettings['engine'] | null => {
   let selectedEngine: GenerationSettings['engine'] | null = null;
   let selectedLatencyMs = Number.POSITIVE_INFINITY;
@@ -447,31 +447,14 @@ export const COUNTRY_TAG_BY_NAME: Record<string, string> = {
   'united arab emirates': 'UAE',
 };
 
-export const TOKEN_PACK_MATRIX: Record<TokenPackKey, { label: string; vf: number; baseInr: number }> = {
-  micro: { label: 'Micro', vf: 50000, baseInr: 550 },
-  standard: { label: 'Standard', vf: 150000, baseInr: 1450 },
-  mega: { label: 'Mega', vf: 300000, baseInr: 2900 },
-  ultra: { label: 'Ultra', vf: 600000, baseInr: 5200 },
-  pack1: { label: 'Pack 1', vf: 7000, baseInr: 49 },
-  pack2: { label: 'Pack 2', vf: 26000, baseInr: 179 },
-  pack3: { label: 'Pack 3', vf: 118000, baseInr: 799 },
-  pack4: { label: 'Pack 4', vf: 525000, baseInr: 3499 },
-  pack5: { label: 'Pack 5', vf: 1200000, baseInr: 4999 },
-  pack6: { label: 'Pack 6', vf: 2500000, baseInr: 9999 },
-  primev2_pack1: { label: 'Prime V2 Pack 1', vf: 7000, baseInr: 49 },
-  primev2_pack2: { label: 'Prime V2 Pack 2', vf: 26000, baseInr: 179 },
-  primev2_pack3: { label: 'Prime V2 Pack 3', vf: 118000, baseInr: 799 },
-  primev2_pack4: { label: 'Prime V2 Pack 4', vf: 525000, baseInr: 3499 },
-  primev2_pack5: { label: 'Prime V2 Pack 5', vf: 1200000, baseInr: 4999 },
-  primev2_pack6: { label: 'Prime V2 Pack 6', vf: 2500000, baseInr: 9999 },
-};
+/** @deprecated CreditsSurface stub — will be removed in follow-up cleanup */
+export const TOKEN_PACK_MATRIX: Record<TokenPackKey, { label: string; vf: number; baseInr: number }> = {} as Record<TokenPackKey, { label: string; vf: number; baseInr: number }>;
 
 export const WORKSPACE_TAB_DETAILS: Record<Tab, string> = {
-  // [Tab.NOVEL]: 'Novel app moved to separate deployment — see VITE_NOVEL_APP_URL',
   [Tab.STUDIO]: 'Write, direct, and preview your next scene',
   [Tab.VOICE_CLONING]: 'Manage voices, cloning, and cast-ready voice assets',
-  [Tab.BILLING]: 'Manage plans, credits, and billing',
   [Tab.ADMIN]: 'Staff controls, moderation, and audits',
+  [Tab.PROFILE]: 'Manage your profile and preferences',
 };
 
 export const formatInr = (amount: number): string =>
@@ -484,12 +467,9 @@ export const formatInr = (amount: number): string =>
 export type AdminOpsTab = 'usage' | 'tokens' | 'guardian' | 'alerts' | 'scheduler' | 'audit' | 'analytics' | 'accounting';
 
 const WORKSPACE_PATH_TO_TAB: Array<{ prefix: string; tab: Tab }> = [
-  // Novel routes removed — app moved to separate deployment
-  { prefix: '/app/novel/billing', tab: Tab.BILLING },
   { prefix: '/app/studio', tab: Tab.STUDIO },
   { prefix: '/app/voice-lab', tab: Tab.VOICE_CLONING },
   { prefix: '/app/voices', tab: Tab.VOICE_CLONING },
-  { prefix: '/app/billing', tab: Tab.BILLING },
   { prefix: '/app/admin', tab: Tab.ADMIN },
 ];
 
@@ -507,13 +487,8 @@ export const resolveWorkspaceTabFromPathname = (pathnameInput: string | null | u
 
 export const resolveWorkspaceRoutePath = (tab: Tab): string => {
   switch (tab) {
-    // NOVEL tab removed — novel app moved to separate deployment
-    case 'NOVEL' as any:
-      return '/app/studio';
     case Tab.VOICE_CLONING:
       return '/app/voices';
-    case Tab.BILLING:
-      return '/app/billing';
     case Tab.ADMIN:
       return '/app/admin';
     case Tab.STUDIO:
@@ -562,7 +537,7 @@ export const resolveWorkspaceTabFromUrl = (): Tab | null => {
 
 export const resolveWorkspaceTabFromStorage = (): Tab | null => {
   const persisted = String(readStorageString(STORAGE_KEYS.workspaceActiveTab) || '').trim().toUpperCase();
-  if (persisted === 'NOVEL' || persisted === 'WRITING') return Tab.STUDIO;
+  if (persisted === 'WRITING') return Tab.STUDIO;
   return Object.values(Tab).includes(persisted as Tab) ? (persisted as Tab) : null;
 };
 

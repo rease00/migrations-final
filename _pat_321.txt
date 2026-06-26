@@ -1,7 +1,0 @@
-320| * createdBy) into a PATCH body.
-321| */
-322|function filterAllowedFields(
-323|  input: AnyRecord,
-324|  allowed: readonly string[],
-325|): AnyRecord {
-326|  const filtered: AnyRecord = {};

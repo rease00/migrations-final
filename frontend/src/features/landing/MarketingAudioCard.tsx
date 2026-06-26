@@ -176,6 +176,10 @@ export function MarketingAudioCard({
                 {badge.label}
               </span>
             ))}
+            <span className="lp-ai-badge" role="note" aria-label="AI-generated content">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="10" height="10"><path d="M12 2a4 4 0 0 1 4 4c0 2-2 3-2 5h-4c0-2-2-3-2-5a4 4 0 0 1 4-4z"/><path d="M12 17v2"/></svg>
+              AI-Generated
+            </span>
           </div>
         ) : null}
       </div>

@@ -1,7 +1,7 @@
 import type { GenerationSettings, StudioQueueItem, StudioQueueState } from '@/types';
 import { buildSentenceAlignedCharWindows } from '@services/ttsLongTextService';
 
-const CANONICAL_ENGINE_TOKENS = new Set<GenerationSettings['engine']>(['VECTOR', 'PRIME']);
+const CANONICAL_ENGINE_TOKENS = new Set<GenerationSettings['engine']>(['VECTOR', 'PRIME', 'PRIME_V2']);
 
 const normalizeQueueEngineTokenKey = (
   value: unknown,
@@ -27,7 +27,7 @@ const normalizeQueueEngineToken = (
   fallback: GenerationSettings['engine'] = 'PRIME'
 ): GenerationSettings['engine'] => {
   const token = resolveQueueEngineToken(value);
-  if (token === 'VECTOR' || token === 'PRIME') return token;
+  if (token === 'VECTOR' || token === 'PRIME' || token === 'PRIME_V2') return token;
   return fallback;
 };
 
@@ -64,7 +64,7 @@ export const buildStudioQueueItems = (
     engine: (engine || 'PRIME') as GenerationSettings['engine'],
   } as GenerationSettings;
   const chunks = buildSentenceAlignedCharWindows(text, maxCharsPerGeneration);
-  return chunks.map((chunk, index) => ({
+  return chunks.map((chunk: any, index: number) => ({
     id: crypto.randomUUID(),
     order: index,
     label: `Part ${index + 1}`,

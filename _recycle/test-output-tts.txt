@@ -1,0 +1,117 @@
+﻿
+[1m[46m RUN [49m[22m [36mv3.2.6 [39m[90mC:/Users/rease/Desktop/vflowai/frontend[39m
+
+ [31mΓ¥»[39m tests/db/ttsGenerationHistory.test.ts [2m([22m[2m17 tests[22m[2m | [22m[31m16 failed[39m[2m)[22m[32m 72[2mms[22m[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mINSERT[2m > [22mshould create a TTS history record with required fields[39m[32m 16[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mINSERT[2m > [22mshould create a TTS history record with all fields[39m[32m 4[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mINSERT[2m > [22mshould create a failed generation record[39m[32m 2[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mINSERT[2m > [22mshould support different generation types[39m[32m 2[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mSELECT[2m > [22mshould read back a generation record by id[39m[32m 2[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+   [32mΓ£ô[39m tts_generation_history table[2m > [22mSELECT[2m > [22mshould return empty for non-existent generation[32m 7[2mms[22m[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mSELECT[2m > [22mshould return multiple records for the same user[39m[32m 3[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mUPDATE[2m > [22mshould update status from pending to completed[39m[32m 2[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mUPDATE[2m > [22mshould mark record as expired[39m[32m 2[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mUPDATE[2m > [22mshould update vfCost after generation completes[39m[32m 2[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mDELETE[2m > [22mshould delete a generation record[39m[32m 3[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mDELETE[2m > [22mshould allow bulk delete by userId (cleanup expired)[39m[32m 2[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mUNIQUE constraint violations[2m > [22mshould reject duplicate generation id[39m[32m 2[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mDEFAULT values[2m > [22mshould apply all defaults when only required columns are provided[39m[32m 2[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mNULL handling[2m > [22mshould allow NULL on nullable columns[39m[32m 1[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mUsage tracking queries[2m > [22mshould query records by userId and createdAt range[39m[32m 1[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+[31m   [31m├ù[31m tts_generation_history table[2m > [22mUsage tracking queries[2m > [22mshould find records that are expired vs not expired[39m[32m 3[2mms[22m[39m
+[31m     ΓåÆ value.getTime is not a function[39m
+node.exe : 
+At line:1 char:1
++ & "C:\nvm4w\nodejs/node.exe" "C:\nvm4w\nodejs/node_modules/npm/bin/np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m[1m[41m Failed Tests 16 
+[49m[22m[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m
+
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mINSERT[2m > [22mshould create a 
+TTS history record with required fields
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mINSERT[2m > [22mshould create a 
+TTS history record with all fields
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mINSERT[2m > [22mshould create a 
+failed generation record
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mINSERT[2m > [22mshould support 
+different generation types
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mSELECT[2m > [22mshould read 
+back a generation record by id
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mSELECT[2m > [22mshould return 
+multiple records for the same user
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mUPDATE[2m > [22mshould update 
+status from pending to completed
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mUPDATE[2m > [22mshould mark 
+record as expired
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mUPDATE[2m > [22mshould update 
+vfCost after generation completes
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mDELETE[2m > [22mshould delete a 
+generation record
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mDELETE[2m > [22mshould allow 
+bulk delete by userId (cleanup expired)
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mUNIQUE constraint violations[2m 
+> [22mshould reject duplicate generation id
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mDEFAULT values[2m > [22mshould 
+apply all defaults when only required columns are provided
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mNULL handling[2m > [22mshould 
+allow NULL on nullable columns
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mUsage tracking queries[2m > 
+[22mshould query records by userId and createdAt range
+[41m[1m FAIL [22m[49m tests/db/ttsGenerationHistory.test.ts[2m > 
+[22mtts_generation_history table[2m > [22mUsage tracking queries[2m > 
+[22mshould find records that are expired vs not expired
+[31m[1mTypeError[22m: value.getTime is not a function[39m
+[90m [2mΓ¥»[22m SQLiteTimestamp.mapToDriverValue 
+../node_modules/src/sqlite-core/columns/integer.ts:[2m151:22[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m238:69[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m185:17[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m189:17[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[
+1/16]ΓÄ»[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m16 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (17)[39m
+[2m   Start at [22m 21:46:25
+[2m   Duration [22m 2.62s[2m (transform 158ms, setup 167ms, collect 982ms, tests 72ms, environment 914ms, prepare 160ms)[22m
+

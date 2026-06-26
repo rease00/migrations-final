@@ -113,7 +113,7 @@ export function renderConsentDocument(
   <p style="margin:0 0 8px;font-size:14px;font-weight:600;color:#FF4AA6;">${data.status === 'active' ? '🔴 Right to Withdraw' : '✅ Consent Withdrawn'}</p>
   ${
     data.status === 'active'
-      ? `<p style="margin:0;font-size:14px;color:#e2e8f0;">You have the right to withdraw this consent at any time. To withdraw, visit your <strong>Account Settings → Voice Clone</strong> section in the app or contact <a href="mailto:legal@v-flow-ai.com" style="color:#6E5CFB;">legal@v-flow-ai.com</a>. Withdrawal does not affect the lawfulness of processing carried out before withdrawal.</p>`
+      ? `<p style="margin:0;font-size:14px;color:#e2e8f0;">You have the right to withdraw this consent at any time. To withdraw, visit your <strong>Account Settings → Voice Clone</strong> section in the app or contact <a href="mailto:support@v-flow-ai.com" style="color:#6E5CFB;">support@v-flow-ai.com</a>. Withdrawal does not affect the lawfulness of processing carried out before withdrawal.</p>`
       : `<p style="margin:0;font-size:14px;color:#e2e8f0;">This consent was withdrawn on ${escapeHtml(data.consentedAtFormatted)}. All voice biometric data associated with this consent has been scheduled for deletion in accordance with our retention policy.</p>`
   }
 </div>

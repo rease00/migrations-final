@@ -1,0 +1,82 @@
+/* ═══════════════════════════════════════════════════
+   COMPLIANCE BANNER & NOTICES
+   ═══════════════════════════════════════════════════ */
+
+/* AI Disclosure banner */
+.lp-compliance-banner {
+  background: linear-gradient(90deg, rgba(251,146,60,0.12) 0%, rgba(251,146,60,0.06) 100%);
+  border-bottom: 1px solid rgba(251,146,60,0.15);
+  padding: 0.5rem var(--lp-gutter);
+  text-align: center;
+  position: relative;
+  z-index: 10;
+}
+
+.lp-compliance-banner__inner {
+  max-width: var(--lp-max-width);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.lp-compliance-banner__icon {
+  flex-shrink: 0;
+  color: #fb923c;
+}
+
+.lp-compliance-banner__text {
+  font-size: 0.78rem;
+  color: var(--lp-text-muted);
+  line-height: 1.5;
+}
+
+.lp-compliance-banner__text strong {
+  color: var(--lp-text);
+  font-weight: 600;
+}
+
+/* AI-Generated badge on audio cards */
+.lp-ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(251,146,60,0.10);
+  color: #fb923c;
+  border: 1px solid rgba(251,146,60,0.20);
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+.lp-ai-badge svg {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+}
+
+/* 18+ age notice */
+.lp-age-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--lp-text-muted);
+  margin-top: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  background: rgba(148,163,184,0.06);
+  border: 1px solid var(--lp-border-subtle);
+}
+
+.lp-age-notice__icon {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+}

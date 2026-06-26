@@ -13,7 +13,7 @@
 import { createClient, type Client } from '@libsql/client';
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/libsql';
 import { eq } from 'drizzle-orm';
-import * as schema from '../../../shared/schema';
+import * as schema from '../../src/shared/schema';
 
 // ---------------------------------------------------------------------------
 // Schema SQL — creates all tables needed for query tests.

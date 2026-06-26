@@ -152,7 +152,7 @@ export const TTS_GATEWAY_JOB_PROGRESS_EVENT = 'voiceflow:tts-gateway-job-progres
 export const TTS_GATEWAY_AUDIO_CHUNK_EVENT = 'voiceflow:tts-gateway-audio-chunk';
 export const TTS_RUNTIME_DIAGNOSTICS_EVENT = 'voiceflow:tts-runtime-diagnostics';
 
-export const ENGINE_ORDER: ActiveTtsEngineKey[] = ['VECTOR', 'PRIME', 'PRIME_V2'];
+export { ENGINE_ORDER } from '@/shared/constants/engines';
 
 export const FALLBACK_RUNTIME_URLS: Record<ActiveTtsEngineKey, string> = {
   PRIME: 'http://127.0.0.1:7810',

@@ -1,0 +1,412 @@
+# V-Flow AI — Pricing Strategy & All Plans (₹)
+
+> **Source of Truth:** `frontend/src/shared/plans.ts`  
+> **All prices in Indian Rupees (₹) — no USD displayed to users**
+
+---
+
+## 🧮 1. True Cost Foundation (COGS)
+
+### Vendor Cost Breakdown
+
+| Component | Per 1,000 VF | Calculation |
+|-----------|:-----------:|-------------|
+| Vendor base cost | ₹3.00 | Contract rate |
+| + 18% GST on vendor | ₹0.54 | ₹3.00 × 0.18 |
+| **= Total vendor cost** | **₹3.54** | ₹3.00 + ₹0.54 |
+| **= Cost per VF** | **₹0.00354** | ₹3.54 ÷ 1,000 |
+
+### Payment Processing (Razorpay/Stripe)
+
+| Component | Rate | Notes |
+|-----------|:----:|-------|
+| Gateway fee | ~2% | UPI/card standard |
+| + 18% GST on gateway | ~0.6% | On the 2% fee |
+| **= Total payment tax** | **~3% of selling price** | Rounded for safety |
+
+### True Break-Even Formula
+
+```
+Selling Price × 0.97 (after 3% payment fee) = ₹3.54 per 1,000 VF
+Selling Price = ₹3.54 ÷ 0.97 = ₹3.65 per 1,000 VF (HARD FLOOR)
+```
+
+> ⚠️ **Any price below ₹3.65 per 1,000 VF = LOSS.** This is the absolute minimum.
+
+### Audio Output Estimates (Research-Backed)
+
+Based on industry research (ElevenLabs, Google Cloud TTS, Murf AI, AWS Polly):
+
+| Speaking Rate | Words/min | Chars/min (incl. spaces) | Notes |
+|:-------------:|:---------:|:------------------------:|-------|
+| Hindi | ~130 wpm | ~650 chars/min | Slower due to compound words |
+| English (Indian) | ~150 wpm | ~750 chars/min | Moderate pace |
+| English (US/UK) | ~160 wpm | ~800 chars/min | Standard narration |
+
+**Estimated audio output per VF consumed (at 1× VECTOR base):**
+
+| VF Consumed | Audio Output | Use Case | Cost to Us (₹3.54/1K) |
+|:-----------:|:------------:|----------|:----------------------:|
+| 1,000 VF | ~1 min | ~150 words (English), ~130 words (Hindi) | ₹3.54 |
+| 5,000 VF | ~5 min | Short social media reel | ₹17.70 |
+| 10,000 VF | ~10 min | Instagram reel / YouTube Short | ₹35.40 |
+| 20,000 VF | ~20 min | YouTube video script | ₹70.80 |
+| 50,000 VF | ~50 min | Full YouTube video / podcast | ₹177.00 |
+| 1,00,000 VF | ~1.7 hrs | Long podcast episode | ₹354.00 |
+| 5,00,000 VF | ~8.3 hrs | Audiobook chapter | ₹1,770.00 |
+| 10,00,000 VF | ~16.7 hrs | Full audiobook | ₹3,540.00 |
+
+> At PRIME engine (1.5× multiplier): divide audio by 1.5. At PRIME_V2 (2×): divide by 2.
+
+**Industry Comparison:**
+
+| Service | ₹/min (user pays) | Quality | Notes |
+|---------|:------------------:|:-------:|-------|
+| Google WaveNet | ₹0.50/min | Good | $4/M chars, 4M free |
+| AWS Polly Neural | ₹1.50/min | Good | $16/M chars |
+| Google Chirp 3 HD | ₹2.50/min | Very Good | $30/M chars, 1M free |
+| **V-Flow AI (cost)** | **₹3.54/min** | **Very Good** | Our vendor rate |
+| Murf AI | ₹13/min | Very Good | $19/mo for 24 hrs/yr |
+| ElevenLabs Starter | ₹14/min | Excellent | $6/mo for 30 min |
+| ElevenLabs Pro | ₹17/min | Excellent | $99/mo for 600 min |
+
+> **V-Flow AI sits between Google Chirp 3 HD and Murf AI** — the sweet spot for Indian content creators.
+
+---
+
+## 🎁 2. Free Tier (Sign-Up Bonus Only)
+
+| Item | VF Credits | Audio Equivalent | Expiry | Conditions |
+|------|:----------:|:----------------:|:------:|------------|
+| Sign-up bonus | **1,000 VF** | **~1 min audio** | 30 days | New account only |
+
+**Cost to us:** ₹3.54 per new user. **Why it works:**
+- Cheaper than any paid ad (₹50-200 CAC in India)
+- 1 minute of audio = one "wow" moment
+- Not enough to be useful → drives conversion to paid
+- Previous 50,000 VF "Launcher" was giving away ₹177 worth of vendor credits — **unsustainable**
+
+---
+
+## 🎯 3. First-Time User Offer (One-Time)
+
+| Offer | Price | VF Credits | Audio | ₹/VF | Margin | What's Normal |
+|-------|:-----:|:----------:|:-----:|:----:|:------:|:-------------:|
+| **₹450 Starter at ₹129** | **₹129** | 15,000 | **~15 min** | ₹0.00860 | **58%** | ₹450/mo |
+
+### Math
+
+```
+Revenue:  ₹129 × 0.97 = ₹125.13 (after 3% payment)
+Vendor:   15 × ₹3.54 = ₹53.10
+Margin:   ₹125.13 - ₹53.10 = ₹72.03 → 57.6%
+```
+
+### Strategy
+
+- **₹129 is the impulse buy threshold** for Indian users (below ₹149 credit pack)
+- New users get **₹450 Starter plan experience** at ₹129 — 71% discount on first month
+- 15,000 VF = ~15 minutes of audio — enough for a real project demo
+- After trial: **auto-renews at ₹450/mo** (75,000 VF) unless cancelled
+- The jump from 15K → 75K VF feels massive → subscription lock-in
+
+---
+
+## 📋 4. Monthly Subscriptions (3 Tiers)
+
+### Why 3 Tiers (Not 5)
+
+- **5 tiers = decision paralysis.** Research (Iyengar & Lepper, 2000) shows 3 options convert 20–30% better
+- Each tier has a **clear persona** and use case
+- Price gaps are large enough to feel distinct: ₹450 → ₹1,499 → ₹4,999
+
+### Pricing Table
+
+| Plan | Monthly | VF/mo | Audio/mo | ₹/VF | Margin | Persona |
+|------|:-------:|:-----:|:--------:|:----:|:------:|---------|
+| **Starter** | **₹450** | 75,000 | ~75 min | ₹0.00600 | **48%** | Solo creator |
+| **Pro** ⭐ | **₹1,499** | 3,00,000 | ~5 hrs | ₹0.00500 | **28%** | Power user |
+| **Scale** | **₹4,999** | 10,00,000 | ~16.7 hrs | ₹0.00500 | **28%** | Team / agency |
+
+### Margin Math
+
+```
+Starter: ₹450 × 0.97 = ₹436.50 - (75 × ₹3.54 = ₹265.50) = ₹171.00 → 39.2%
+Pro:     ₹1,499 × 0.97 = ₹1,454.03 - (300 × ₹3.54 = ₹1,062) = ₹392.03 → 26.9%
+Scale:   ₹4,999 × 0.97 = ₹4,849.03 - (1000 × ₹3.54 = ₹3,540) = ₹1,309.03 → 27.0%
+```
+
+### Upgrade Incentive
+
+| Upgrade Path | VF Gain | Price Multiplier | Value Ratio |
+|:------------:|:-------:|:----------------:|:-----------:|
+| Starter → Pro | **4×** more VF | 3.3× more price | **1.2× better deal** |
+| Pro → Scale | **3.3×** more VF | 3.3× more price | **Same rate, 3.3× capacity** |
+
+> Starter = 75 min/mo (1-2 YouTube videos). Pro = 5 hrs (daily content). Scale = team-level production.
+
+---
+
+## 📋 5. Annual Subscriptions (15% Off Monthly)
+
+### Why 15% (Not 20–30%)
+
+| Discount | Scale Annual ₹/VF | Margin | Verdict |
+|:--------:|:-----------------:|:------:|:-------:|
+| 15% | ₹0.00425 | **14%** | ✅ Tight but profitable |
+| 20% | ₹0.00400 | **8%** | ⚠️ Too thin |
+| 25% | ₹0.00375 | **1%** | ❌ Near break-even |
+| 30% | ₹0.00350 | **-3%** | ❌ LOSS |
+
+> 15% = **sweet spot** — guaranteed annual revenue offsets thin margin.
+
+### Pricing Table
+
+| Plan | Monthly | Annual (per mo) | Annual Total | VF/mo | ₹/VF | Margin |
+|------|:-------:|:---------------:|:------------:|:-----:|:----:|:------:|
+| **Starter** | ₹450 | **₹383** | ₹4,590 | 75,000 | ₹0.00510 | **35%** |
+| **Pro** ⭐ | ₹1,499 | **₹1,274** | ₹15,288 | 3,00,000 | ₹0.00425 | **14%** |
+| **Scale** | ₹4,999 | **₹4,249** | ₹50,988 | 10,00,000 | ₹0.00425 | **14%** |
+
+### Annual vs Monthly Savings
+
+| Plan | Monthly (12 mo) | Annual | You Save |
+|------|:---------------:|:------:|:--------:|
+| Starter | ₹5,400 | ₹4,590 | **₹810 (15%)** |
+| Pro | ₹17,988 | ₹15,288 | **₹2,700 (15%)** |
+| Scale | ₹59,988 | ₹50,988 | **₹9,000 (15%)** |
+
+---
+
+## 📋 6. Credit Packs (One-Time Top-Up)
+
+### Strategy
+
+- **Higher per-VF rate** than subscriptions (penalty for no commitment)
+- **Smooth discount curve** — no dead zones, every step up rewards more
+- **Entry at ₹49** — impulse buy, low barrier
+- **Top at ₹4,999** — still more expensive per-VF than subscriptions
+
+### Pricing Table
+
+| Pack | Price | VF Credits | Audio Equiv | ₹/VF | Margin | vs Starter Sub |
+|------|:-----:|:----------:|:-----------:|:----:|:------:|:--------------:|
+| **Mini** | ₹49 | 5,000 | ~5 min | ₹0.00980 | **63%** | 63% more expensive |
+| **Starter** | ₹149 | 18,000 | ~18 min | ₹0.00828 | **56%** | 38% more expensive |
+| **Boost** | ₹499 | 65,000 | ~65 min | ₹0.00768 | **52%** | 28% more expensive |
+| **Power** | ₹999 | 1,40,000 | ~2.3 hrs | ₹0.00714 | **49%** | 19% more expensive |
+| **Pro** | ₹2,499 | 4,00,000 | ~6.7 hrs | ₹0.00625 | **42%** | 4% more expensive |
+| **Scale** | ₹4,999 | 8,50,000 | ~14.2 hrs | ₹0.00588 | **38%** | Same rate |
+
+### Margin Math (Selected)
+
+```
+Mini:    ₹49 × 0.97 = ₹47.53 - (5 × ₹3.54 = ₹17.70) = ₹29.83 → 62.8%
+Starter: ₹149 × 0.97 = ₹144.53 - (18 × ₹3.54 = ₹63.72) = ₹80.81 → 55.9%
+Boost:   ₹499 × 0.97 = ₹484.03 - (65 × ₹3.54 = ₹230.10) = ₹253.93 → 52.5%
+Power:   ₹999 × 0.97 = ₹969.03 - (140 × ₹3.54 = ₹495.60) = ₹473.43 → 48.9%
+Pro:     ₹2,499 × 0.97 = ₹2,424.03 - (400 × ₹3.54 = ₹1,416) = ₹1,008.03 → 41.6%
+Scale:   ₹4,999 × 0.97 = ₹4,849.03 - (850 × ₹3.54 = ₹3,009) = ₹1,840.03 → 37.9%
+```
+
+### Discount Curve
+
+```
+₹/VF (lower = better)
+0.010 | ■ Mini
+0.009 |
+0.008 |     ■ Starter
+0.007 |         ■ Boost   ■ Power
+0.006 |                     ■ Pro    ■ Scale
+      |---|-----|------|-------|--------→ Price
+      49   149   499   999    2499    4999
+```
+
+> Smooth, predictable curve. No dead zones. Every step up = better rate.
+
+---
+
+## 📋 7. Voice Clone (VC) Minute Packs
+
+> Priced natively in ₹ — Indian users never see USD.
+
+| Pack | Price ₹ | Minutes | ₹/Min | Best For |
+|------|:-------:|:-------:|:-----:|----------|
+| **Starter** | ₹110 | 55 | ₹2.00 | Quick test |
+| **Standard** | ₹400 | 200 | ₹2.00 | Regular use |
+| **Growth** | ₹1,000 | 500 | ₹2.00 | Content creators |
+| **Pro** | ₹3,000 | 1,500 | ₹2.00 | Teams |
+| **Scale** ⭐ | ₹5,000 | 2,600 | ₹1.92 | Production pipelines |
+
+---
+
+## 📋 8. Novel Token (VN) Packs
+
+| Key | Label | VN Tokens | Price (₹) |
+|-----|-------|----------:|----------:|
+| `vn_micro` | Micro | 500 | ₹50 |
+| `vn_standard` | Standard | 2,000 | ₹200 |
+| `vn_mega` | Mega | 5,000 | ₹500 |
+| `vn_ultra` | Ultra | 15,000 | ₹1,500 |
+
+> Validity: **Lifetime** (no expiry). No discount on any tier.
+
+---
+
+## 📊 9. Business Model Summary
+
+### Revenue Architecture
+
+```
+┌─────────────────────────────────────────────────┐
+│               REVENUE STREAMS                    │
+├──────────────┬──────────────┬───────────────────┤
+│ SUBSCRIPTIONS│ CREDIT PACKS │   VC + VN PACKS   │
+│  (Recurring) │  (One-Time)  │    (One-Time)     │
+│  Target: 60% │  Target: 25% │   Target: 15%     │
+│  Margin: 14-48│ Margin: 38-63│  Margin: ~55%     │
+│  LTV: HIGH   │  LTV: MEDIUM │   LTV: LOW        │
+└──────────────┴──────────────┴───────────────────┘
+```
+
+### Conversion Funnel
+
+```
+Free (1,000 VF) ──→ ₹129 Trial ──→ ₹450 Starter ──→ ₹1,499 Pro ──→ ₹4,999 Scale
+    │                    │                │                │                │
+    │ Expire 30 days     │ Auto-renew     │ Upgrade        │ Upgrade        │
+    │ Force purchase     │ at ₹450/mo     │                │                │
+    ▼                    ▼                ▼                ▼                ▼
+  Pack purchase     Pack top-up     Pack top-up     Pack top-up     Pack top-up
+  (₹49-₹149)       (₹49-₹499)     (₹499-₹2499)   (₹999-₹4999)   (₹2499-₹4999)
+```
+
+### Margin Safety Analysis
+
+| Scenario | ₹/VF | After 3% Fee | Vendor Cost | Margin | Sustainable? |
+|----------|:----:|:------------:|:-----------:|:------:|:------------:|
+| Starter Monthly | ₹0.00600 | ₹436.50 | ₹265.50 | **39%** | ✅ Healthy |
+| Pro Monthly | ₹0.00500 | ₹1,454.03 | ₹1,062.00 | **27%** | ✅ Good |
+| Scale Monthly | ₹0.00500 | ₹4,849.03 | ₹3,540.00 | **27%** | ✅ Good |
+| Starter Annual | ₹0.00510 | ₹371.51 | ₹265.50 | **29%** | ✅ Good |
+| Pro Annual | ₹0.00425 | ₹1,235.78 | ₹1,062.00 | **14%** | ⚠️ Tight (locked revenue) |
+| Scale Annual | ₹0.00425 | ₹4,121.53 | ₹3,540.00 | **14%** | ⚠️ Tight (locked revenue) |
+| Pack Mini | ₹0.00980 | ₹47.53 | ₹17.70 | **63%** | ✅ Excellent |
+| Pack Scale | ₹0.00588 | ₹4,849.03 | ₹3,009.00 | **38%** | ✅ Good |
+| First-time ₹129 | ₹0.00860 | ₹125.13 | ₹53.10 | **58%** | ✅ Healthy |
+
+> **No plan drops below 14% margin.** Annual plans are tight but guaranteed 12-month revenue offsets thin margin. Credit packs (38–63%) subsidize thin subscription margins.
+
+---
+
+## 🧠 10. Key Business Rules
+
+### Rule 1: Subscriptions Beat Credit Packs
+
+| Compare | Subscription ₹/VF | Pack ₹/VF | Pack Premium |
+|---------|:-----------------:|:---------:|:------------:|
+| Starter vs ₹499 Pack | ₹0.00600 | ₹0.00768 | **+28% more expensive** |
+| Pro vs ₹2,499 Pack | ₹0.00500 | ₹0.00625 | **+25% more expensive** |
+| Scale vs ₹4,999 Pack | ₹0.00500 | ₹0.00588 | **+18% more expensive** |
+
+> Users who buy credit packs **feel the pain** of higher per-unit cost → incentivized to subscribe.
+
+### Rule 2: Annual Beats Monthly (15% Off)
+
+| Plan | Monthly | Annual/mo | Annual Total | You Save |
+|------|:-------:|:---------:|:------------:|:--------:|
+| Starter | ₹450 | ₹383 | ₹4,590 | **₹810** |
+| Pro | ₹1,499 | ₹1,274 | ₹15,288 | **₹2,700** |
+| Scale | ₹4,999 | ₹4,249 | ₹50,988 | **₹9,000** |
+
+### Rule 3: First-Time Offer is Unbeatable
+
+| What | Price | VF | ₹/VF | Audio |
+|------|:-----:|:--:|:----:|:-----:|
+| First-time Trial | ₹129 | 15,000 | ₹0.00860 | ~15 min |
+| Cheapest Pack (Mini) | ₹49 | 5,000 | ₹0.00980 | ~5 min |
+| Starter Sub | ₹450/mo | 75,000 | ₹0.00600 | ~75 min |
+
+> ₹129 trial = **12% cheaper per VF** than Mini pack AND 3× more VF. Drives first purchase → auto-renew at ₹450.
+
+### Rule 4: Credit Pack Curve is Smooth
+
+| Pack | ₹/VF | Improvement over Mini |
+|------|:----:|:---------------------:|
+| Mini ₹49 | ₹0.00980 | — (base) |
+| Starter ₹149 | ₹0.00828 | 15% better |
+| Boost ₹499 | ₹0.00768 | 22% better |
+| Power ₹999 | ₹0.00714 | 27% better |
+| Pro ₹2,499 | ₹0.00625 | 36% better |
+| Scale ₹4,999 | ₹0.00588 | 40% better |
+
+---
+
+## 📋 11. Complete Price List (All Options)
+
+| # | Item | Type | Price | VF | Audio | ₹/VF | Margin |
+|:-:|------|:----:|:-----:|:--:|:-----:|:----:|:------:|
+| 1 | Sign-Up Bonus | Free | ₹0 | 1,000 | ~1 min | ₹0 | — |
+| 2 | First-Time Trial | One-Time | ₹129 | 15,000 | ~15 min | ₹0.00860 | 58% |
+| 3 | Mini Pack | Credit Pack | ₹49 | 5,000 | ~5 min | ₹0.00980 | 63% |
+| 4 | Starter Pack | Credit Pack | ₹149 | 18,000 | ~18 min | ₹0.00828 | 56% |
+| 5 | Boost Pack | Credit Pack | ₹499 | 65,000 | ~65 min | ₹0.00768 | 52% |
+| 6 | Power Pack | Credit Pack | ₹999 | 1,40,000 | ~2.3 hrs | ₹0.00714 | 49% |
+| 7 | Pro Pack | Credit Pack | ₹2,499 | 4,00,000 | ~6.7 hrs | ₹0.00625 | 42% |
+| 8 | Scale Pack | Credit Pack | ₹4,999 | 8,50,000 | ~14.2 hrs | ₹0.00588 | 38% |
+| 9 | Starter Monthly | Subscription | ₹450/mo | 75,000 | ~75 min | ₹0.00600 | 39% |
+| 10 | Pro Monthly ⭐ | Subscription | ₹1,499/mo | 3,00,000 | ~5 hrs | ₹0.00500 | 27% |
+| 11 | Scale Monthly | Subscription | ₹4,999/mo | 10,00,000 | ~16.7 hrs | ₹0.00500 | 27% |
+| 12 | Starter Annual | Subscription | ₹383/mo | 75,000 | ~75 min | ₹0.00510 | 29% |
+| 13 | Pro Annual ⭐ | Subscription | ₹1,274/mo | 3,00,000 | ~5 hrs | ₹0.00425 | 14% |
+| 14 | Scale Annual | Subscription | ₹4,249/mo | 10,00,000 | ~16.7 hrs | ₹0.00425 | 14% |
+| 15 | Voice Starter | Voice Pack | ₹110 | — | 55 min | — | ~60% |
+| 16 | Voice Standard | Voice Pack | ₹400 | — | 200 min | — | ~60% |
+| 17 | Voice Growth | Voice Pack | ₹1,000 | — | 500 min | — | ~60% |
+| 18 | Voice Pro | Voice Pack | ₹3,000 | — | 1,500 min | — | ~60% |
+| 19 | Voice Scale ⭐ | Voice Pack | ₹5,000 | — | 2,600 min | — | ~60% |
+
+---
+
+## 🔬 12. Engine Cost Multipliers
+
+VF consumption varies by TTS engine:
+
+| Engine | Multiplier | Audio per 1,000 VF | Cost per min |
+|--------|:----------:|:------------------:|:------------:|
+| VECTOR | 1× (base) | ~1 min | ₹3.54 |
+| PRIME | 1.5× | ~40 sec | ₹5.31 |
+| PRIME_V2 | 2× | ~30 sec | ₹7.08 |
+
+---
+
+## 🔬 13. Plan Key Aliases
+
+| Input Alias | Resolves To |
+|-------------|-------------|
+| `launch` | `launcher` |
+| `plus` | `scale` |
+| `pro_plus` | `scale` |
+| `pro-plus` | `scale` |
+| *(anything else)* | `free` |
+
+---
+
+## 📁 14. Key Files Reference
+
+| File | Purpose |
+|------|---------|
+| `frontend/src/shared/plans.ts` | **Single source of truth** for all plans & packs |
+| `frontend/src/shared/billing/catalog.ts` | Derived billing catalog |
+| `frontend/src/features/billing/surface/BillingSurface.tsx` | Main billing UI (4 tabs) |
+| `frontend/app/routes/api.v2.billing.ts` | Billing API (Stripe webhooks, checkout) |
+| `frontend/app/routes/billing.tsx` | Public billing page route |
+
+---
+
+*Vendor cost: ₹3/1,000 VF + 18% GST = ₹3.54/1,000 VF. Payment processing: 3% of selling price. Break-even floor: ₹3.65/1,000 VF.*
+
+---
+
+*Generated from `frontend/src/shared/plans.ts` — the single source of truth for all plan configuration.*
+*Last updated: 2026-06-24*

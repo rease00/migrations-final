@@ -1,0 +1,44 @@
+# ═══════════════════════════════════════════════════════════════════════
+# DLQ Consumer Worker — Processes dead-letter queue messages
+#
+# This Worker consumes from the `vf-tts-jobs-dlq` queue. Messages land
+# here after exhausting max_retries in the main TTS queue consumer.
+#
+# Deploy:  wrangler deploy
+# Remove:  wrangler delete
+# Logs:    wrangler tail
+# ═══════════════════════════════════════════════════════════════════════
+
+name = "vf-dlq-consumer"
+main = "src/index.ts"
+compatibility_date = "2026-06-13"
+compatibility_flags = ["nodejs_compat"]
+
+# ── Queue Consumer (DLQ) ──────────────────────────────────────────
+# This Worker ONLY processes messages from the dead-letter queue.
+# max_retries = 0 because if DLQ processing fails, there's no further
+# recovery — the message is logged to the DB and acked.
+[[queues.consumers]]
+queue = "vf-tts-jobs-dlq"
+max_batch_size = 10
+max_retries = 0
+
+# ── KV Namespace (for DLQ metrics) ───────────────────────────────
+# Reuses the same KV as the main Pages project so the cron health
+# check can detect DLQ activity via dlq:last_metrics.
+[[kv_namespaces]]
+binding = "CACHE"
+id = "8d2f7a0a6d1c47ea8cb9a7d2e0862057"
+# ⚠️ For local dev: create a preview KV namespace
+#   npx wrangler kv:namespace create "CACHE" --preview
+# preview_id = ""
+
+# ── Environment Variables ─────────────────────────────────────────
+# Turso credentials for persisting DLQ failure details to the DB.
+# Set via:
+#   wrangler secret put TURSO_DATABASE_URL
+#   wrangler secret put TURSO_AUTH_TOKEN
+#
+# The DLQ Worker needs its own secret put commands — these are NOT
+# inherited from the Pages project.
+# ═══════════════════════════════════════════════════════════════════

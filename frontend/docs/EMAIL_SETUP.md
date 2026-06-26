@@ -1,45 +1,77 @@
 # Automated Email System — Setup Guide
 
+> **Current setup:** Google Workspace Gmail API (service account with domain-wide delegation)
+> **Cost:** $0 — included with your Google Workspace subscription
+> **No third-party email service needed** (Resend/SendGrid removed)
+
 ## What This System Does
 
 This system automatically sends transactional emails for:
-1. **Billing receipts** — Sent after every successful payment (Stripe webhook)
+1. **Billing receipts** — Sent after every successful payment
 2. **Payment confirmations** — Quick "thank you" email after purchase
-3. **Voice clone consent** — Confirmation when user consents to voice biometrics
-4. **Consent withdrawal** — Notification when user withdraws consent
-5. **Terms of Service acceptance** — Record sent on first signup
-6. **Email verification** — better-auth verification links
+3. **Payment failed** — Dunning notification when recurring payment fails
+4. **Voice clone consent** — Confirmation when user consents to voice biometrics
+5. **Consent withdrawal** — Notification when user withdraws consent
+6. **Terms of Service acceptance** — Record sent on first signup
+7. **Email verification** — better-auth verification links
+8. **Security alerts** — Auto-suspend, password change, account deletion
 
 ## Setup Steps
 
-### 1. Create a Resend Account (Free)
+### 1. Enable Gmail API in Google Cloud Console
 
-1. Go to [resend.com](https://resend.com) and sign up (free tier: 100 emails/day)
-2. Verify your domain (e.g., `v-flow-ai.com`) so emails come from `noreply@v-flow-ai.com`
-3. Go to API Keys → Create API Key → Copy the key
+1. Go to [Google Cloud Console](https://console.cloud.google.com)
+2. Select project: `v-flow-ai-546c3`
+3. Go to **APIs & Services → Library**
+4. Search for "Gmail API" → **Enable**
 
-### 2. Add Environment Variable
+### 2. Create a Service Account
 
-Add to your `.env` file, `backend-dev.env.json`, and Cloudflare Pages/Workers secrets:
+1. Go to **IAM → Service Accounts**
+2. Click **+ Create Service Account**
+3. Name: `v-flow-ai-email` (or any descriptive name)
+4. Click **Create and Continue** (no roles needed)
+5. **Enable Domain-Wide Delegation** — check the box
+6. Click **Done**
 
+### 3. Generate a JSON Key
+
+1. Find the service account in the list → click the email
+2. Go to **Keys** tab → **Add Key → Create New Key**
+3. Choose **JSON** → **Create**
+4. Save the file securely — it contains `GOOGLE_SERVICE_ACCOUNT_EMAIL` and `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`
+
+### 4. Authorize in Google Admin Console
+
+1. Go to [Google Admin Console](https://admin.google.com)
+2. **Security → API Controls → Manage Domain Wide Delegation**
+3. Click **Add new**
+4. **Client ID**: Copy from the service account's "Client ID" field
+5. **OAuth Scopes**: `https://www.googleapis.com/auth/gmail.send`
+6. Click **Authorize**
+
+### 5. Set Environment Variables
+
+**Production (Cloudflare):**
+```bash
+wrangler pages secret put GOOGLE_SERVICE_ACCOUNT_EMAIL --project-name v-flow-ai
+wrangler pages secret put GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY --project-name v-flow-ai
+```
+
+**Local development (`.dev.vars`):**
 ```env
-RESEND_API_KEY=re_xxxxxxxxxxxxx
+GOOGLE_SERVICE_ACCOUNT_EMAIL=your-sa@v-flow-ai-546c3.iam.gserviceaccount.com
+GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 EMAIL_FROM=noreply@v-flow-ai.com
 EMAIL_FROM_NAME=V-Flow AI
 EMAIL_REPLY_TO=support@v-flow-ai.com
-EMAIL_ADMIN=admin@v-flow-ai.com
+EMAIL_ADMIN=rease@v-flow-ai.com
 EMAIL_ENABLED=true
 ```
 
-### 3. Using Your Google Workspace (Optional)
+> **Important:** The private key must use `\n` for newlines when set as a Cloudflare secret. The JSON key file uses literal `\n` in the `private_key` field — copy it exactly as-is.
 
-Since you have Google Workspace, you can either:
-- **Option A**: Use Resend's domain verification (simplest, 5 min setup) — verify your domain in Resend, done
-- **Option B**: Use Resend with your Google Workspace SMTP — configure Resend to route through Gmail SMTP
-
-**Recommended: Option A** — Just verify your domain in Resend's dashboard. Emails come from `noreply@v-flow-ai.com` which matches your Google Workspace domain.
-
-### 4. Verify It Works
+### 6. Verify It Works
 
 After deployment, trigger these to test:
 1. Sign up → Check for **ToS acceptance email** + **1000 VF signup bonus**
@@ -47,7 +79,7 @@ After deployment, trigger these to test:
 3. Use voice cloning → Check for **consent confirmation email**
 4. Withdraw consent → Check for **withdrawal email**
 
-### 5. Enable Email Verification (Optional)
+### 7. Enable Email Verification (Optional)
 
 In `frontend/src/server/auth/better-auth.ts`, change:
 ```ts
@@ -61,7 +93,8 @@ This enables email verification during signup. Users must click the verification
 frontend/src/server/email/
 ├── index.ts              # Barrel export
 ├── config.ts             # Email config (read from env)
-├── service.ts            # Resend API wrapper
+├── service.ts            # Gmail API wrapper (always uses sendViaGmail)
+├── gmail.ts              # Gmail API transport (JWT auth + REST)
 ├── types.ts              # Type definitions
 └── templates/
     ├── index.ts          # Barrel export
@@ -69,29 +102,45 @@ frontend/src/server/email/
     ├── consent-confirmation.ts  # VC consent confirmation
     ├── tos-acceptance.ts # ToS acceptance record
     ├── payment-confirmation.ts  # Payment success
+    ├── payment-failed.ts # Payment failed / dunning
     └── security-alert.ts # Suspension/security alerts
+```
+
+## Architecture
+
+```
+sendEmail(payload)
+  └── getEmailConfig()      → Read EMAIL_* from env
+  └── config.enabled?       → If disabled, log and return
+  └── config.dryRun?        → If dry run, log and return
+  └── sendViaGmail(payload) → Always (no fallback)
+        └── getGmailAccessToken()
+        │     ├── Read GOOGLE_SERVICE_ACCOUNT_EMAIL + PRIVATE_KEY
+        │     ├── Build JWT assertion (RS256 signed via Web Crypto)
+        │     ├── Exchange JWT for OAuth2 access token
+        │     └── Return Bearer token
+        └── Build RFC 2822 email
+        └── POST to gmail.googleapis.com/gmail/v1/users/me/messages/send
 ```
 
 ## Cost
 
-| Service | Free Tier | Cost at Scale |
-|---------|-----------|---------------|
-| **Resend** | 100 emails/day | $0 (free) for first 3,000/month |
-| **Cloudflare Workers** | 100K req/day | Already free |
-| **Turso** | 9GB DB | Already free |
-| **R2** | 10GB storage | Already free |
+| Resource | Cost | Capacity |
+|----------|------|----------|
+| **Gmail API** | **$0** | Included with Google Workspace |
+| **Daily send limit** | **2000 emails/day** | Per Google Workspace user |
+| **API quota** | 6000 quota units/min | `messages.send` costs 100 units |
+| **Service account** | **$0** | Unlimited service accounts per GCP project |
 
-**Total additional cost: $0/month for up to 100 emails/day**
+**At V-Flow AI's scale:** 2000 emails/day is sufficient for ~10K users sending verification, receipt, and notification emails. If needed, add a second Workspace user or use a service account impersonating multiple users.
 
-## Why Not Use Gmail SMTP Directly?
+## Why Gmail API Instead of Resend / SendGrid / Mailgun?
 
-Cloudflare Workers cannot use `nodemailer` or SMTP libraries (they use Node.js APIs not available in Workers). Options that DO work in Workers:
+| Service | Cost for 3K emails/mo | Setup Complexity | Workers Compatible |
+|---------|----------------------|:-----------------:|:------------------:|
+| **Gmail API** (current) | **$0** (via Workspace) | Medium (once) | ✅ REST + Web Crypto |
+| **Resend** | $0 (free tier) | Low | ✅ REST |
+| **SendGrid** | $0 (100/day) | Low | ✅ REST |
+| **Mailgun** | $0 (100/day) | Low | ✅ REST |
 
-| Service | How | Free Tier | 
-|---------|-----|-----------|
-| **Resend** | REST API via `fetch()` | ✅ 100 emails/day |
-| **Mailgun** | REST API via `fetch()` | ✅ 100 emails/day |
-| **SendGrid** | REST API via `fetch()` | ✅ 100 emails/day |
-| **Gmail API** | OAuth2 + REST | ✅ API quotas apply |
-
-Resend is recommended because it has the simplest API, best developer experience, and works perfectly in Workers with zero polyfills.
+**Verdict:** Since you already pay for Google Workspace, the Gmail API costs $0 and has the highest daily limit (2000 vs 100). The one-time setup effort pays off immediately.

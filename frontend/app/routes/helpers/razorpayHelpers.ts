@@ -33,7 +33,7 @@ export function razorpayWebhookSecret(env?: Record<string, string | undefined>):
 
 /**
  * Get Razorpay plan ID mapping. Format: JSON object with planKey → plan_id.
- * Example: {"launcher":"plan_xxxx","starter":"plan_xxxx","creator":"plan_xxxx","pro":"plan_xxxx","scale":"plan_xxxx"}
+ * Example: {"starter":"plan_xxxx","creator":"plan_xxxx","pro":"plan_xxxx","scale":"plan_xxxx"}
  * Stored in RAZORPAY_PLAN_IDS env var.
  */
 export function razorpayPlanIdMap(env?: Record<string, string | undefined>): Record<string, string> {
@@ -111,7 +111,7 @@ function hexToBytes(hex: string): Uint8Array {
  * Uses pre-configured plan IDs from RAZORPAY_PLAN_IDS env var.
  * Returns subscription with short_url for redirect.
  *
- * @param planKey - Plan key (launcher, starter, creator, pro, scale)
+ * @param planKey - Plan key (starter, creator, pro, scale)
  * @param userId - User's UID
  * @param env - Environment bindings
  * @param options - Optional: total_count, customer_notify, etc.
@@ -278,6 +278,126 @@ export async function getSubscriptionInvoices(
     "GET",
     `/subscriptions/${encodeURIComponent(subscriptionId)}/invoices`,
     undefined,
+    env,
+  );
+}
+
+/**
+ * Razorpay Native Invoice — Line Item type for invoice creation.
+ */
+export interface RazorpayInvoiceLineItem {
+  /** Item name (e.g. "Starter Plan", "Boost Token Pack"). */
+  name: string;
+  /** Item amount in paise (₹1 = 100 paise). */
+  amount: number;
+  /** Item quantity (default: 1). */
+  quantity?: number;
+  /** Optional SKU / description. */
+  description?: string;
+}
+
+/**
+ * Create a Razorpay native invoice via POST /v1/invoices.
+ *
+ * Brand "V-Flow AI" and logo are set via Razorpay Dashboard → Settings → Branding.
+ * This call creates an invoice with line items, customer info, and notes.
+ *
+ * @param params.invoiceId  - Unique invoice ID (e.g. "inv_abc123")
+ * @param params.customerId - Razorpay customer ID (cust_xxxx)
+ * @param params.email      - Customer email for invoice notification
+ * @param params.lineItems  - Array of line items (name, amount in paise, quantity)
+ * @param params.notes      - Metadata notes (uid, planKey, billingKind, etc.)
+ * @param params.env        - Environment bindings
+ * @returns Razorpay invoice object
+ */
+export async function createRazorpayInvoice(params: {
+  invoiceId: string;
+  customerId?: string;
+  email: string;
+  lineItems: RazorpayInvoiceLineItem[];
+  notes?: Record<string, string>;
+  env?: Record<string, string | undefined>;
+}): Promise<Record<string, unknown>> {
+  const { invoiceId, customerId, email, lineItems, notes, env } = params;
+
+  // Razorpay requires at least one line item
+  if (!lineItems || lineItems.length === 0) {
+    throw new Error("At least one line item is required to create a Razorpay invoice.");
+  }
+
+  const body: Record<string, unknown> = {
+    type: "link",
+    description: "V-Flow AI — Payment Receipt",
+    customer: {
+      ...(customerId ? { id: customerId } : {}),
+      email,
+      contact: notes?.contact || undefined,
+      billing_address: {
+        gstin: "GSTINHERE",  // ← Set actual V-Flow AI GSTIN in Razorpay Dashboard
+      },
+    },
+    line_items: lineItems.map((item) => ({
+      name: item.name,
+      amount: item.amount,
+      currency: "INR",
+      quantity: item.quantity ?? 1,
+      ...(item.description ? { description: item.description } : {}),
+    })),
+    notes: {
+      ...(notes || {}),
+      invoiceId,
+      brand: "V-Flow AI",
+      supportEmail: "support@v-flow-ai.com",
+    },
+    receipt: invoiceId,
+    reminder_enable: false,  // no auto-reminders for payment receipts
+    sms_notify: 0,
+    email_notify: 0,         // we send our own email
+    partial_payment: false,
+  };
+
+  return razorpayReq<Record<string, unknown>>(
+    "POST",
+    "/invoices",
+    body,
+    env,
+  );
+}
+
+/**
+ * Create a Razorpay refund for a payment.
+ *
+ * ═══════════════════════════════════════════════════════════════════════
+ * POLICY: Cash refunds via Razorpay are used ONLY for legally-mandated
+ * refunds (e.g., EU 14-day withdrawal right). All other refunds use
+ * VF credit adjustments ($0 cash outlay).
+ * ═══════════════════════════════════════════════════════════════════════
+ *
+ * @param paymentId - Razorpay payment ID (pay_XXXX)
+ * @param amountPaise - Amount to refund in paise (INR)
+ * @param notes - Optional notes to attach to the refund
+ * @param env - Environment bindings
+ * @returns Razorpay refund object with id and status
+ */
+export async function createRazorpayRefund(
+  paymentId: string,
+  amountPaise: number,
+  notes?: Record<string, string>,
+  env?: Record<string, string | undefined>,
+): Promise<Record<string, unknown>> {
+  if (!paymentId) {
+    throw new Error("Razorpay payment ID is required for refund.");
+  }
+
+  const body: Record<string, unknown> = {
+    amount: amountPaise,
+    ...(notes ? { notes } : {}),
+  };
+
+  return razorpayReq<Record<string, unknown>>(
+    "POST",
+    `/payments/${paymentId}/refund`,
+    body,
     env,
   );
 }

@@ -1,0 +1,129 @@
+﻿
+[1m[46m RUN [49m[22m [36mv3.2.6 [39m[90mC:/Users/rease/Desktop/vflowai/frontend[39m
+
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mINSERT[2m > [22mshould create a user profile with all required fields[32m 17[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mINSERT[2m > [22mshould create a user profile with optional fields[32m 2[2mms[22m[39m
+ [31m├ù[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mINSERT[2m > [22mshould store and retrieve timestamps as Date objects[32m 16[2mms[22m[39m
+[31m   ΓåÆ expected NaN to be 1768471200000 // Object.is equality[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mINSERT[2m > [22mshould insert with auto-generated uid via helper[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mSELECT[2m > [22mshould read back a single user by uid[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mSELECT[2m > [22mshould return empty array for non-existent uid[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mSELECT[2m > [22mshould return all users when no filter is applied[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mSELECT[2m > [22mshould filter users by email[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mUPDATE[2m > [22mshould update a user profile field[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mUPDATE[2m > [22mshould update only the targeted rows[32m 4[2mms[22m[39m
+ [31m├ù[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mUPDATE[2m > [22mshould update updatedAt timestamp[32m 2[2mms[22m[39m
+[31m   ΓåÆ expected NaN to be 4102444799999 // Object.is equality[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mDELETE[2m > [22mshould delete a user profile[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mDELETE[2m > [22mshould not affect other rows when deleting one[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mDELETE[2m > [22mshould handle delete on empty table gracefully[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mUNIQUE constraint violations[2m > [22mshould throw on duplicate email (unique index)[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mUNIQUE constraint violations[2m > [22mshould allow same display_name for different users (not unique)[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mUNIQUE constraint violations[2m > [22mshould allow different emails for different users[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mNULL handling[2m > [22mshould store NULL for nullable columns[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mNULL handling[2m > [22mshould NOT allow NULL on required email column[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mNULL handling[2m > [22mshould NOT allow NULL on required createdAt column[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mNULL handling[2m > [22mshould NOT allow NULL on required updatedAt column[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mDEFAULT values[2m > [22mshould apply defaults when only required columns are provided[32m 2[2mms[22m[39m
+ [31m├ù[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mOptimistic locking[2m > [22mshould allow incrementing the version field[32m 4[2mms[22m[39m
+[31m   ΓåÆ value.getTime is not a function[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mOptimistic locking[2m > [22mshould prevent lost-update when version mismatches[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mBatch operations[2m > [22mshould insert multiple users in sequence[32m 6[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mBatch operations[2m > [22mshould update multiple users matching a filter[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mEdge cases[2m > [22mshould handle empty string values for text fields[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mEdge cases[2m > [22mshould handle very long email addresses[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mEdge cases[2m > [22mshould update a field to NULL[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mEdge cases[2m > [22mshould handle boolean false correctly for isAdmin and showScrollbars[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/db/userProfiles.test.ts[2m > [22muser_profiles (users) table[2m > [22mEdge cases[2m > [22mshould handle boolean true correctly[32m 2[2mms[22m[39m
+node.exe : 
+At line:1 char:1
++ & "C:\nvm4w\nodejs/node.exe" "C:\nvm4w\nodejs/node_modules/npm/bin/np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m[1m[41m Failed Tests 3 
+[49m[22m[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m
+
+[41m[1m FAIL [22m[49m tests/db/userProfiles.test.ts[2m > 
+[22muser_profiles (users) table[2m > [22mINSERT[2m > [22mshould store and 
+retrieve timestamps as Date objects
+[31m[1mAssertionError[22m: expected NaN to be 1768471200000 // Object.is 
+equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1768471200000[39m
+[31m+ NaN[39m
+
+[36m [2mΓ¥»[22m tests/db/userProfiles.test.ts:[2m95:43[22m[39m
+    [90m 93| [39m        [33m.[39m[35mfrom[39m(schema[33m.[39musers)
+    [90m 94| [39m        [33m.[39m[34mwhere[39m([34meq[39m(schema[33m.
+[39musers[33m.[39muid[33m,[39m [32m"u-003"[39m))[33m;[39m
+    [90m 95| [39m      [34mexpect[39m(rows[[34m0[39m][33m.[39mcreatedAt
+[33m.[39m[34mgetTime[39m())[33m.[39m[34mtoBe[39m(ts[33m.[39m[34mgetT
+ime[39m())[33m;[39m
+    [90m   | [39m                                          [31m^[39m
+    [90m 96| [39m    })[33m;[39m
+    [90m 97| [39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»Γ
+Ä»[1/3]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m tests/db/userProfiles.test.ts[2m > 
+[22muser_profiles (users) table[2m > [22mUPDATE[2m > [22mshould update 
+updatedAt timestamp
+[31m[1mAssertionError[22m: expected NaN to be 4102444799999 // Object.is 
+equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 4102444799999[39m
+[31m+ NaN[39m
+
+[36m [2mΓ¥»[22m tests/db/userProfiles.test.ts:[2m226:53[22m[39m
+    [90m224| [39m        [33m.[39m[34mwhere[39m([34meq[39m(schema[33m.
+[39musers[33m.[39muid[33m,[39m [32m"u-ts-upd"[39m))[33m;[39m
+    [90m225| [39m      [35mconst[39m ts [33m=[39m [35mnew[39m [33mDate
+[39m([33mDate[39m[33m.[39m[33mUTC[39m([34m2099[39m[33m,[39m 
+[34m11[39m[33m,[39m [34m31[39m[33m,[39m [34m23[39m[33m,[39m 
+[34m59[39m[33m,[39m [34m59[39m[33m,[39m [34m999[39m))[33m;[39m
+    [90m226| [39m      
+[34mexpect[39m((rows[[34m0[39m][33m.[39mupdatedAt [35mas[39m [33mDate
+[39m)[33m.[39m[34mgetTime[39m())[33m.[39m[34mtoBe[39m(ts[33m.[39m[34
+mgetTime[39m())[33m;[39m
+    [90m   | [39m                                                    
+[31m^[39m
+    [90m227| [39m    })[33m;[39m
+    [90m228| [39m  })[33m;[39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»Γ
+Ä»[2/3]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m tests/db/userProfiles.test.ts[2m > 
+[22muser_profiles (users) table[2m > [22mOptimistic locking[2m > 
+[22mshould allow incrementing the version field
+[31m[1mTypeError[22m: value.getTime is not a function[39m
+[90m [2mΓ¥»[22m SQLiteTimestamp.mapToDriverValue 
+../node_modules/src/sqlite-core/columns/integer.ts:[2m151:22[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m238:69[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m189:17[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+[90m [2mΓ¥»[22m ../node_modules/src/sql/sql.ts:[2m189:17[22m[39m
+[90m [2mΓ¥»[22m SQL.buildQueryFromSourceParams 
+../node_modules/src/sql/sql.ts:[2m163:30[22m[39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»Γ
+Ä»[3/3]ΓÄ»[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m28 passed[39m[22m[90m (31)[39m
+[2m   Start at [22m 21:40:00
+[2m   Duration [22m 3.21s[2m (transform 198ms, setup 261ms, collect 1.06s, tests 123ms, environment 1.18s, prepare 212ms)[22m
+

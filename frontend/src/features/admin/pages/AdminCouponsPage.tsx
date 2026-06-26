@@ -44,7 +44,7 @@ export const AdminCouponsPage: React.FC<AdminCouponsPageProps> = ({
       withSaving={perms.withSaving}
       onToast={onToast}
       createAdminCoupon={createAdminCoupon}
-      generateAdminCouponCode={async (opts) => { const res = await generateAdminCouponCode(opts); return res.code; }}
+      generateAdminCouponCode={async (opts: any) => { const res = await generateAdminCouponCode(opts); return res.code; }}
       patchAdminCoupon={patchAdminCoupon}
       reloadCouponsSafely={reloadCouponsSafely}
     />

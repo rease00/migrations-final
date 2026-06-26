@@ -34,6 +34,10 @@ export const Visualizer: React.FC<VisualizerProps> = ({
   const staticRef = useRef(uiStaticMode);
   staticRef.current = uiStaticMode;
 
+  // Stable ref for resize handler — ensures the same function reference
+  // is used for both addEventListener and removeEventListener.
+  const resizeHandlerRef = useRef<(() => void) | null>(null);
+
   const allWaves = [
     {
       amplitude: 22,
@@ -86,7 +90,7 @@ export const Visualizer: React.FC<VisualizerProps> = ({
         }
       };
       window.addEventListener("resize", onResize, { passive: true });
-      (canvas as any).__resizeHandler = onResize;
+      resizeHandlerRef.current = onResize;
       return true;
     } catch (err) {
       console.error("[Visualizer] Failed to init OffscreenCanvas worker:", err);
@@ -210,7 +214,7 @@ export const Visualizer: React.FC<VisualizerProps> = ({
       if (!isPlayingRef.current) draw();
     };
     window.addEventListener("resize", handleResize, { passive: true });
-    (canvas as any).__resizeHandler = handleResize;
+    resizeHandlerRef.current = handleResize;
   }, [initWorker]);
 
   // ─── Stop handler (called by useCanvasGating onStop) ────────────
@@ -222,11 +226,10 @@ export const Visualizer: React.FC<VisualizerProps> = ({
     }
 
     // Main-thread fallback
-    const canvas = canvasRef.current;
     stopLoop();
-    if (canvas && (canvas as any).__resizeHandler) {
-      window.removeEventListener("resize", (canvas as any).__resizeHandler);
-      delete (canvas as any).__resizeHandler;
+    if (resizeHandlerRef.current) {
+      window.removeEventListener("resize", resizeHandlerRef.current);
+      resizeHandlerRef.current = null;
     }
   }, [stopLoop]);
 
@@ -261,12 +264,9 @@ export const Visualizer: React.FC<VisualizerProps> = ({
   useEffect(() => {
     return () => {
       if (hasOffscreenRef.current && workerInitedRef.current) {
-        if (canvasRef.current && (canvasRef.current as any).__resizeHandler) {
-          window.removeEventListener(
-            "resize",
-            (canvasRef.current as any).__resizeHandler,
-          );
-          delete (canvasRef.current as any).__resizeHandler;
+        if (resizeHandlerRef.current) {
+          window.removeEventListener("resize", resizeHandlerRef.current);
+          resizeHandlerRef.current = null;
         }
         visualizerService.destroy();
         workerInitedRef.current = false;

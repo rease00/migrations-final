@@ -29,7 +29,7 @@ import type { Config } from "@react-router/dev/config";
  * HOW IT WORKS
  * ═══════════════════════════════════════════════════════════════════════
  *
- * React Router v7 does not support per-route SSR configuration. Instead:
+ * React Router does not support per-route SSR configuration. Instead:
  *
  * 1. SSR is enabled globally (`ssr: true`) — required for landing pages.
  * 2. The Cloudflare Worker (functions/[[path]].ts) checks isSpaRoute()
@@ -46,4 +46,5 @@ import type { Config } from "@react-router/dev/config";
  */
 export default {
   ssr: true,
+  splitRouteModules: false,
 } satisfies Config;

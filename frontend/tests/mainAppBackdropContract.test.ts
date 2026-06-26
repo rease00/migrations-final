@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const rootSourcePath = fileURLToPath(new URL('../app/root.tsx', import.meta.url));
-const mainAppSourcePath = fileURLToPath(new URL('../src/app/workspace/MainApp.tsx', import.meta.url));
-const themeDomSourcePath = fileURLToPath(new URL('../src/shared/theme/themeDom.ts', import.meta.url));
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const rootSourcePath = resolve(__dirname, '../app/root.tsx');
+const mainAppSourcePath = resolve(__dirname, '../src/app/workspace/MainApp.tsx');
+const themeDomSourcePath = resolve(__dirname, '../src/shared/theme/themeDom.ts');
 
 describe('MainApp backdrop contract', () => {
   it('uses the shared themeDom helpers and does not mount the wallpaper locally', () => {

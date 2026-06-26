@@ -210,7 +210,7 @@ describe("WorkspaceHeader — notifications", () => {
     const markup = renderToStaticMarkup(
       <WorkspaceHeader {...baseProps} unreadCount={0} />
     );
-    expect(markup).not.toContain("notifications-trigger");
+    expect(markup).not.toContain("bg-rose-500");
     // The button itself should still be there
     expect(markup).toContain("Notifications");
   });

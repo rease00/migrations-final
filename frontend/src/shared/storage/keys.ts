@@ -20,8 +20,6 @@ export const STORAGE_KEYS = {
   studioQueue: 'vf_studio_queue',
   studioSingleInflightGeneration: 'vf_studio_single_inflight_generation',
   studioSpeakerVcReferences: 'vf_studio_speaker_vc_references',
-  novelWorkspaceMeta: 'vf_novel_workspace_meta',
-  novelWorkspaceMigration: 'vf_novel_workspace_migration',
   regionHint: 'vf_region_hint',
   regionSource: 'vf_region_source',
   notifications: 'vf_notifications',

@@ -14,9 +14,9 @@ import type { UserProfile } from "@/types";
 
 /** Canonical consent text shown to users — must match server-side CONSENT_TEXT. */
 export const CONSENT_TEXT =
-  "I explicitly consent to V-Flow AI collecting, processing, and storing my voice biometric data for the purpose of voice cloning. I understand that my voice data may be retained for up to 30 days and can be withdrawn at any time. I acknowledge that I have the right to request deletion of all voice biometric data.";
+  "I explicitly consent to V-Flow AI collecting, processing, and storing my voice biometric data for the purpose of voice cloning. I confirm that I am 18 years of age or older. I understand that my voice data may be retained for up to 30 days and can be withdrawn at any time. I acknowledge that I have the right to request deletion of all voice biometric data. IMPORTANT: Voice cloning produces AI-generated synthetic speech (\"deepfake\"). I will NOT use cloned voices for impersonation, fraud, defamation, political manipulation, non-consensual likeness, or any deceptive purpose. Violations may result in immediate account termination and legal action.";
 
-export const CONSENT_TEXT_VERSION = "1.0";
+export const CONSENT_TEXT_VERSION = "1.1";
 
 // In-memory cache of server-confirmed consent status per user.
 // Voice biometric data must not be persisted client-side (BIPA/GDPR compliance).

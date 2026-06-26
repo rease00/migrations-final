@@ -23,12 +23,14 @@ import {
   createSupportMessage,
   bootstrapAccountProfile,
   upsertAccountProfile,
+  exportUserData,
 } from "../../src/server/account/service";
 
 export const loader = apiHandler(async (request, user, _params, ctx) => {
   if (!user) {
     return respondError("Unauthorized", 401, undefined, ErrorCode.AUTH_ERROR);
   }
+  const su = user as any;
 
   const url = new URL(request.url);
   const normalizedPath = url.pathname.replace(/\/$/, "");
@@ -40,38 +42,62 @@ export const loader = apiHandler(async (request, user, _params, ctx) => {
 
   // GET /api/v2/account/bootstrap
   if (!subPath || subPath === "bootstrap") {
-    const profile = await getAccountProfile(user, { autoBootstrap: true });
+    const profile = await getAccountProfile(su, { autoBootstrap: true });
     return respond(profile);
   }
 
   // GET /api/v2/account/profile
   if (subPath === "profile") {
-    const profile = await getAccountProfile(user);
+    const profile = await getAccountProfile(su);
     return respond(profile);
   }
 
   // GET /api/v2/account/entitlements
   if (subPath === "entitlements") {
-    const entitlements = await getAccountEntitlements(user);
+    const entitlements = await getAccountEntitlements(su);
     return respond(entitlements);
   }
 
   // GET /api/v2/account/notifications
   if (subPath === "notifications") {
-    const notifications = await listNotifications(user);
+    const notifications = await listNotifications(su);
     return respond(notifications);
+  }
+
+  // GET /api/v2/account/generation-history
+  if (subPath === "generation-history") {
+    const { readPersistedGenerationHistory } = await import("../../src/server/account/service");
+    const row = await readPersistedGenerationHistory(su.uid);
+    const generations = row && typeof row === 'object' && 'generations' in row
+      ? (row.generations as Array<Record<string, unknown>>)
+      : [];
+    return respond({ items: generations });
   }
 
   // GET /api/v2/account/notification-preferences
   if (subPath === "notification-preferences") {
-    const preferences = await getNotificationPreferences(user);
+    const preferences = await getNotificationPreferences(su);
     return respond(preferences);
   }
 
   // GET /api/v2/account/support/conversations/me
   if (subPath === "support/conversations/me") {
-    const conversations = await listSupportConversations(user);
+    const conversations = await listSupportConversations(su);
     return respond(conversations);
+  }
+
+  // GET /api/v2/account/export — GDPR Art. 20: Right to Data Portability
+  if (subPath === "export") {
+    const exportData = await exportUserData(su.uid);
+    const json = JSON.stringify(exportData, null, 2);
+    return new Response(json, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Disposition': `attachment; filename="vflow-data-export-${su.uid.slice(0, 8)}.json"`,
+        'Cache-Control': 'no-store',
+      },
+    });
   }
 
   return respondError("Not Found", 404, undefined, ErrorCode.NOT_FOUND);
@@ -81,6 +107,7 @@ export const action = apiHandler(async (request, user, _params, ctx) => {
   if (!user) {
     return respondError("Unauthorized", 401, undefined, ErrorCode.AUTH_ERROR);
   }
+  const su = user as any;
 
   const url = new URL(request.url);
   const normalizedPath = url.pathname.replace(/\/$/, "");
@@ -101,44 +128,44 @@ export const action = apiHandler(async (request, user, _params, ctx) => {
     const userRow = await queryRow<{ email: string | null }>(
       db,
       'SELECT email FROM "user" WHERE id = ?',
-      [user.uid],
+      [su.uid],
     );
-    const email = userRow?.email || user.email || undefined;
+    const email = userRow?.email || su.email || undefined;
 
     // Step 1: Clean up R2 files (non-transactional, outside the DB transaction)
     const env = ((ctx as any)?.env ?? {}) as Record<string, unknown>;
-    await deleteUserR2Files(env, user.uid);
+    await deleteUserR2Files(env, su.uid);
 
     // Step 2: Delete all user data from DB in a single transaction
-    await deleteUserAccount(db, user.uid, email);
+    await deleteUserAccount(db, su.uid, email);
 
     return respond({});
   }
 
   // POST /api/v2/account/profile/bootstrap
   if (subPath === "profile/bootstrap") {
-    const profile = await bootstrapAccountProfile(user);
+    const profile = await bootstrapAccountProfile(su);
     return respond({ profile });
   }
 
   // POST /api/v2/account/profile
   if (subPath === "profile") {
     const body = await parseJsonBody(request, ProfileUpdateSchema);
-    const profile = await upsertAccountProfile(user, body);
+    const profile = await upsertAccountProfile(su, body);
     return respond({ profile });
   }
 
   // POST /api/v2/account/notification-preferences
   if (subPath === "notification-preferences") {
     const body = await parseJsonBody(request, NotificationPreferencesSchema);
-    const preferences = await patchNotificationPreferences(user, body);
+    const preferences = await patchNotificationPreferences(su, body);
     return respond({ preferences });
   }
 
   // POST /api/v2/account/support/messages
   if (subPath === "support/messages") {
     const body = await parseJsonBody(request, SupportMessageSchema);
-    const result = await createSupportMessage(user, body);
+    const result = await createSupportMessage(su, body);
     return respond(result);
   }
 

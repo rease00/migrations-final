@@ -1,6 +1,4 @@
 /**
- * ⚠️ Stripe has been fully removed. Razorpay is the sole payment provider.
- *
  * Dunning Service — Subscription payment failure management
  *
  * Handles the dunning process when recurring payments fail.
@@ -111,27 +109,31 @@ export async function processDunning(
     });
 
     // Track the dunning record in billing_dunning_events
-    await db.execute({
-      sql: `INSERT INTO billing_dunning_events (uid, subscription_id, attempt_count, payload_json, created_at)
-      VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-      args: [
-        uid,
-        subscriptionId,
-        attemptCount,
-        JSON.stringify({
+    try {
+      await db.execute({
+        sql: `INSERT INTO billing_dunning_events (uid, subscription_id, attempt_count, payload_json, created_at)
+        VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+        args: [
           uid,
           subscriptionId,
-          invoiceId,
           attemptCount,
-          amountDue,
-          currency: event.currency || 'INR',
-          action: 'suspended',
-          razorpaySubscriptionId: razorpaySubscriptionId || null,
-          razorpayPaymentId: razorpayPaymentId || null,
-        }),
-        currentIso(),
-      ],
-    });
+          JSON.stringify({
+            uid,
+            subscriptionId,
+            invoiceId,
+            attemptCount,
+            amountDue,
+            currency: event.currency || 'INR',
+            action: 'suspended',
+            razorpaySubscriptionId: razorpaySubscriptionId || null,
+            razorpayPaymentId: razorpayPaymentId || null,
+          }),
+          currentIso(),
+        ],
+      });
+    } catch {
+      // billing_dunning_events table may not yet exist
+    }
 
     return { action: "suspended", detail: `Subscription suspended after ${attemptCount} failed attempts` };
   }
@@ -149,10 +151,11 @@ export async function processDunning(
   }
 
   // Track dunning attempt in billing_dunning_events
-  await db.execute({
-    sql: `INSERT INTO billing_dunning_events (uid, subscription_id, attempt_count, payload_json, created_at)
-    VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-    args: [
+  try {
+    await db.execute({
+      sql: `INSERT INTO billing_dunning_events (uid, subscription_id, attempt_count, payload_json, created_at)
+      VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+      args: [
       uid,
       subscriptionId,
       attemptCount,
@@ -171,6 +174,9 @@ export async function processDunning(
       currentIso(),
     ],
   });
+  } catch {
+    // billing_dunning_events table may not yet exist
+  }
 
   // Send dunning email
   const daysUntilNext = DUNNING_INTERVAL_DAYS * attemptCount;

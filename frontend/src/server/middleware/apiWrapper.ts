@@ -11,6 +11,7 @@ import { getTursoClient } from "@/shared/db/client";
 import { buildCorsHeaders } from "@/shared/corsOrigins";
 import { createLogger, generateRequestId } from "../observability/logger";
 import { respond, respondError, ErrorCode } from "./response";
+import { getRawEnv } from "../utils/env";
 import { RequestValidationError } from "../validation/requestSchemas";
 import { sanitizeError } from "@/shared/utils/sanitizeError";
 
@@ -145,6 +146,8 @@ const parseBypassUids = (raw: string | undefined): Set<string> => {
 export interface HandlerOptions {
   bypassAuth?: boolean;
   enforceTokenLimit?: boolean;
+  /** Rate-limit category key used by downstream middleware / testing. */
+  rateLimitType?: string;
   /** Max request body size in bytes. Defaults to 1 MB. Routes handling
    *  large uploads (e.g. audio) should override to 15 * 1024 * 1024. */
   maxBodyBytes?: number;
@@ -207,10 +210,13 @@ export function apiHandler(
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    // Pull env from the per-request context. React Router forwards whatever
-    // `functions/[[path]].ts` passes via the second arg of `handleRequest`.
+    // Pull env from the per-request context (RR7) or from the initialized
+    // env bindings (RR8). In RR8, the load context is a RouterContextProvider,
+    // not a plain object, so context.env is no longer available.
+    // getRawEnv() combines _env (set by initEnv in functions/[[path]].ts),
+    // __vfRuntimeBindings, and process.env into a single map.
     const env = ((context as { env?: Record<string, unknown> })?.env ??
-      {}) as Record<string, unknown>;
+      getRawEnv()) as Record<string, unknown>;
 
     // ── 1.5 Content-Type Validation ──
     const contentTypeError = validateContentType(request);

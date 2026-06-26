@@ -36,7 +36,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
 }
 
-export const meta: MetaFunction = ({ params, data }) => {
+export const meta: MetaFunction = ({ params, data }: any) => {
   const tab = params.tab;
   const title = tab === 'single-voice'
     ? 'Single Voice | V-Flow AI'
@@ -86,11 +86,6 @@ export default function LandingRoute() {
             operatingSystem: "Web",
             description: "AI-powered voice cloning and multi-speaker TTS platform",
             url: "https://v-flow-ai.com",
-            offers: {
-              "@type": "Offer",
-              price: "0",
-              priceCurrency: "USD",
-            },
             author: {
               "@type": "Organization",
               name: "V-Flow AI",

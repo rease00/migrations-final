@@ -24,11 +24,11 @@ function ensureSentryInitialized(): void {
   sentryInitialized = true;
   try {
     Sentry.init({
-      dsn: process.env.VITE_SENTRY_DSN || "",
+      dsn: process.env.SENTRY_DSN || process.env.VITE_SENTRY_DSN || "",
       environment: process.env.NODE_ENV || "production",
       serverName: "vflow-ssr",
       tracesSampleRate: 0.1,
-      enabled: !!process.env.VITE_SENTRY_DSN,
+      enabled: !!(process.env.SENTRY_DSN || process.env.VITE_SENTRY_DSN),
       integrations: [Sentry.consoleIntegration()],
       beforeSend(event) {
         // Strip PII from breadcrumbs and request data before sending
@@ -126,6 +126,8 @@ export default async function handleRequest(
   try {
     const url = new URL(request.url);
     const isPublicRoute = isPublicPath(url.pathname);
+    const isDev =
+      String(process.env.NODE_ENV) === "development" || !process.env.NODE_ENV;
 
     // ── Request-ID ─────────────────────────────────────────────────────
     // Generate a per-request trace identifier for log correlation.
@@ -138,8 +140,6 @@ export default async function handleRequest(
     // can be trusted via Content-Security-Policy without resorting to
     // 'unsafe-inline'.
     const nonce = generateNonce();
-    const isDev =
-      process.env.NODE_ENV === "development" || !process.env.NODE_ENV;
 
     // ── Security headers ───────────────────────────────────────────────
     // X-Content-Type-Options: prevent MIME-type sniffing
@@ -254,25 +254,13 @@ export default async function handleRequest(
     };
 
     // The root loader reads from `request.headers.get('Cookie')` directly,
-    // so we only need to inject the snapshot into the load context for
-    // anyone who prefers the synchronous access path. The cast is safe
-    // because RR's `EntryContext` always carries an `appContext` (the
-    // value the framework hands to loaders as the `context` argument).
-    const baseAppContext =
-      (routerContext as { appContext?: Record<string, unknown> }).appContext ??
-      {};
-    const extendedContext: EntryContext = {
-      ...(routerContext as unknown as Record<string, unknown>),
-      appContext: {
-        ...baseAppContext,
-        nonce,
-        csrfToken,
-        resolvedTheme: resolvedThemeSnapshot,
-      },
-    } as unknown as EntryContext;
-
+    // so no additional context injection is needed. The theme snapshot
+    // is parsed from the raw cookie header in the root loader.
+    // RR8: nonce is passed directly to ServerRouter as a prop and available
+    // to <Scripts> and <ScrollRestoration> via React context. Loaders no
+    // longer receive appContext; nonce is "" for loaders.
     const stream = await renderToReadableStream(
-      <ServerRouter context={extendedContext} url={request.url} />,
+      <ServerRouter context={routerContext} url={request.url} nonce={nonce} />,
       renderOptions,
     );
 
@@ -286,6 +274,19 @@ export default async function handleRequest(
   } catch (error) {
     console.error("[SSR] Unhandled error:", error);
     captureSentryException(error, { component: "ssr-entry" });
+    // Dev fallback: serve SPA shell for routes that can't SSR
+    const url = new URL(request.url);
+    if (process.env.NODE_ENV !== "production" && (url.pathname.startsWith("/app/") || url.pathname.startsWith("/auth/"))) {
+      try {
+        const fs = await import("node:fs");
+        const path = await import("node:path");
+        const indexPath = path.resolve(process.cwd(), "index.html");
+        if (fs.existsSync(indexPath)) {
+          responseHeaders.set("Content-Type", "text/html; charset=utf-8");
+          return new Response(fs.readFileSync(indexPath, "utf-8"), { status: 200, headers: responseHeaders });
+        }
+      } catch {}
+    }
     return new Response("Internal Server Error", { status: 500 });
   }
 }

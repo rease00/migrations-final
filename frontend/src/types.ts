@@ -255,7 +255,7 @@ export interface UserWalletStats {
 export interface UserStats {
   generationsUsed: number;
   isPremium: boolean;
-  planName: 'Free' | 'Launcher' | 'Starter' | 'Creator' | 'Pro' | 'Scale' | 'Plus' | 'Enterprise';
+  planName: 'Free' | 'Starter' | 'Creator' | 'Pro' | 'Scale' | 'Plus' | 'Enterprise';
   lastResetDate?: string | undefined;
   billingCountry?: string | undefined;
   vfUsage: VfUsageStats;

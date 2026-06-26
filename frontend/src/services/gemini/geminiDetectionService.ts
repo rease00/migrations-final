@@ -159,7 +159,7 @@ export const fetchRemoteSpeakers = async (backendUrl: string): Promise<RemoteSpe
     
     if (!res.ok) throw new Error(`Status ${res.status}`);
     
-    const data = await res.json();
+    const data = await res.json() as any;
     
     if (Array.isArray(data)) {
       if (data.length === 0) return [];

@@ -1,7 +1,122 @@
 # V-Flow AI — Architecture
 
-> **Last updated:** 2026-06-15  
-> **Status:** Post-consolidation — single Cloudflare Pages project
+> **Last updated:** 2026-06-23  
+> **Status:** Phase 5 — documentation & launch preparation complete
+
+---
+
+## Stack Versions
+
+| Category | Package | Version |
+|----------|---------|---------|
+| **Runtime** | Node.js | `>=22.22.0` |
+| | Cloudflare Pages + Workers | `wrangler ^4.95.0` |
+| **Frontend** | React | `^19.2.7` |
+| | React Router | `^8.0.1` |
+| | Vite | `^7.3.5` |
+| | TypeScript | `5.8.3` |
+| | Tailwind CSS | `4.0.9` |
+| | Zustand | `^5.0.12` |
+| **Backend** | Turso (libsql) | `^0.17.3` — primary database |
+| | D1 | Edge cache (webhook dedup, rate limits, feature flags) |
+| | R2 | Object storage (5 buckets) |
+| | KV | Hot reads cache |
+| | Queues | TTS job processing |
+| | Durable Objects | Real-time TTS progress streaming |
+| | better-auth | `^1.6.11` — Google OAuth + Email |
+| | Razorpay | Payments & subscriptions |
+| **AI** | Google Vertex AI (Gemini TTS) | Multi-region (Americas, Europe, Asia) |
+
+---
+
+## Architecture at a Glance
+
+```mermaid
+graph TD
+    subgraph Edge[Cloudflare Edge — 330 Locations]
+        CDN[CDN Cache]
+        WAF[WAF + Rate Limiting]
+    end
+
+    User([Browser]) --> Edge
+    Edge --> PF[Pages Functions<br/>functions/[[path]].ts]
+
+    PF --> ROUTER{Path prefix?}
+    ROUTER -->|/app/* (except login)| SPA[Serve static index.html<br/>zero Worker CPU]
+    ROUTER -->|/app/login, /landing, /billing, /legal, /| SSR[React Router SSR<br/>Stream via entry.server.tsx]
+    ROUTER -->|/api/*| API[API Handlers]
+
+    API --> AUTH[better-auth]
+    API --> TTS_CREATE[Queue TTS job]
+    API --> BILLING[Razorpay]
+
+    SSR --> KV_CACHE[KV Cache<br/>sitemap, robots, public data]
+    SSR --> TURSO[(Turso DB<br/>Source of truth)]
+
+    subgraph Storage[Data Layer]
+        TURSO[(Turso / libSQL<br/>Edge-distributed SQLite)]
+        D1[(D1 Edge Cache<br/>Webhook dedup, rate limits)]
+        KV[(KV Hot Cache)]
+        R2[(R2 Object Storage<br/>5 buckets)]
+    end
+
+    subgraph Async[Async Processing]
+        QUEUE[vf-tts-jobs Queue]
+        QUEUE -->|Consumer| TTS_WORKER[tts-consumer.ts]
+        TTS_WORKER --> VERTEX[Vertex AI Gemini TTS]
+        TTS_WORKER --> R2
+        TTS_WORKER --> TURSO
+        TTS_WORKER -->|Max 2 retries| DLQ[vf-tts-jobs-dlq]
+    end
+
+    subgraph RealTime[Real-Time]
+        DO[TTS Progress DO<br/>Durable Object]
+        DO -.->|WebSocket| User
+        TTS_WORKER -->|POST /progress| DO
+    end
+
+    ROUTER -->|OPTIONS| CORS[204 No Content<br/>Short-circuit]
+    CORS --> User
+    SPA --> User
+    SSR --> User
+    API --> User
+
+    style SPA fill:#2d6a4f,color:#fff
+    style SSR fill:#1b4332,color:#fff
+    style API fill:#0b525b,color:#fff
+    style QUEUE fill:#7b2cbf,color:#fff
+    style DO fill:#e8590c,color:#fff
+```
+
+---
+
+## Durable Objects
+
+### TTS Progress DO (`src/server/do/TtsProgressDo.ts`)
+
+Provides **real-time progress updates** for TTS jobs via **WebSocket connections**. Each DO instance is scoped to a single `userId` — all jobs for that user broadcast through the same DO.
+
+| Property | Value |
+|----------|-------|
+| **Class** | `TtsProgressDo extends DurableObject` |
+| **Scope** | 1 DO per `userId` |
+| **Transport** | WebSocket (wss upgrade) |
+| **Max sessions** | 5 per DO (rate-limited) |
+| **Persistence** | Ephemeral — Turso is source of truth |
+| **Fallback** | Non-blocking — app works without DO |
+
+**Key design decisions:**
+- **Turso remains the source of truth** for job state — DO is ephemeral and can be recreated at any time.
+- **DO lives only as long** as active WebSocket connections exist. When all clients disconnect, the DO is garbage-collected.
+- **Max 5 concurrent sessions** per DO prevents resource exhaustion.
+- **Non-blocking**: if the DO is unavailable (e.g., after a deploy), the app degrades gracefully — clients poll Turso as fallback.
+
+**Endpoints:**
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/` or `/health` | Health check, session count |
+| `WS` | `/?userId=&jobId=` | WebSocket upgrade for progress events |
+| `POST` | `/progress` | Update job progress (called by tts-consumer) |
 
 ---
 

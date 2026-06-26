@@ -1,0 +1,129 @@
+
+> v-flow-ai-studio@0.0.0 typecheck
+> cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 tsc --noEmit --project tsconfig.vite.json
+
+app/entry.server.tsx(130,7): error TS2367: This comparison appears to be unintentional because the types '"production"' and '"development"' have no overlap.
+app/entry.worker.ts(99,5): error TS2367: This comparison appears to be unintentional because the types '"production"' and '"test"' have no overlap.
+app/entry.worker.ts(349,9): error TS2353: Object literal may only specify known properties, and 'env' does not exist in type 'RouterContextProvider'.
+app/routes/account.tsx(5,28): error TS2307: Cannot find module './+types/account' or its corresponding type declarations.
+app/routes/api.auth.ts(88,31): error TS2339: Property 'email' does not exist on type '{}'.
+app/routes/api.auth.ts(91,34): error TS2339: Property 'password' does not exist on type '{}'.
+app/routes/api.auth.ts(295,12): error TS18046: 'data' is of type 'unknown'.
+app/routes/api.v2.account.ts(43,45): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(49,45): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(55,55): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(61,51): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(67,13): error TS2339: Property 'readPersistedGenerationHistory' does not exist on type 'typeof import("C:/Users/rease/Desktop/vflowai/frontend/src/server/account/service")'.
+app/routes/api.v2.account.ts(77,58): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(83,58): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(130,51): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(137,48): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(144,60): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(151,47): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.admin.ts(445,23): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type 'Readonly<Record<PlanKey, PlanConfig>>'.
+  No index signature with a parameter of type 'string' was found on type 'Readonly<Record<PlanKey, PlanConfig>>'.
+app/routes/api.v2.admin.ts(595,63): error TS2339: Property 'earlyAccess' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(598,30): error TS2339: Property 'maxCharsPerGeneration' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(602,57): error TS2339: Property 'paidVfBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(603,54): error TS2339: Property 'vffBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(604,57): error TS2339: Property 'vcFreeBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(605,60): error TS2339: Property 'vcGrantedBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(606,57): error TS2339: Property 'vcPaidBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(608,30): error TS2339: Property 'vcSpendableBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(612,58): error TS2339: Property 'vfUsed' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(613,62): error TS2339: Property 'generationUsed' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(963,36): error TS2345: Argument of type '{ uid: string; payload_json: string; }' is not assignable to parameter of type '{ payloadJson: string; }'.
+  Property 'payloadJson' is missing in type '{ uid: string; payload_json: string; }' but required in type '{ payloadJson: string; }'.
+app/routes/api.v2.admin.ts(974,9): error TS2345: Argument of type '{ payloadJson: string; } | null' is not assignable to parameter of type '{ payload_json: string; } | null | undefined'.
+  Property 'payload_json' is missing in type '{ payloadJson: string; }' but required in type '{ payload_json: string; }'.
+app/routes/api.v2.admin.ts(1229,50): error TS2339: Property 'paidVfBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(1232,50): error TS2339: Property 'vffBalance' does not exist on type '{}'.
+app/routes/api.v2.ops.frontendErrors.ts(17,35): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'LogContext | undefined'.
+app/routes/api.v2.tts.ts(595,13): error TS2454: Variable 'audioContent' is used before being assigned.
+app/routes/api.v2.tts.ts(596,13): error TS2454: Variable 'contentType' is used before being assigned.
+app/routes/api.v2.tts.ts(609,13): error TS2454: Variable 'audioContent' is used before being assigned.
+app/routes/api.v2.tts.ts(610,13): error TS2454: Variable 'contentType' is used before being assigned.
+app/routes/api.v2.tts.ts(623,39): error TS2454: Variable 'audioContent' is used before being assigned.
+app/routes/api.v2.tts.ts(624,24): error TS2454: Variable 'contentType' is used before being assigned.
+app/routes/api.v2.tts.ts(626,31): error TS2454: Variable 'contentType' is used before being assigned.
+app/routes/api.v2.voiceClone.ts(161,20): error TS2352: Conversion of type 'Row[]' to type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }[]' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Row' is missing the following properties from type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }': id, owner_uid, payload_json, created_at, updated_at
+app/routes/api.v2.voiceClone.ts(203,31): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(stmt: InStatement): Promise<ResultSet>', gave the following error.
+    Type 'unknown[]' is not assignable to type 'InArgs | undefined'.
+      Type 'unknown[]' is not assignable to type 'InValue[]'.
+        Type 'unknown' is not assignable to type 'InValue'.
+  Overload 2 of 2, '(sql: string, args?: InArgs | undefined): Promise<ResultSet>', gave the following error.
+    Argument of type '{ sql: string; args: unknown[]; }' is not assignable to parameter of type 'string'.
+app/routes/api.v2.voiceClone.ts(204,20): error TS2352: Conversion of type 'Row[]' to type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }[]' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Row' is missing the following properties from type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }': id, owner_uid, payload_json, created_at, updated_at
+app/routes/billing.tsx(6,28): error TS2307: Cannot find module './+types/billing' or its corresponding type declarations.
+app/routes/helpers/receiptView.ts(14,56): error TS2307: Cannot find module '../../helpers/billingHelpers' or its corresponding type declarations.
+app/routes/landing.tsx(39,46): error TS2339: Property 'data' does not exist on type 'MetaArgs<unknown, Record<string, unknown>>'.
+app/routes/layouts/app-shell-layout.tsx(20,28): error TS2307: Cannot find module './+types/layouts/app-shell-layout' or its corresponding type declarations.
+app/routes/layouts/auth-guard.tsx(8,28): error TS2307: Cannot find module './+types/layouts/auth-guard' or its corresponding type declarations.
+app/routes/legacy-redirect.tsx(6,28): error TS2307: Cannot find module './+types/legacy-redirect' or its corresponding type declarations.
+app/routes/legal.tsx(7,28): error TS2307: Cannot find module './+types/legal' or its corresponding type declarations.
+app/routes/login.tsx(4,28): error TS2307: Cannot find module './+types/login' or its corresponding type declarations.
+app/routes/offline.tsx(4,28): error TS2307: Cannot find module './+types/offline' or its corresponding type declarations.
+app/routes/onboarding.tsx(4,28): error TS2307: Cannot find module './+types/onboarding' or its corresponding type declarations.
+app/routes/profile.tsx(4,28): error TS2307: Cannot find module './+types/profile' or its corresponding type declarations.
+app/routes/user-id-setup.tsx(4,28): error TS2307: Cannot find module './+types/user-id-setup' or its corresponding type declarations.
+app/routes/workspace-admin.tsx(5,28): error TS2307: Cannot find module './+types/workspace-admin' or its corresponding type declarations.
+app/routes/workspace-billing.tsx(5,28): error TS2307: Cannot find module './+types/workspace-billing' or its corresponding type declarations.
+app/routes/workspace-catchall.tsx(4,28): error TS2307: Cannot find module './+types/workspace-catchall' or its corresponding type declarations.
+app/routes/workspace-runs.tsx(5,28): error TS2307: Cannot find module './+types/workspace-runs' or its corresponding type declarations.
+app/routes/workspace-settings.tsx(5,28): error TS2307: Cannot find module './+types/workspace-settings' or its corresponding type declarations.
+app/routes/workspace-studio.tsx(5,28): error TS2307: Cannot find module './+types/workspace-studio' or its corresponding type declarations.
+app/routes/workspace-voices.tsx(5,28): error TS2307: Cannot find module './+types/workspace-voices' or its corresponding type declarations.
+src/components/DevCanonicalHostRedirect.tsx(8,9): error TS2367: This comparison appears to be unintentional because the types '"production"' and '"development"' have no overlap.
+src/features/auth/stores/resetAllStores.ts(17,10): error TS2724: '"@/features/studio/v2/studioStore"' has no exported member named 'useStudioV2Store'. Did you mean 'useStudioStore'?
+src/features/billing/surface/BillingSurface.tsx(303,34): error TS2367: This comparison appears to be unintentional because the types 'BillingSurfaceMode' and '"workspace"' have no overlap.
+src/features/billing/surface/BillingSurface.tsx(906,18): error TS2367: This comparison appears to be unintentional because the types 'BillingSurfaceMode' and '"workspace"' have no overlap.
+src/features/characters/stores/useCharacterStore.ts(398,44): error TS2339: Property 'characters' does not exist on type '{}'.
+src/features/characters/stores/useCharacterStore.ts(399,19): error TS2339: Property 'characters' does not exist on type '{}'.
+src/features/landing/components/DeepfakeFooterTool.tsx(46,34): error TS18046: 'data' is of type 'unknown'.
+src/features/landing/components/DeepfakeFooterTool.tsx(47,40): error TS18046: 'data' is of type 'unknown'.
+src/features/landing/components/DeepfakeFooterTool.tsx(47,54): error TS18046: 'data' is of type 'unknown'.
+src/features/landing/components/DeepfakeFooterTool.tsx(50,17): error TS18046: 'data' is of type 'unknown'.
+src/features/landing/components/DeepfakeFooterTool.tsx(52,37): error TS18046: 'data' is of type 'unknown'.
+src/features/landing/components/DeepfakeFooterTool.tsx(55,33): error TS18046: 'data' is of type 'unknown'.
+src/features/workspace/ui/MobileBottomNav.tsx(29,13): error TS2339: Property 'PROFILE' does not exist on type 'typeof WorkspaceTab'.
+src/server/admin/financeProviders.ts(251,34): error TS2345: Argument of type 'GoogleServiceAccount | null' is not assignable to parameter of type 'GoogleServiceAccount | undefined'.
+  Type 'null' is not assignable to type 'GoogleServiceAccount | undefined'.
+src/server/admin/financeProviders.ts(279,10): error TS18047: 'credentials' is possibly 'null'.
+src/server/admin/financeProviders.ts(688,39): error TS2345: Argument of type '"razorpay"' is not assignable to parameter of type '"modal" | "gcp"'.
+src/server/admin/financeProviders.ts(858,39): error TS2345: Argument of type '"razorpay"' is not assignable to parameter of type '"modal" | "gcp"'.
+src/server/studio/service.ts(781,37): error TS2554: Expected 0 arguments, but got 1.
+src/server/studio/service.ts(916,47): error TS2554: Expected 0 arguments, but got 1.
+src/server/vertex/regionRouter.ts(433,36): error TS2345: Argument of type 'VertexAiMetrics' is not assignable to parameter of type 'LogContext'.
+  Index signature for type 'string' is missing in type 'VertexAiMetrics'.
+src/server/vertexTextService.ts(9,95): error TS2307: Cannot find module './vertex/googleCredentials' or its corresponding type declarations.
+src/server/vertexTextService.ts(91,3): error TS2322: Type 'GeminiGenerateResult' is not assignable to type 'string'.
+src/server/vertexTextService.ts(118,3): error TS2322: Type 'GeminiGenerateResult' is not assignable to type 'string'.
+src/server/voiceClone/consentService.ts(273,7): error TS2322: Type '"consent_withdrawn"' is not assignable to type '"auto_suspended" | "auto_unsuspended" | "password_changed" | "email_changed" | "account_deleted"'.
+src/server/voiceClone/service.ts(505,5): error TS2353: Object literal may only specify known properties, and 'lastUpdated' does not exist in type 'VoiceCloneJobStatusResponse'.
+src/server/workers/dlq-consumer.ts(201,33): error TS2345: Argument of type 'DlqMetrics' is not assignable to parameter of type 'LogContext'.
+  Index signature for type 'string' is missing in type 'DlqMetrics'.
+src/services/gemini/geminiDetectionService.ts(169,14): error TS18046: 'data' is of type 'unknown'.
+src/services/gemini/geminiDetectionService.ts(169,45): error TS18046: 'data' is of type 'unknown'.
+src/services/gemini/geminiDetectionService.ts(170,24): error TS18046: 'data' is of type 'unknown'.
+src/services/gemini/geminiGenerationService.ts(214,32): error TS2339: Property 'text' does not exist on type '{}'.
+src/services/gemini/geminiGenerationService.ts(254,34): error TS2339: Property 'choices' does not exist on type '{}'.
+npm error Lifecycle script `typecheck` failed with error:
+npm error code 2
+npm error path C:\Users\rease\Desktop\vflowai\frontend
+npm error workspace v-flow-ai-studio@0.0.0
+npm error location C:\Users\rease\Desktop\vflowai\frontend
+npm error command failed
+npm error command C:\Windows\system32\cmd.exe /d /s /c cross-env NODE_OPTIONS=--max-old-space-size=8192 --max-semi-space-size=128 UV_THREADPOOL_SIZE=16 tsc --noEmit --project tsconfig.vite.json

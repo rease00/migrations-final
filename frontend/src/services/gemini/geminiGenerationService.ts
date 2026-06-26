@@ -205,7 +205,7 @@ async function callGeminiRuntimeText(
     }),
   }, { requireAuth: true });
 
-  const payload = await response.json().catch(() => null);
+  const payload = await response.json().catch(() => null) as { text?: string } | null;
   if (!response.ok) {
     const detail = parseRuntimeErrorDetail(payload, response.status, response.statusText);
     throw new Error(`Gemini runtime text request failed: ${detail}`);
@@ -250,7 +250,7 @@ async function callPerplexityChat(messages: ChatMessage[], apiKey: string): Prom
       throw new Error(`Perplexity API Error: ${response.status} - ${err}`);
     }
 
-    const data = await response.json();
+    const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
     const content = String(data?.choices?.[0]?.message?.content || '').trim();
     if (!content) {
       throw new Error('Perplexity returned an empty response.');

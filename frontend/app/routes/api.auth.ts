@@ -3,7 +3,10 @@ import { getTursoClient } from "@/shared/db/client";
 import { queryRow } from "@/shared/db/queries";
 import { auth } from "../../src/server/auth/better-auth";
 import { respondError } from "../../src/server/middleware/response";
+import { createLogger } from "../../src/server/observability/logger";
 import { getEnv } from "../../src/server/utils/env";
+
+const authLog = createLogger("api.auth");
 
 const USER_PROFILE_CACHE = {
   "Cache-Control": "private, max-age=30, s-maxage=0",
@@ -62,7 +65,8 @@ const handleMe = async (request: Request) => {
 };
 
 // ─── Minimal Password Strength Validation ───────────────────────────
-const MIN_PASSWORD_LENGTH = 12;
+const MIN_PASSWORD_LENGTH =
+  getEnv("NODE_ENV") === "production" ? 12 : 8;
 
 const validatePassword = (password: string): string | null => {
   if (!password || password.length < MIN_PASSWORD_LENGTH) {
@@ -79,7 +83,7 @@ const handleSignInIntercept = async (request: Request) => {
     if (!isDev) return;
 
     const cloned = request.clone();
-    const body = await cloned.json().catch(() => null);
+    const body = await cloned.json().catch(() => null) as Record<string, unknown> | null;
     if (!body) return;
 
     const email = String(body.email || "")
@@ -92,9 +96,7 @@ const handleSignInIntercept = async (request: Request) => {
       // Validate password strength before any DB or better-auth call
       const passwordError = validatePassword(password);
       if (passwordError) {
-        console.warn(
-          `[SignIn] Password validation failed for ${email}: ${passwordError}`,
-        );
+        authLog.warn("password_validation_failed", { email, passwordError });
         // Don't block — better-auth will handle validation. Just log the warning.
       }
       const db = getTursoClient();
@@ -149,10 +151,7 @@ const handleSignInIntercept = async (request: Request) => {
             },
           })
           .catch((signUpError: any) => {
-            console.warn(
-              "[Better Auth Interceptor] Sign up call failed:",
-              signUpError.message || signUpError,
-            );
+            authLog.warn("sign_up_call_failed", { error: signUpError?.message || String(signUpError) });
             return null;
           });
 
@@ -201,7 +200,7 @@ const handleSignInIntercept = async (request: Request) => {
       }
     }
   } catch (err) {
-    console.error("[Better Auth Interceptor Error]", err);
+    authLog.error("better_auth_interceptor_error", { error: String(err) });
   }
 };
 
@@ -279,9 +278,7 @@ async function verifyTurnstileToken(token: string): Promise<boolean> {
   if (!secretKey) {
     // 🔴 CRITICAL: Fail CLOSED, not open. Without Turnstile, there's no bot protection.
     // In dev, set TURNSTILE_SECRET_KEY=1 in your env to bypass.
-    console.error(
-      "[Turnstile] TURNSTILE_SECRET_KEY not configured — blocking request",
-    );
+    authLog.error("turnstile_secret_missing", { message: "TURNSTILE_SECRET_KEY not configured — blocking request" });
     return false;
   }
   try {
@@ -295,10 +292,10 @@ async function verifyTurnstileToken(token: string): Promise<boolean> {
         body: formData,
       },
     );
-    const data = await res.json();
+    const data = await res.json() as { success: boolean };
     return data.success === true;
   } catch (err) {
-    console.error("[Turnstile] Verification request failed:", err);
+    authLog.error("turnstile_verification_failed", { error: String(err) });
     return false;
   }
 }

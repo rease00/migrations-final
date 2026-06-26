@@ -38,9 +38,9 @@ const softwareStructuredData = {
   },
   offers: {
     '@type': 'Offer',
-    price: '139',
+    price: '0',
     priceCurrency: 'INR',
-    description: 'Launcher plan — 50K VF Credits (one-time)',
+    description: 'Free tier available — 1,000 VF signup bonus. Paid plans start at ₹249/mo.',
   },
 };
 
@@ -85,7 +85,7 @@ const faqStructuredData = {
       name: 'Is there a free tier?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Pricing plans start at ₹139 with the Launcher pack. Token top-up packs are also available if you need more without committing to a larger plan.',
+        text: 'Yes — every new account gets 1,000 VF free on signup. Paid subscription plans start at ₹249/mo for Starter (first month) with 75K VF credits. Token top-up packs from ₹49 are also available.',
       },
     },
     {

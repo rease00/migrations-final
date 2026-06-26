@@ -1,8 +1,8 @@
 /**
- * Email Service — Resend API Wrapper
+ * Email Service — Gmail API Wrapper
  *
- * Sends transactional emails via Resend (resend.com).
- * Works in Cloudflare Workers, Node.js, and edge runtimes.
+ * Sends transactional emails via the Gmail API using a Google Cloud
+ * service account with domain-wide delegation (free with Google Workspace).
  *
  * Usage:
  *   const result = await sendEmail({
@@ -17,25 +17,24 @@
  * returned gracefully.
  *
  * Environment variables:
- *   RESEND_API_KEY      — Required. Get from https://resend.com/api-keys
- *   EMAIL_FROM          — "From" address (default: noreply@v-flow-ai.com)
- *   EMAIL_FROM_NAME     — Display name (default: V-Flow AI)
- *   EMAIL_REPLY_TO      — Reply-to address
- *   EMAIL_ADMIN         — Admin alert recipient (your inbox)
- *   EMAIL_ENABLED       — Set to "false" to disable (default: true)
- *   EMAIL_DRY_RUN       — Set to "true" to log without sending
+ *   EMAIL_FROM              — "From" address (default: noreply@v-flow-ai.com)
+ *   EMAIL_FROM_NAME         — Display name (default: V-Flow AI)
+ *   EMAIL_REPLY_TO          — Reply-to address
+ *   EMAIL_ADMIN             — Admin alert recipient (your inbox)
+ *   EMAIL_ENABLED           — Set to "false" to disable (default: true)
+ *   EMAIL_DRY_RUN           — Set to "true" to log without sending
+ *   GOOGLE_SERVICE_ACCOUNT_EMAIL       — Required for Gmail API
+ *   GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY — Required for Gmail API
  */
 
 import type { EmailPayload, EmailResult } from './types';
-import { getEmailConfig, buildFromHeader } from './config';
+import { getEmailConfig } from './config';
 import { createLogger } from '../observability/logger';
 
 const log = createLogger('email.service');
-const RESEND_API_URL = 'https://api.resend.com/emails';
-const EMAIL_MAX_RETRIES = 2;
 
 /**
- * Send a single email via Resend API with retry support.
+ * Send a single email via Gmail API.
  * Returns a result object with success status and error details.
  * Never throws — always returns a result.
  */
@@ -57,87 +56,9 @@ export async function sendEmail(
     return { success: true, id: 'dry_run', category: payload.category, to: payload.to };
   }
 
-  // If no Resend key, fall back to Gmail API (free — uses Google Workspace)
-  if (!config.resendApiKey) {
-    const { sendViaGmail } = await import('./gmail');
-    return sendViaGmail(payload);
-  }
-
-  // Attempt with retries
-  let lastError: string | undefined;
-  for (let attempt = 1; attempt <= EMAIL_MAX_RETRIES; attempt++) {
-    try {
-      const response = await fetch(RESEND_API_URL, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${config.resendApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: buildFromHeader(config),
-          to: [payload.to],
-          reply_to: config.replyTo,
-          subject: payload.subject,
-          html: payload.html,
-          text: payload.text || undefined,
-          tags: [
-            { name: 'category', value: payload.category },
-            ...(payload.uid ? [{ name: 'uid', value: payload.uid }] : []),
-          ],
-        }),
-      });
-
-      const body = await response.json().catch(() => ({})) as { id?: string; error?: string; message?: string };
-      const errorMsg = (body as Record<string, unknown>)?.error || (body as Record<string, unknown>)?.message || '';
-
-      if (!response.ok) {
-        lastError = `Resend API error (${response.status}): ${errorMsg}`;
-        log.warn('email_failed_attempt', {
-          category: payload.category,
-          to: payload.to,
-          attempt,
-          maxRetries: EMAIL_MAX_RETRIES,
-          error: lastError,
-        });
-        if (attempt < EMAIL_MAX_RETRIES) {
-          // Brief delay before retry
-          await new Promise((r) => setTimeout(r, 500 * attempt));
-        }
-        continue;
-      }
-
-      log.info('email_sent', {
-        category: payload.category,
-        to: payload.to,
-        emailId: body.id || 'unknown',
-      });
-      return {
-        success: true,
-        id: body.id,
-        category: payload.category,
-        to: payload.to,
-      };
-    } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err);
-      log.warn('email_failed_attempt', {
-        category: payload.category,
-        to: payload.to,
-        attempt,
-        maxRetries: EMAIL_MAX_RETRIES,
-        error: lastError,
-      });
-      if (attempt < EMAIL_MAX_RETRIES) {
-        await new Promise((r) => setTimeout(r, 500 * attempt));
-      }
-    }
-  }
-
-  log.error('email_failed_exhausted', {
-    category: payload.category,
-    to: payload.to,
-    error: lastError,
-  });
-  return { success: false, error: lastError || 'Unknown email error', category: payload.category, to: payload.to };
+  // Send via Gmail API (free — uses Google Workspace service account)
+  const { sendViaGmail } = await import('./gmail');
+  return sendViaGmail(payload);
 }
 
 /**

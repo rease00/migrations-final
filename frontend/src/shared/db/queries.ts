@@ -36,7 +36,7 @@ export async function execute(
 }
 
 export async function transaction<T>(db: Db, fn: () => Promise<T>): Promise<T> {
-  await db.execute('BEGIN');
+  await db.execute('BEGIN IMMEDIATE');
   try {
     const result = await fn();
     await db.execute('COMMIT');

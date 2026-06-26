@@ -1,0 +1,71 @@
+﻿app/routes/api.v2.account.ts(42,45): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(48,45): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(54,55): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(60,51): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(66,58): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(72,58): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(119,51): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(126,48): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(133,60): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.account.ts(140,47): error TS2345: Argument of type 'ApiUserContext' is not assignable to parameter of type 'ServerAuthedUserContext'.
+  Type 'ApiUserContext' is missing the following properties from type 'ServerAuthedUserContext': decodedToken, userRef, userData, userExists
+app/routes/api.v2.admin.ts(10,10): error TS2300: Duplicate identifier 'SUBSCRIPTION_PLANS'.
+app/routes/api.v2.admin.ts(151,3): error TS2300: Duplicate identifier 'SUBSCRIPTION_PLANS'.
+app/routes/api.v2.admin.ts(420,23): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type 'Readonly<Record<PlanKey, PlanConfig>>'.
+  No index signature with a parameter of type 'string' was found on type 'Readonly<Record<PlanKey, PlanConfig>>'.
+app/routes/api.v2.admin.ts(570,63): error TS2339: Property 'earlyAccess' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(573,30): error TS2339: Property 'maxCharsPerGeneration' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(577,57): error TS2339: Property 'paidVfBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(578,54): error TS2339: Property 'vffBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(579,57): error TS2339: Property 'vcFreeBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(580,60): error TS2339: Property 'vcGrantedBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(581,57): error TS2339: Property 'vcPaidBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(583,30): error TS2339: Property 'vcSpendableBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(587,58): error TS2339: Property 'vfUsed' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(588,62): error TS2339: Property 'generationUsed' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(941,36): error TS2345: Argument of type '{ uid: string; payload_json: string; }' is not assignable to parameter of type '{ payloadJson: string; }'.
+  Property 'payloadJson' is missing in type '{ uid: string; payload_json: string; }' but required in type '{ payloadJson: string; }'.
+app/routes/api.v2.admin.ts(952,9): error TS2345: Argument of type '{ payloadJson: string; } | null' is not assignable to parameter of type '{ payload_json: string; } | null | undefined'.
+  Property 'payload_json' is missing in type '{ payloadJson: string; }' but required in type '{ payload_json: string; }'.
+app/routes/api.v2.admin.ts(1207,50): error TS2339: Property 'paidVfBalance' does not exist on type '{}'.
+app/routes/api.v2.admin.ts(1210,50): error TS2339: Property 'vffBalance' does not exist on type '{}'.
+app/routes/api.v2.billing.ts(271,11): error TS2345: Argument of type '{ waitUntil: (promise: Promise<unknown>) => void; passThroughOnException: () => void; } | undefined' is not assignable to parameter of type '{ waitUntil?: ((p: Promise<unknown>) => void) | undefined; }'.
+  Type 'undefined' is not assignable to type '{ waitUntil?: ((p: Promise<unknown>) => void) | undefined; }'.
+app/routes/api.v2.bootstrap.ts(306,5): error TS2322: Type '"bootstrap"' is not assignable to type '"admin" | "auth" | "api" | "public" | "tts" | "voiceClone" | undefined'.
+app/routes/api.v2.voiceClone.ts(157,20): error TS2352: Conversion of type 'Row[]' to type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }[]' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Row' is missing the following properties from type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }': id, owner_uid, payload_json, created_at, updated_at
+app/routes/api.v2.voiceClone.ts(199,31): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(stmt: InStatement): Promise<ResultSet>', gave the following error.
+    Type 'unknown[]' is not assignable to type 'InArgs | undefined'.
+      Type 'unknown[]' is not assignable to type 'InValue[]'.
+        Type 'unknown' is not assignable to type 'InValue'.
+  Overload 2 of 2, '(sql: string, args?: InArgs | undefined): Promise<ResultSet>', gave the following error.
+    Argument of type '{ sql: string; args: unknown[]; }' is not assignable to parameter of type 'string'.
+app/routes/api.v2.voiceClone.ts(200,20): error TS2352: Conversion of type 'Row[]' to type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }[]' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Row' is missing the following properties from type '{ id: string; owner_uid: string; payload_json: string; created_at: string; updated_at: string; }': id, owner_uid, payload_json, created_at, updated_at
+app/routes/helpers/billingWebhook.ts(416,39): error TS2322: Type '"paid"' is not assignable to type '"completed" | "failed" | "pending" | "refunded"'.
+src/contexts/UserDataContext.tsx(3,8): error TS1192: Module '"C:/Users/rease/Desktop/vflowai/frontend/src/types"' has no default export.
+src/features/admin/pages/AdminOpsPage.tsx(52,8): error TS1192: Module '"C:/Users/rease/Desktop/vflowai/frontend/src/features/admin/model/loadPlan"' has no default export.
+src/features/legal/SubProcessorsTable.tsx(2,10): error TS2305: Module '"./legalContent"' has no exported member 'SUB_PROCESSORS'.
+src/features/legal/SubProcessorsTable.tsx(17,32): error TS7006: Parameter 'processor' implicitly has an 'any' type.
+src/server/admin/financeProviders.ts(250,34): error TS2345: Argument of type 'GoogleServiceAccount | null' is not assignable to parameter of type 'GoogleServiceAccount | undefined'.
+  Type 'null' is not assignable to type 'GoogleServiceAccount | undefined'.
+src/server/admin/financeProviders.ts(278,10): error TS18047: 'credentials' is possibly 'null'.
+src/server/admin/financeProviders.ts(526,12): error TS2304: Cannot find name 'safeJsonParse'.
+src/server/admin/financeProviders.ts(687,39): error TS2345: Argument of type '"razorpay"' is not assignable to parameter of type '"modal" | "gcp"'.
+src/server/admin/financeProviders.ts(857,39): error TS2345: Argument of type '"razorpay"' is not assignable to parameter of type '"modal" | "gcp"'.
+src/server/studio/service.ts(785,37): error TS2554: Expected 0 arguments, but got 1.
+src/server/studio/service.ts(920,47): error TS2554: Expected 0 arguments, but got 1.
+src/server/voiceClone/consentService.ts(258,7): error TS2322: Type '"consent_withdrawn"' is not assignable to type '"auto_suspended" | "auto_unsuspended" | "password_changed" | "email_changed" | "account_deleted"'.
+src/server/voiceClone/service.ts(502,5): error TS2353: Object literal may only specify known properties, and 'lastUpdated' does not exist in type 'VoiceCloneJobStatusResponse'.
+src/shared/db/client.ts(4,50): error TS2305: Module '"@libsql/client/web"' has no exported member 'type'.
+src/shared/workspace/mainAppHelpers.ts(3,8): error TS1192: Module '"C:/Users/rease/Desktop/vflowai/frontend/src/types"' has no default export.

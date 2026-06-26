@@ -5,10 +5,9 @@ import type { UiMotionLevel, UiThemeMode } from "../src/shared/theme/themeDom";
 /**
  * Server-side cookie helpers for the SSR theme pipeline.
  *
- * `createCookie` is exported from `react-router` (re-exported in the docs
- * via `@react-router/node` for clarity, but the runtime export lives in
- * the `react-router` core). It is Web-Crypto-based, so the same cookie
- * helpers work in both the Node dev server and the Cloudflare Worker.
+ * `createCookie` is exported from `react-router`. It is Web-Crypto-based,
+ * so the same cookie helpers work in both the Node dev server and the
+ * Cloudflare Worker.
  *
  * The keys here are read by the entry server (`entry.server.tsx`) and
  * written by the root `action` (in `app/root.tsx`). The brand theme key is

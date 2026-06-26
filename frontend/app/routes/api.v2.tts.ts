@@ -33,8 +33,7 @@ import {
   logVertexAiMetrics,
   type GcpKeyState,
 } from "../../src/server/vertex/regionRouter";
-import { SUBSCRIPTION_PLANS } from "../../src/shared/plans";
-import { normalizePlanToken } from "../../src/shared/workspace/mainAppHelpers";
+import { SUBSCRIPTION_PLANS, normalizePlanKey } from "../../src/shared/plans";
 
 interface CachedJob {
   uid: string;
@@ -59,7 +58,7 @@ async function getCachedJob(
     const cfEnv = await getCloudflareEnv();
     const kv = cfEnv?.CACHE as any;
     if (!kv || typeof kv.get !== "function") {
-      console.error("[TTS Cache] KV binding not available");
+      ttsLog.warn("kv_binding_unavailable", { context: "getCachedJob" });
       return undefined;
     }
 
@@ -112,7 +111,7 @@ async function setCachedJob(jobId: string, data: CachedJob): Promise<void> {
     const cfEnv = await getCloudflareEnv();
     const kv = cfEnv?.CACHE as any;
     if (!kv || typeof kv.put !== "function") {
-      console.error("[TTS Cache] KV binding not available");
+      ttsLog.warn("kv_binding_unavailable", { context: "setCachedJob" });
       return;
     }
     const r2 = (cfEnv as any)?.AUDIO_BUCKET;
@@ -230,6 +229,52 @@ export const loader = apiHandler(
     const url = new URL(request.url);
     const pathname = url.pathname;
 
+    // 0. WebSocket upgrade — GET /api/v2/tts/v2/ws
+    // Realtime TTS progress via Durable Object. Forward the upgrade request
+    // to the DO which manages WebSocket connections per userId.
+    // NOTE: Requires auth — user must be logged in. Works because same-origin
+    // WebSocket requests carry the session cookie.
+    if (
+      pathname === '/api/v2/tts/v2/ws' &&
+      request.headers.get('Upgrade') === 'websocket'
+    ) {
+      const wsUserId = url.searchParams.get('userId');
+      const jobId = url.searchParams.get('jobId');
+
+      if (!wsUserId || !jobId) {
+        return new Response('Missing userId or jobId', { status: 400 });
+      }
+
+      // Verify auth: the API handler already resolved `user`. Reject if
+      // unauthenticated or if the requested userId doesn't match the session.
+      if (!user) {
+        return new Response('Unauthorized', { status: 401 });
+      }
+      if (user.uid !== wsUserId) {
+        return new Response('Forbidden: userId does not match session', { status: 403 });
+      }
+
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const doNamespace: any = ctx.env.TTS_PROGRESS_DO;
+        if (!doNamespace || typeof doNamespace.idFromString !== 'function') {
+          return new Response('TTS progress service not available', { status: 503 });
+        }
+
+        // Deterministic DO ID based on userId — all jobs for this user
+        // share the same DO instance for connection reuse.
+        const doId = doNamespace.idFromString(wsUserId);
+        const stub = doNamespace.get(doId);
+
+        // Forward the entire request to the DO — it handles the WebSocket
+        // upgrade and returns the 101 Switching Protocols response.
+        return stub.fetch(request);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        return new Response(`WebSocket upgrade failed: ${message}`, { status: 500 });
+      }
+    }
+
     // 1. GET /api/v2/tts/v2/jobs/:jobId/result/audio
     const matchResultAudio = pathname.match(
       /^\/api\/v2\/tts\/v2\/jobs\/([^\/]+)\/result\/audio$/,
@@ -297,6 +342,10 @@ export const loader = apiHandler(
         jobId,
         requestId: job.requestId,
         status: job.status,
+        ai_generated: true,
+        content_id: job.payload?.contentId || '',
+        model: job.payload?.modelVersion || '',
+        disclosure: 'This audio is AI-generated synthetic speech produced by V-Flow AI',
         result: {
           audioBase64: job.audioContent ? encodeBase64(job.audioContent) : "",
           mediaType: job.contentType,
@@ -322,6 +371,8 @@ export const action = apiHandler(
       return respondError("Method Not Allowed", 405, undefined, ErrorCode.VALIDATION_ERROR);
     }
 
+    const db = getTursoClient();
+
     // 1. POST /api/v2/tts/v2/sessions
     if (pathname === "/api/v2/tts/v2/sessions") {
       const sessionKey = "mock-session-" + randomUUID();
@@ -329,6 +380,10 @@ export const action = apiHandler(
         sessionKey,
         expiresAtMs: Date.now() + 3600_000,
         ttlSeconds: 3600,
+        ai_generated: true,
+        content_id: randomUUID(),
+        model: 'gemini-2.5-flash-tts',
+        disclosure: 'This audio is AI-generated synthetic speech produced by V-Flow AI',
       });
     }
 
@@ -379,7 +434,7 @@ export const action = apiHandler(
       // This prevents Starter users from requesting PRIME_V2 via the API even
       // if the client-side check is bypassed.
       if (user?.entitlements) {
-        const planKey = normalizePlanToken(user.entitlements.plan);
+        const planKey = normalizePlanKey(user.entitlements.plan);
         const planConfig = SUBSCRIPTION_PLANS[planKey];
         if (planConfig) {
           const allowed = planConfig.allowedEngines as readonly string[];
@@ -412,8 +467,8 @@ export const action = apiHandler(
           cf.latitude,
           cf.longitude,
         );
-        let audioContent: Uint8Array;
-        let contentType: string;
+        let audioContent: Uint8Array = new Uint8Array(0);
+        let contentType: string = '';
         let synthesizeSuccess = false;
 
         for (let attempt = 0; attempt < keys.length; attempt++) {
@@ -486,6 +541,17 @@ export const action = apiHandler(
             });
             // Only retry on RPM/quota errors — throw everything else
             if (!isRpmQuotaError(vertexErr)) {
+              // Track Vertex failover via Analytics Engine
+              try {
+                const analytics = (ctx.env as any)?.ANALYTICS;
+                if (analytics?.writeDataPoint) {
+                  analytics.writeDataPoint({
+                    blobs: [key.region, vertexErr?.message || String(vertexErr)],
+                    doubles: [],
+                    indexes: ['vertex_failover'],
+                  });
+                }
+              } catch (_) {}
               ttsLog.error("vertex_tts_non_retriable", { error: vertexErr.message || String(vertexErr) });
               return respondError(
                 "TTS generation failed. Upstream provider returned an error.",
@@ -494,6 +560,17 @@ export const action = apiHandler(
                 ErrorCode.TTS_PROVIDER_ERROR,
               );
             }
+            // Track Vertex failover on RPM quota (region/project switch)
+            try {
+              const analytics = (ctx.env as any)?.ANALYTICS;
+              if (analytics?.writeDataPoint) {
+                analytics.writeDataPoint({
+                  blobs: [key.region, 'rpm_quota'],
+                  doubles: [],
+                  indexes: ['vertex_failover'],
+                });
+              }
+            } catch (_) {}
             ttsLog.warn("vertex_tts_rpm_quota", { attempt, error: vertexErr.message });
           }
         }
@@ -546,10 +623,36 @@ export const action = apiHandler(
           await setCachedJob(jobId, cachedJob);
         }
 
+        const contentId = randomUUID();
+        const modelVersion =
+          engine === 'VECTOR' ? 'gemini-2.5-flash-tts' :
+          engine === 'PRIME_V2' ? 'gemini-3.1-flash-tts' :
+          engine === 'PRIME' ? 'gemini-2.5-pro-tts' :
+          'gemini-2.5-flash-tts';
+
+        // Record in synthetic content registry (EU AI Act Art. 50 traceability)
+        try {
+          const crypto = await import('node:crypto');
+          const textHash = crypto.createHash('sha256').update(text).digest('hex');
+          await execute(
+            db,
+            `INSERT INTO content_registry (id, uid, engine, model_version, input_text_hash, voice_id, audio_r2_key, source, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'tts', ?)
+             ON CONFLICT(id) DO NOTHING`,
+            [contentId, user?.uid || '', engine, modelVersion, textHash, voice, `audio/${user?.uid || 'anon'}/sync/${jobId}.wav`, Date.now()],
+          );
+        } catch (_) {
+          // Non-blocking — registry insert must never fail the TTS response
+        }
+
         return respond({
           jobId,
           requestId,
           status: "completed",
+          ai_generated: true,
+          content_id: contentId,
+          model: modelVersion,
+          disclosure: 'This audio is AI-generated synthetic speech produced by V-Flow AI',
           result: {
             audioBase64: encodeBase64(audioContent),
             mediaType: contentType,
@@ -596,6 +699,10 @@ export const action = apiHandler(
       return respond({
         jobId,
         status: "cancelled",
+        ai_generated: true,
+        content_id: randomUUID(),
+        model: 'gemini-2.5-flash-tts',
+        disclosure: 'This audio is AI-generated synthetic speech produced by V-Flow AI',
       });
     }
 
