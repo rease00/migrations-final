@@ -173,7 +173,7 @@ export async function callGeminiWithFallback(
     const result = await vertexAi.generateContent({
       prompt,
       systemPrompt: options.systemPrompt,
-      model: options.model ?? 'gemini-2.5-flash-lite',
+      model: options.model ?? 'gemini-3.1-flash-lite',
       temperature: 0.7,
       jsonMode: options.jsonMode,
     });

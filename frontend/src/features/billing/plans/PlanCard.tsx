@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { Loader2, Zap, Clock, BadgePercent } from 'lucide-react';
 import type { PlanCardData, BillingCycle } from '../center/BillingCenter.types';
 import type { PlanKey } from '@/shared/plans';
@@ -35,14 +34,6 @@ function fmtMinutes(m: number): string {
   return `${Math.round(m)}min`;
 }
 
-// ── Discount highlights per plan key ──────────────
-const OFFER_INFO: Partial<Record<string, { label: string; highlight: string }>> = {
-  starter: { label: '🔥 First month', highlight: '50% off' },
-  creator: { label: 'Most Popular', highlight: 'Best value' },
-  pro: { label: '10% pack discount', highlight: 'Save more' },
-  scale: { label: 'Early Access', highlight: 'Highest volume' },
-};
-
 // ── Component ───────────────────────────────────────────────────
 
 export interface PlanCardProps {
@@ -54,12 +45,11 @@ export interface PlanCardProps {
 }
 
 export function PlanCard({ plan, currency, billingCycle, onSelect, loading }: PlanCardProps) {
-  const { display: price, isPromo } = getEffectivePrice(plan, billingCycle);
+  const { display: price } = getEffectivePrice(plan, billingCycle);
 
   const vfDisplay = fmtCompact(plan.monthlyVf);
   const minDisplayMin = fmtMinutes(plan.approxMinutesMin);
   const minDisplayMax = fmtMinutes(plan.approxMinutesMax);
-  const offer = OFFER_INFO[plan.key];
 
   // Compute savings badge (first month vs recurring)
   const firstMonthSavings = plan.firstCycleInr > 0 && plan.recurringInr > plan.firstCycleInr

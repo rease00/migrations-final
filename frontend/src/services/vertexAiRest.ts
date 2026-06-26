@@ -659,7 +659,7 @@ async function generateContent(
     : resolveRegion(country ?? null);
 
   const project = selectProject(region);
-  const model = params.model ?? 'gemini-2.5-flash-lite';
+  const model = params.model ?? 'gemini-3.1-flash-lite';
 
   if (!project) {
     throw new Error('No GCP project configured for Gemini. Set GCP_PROJECT_* environment variables.');

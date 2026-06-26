@@ -590,7 +590,7 @@
       "post": {
         "tags": ["TTS"],
         "summary": "Create a TTS synthesis job",
-        "description": "Synthesizes text to speech. Subject to TTS_LIMITER (15 rpm per user). Deducts VF tokens.",
+        "description": "Synthesizes text to speech. Subject to TTS_LIMITER (10 rpm per user). Deducts VF tokens.",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
@@ -681,7 +681,7 @@
       "post": {
         "tags": ["Studio"],
         "summary": "Synthesize TTS audio (bidi streaming, speaker isolation, sync fallback)",
-        "description": "Subject to TTS_LIMITER (15 rpm). Max input 20K chars. Deducts VF tokens.",
+        "description": "Subject to TTS_LIMITER (10 rpm). Max input 20K chars. Deducts VF tokens.",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,

@@ -164,7 +164,7 @@ Wildcard:
 
 | Limiter | Limit | Period | Applies To |
 |---------|-------|--------|------------|
-| TTS_LIMITER | 15 rpm | 60s | TTS generation |
+| TTS_LIMITER | 10 rpm | 60s | TTS generation |
 | VOICE_CLONE_LIMITER | 15 rpm | 60s | Voice cloning |
 | API_LIMITER | 60 rpm | 60s | Non-TTS/VC API |
 | ADMIN_LIMITER | 30 rpm | 60s | Admin endpoints |

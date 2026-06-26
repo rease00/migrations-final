@@ -31,7 +31,7 @@
   ],
   "authProvider": "better-auth (JWT Bearer tokens)",
   "rateLimiters": {
-    "TTS_LIMITER": "15 rpm per user",
+    "TTS_LIMITER": "10 rpm per user",
     "VOICE_CLONE_LIMITER": "15 rpm per user",
     "API_LIMITER": "60 rpm global",
     "ADMIN_LIMITER": "30 rpm per admin"

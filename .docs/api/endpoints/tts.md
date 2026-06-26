@@ -12,7 +12,7 @@ Text-to-Speech generation using Vertex AI (Gemini TTS models). Uses Cloudflare Q
 
 | Limiter | Rate | Scope |
 |---------|------|-------|
-| TTS_LIMITER | 15 req/min | Per-user |
+| TTS_LIMITER | 10 req/min | Per-user |
 | VOICE_CLONE_LIMITER | 15 req/min | Per-user |
 
 ## Endpoints

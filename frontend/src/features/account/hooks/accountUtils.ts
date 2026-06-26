@@ -59,7 +59,6 @@ export const buildFallbackBillingSummary = (
       name: planName,
       status: isPaidPlan ? 'unavailable' : 'free_active',
       monthlyVfLimit: Math.max(0, Number(accountEntitlements?.monthly?.vfLimit || 0)),
-      ttsSuccessRpm: planKey === 'scale' ? 10 : 5,
       maxCharsPerGeneration: Math.max(
         0,
         Number(accountEntitlements?.limits?.maxCharsPerGeneration || stats.limits?.maxCharsPerGeneration || 0)

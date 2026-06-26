@@ -325,7 +325,7 @@ Configured via Cloudflare WAF edge rate limiting bindings in `wrangler.jsonc`:
 
 | Limiter | Limit | Period | Applies to |
 |---|---|---|---|
-| `TTS_LIMITER` | 15 | 60s | TTS generation |
+| `TTS_LIMITER` | 10 | 60s | TTS generation |
 | `VOICE_CLONE_LIMITER` | 15 | 60s | Voice cloning |
 | `API_LIMITER` | 60 | 60s | General API endpoints |
 | `ADMIN_LIMITER` | 30 | 60s | Admin endpoints |

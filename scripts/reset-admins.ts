@@ -73,7 +73,7 @@ async function main() {
     // Insert into user_profiles
     await client.execute({
       sql: `INSERT INTO user_profiles (uid, email, display_name, is_admin, role, status, plan, vff_balance, paid_vf_balance, vc_free_balance, vc_paid_balance, monthly_free_remaining, tts_rpm, created_at, updated_at)
-            VALUES (?, ?, ?, 1, 'admin', 'active', 'scale', 1000, 0, 0, 0, 0, 15, ?, ?)`,
+            VALUES (?, ?, ?, 1, 'admin', 'active', 'scale', 1000, 0, 0, 0, 0, 10, ?, ?)`,
       args: [adm.uid, adm.email, `Admin ${adm.uid.split('_')[1]}`, now, now],
     });
 

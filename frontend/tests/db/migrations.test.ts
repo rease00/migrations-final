@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   user_id TEXT,
   version INTEGER NOT NULL DEFAULT 1,
   kyc_status TEXT NOT NULL DEFAULT 'none',
-  tts_rpm INTEGER DEFAULT 15,
+  tts_rpm INTEGER DEFAULT 10,
   monthly_text_limit INTEGER DEFAULT 100000,
   ui_theme TEXT DEFAULT 'dark',
   show_scrollbars INTEGER DEFAULT 0,
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS account_entitlements (
   status TEXT DEFAULT 'active',
   monthly_vf_limit INTEGER DEFAULT 0,
   monthly_text_limit INTEGER DEFAULT 100000,
-  tts_rpm INTEGER DEFAULT 15,
+  tts_rpm INTEGER DEFAULT 10,
   payload_json TEXT NOT NULL DEFAULT '{}',
   created_at TEXT,
   updated_at TEXT NOT NULL
@@ -285,7 +285,7 @@ describe("Schema migration tests", () => {
       expect(defaults.plan).toBe("'free'");
       expect(defaults.version).toBe("1");
       expect(defaults.kyc_status).toBe("'none'");
-      expect(defaults.tts_rpm).toBe("15");
+      expect(defaults.tts_rpm).toBe("10");
       expect(defaults.monthly_text_limit).toBe("100000");
       expect(defaults.ui_theme).toBe("'dark'");
       expect(defaults.show_scrollbars).toBe("0");

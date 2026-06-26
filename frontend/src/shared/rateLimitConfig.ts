@@ -20,7 +20,7 @@ export interface RateLimitConfig {
 export const RATE_LIMITS: Record<string, RateLimitConfig> = {
   TTS_LIMITER: {
     name: "TTS_LIMITER",
-    limit: 15,
+    limit: 10,
     period: 60,
     action: "block",
     description: "Per-user rate limit for TTS generation (15 requests per minute). Keyed on userId in handler code.",

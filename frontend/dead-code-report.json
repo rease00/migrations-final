@@ -1,0 +1,3360 @@
+{
+  "summary": {
+    "filesScanned": 192,
+    "totalExports": 1076,
+    "aliveExports": 603,
+    "deadExports": 473,
+    "deadFiles": 9
+  },
+  "deadExports": [
+    {
+      "file": "services/accountService.ts",
+      "name": "exportAccountData",
+      "type": "const",
+      "line": 459,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/accountService.ts",
+      "name": "AccountBillingPlanSummary",
+      "type": "interface",
+      "line": 180,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/accountService.ts",
+      "name": "AccountInvoiceSummary",
+      "type": "interface",
+      "line": 198,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/accountService.ts",
+      "name": "BillingPortalSession",
+      "type": "interface",
+      "line": 309,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/billingOpsAdmin.ts",
+      "name": "fetchAdminPaymentHistory",
+      "type": "const",
+      "line": 90,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/geminiAdmin.ts",
+      "name": "fetchGeminiAdminConfig",
+      "type": "const",
+      "line": 4,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/geminiAdmin.ts",
+      "name": "patchGeminiAdminConfig",
+      "type": "const",
+      "line": 9,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/moderationAdmin.ts",
+      "name": "resolveAdminModerationReport",
+      "type": "const",
+      "line": 11,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/noticeAdmin.ts",
+      "name": "fetchAdminNotices",
+      "type": "const",
+      "line": 5,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/noticeAdmin.ts",
+      "name": "createAdminNotice",
+      "type": "const",
+      "line": 15,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/noticeAdmin.ts",
+      "name": "deleteAdminNotice",
+      "type": "const",
+      "line": 27,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/rbacAdmin.ts",
+      "name": "assignAdminRbacUser",
+      "type": "const",
+      "line": 17,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/rbacAdmin.ts",
+      "name": "disableAdminRbacUser",
+      "type": "const",
+      "line": 24,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/rbacAdmin.ts",
+      "name": "enableAdminRbacUser",
+      "type": "const",
+      "line": 30,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/sessionUnlock.ts",
+      "name": "setAdminUnlockToken",
+      "type": "const",
+      "line": 8,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/teamAdmin.ts",
+      "name": "fetchAdminTeamMembers",
+      "type": "const",
+      "line": 4,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/types.ts",
+      "name": "OpsGuardianApprovalsPayload",
+      "type": "interface",
+      "line": 9,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/types.ts",
+      "name": "OpsGuardianStatusPayload",
+      "type": "interface",
+      "line": 10,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/types.ts",
+      "name": "DailyUsageResetStatusPayload",
+      "type": "interface",
+      "line": 11,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/types.ts",
+      "name": "AccountingSummary",
+      "type": "interface",
+      "line": 19,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/types.ts",
+      "name": "AccountingTimeseriesPoint",
+      "type": "interface",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/types.ts",
+      "name": "AccountingRecord",
+      "type": "interface",
+      "line": 21,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/types.ts",
+      "name": "AccountingMonitorRun",
+      "type": "interface",
+      "line": 22,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/types.ts",
+      "name": "DailyUsageResetSummary",
+      "type": "interface",
+      "line": 40,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/userManagement.ts",
+      "name": "forceAdminUserIdChange",
+      "type": "const",
+      "line": 43,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/userManagement.ts",
+      "name": "fetchAdminUserTimeline",
+      "type": "const",
+      "line": 81,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/admin/voiceCloneAdmin.ts",
+      "name": "patchAdminVoiceCloneProvider",
+      "type": "const",
+      "line": 10,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/audioWorkerService.ts",
+      "name": "supportsWorker",
+      "type": "function",
+      "line": 13,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/audioWorkerService.ts",
+      "name": "convertFormat",
+      "type": "function",
+      "line": 143,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/audioWorkerService.ts",
+      "name": "normalizeAudio",
+      "type": "function",
+      "line": 183,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/audioWorkerService.ts",
+      "name": "chunkAudio",
+      "type": "function",
+      "line": 221,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/authHttpClient.ts",
+      "name": "getCurrentIdToken",
+      "type": "const",
+      "line": 106,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/authHttpClient.ts",
+      "name": "AuthFetchOptions",
+      "type": "interface",
+      "line": 7,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/backendRoutingService.ts",
+      "name": "BACKEND_ROUTING_APPLIED_EVENT",
+      "type": "const",
+      "line": 3,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/backendRoutingService.ts",
+      "name": "BackendRoutingPrimeResult",
+      "type": "interface",
+      "line": 5,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/clientAudioExtractor.ts",
+      "name": "checkExtractionSupport",
+      "type": "function",
+      "line": 142,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/clonedVoiceSessionStore.ts",
+      "name": "setSessionClonedVoices",
+      "type": "const",
+      "line": 25,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/cloudTtsService.ts",
+      "name": "buildLinear16WavBuffer",
+      "type": "const",
+      "line": 186,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/cloudTtsService.ts",
+      "name": "aggregateLinear16PcmToWav",
+      "type": "const",
+      "line": 191,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/cloudTtsService.ts",
+      "name": "CloudTtsSynthesizeParams",
+      "type": "interface",
+      "line": 28,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/cloudTtsService.ts",
+      "name": "CloudTtsSynthesizeResult",
+      "type": "interface",
+      "line": 40,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/cloudTtsService.ts",
+      "name": "CloudTtsBidiChunk",
+      "type": "interface",
+      "line": 55,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/cloudTtsService.ts",
+      "name": "CloudTtsBidiStreamParams",
+      "type": "interface",
+      "line": 61,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/cloudTtsService.ts",
+      "name": "CloudTtsBidiStreamResult",
+      "type": "interface",
+      "line": 73,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/cloudTtsService.ts",
+      "name": "CloudTtsBidiSynthesizeResult",
+      "type": "interface",
+      "line": 85,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/cloudTtsService.ts",
+      "name": "CloudTtsOutputFormat",
+      "type": "type",
+      "line": 26,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/cloudTtsService.ts",
+      "name": "DEFAULT_BIDI_PROMPT",
+      "type": "rexport",
+      "line": 439,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/cloudTtsService.ts",
+      "name": "normalizeTtsEngine",
+      "type": "rexport",
+      "line": 439,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/driveAuthService.ts",
+      "name": "GOOGLE_DRIVE_OAUTH_SCOPES",
+      "type": "const",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/driveAuthService.ts",
+      "name": "GOOGLE_DRIVE_OAUTH_QUERY_PARAMS",
+      "type": "const",
+      "line": 9,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/driveAuthService.ts",
+      "name": "warmDriveTokenFromGoogleSignIn",
+      "type": "const",
+      "line": 164,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/driveAuthService.ts",
+      "name": "googleProvider",
+      "type": "const",
+      "line": 173,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/driveAuthService.ts",
+      "name": "DriveTokenResult",
+      "type": "interface",
+      "line": 23,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/driveAuthService.ts",
+      "name": "DriveTokenStatus",
+      "type": "type",
+      "line": 15,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/emotionTagRules.ts",
+      "name": "parseEmotionTags_client",
+      "type": "const",
+      "line": 175,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/emotionTagRules.ts",
+      "name": "parseEmotionTags_server",
+      "type": "const",
+      "line": 182,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/emotionTagRules.ts",
+      "name": "ExtractedTagBundle",
+      "type": "interface",
+      "line": 117,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/engineDisplay.ts",
+      "name": "getEngineCompactLabel",
+      "type": "const",
+      "line": 32,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/engineDisplay.ts",
+      "name": "getEngineRuntimeLabel",
+      "type": "const",
+      "line": 35,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/engineDisplay.ts",
+      "name": "getEngineRuntimeSubLabel",
+      "type": "const",
+      "line": 38,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDetectionService.ts",
+      "name": "detectLanguage",
+      "type": "const",
+      "line": 13,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDetectionService.ts",
+      "name": "generateTextContent",
+      "type": "const",
+      "line": 23,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDetectionService.ts",
+      "name": "translateText",
+      "type": "const",
+      "line": 29,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDetectionService.ts",
+      "name": "translateVideoContent",
+      "type": "const",
+      "line": 67,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDetectionService.ts",
+      "name": "analyzeVoiceSample",
+      "type": "const",
+      "line": 96,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDetectionService.ts",
+      "name": "fetchRemoteSpeakers",
+      "type": "const",
+      "line": 144,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDirectorService.ts",
+      "name": "autoCorrectText",
+      "type": "const",
+      "line": 34,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDirectorService.ts",
+      "name": "proofreadScript",
+      "type": "const",
+      "line": 57,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDirectorService.ts",
+      "name": "autoFormatScript",
+      "type": "const",
+      "line": 161,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDirectorService.ts",
+      "name": "autoDirectStudioScript",
+      "type": "const",
+      "line": 296,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDirectorService.ts",
+      "name": "inferSpeakerTraitHintsWithAi",
+      "type": "const",
+      "line": 322,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiDirectorService.ts",
+      "name": "DirectorOptions",
+      "type": "interface",
+      "line": 118,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiGenerationService.ts",
+      "name": "resolveDirectorPromptProfile",
+      "type": "const",
+      "line": 312,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiGenerationService.ts",
+      "name": "runSegmentedBatchRunner",
+      "type": "const",
+      "line": 380,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiGenerationService.ts",
+      "name": "localizeNovel",
+      "type": "const",
+      "line": 456,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiGenerationService.ts",
+      "name": "AssistantTextDispatchPlan",
+      "type": "interface",
+      "line": 270,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiGenerationService.ts",
+      "name": "DirectorPromptProfile",
+      "type": "interface",
+      "line": 303,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiModelService.ts",
+      "name": "TEXT_MODELS_FALLBACK",
+      "type": "const",
+      "line": 22,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiModelService.ts",
+      "name": "RUNTIME_TEXT_MODELS_FALLBACK",
+      "type": "const",
+      "line": 34,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiModelService.ts",
+      "name": "resolveRuntimeTextModelCandidates",
+      "type": "const",
+      "line": 52,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiModelService.ts",
+      "name": "PROJECT_SCOPED_TEXT_SYSTEM_PROMPT",
+      "type": "const",
+      "line": 64,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiModelService.ts",
+      "name": "getGeminiModelCandidates",
+      "type": "const",
+      "line": 111,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiSpeakerParser.ts",
+      "name": "estimateSfxDurationSeconds",
+      "type": "const",
+      "line": 487,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiSpeakerParser.ts",
+      "name": "SpeakerAgeGroup",
+      "type": "type",
+      "line": 41,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiTtsService.ts",
+      "name": "TTS_RUNTIME_DIAGNOSTICS_EVENT",
+      "type": "const",
+      "line": 59,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiTtsService.ts",
+      "name": "TTS_GATEWAY_JOB_PROGRESS_EVENT",
+      "type": "const",
+      "line": 61,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiTtsService.ts",
+      "name": "TTS_GATEWAY_AUDIO_CHUNK_EVENT",
+      "type": "const",
+      "line": 63,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiTtsService.ts",
+      "name": "generateSpeech",
+      "type": "const",
+      "line": 355,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiTtsService.ts",
+      "name": "GenerateSpeechOptions",
+      "type": "interface",
+      "line": 100,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/gemini/geminiTtsService.ts",
+      "name": "SpeakerVcReferenceRuntime",
+      "type": "interface",
+      "line": 108,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/geminiRegionRouting.ts",
+      "name": "deriveGeminiRegionSelectionFromLocation",
+      "type": "const",
+      "line": 198,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/geminiRegionRouting.ts",
+      "name": "setGeminiRegionSelection",
+      "type": "const",
+      "line": 224,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/geminiRegionRouting.ts",
+      "name": "clearGeminiRegionSelection",
+      "type": "const",
+      "line": 240,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/geminiRegionRouting.ts",
+      "name": "resolveGeminiRegionSelection",
+      "type": "const",
+      "line": 244,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/geminiRegionRouting.ts",
+      "name": "GeminiRegionSelection",
+      "type": "interface",
+      "line": 3,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/geminiRuntimeErrorUtils.ts",
+      "name": "isKnownGeminiPoolMisconfigError",
+      "type": "const",
+      "line": 14,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/geminiRuntimeErrorUtils.ts",
+      "name": "isGeminiCapacityPressureError",
+      "type": "const",
+      "line": 25,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/geminiRuntimeErrorUtils.ts",
+      "name": "isGeminiRetryableTimeoutError",
+      "type": "const",
+      "line": 40,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/geminiRuntimeErrorUtils.ts",
+      "name": "shouldFailFastOnGeminiRuntimeError",
+      "type": "const",
+      "line": 50,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/mediaBackendService.ts",
+      "name": "fetchTtsEngineStatus",
+      "type": "const",
+      "line": 32,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/mediaBackendService.ts",
+      "name": "switchTtsEngineRuntime",
+      "type": "const",
+      "line": 57,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/mediaBackendService.ts",
+      "name": "checkMediaBackendHealth",
+      "type": "const",
+      "line": 79,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/notificationService.ts",
+      "name": "NotificationWireAction",
+      "type": "interface",
+      "line": 14,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/notificationService.ts",
+      "name": "NotificationPreferencesResponse",
+      "type": "interface",
+      "line": 50,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/signupBonusService.ts",
+      "name": "SIGNUP_BONUS_VF",
+      "type": "rexport",
+      "line": 9,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/speakerScriptService.ts",
+      "name": "normalizeLegacySpeakerHeaderLine",
+      "type": "const",
+      "line": 261,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/speakerScriptService.ts",
+      "name": "DirectorTagInjectionResult",
+      "type": "interface",
+      "line": 11,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/speakerScriptService.ts",
+      "name": "SpeakerAgeGroup",
+      "type": "type",
+      "line": 119,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioDraftService.ts",
+      "name": "loadStudioDraft",
+      "type": "function",
+      "line": 41,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioDraftService.ts",
+      "name": "clearStudioDraft",
+      "type": "function",
+      "line": 63,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioDraftService.ts",
+      "name": "startAutoSave",
+      "type": "function",
+      "line": 75,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioMixService.ts",
+      "name": "canMixOnClient",
+      "type": "function",
+      "line": 111,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioMixService.ts",
+      "name": "applyStudioAudioMix",
+      "type": "function",
+      "line": 127,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioObjectUrlRegistry.ts",
+      "name": "getOrCreateBlobUrl",
+      "type": "function",
+      "line": 45,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioObjectUrlRegistry.ts",
+      "name": "forgetBlobUrl",
+      "type": "function",
+      "line": 65,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioObjectUrlRegistry.ts",
+      "name": "revokePooledBlobUrl",
+      "type": "function",
+      "line": 77,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioObjectUrlRegistry.ts",
+      "name": "__studioObjectUrlRegistryTestOnly",
+      "type": "const",
+      "line": 247,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioObjectUrlRegistry.ts",
+      "name": "StudioObjectUrlRegistry",
+      "type": "interface",
+      "line": 14,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioQueueAudioService.ts",
+      "name": "mergeStudioQueueAudioBlobs",
+      "type": "const",
+      "line": 5,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioQueueAudioService.ts",
+      "name": "buildStudioQueueBlobUrl",
+      "type": "const",
+      "line": 26,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioQueueCacheService.ts",
+      "name": "cacheAudioData",
+      "type": "function",
+      "line": 44,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/studioQueueCacheService.ts",
+      "name": "storeStudioQueueAudioBlob",
+      "type": "const",
+      "line": 27,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/swPollingClient.ts",
+      "name": "initSwPolling",
+      "type": "function",
+      "line": 25,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/swPollingClient.ts",
+      "name": "startPolling",
+      "type": "function",
+      "line": 42,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/swPollingClient.ts",
+      "name": "stopPolling",
+      "type": "function",
+      "line": 55,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/swPollingClient.ts",
+      "name": "stopAllPolling",
+      "type": "function",
+      "line": 62,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/swPollingClient.ts",
+      "name": "onTtsJobComplete",
+      "type": "function",
+      "line": 73,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsGatewayJobService.ts",
+      "name": "pollTtsGatewayJobViaSw",
+      "type": "function",
+      "line": 534,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsGatewayJobService.ts",
+      "name": "TTS_GATEWAY_JOB_PROGRESS_EVENT",
+      "type": "const",
+      "line": 11,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsGatewayJobService.ts",
+      "name": "TTS_GATEWAY_AUDIO_CHUNK_EVENT",
+      "type": "const",
+      "line": 12,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsGatewayJobService.ts",
+      "name": "resolveTtsGatewayJobPollDelayMs",
+      "type": "const",
+      "line": 90,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsGatewayJobService.ts",
+      "name": "extractGatewayJobId",
+      "type": "const",
+      "line": 236,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsGatewayJobService.ts",
+      "name": "emitGatewayProgress",
+      "type": "const",
+      "line": 253,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsGatewayJobService.ts",
+      "name": "emitGatewayAudioChunk",
+      "type": "const",
+      "line": 258,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsGatewayJobService.ts",
+      "name": "GatewayJobProgressPayload",
+      "type": "interface",
+      "line": 14,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsGatewayJobService.ts",
+      "name": "GatewayAudioChunkPayload",
+      "type": "interface",
+      "line": 25,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsGatewayJobService.ts",
+      "name": "SwPollingOptions",
+      "type": "interface",
+      "line": 506,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "ChunkSynthesisAttempt",
+      "type": "interface",
+      "line": 43,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "PrimaryTtsEngine",
+      "type": "type",
+      "line": 11,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "Constants",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "Core",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "utilities",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "normalizeForSegmentation",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "isPrimaryTtsEngine",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "Chunking",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "buildLongTextChunks",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "resolveLiveChunkRequest",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "New",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "convenience",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "functions",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "splitTextAtSentences",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "estimateChunkCount",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsLongTextService.ts",
+      "name": "getOptimalChunkSize",
+      "type": "rexport",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsVoiceRegistryService.ts",
+      "name": "fetchEngineRuntimeVoices",
+      "type": "const",
+      "line": 166,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsVoiceRegistryService.ts",
+      "name": "fetchRuntimeVoiceRegistry",
+      "type": "const",
+      "line": 179,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/ttsVoiceRegistryService.ts",
+      "name": "RuntimeVoiceCatalogMap",
+      "type": "type",
+      "line": 7,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/usageMetering.ts",
+      "name": "VF_UNIT",
+      "type": "const",
+      "line": 4,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/usageMetering.ts",
+      "name": "VF_ENGINE_RATES",
+      "type": "const",
+      "line": 6,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/usageMetering.ts",
+      "name": "getLocalDayKey",
+      "type": "const",
+      "line": 35,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/usageMetering.ts",
+      "name": "getLocalMonthKey",
+      "type": "const",
+      "line": 42,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/usageMetering.ts",
+      "name": "recordUsageOnStats",
+      "type": "const",
+      "line": 143,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/vertexAiRest.ts",
+      "name": "VertexAiTtsParams",
+      "type": "interface",
+      "line": 330,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/vertexAiRest.ts",
+      "name": "VertexAiTtsResult",
+      "type": "interface",
+      "line": 345,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/vertexAiRest.ts",
+      "name": "VertexAiStreamingTtsChunk",
+      "type": "interface",
+      "line": 350,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/vertexAiRest.ts",
+      "name": "VertexAiStreamingTtsResult",
+      "type": "interface",
+      "line": 355,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/vertexAiRest.ts",
+      "name": "GeminiGenerateParams",
+      "type": "interface",
+      "line": 623,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "services/vertexAiRest.ts",
+      "name": "GeminiGenerateResult",
+      "type": "interface",
+      "line": 632,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/config.ts",
+      "name": "SanitizedApiBaseUrlResult",
+      "type": "interface",
+      "line": 139,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/contracts.ts",
+      "name": "EngineStatusItem",
+      "type": "interface",
+      "line": 6,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/contracts.ts",
+      "name": "TtsEngineStatusResponse",
+      "type": "interface",
+      "line": 15,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/contracts.ts",
+      "name": "RuntimeVoiceItem",
+      "type": "interface",
+      "line": 23,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/contracts.ts",
+      "name": "TtsJobChunkResponse",
+      "type": "interface",
+      "line": 93,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/contracts.ts",
+      "name": "VideoTranscriptionSegment",
+      "type": "interface",
+      "line": 176,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gateway/engines.ts",
+      "name": "fetchRoutingBackendCandidates",
+      "type": "const",
+      "line": 132,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gateway/engines.ts",
+      "name": "fetchTtsVoiceMappingCatalog",
+      "type": "const",
+      "line": 327,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gateway/engines.ts",
+      "name": "switchTtsEngine",
+      "type": "const",
+      "line": 333,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gateway/engines.ts",
+      "name": "fetchTtsEngineCapabilities",
+      "type": "const",
+      "line": 372,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gateway/engines.ts",
+      "name": "tailRuntimeLogs",
+      "type": "const",
+      "line": 410,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gateway/engines.ts",
+      "name": "RoutingBackendCandidate",
+      "type": "interface",
+      "line": 22,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gateway/engines.ts",
+      "name": "RuntimeLogService",
+      "type": "type",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gateway/ttsJobs.ts",
+      "name": "createTtsJobCached",
+      "type": "const",
+      "line": 486,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gateway/ttsSession.ts",
+      "name": "cancelTtsSession",
+      "type": "const",
+      "line": 149,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gatewayClient.ts",
+      "name": "cancelTtsSession",
+      "type": "const",
+      "line": 324,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gatewayClient.ts",
+      "name": "fetchRoutingBackendCandidates",
+      "type": "const",
+      "line": 526,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gatewayClient.ts",
+      "name": "fetchTtsVoiceMappingCatalog",
+      "type": "const",
+      "line": 721,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gatewayClient.ts",
+      "name": "switchTtsEngine",
+      "type": "const",
+      "line": 727,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gatewayClient.ts",
+      "name": "fetchTtsEngineCapabilities",
+      "type": "const",
+      "line": 766,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gatewayClient.ts",
+      "name": "tailRuntimeLogs",
+      "type": "const",
+      "line": 774,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gatewayClient.ts",
+      "name": "transcribeVideo",
+      "type": "const",
+      "line": 795,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gatewayClient.ts",
+      "name": "separateStem",
+      "type": "const",
+      "line": 820,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gatewayClient.ts",
+      "name": "createTtsJobCached",
+      "type": "const",
+      "line": 1104,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gatewayClient.ts",
+      "name": "RoutingBackendCandidate",
+      "type": "interface",
+      "line": 476,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/gatewayClient.ts",
+      "name": "RuntimeLogService",
+      "type": "type",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/httpClient.ts",
+      "name": "requestPublicJson",
+      "type": "const",
+      "line": 187,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/api/httpClient.ts",
+      "name": "ApiRequestOptions",
+      "type": "interface",
+      "line": 129,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/audioNormalizer.ts",
+      "name": "normalizeAudioVolumeIdle",
+      "type": "function",
+      "line": 77,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/base64.ts",
+      "name": "FetchUrlToBase64Options",
+      "type": "interface",
+      "line": 23,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/indexedDbCache.ts",
+      "name": "evictExpiredEntries",
+      "type": "function",
+      "line": 176,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/indexedDbCache.ts",
+      "name": "getCacheSize",
+      "type": "function",
+      "line": 214,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/indexedDbCache.ts",
+      "name": "getCacheSizeIdle",
+      "type": "function",
+      "line": 262,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/indexedDbCache.ts",
+      "name": "clearAllCache",
+      "type": "function",
+      "line": 276,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/streamUrlPool.ts",
+      "name": "StreamUrlPool",
+      "type": "class",
+      "line": 54,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/textChunker.ts",
+      "name": "ChunkingProfile",
+      "type": "interface",
+      "line": 13,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/textChunker.ts",
+      "name": "LongTextChunk",
+      "type": "interface",
+      "line": 22,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/textChunker.ts",
+      "name": "LongTextPreflightResult",
+      "type": "interface",
+      "line": 29,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/textChunker.ts",
+      "name": "LiveChunkRequestProfile",
+      "type": "interface",
+      "line": 36,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/audio/textChunker.ts",
+      "name": "PrimaryTtsEngine",
+      "type": "type",
+      "line": 11,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/adminProvisioning.ts",
+      "name": "isAdminLoginEmail",
+      "type": "const",
+      "line": 26,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/adminProvisioning.ts",
+      "name": "resolveAdminProvisioningHint",
+      "type": "const",
+      "line": 32,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/sessionValidator.ts",
+      "name": "ClientSessionInfo",
+      "type": "interface",
+      "line": 16,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/signupLock.ts",
+      "name": "SIGNUP_DISABLED_CODE",
+      "type": "const",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/signupLock.ts",
+      "name": "SIGNUP_DISABLED_API_MESSAGE",
+      "type": "const",
+      "line": 2,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/signupLock.ts",
+      "name": "SIGNUP_DISABLED_TITLE",
+      "type": "const",
+      "line": 4,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/signupLock.ts",
+      "name": "SIGNUP_DISABLED_DETAIL",
+      "type": "const",
+      "line": 5,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/signupLock.ts",
+      "name": "isSignupTemporarilyDisabled",
+      "type": "const",
+      "line": 12,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/signupLock.ts",
+      "name": "isSignupMode",
+      "type": "const",
+      "line": 14,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/tokenPolicy.ts",
+      "name": "AUTH_HEADER_KEYS",
+      "type": "const",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/tokenPolicy.ts",
+      "name": "AuthHeaderInput",
+      "type": "interface",
+      "line": 8,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/tokenPolicy.ts",
+      "name": "AuthHeaderResolution",
+      "type": "interface",
+      "line": 12,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/auth/tokenPolicy.ts",
+      "name": "AuthMode",
+      "type": "type",
+      "line": 6,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/catalog.ts",
+      "name": "BillingPlanCatalogRow",
+      "type": "interface",
+      "line": 22,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/catalog.ts",
+      "name": "BillingTokenPackCatalogRow",
+      "type": "interface",
+      "line": 32,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/catalog.ts",
+      "name": "BillingVcPackCatalogRow",
+      "type": "interface",
+      "line": 42,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/catalog.ts",
+      "name": "BillingTokenPackKey",
+      "type": "type",
+      "line": 19,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/checkoutLock.ts",
+      "name": "BILLING_CHECKOUT_LOCK_TITLE",
+      "type": "const",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/checkoutLock.ts",
+      "name": "buildCheckoutLockKey",
+      "type": "const",
+      "line": 31,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/currency.ts",
+      "name": "getCurrencyForCountry",
+      "type": "function",
+      "line": 74,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/currency.ts",
+      "name": "getCurrencyFromLocale",
+      "type": "function",
+      "line": 80,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/currency.ts",
+      "name": "resolveCurrency",
+      "type": "function",
+      "line": 96,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/currency.ts",
+      "name": "formatMinutes",
+      "type": "function",
+      "line": 153,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/currency.ts",
+      "name": "CurrencyConfig",
+      "type": "interface",
+      "line": 19,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/fees.ts",
+      "name": "calculateConvenienceFee",
+      "type": "function",
+      "line": 26,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/fees.ts",
+      "name": "calculateTotalWithFee",
+      "type": "function",
+      "line": 34,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/fees.ts",
+      "name": "calculateRazorpayFee",
+      "type": "function",
+      "line": 50,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/fees.ts",
+      "name": "calculateRazorpayGst",
+      "type": "function",
+      "line": 72,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/fees.ts",
+      "name": "calculateTotalRazorpayCost",
+      "type": "function",
+      "line": 85,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/fees.ts",
+      "name": "CONVENIENCE_FEE_PERCENT",
+      "type": "const",
+      "line": 12,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/fees.ts",
+      "name": "CONVENIENCE_FEE_MAX_INR",
+      "type": "const",
+      "line": 13,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/fees.ts",
+      "name": "RAZORPAY_DOMESTIC_FEE_PERCENT",
+      "type": "const",
+      "line": 15,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/fees.ts",
+      "name": "RAZORPAY_GST_PERCENT",
+      "type": "const",
+      "line": 17,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/fees.ts",
+      "name": "RAZORPAY_INTERNATIONAL_FEE_PERCENT",
+      "type": "const",
+      "line": 19,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/fees.ts",
+      "name": "RAZORPAY_INTERNATIONAL_FEE_FLAT_USD",
+      "type": "const",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/billing/useLiveCurrency.ts",
+      "name": "useLiveCurrency",
+      "type": "function",
+      "line": 94,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/browserMl/phonemizerProxy.ts",
+      "name": "phonemize",
+      "type": "const",
+      "line": 24,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/cacheConfig.ts",
+      "name": "ENTITLEMENTS_TTL_S",
+      "type": "const",
+      "line": 24,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/cacheConfig.ts",
+      "name": "PROFILE_TTL_S",
+      "type": "const",
+      "line": 27,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/cacheConfig.ts",
+      "name": "ADMIN_CHECK_TTL_S",
+      "type": "const",
+      "line": 30,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/cacheConfig.ts",
+      "name": "TTS_JOB_TTL_S",
+      "type": "const",
+      "line": 33,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/cacheKeys.ts",
+      "name": "entitlementCacheKey",
+      "type": "function",
+      "line": 17,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/cacheKeys.ts",
+      "name": "profileCacheKey",
+      "type": "function",
+      "line": 22,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/cacheKeys.ts",
+      "name": "adminCheckCacheKey",
+      "type": "function",
+      "line": 27,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/cacheService.ts",
+      "name": "invalidateCache",
+      "type": "function",
+      "line": 174,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/cacheService.ts",
+      "name": "invalidateCachePattern",
+      "type": "function",
+      "line": 196,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/cacheService.ts",
+      "name": "warmCache",
+      "type": "function",
+      "line": 223,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/cacheService.ts",
+      "name": "warmKnownCache",
+      "type": "function",
+      "line": 247,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/components/AuroraBackground.tsx",
+      "name": "AuroraBackground",
+      "type": "const",
+      "line": 8,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/config/featureFlags.ts",
+      "name": "setFeatureEnabled",
+      "type": "function",
+      "line": 51,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/corsOrigins.ts",
+      "name": "getAllowedOrigins",
+      "type": "function",
+      "line": 61,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/corsOrigins.ts",
+      "name": "isOriginAllowed",
+      "type": "function",
+      "line": 77,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/corsOrigins.ts",
+      "name": "PRODUCTION_ORIGINS",
+      "type": "const",
+      "line": 18,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/corsOrigins.ts",
+      "name": "DEV_ORIGINS",
+      "type": "const",
+      "line": 26,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/corsOrigins.ts",
+      "name": "PREVIEW_ORIGINS",
+      "type": "const",
+      "line": 40,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/db/client.ts",
+      "name": "resetTursoClient",
+      "type": "function",
+      "line": 59,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/db/client.ts",
+      "name": "TimeoutError",
+      "type": "class",
+      "line": 27,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/db/client.ts",
+      "name": "TursoClientOptions",
+      "type": "interface",
+      "line": 22,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/db/types.ts",
+      "name": "UserProfileRow",
+      "type": "interface",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/db/types.ts",
+      "name": "WalletRow",
+      "type": "interface",
+      "line": 21,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/db/types.ts",
+      "name": "VoiceRow",
+      "type": "interface",
+      "line": 32,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/db/types.ts",
+      "name": "GenerationRow",
+      "type": "interface",
+      "line": 48,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/db/types.ts",
+      "name": "TransactionRow",
+      "type": "interface",
+      "line": 64,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/db/types.ts",
+      "name": "BillingOperationRow",
+      "type": "interface",
+      "line": 75,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/errors/formatFrontendError.ts",
+      "name": "extractFrontendErrorText",
+      "type": "const",
+      "line": 272,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/errors/formatFrontendError.ts",
+      "name": "FormatFrontendErrorOptions",
+      "type": "interface",
+      "line": 12,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/errors/formatFrontendError.ts",
+      "name": "FormattedFrontendError",
+      "type": "interface",
+      "line": 18,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/errors/formatFrontendError.ts",
+      "name": "FrontendErrorContext",
+      "type": "type",
+      "line": 3,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/hooks/canvasScheduler.ts",
+      "name": "getActiveCanvas",
+      "type": "function",
+      "line": 25,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/hooks/useIntersectionObserver.ts",
+      "name": "useIntersectionObserver",
+      "type": "function",
+      "line": 41,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/hooks/useIntersectionObserver.ts",
+      "name": "UseIntersectionObserverOptions",
+      "type": "interface",
+      "line": 3,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/hooks/useIntersectionObserver.ts",
+      "name": "UseIntersectionObserverResult",
+      "type": "interface",
+      "line": 14,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/limits.ts",
+      "name": "DEFAULT_DAILY_GENERATION_LIMIT",
+      "type": "const",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/limits.ts",
+      "name": "UNLIMITED_DAILY_GENERATION_LIMIT",
+      "type": "const",
+      "line": 2,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/limits.ts",
+      "name": "normalizeDailyGenerationLimit",
+      "type": "const",
+      "line": 10,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/limits.ts",
+      "name": "formatDailyGenerationLimitLabel",
+      "type": "const",
+      "line": 14,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/limits.ts",
+      "name": "formatDailyGenerationUsageLabel",
+      "type": "const",
+      "line": 19,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/media/audioCatalog.ts",
+      "name": "resolveMusicTrackUrlById",
+      "type": "const",
+      "line": 42,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/media/safeMediaVolume.ts",
+      "name": "normalizeMediaVolume",
+      "type": "const",
+      "line": 15,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/media/safeMediaVolume.ts",
+      "name": "SafeMediaVolumeErrorInfo",
+      "type": "interface",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/notifications/NotificationProvider.tsx",
+      "name": "coercePersistedNotification",
+      "type": "const",
+      "line": 305,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/notifications/catalog.ts",
+      "name": "NOTIFICATION_CATALOG",
+      "type": "const",
+      "line": 47,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/notifications/deepLink.ts",
+      "name": "NOTIFICATION_DEEP_LINK_EVENT",
+      "type": "const",
+      "line": 3,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/notifications/deepLink.ts",
+      "name": "readNotificationDeepLink",
+      "type": "const",
+      "line": 15,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/notifications/policy.ts",
+      "name": "isAdminOnlyNotificationEvent",
+      "type": "const",
+      "line": 109,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/notifications/policy.ts",
+      "name": "ResolvedNotificationPolicy",
+      "type": "interface",
+      "line": 89,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/notifications/policy.ts",
+      "name": "NotificationPolicyContext",
+      "type": "interface",
+      "line": 100,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/notifications/types.ts",
+      "name": "NOTIFICATION_EVENT_CODES",
+      "type": "const",
+      "line": 13,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/notifications/types.ts",
+      "name": "NotificationStatus",
+      "type": "type",
+      "line": 9,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/notifications/types.ts",
+      "name": "NotificationScope",
+      "type": "type",
+      "line": 11,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/plans.ts",
+      "name": "BILLING_INTRODUCTORY_OFFERS",
+      "type": "const",
+      "line": 227,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/plans.ts",
+      "name": "CONVENIENCE_FEE_PERCENT",
+      "type": "const",
+      "line": 249,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/plans.ts",
+      "name": "CONVENIENCE_FEE_MAX_INR",
+      "type": "const",
+      "line": 251,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/plans.ts",
+      "name": "PLAN_CONFIGS",
+      "type": "const",
+      "line": 258,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/plans.ts",
+      "name": "BillingTokenPackCatalogRow",
+      "type": "interface",
+      "line": 199,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/plans.ts",
+      "name": "BillingVcPackCatalogRow",
+      "type": "interface",
+      "line": 211,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/plans.ts",
+      "name": "PlanEngine",
+      "type": "type",
+      "line": 16,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/plans.ts",
+      "name": "PlanStatus",
+      "type": "type",
+      "line": 17,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/prompts/liveMultiSpeakerPrompt.ts",
+      "name": "LiveMultiSpeakerPromptOptions",
+      "type": "interface",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/prompts/liveMultiSpeakerPrompt.ts",
+      "name": "LiveMultiSpeakerPromptBundle",
+      "type": "interface",
+      "line": 16,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2DataLayer.ts",
+      "name": "getPayload",
+      "type": "function",
+      "line": 103,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2DataLayer.ts",
+      "name": "putPayload",
+      "type": "function",
+      "line": 122,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2DataLayer.ts",
+      "name": "deletePayload",
+      "type": "function",
+      "line": 144,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2DataLayer.ts",
+      "name": "listPayloads",
+      "type": "function",
+      "line": 170,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2DataLayer.ts",
+      "name": "getPayloadOrFallback",
+      "type": "function",
+      "line": 205,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2DataLayer.ts",
+      "name": "R2BucketBinding",
+      "type": "interface",
+      "line": 27,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2DataLayer.ts",
+      "name": "R2PayloadEntry",
+      "type": "interface",
+      "line": 154,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "matchesPrefix",
+      "type": "function",
+      "line": 218,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "extractUserId",
+      "type": "function",
+      "line": 228,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "adminRecordKey",
+      "type": "const",
+      "line": 42,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "auditEventKey",
+      "type": "const",
+      "line": 46,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "adminConfigKey",
+      "type": "const",
+      "line": 50,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "webhookEventKey",
+      "type": "const",
+      "line": 56,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "billingOpKey",
+      "type": "const",
+      "line": 60,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "voiceCloneJobKey",
+      "type": "const",
+      "line": 66,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "studioGenerationKey",
+      "type": "const",
+      "line": 72,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "ttsHistoryKey",
+      "type": "const",
+      "line": 78,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "supportConvKey",
+      "type": "const",
+      "line": 84,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "supportMsgKey",
+      "type": "const",
+      "line": 88,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "characterKey",
+      "type": "const",
+      "line": 98,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "ttsAudioKey",
+      "type": "const",
+      "line": 104,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "billingLogKey",
+      "type": "const",
+      "line": 142,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "artifactKey",
+      "type": "const",
+      "line": 152,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "watermarkMetaKey",
+      "type": "const",
+      "line": 158,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "watermarkBrandingKey",
+      "type": "const",
+      "line": 162,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "voiceCloneSampleKey",
+      "type": "const",
+      "line": 168,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/r2Keys.ts",
+      "name": "voiceCloneSampleKeyLegacy",
+      "type": "const",
+      "line": 174,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/rateLimitConfig.ts",
+      "name": "getWranglerRateLimitingJson",
+      "type": "function",
+      "line": 68,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/rateLimitConfig.ts",
+      "name": "RATE_LIMITS",
+      "type": "const",
+      "line": 20,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/rateLimitConfig.ts",
+      "name": "RateLimitConfig",
+      "type": "interface",
+      "line": 12,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/routing/redirects.ts",
+      "name": "validateRedirects",
+      "type": "function",
+      "line": 25,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/routing/redirects.ts",
+      "name": "LEGACY_REDIRECTS",
+      "type": "const",
+      "line": 16,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/routing/redirects.ts",
+      "name": "RedirectRule",
+      "type": "interface",
+      "line": 5,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/computeCapabilities.ts",
+      "name": "canOffloadAudio",
+      "type": "function",
+      "line": 221,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/computeCapabilities.ts",
+      "name": "preferredMixingMode",
+      "type": "function",
+      "line": 227,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/computeCapabilities.ts",
+      "name": "preferredCacheLocation",
+      "type": "function",
+      "line": 234,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeAutoSelection.ts",
+      "name": "pickLowestLatencyRuntimeEngine",
+      "type": "const",
+      "line": 14,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeAutoSelection.ts",
+      "name": "pickLowestLatencyServerRuntimeEngine",
+      "type": "const",
+      "line": 44,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeAutoSelection.ts",
+      "name": "RuntimeLatencyCandidate",
+      "type": "interface",
+      "line": 3,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "RUNTIME_POLL_LEADER_KEY",
+      "type": "const",
+      "line": 14,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "RUNTIME_POLL_SNAPSHOT_KEY",
+      "type": "const",
+      "line": 15,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "createRuntimePollTabId",
+      "type": "const",
+      "line": 58,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "resetRuntimePollCoordinationAvailabilityForTests",
+      "type": "const",
+      "line": 67,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "isRuntimePollCoordinationAvailable",
+      "type": "const",
+      "line": 71,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "readRuntimePollLeaderLease",
+      "type": "const",
+      "line": 90,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "tryAcquireRuntimePollLeadership",
+      "type": "const",
+      "line": 93,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "renewRuntimePollLeadership",
+      "type": "const",
+      "line": 126,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "releaseRuntimePollLeadership",
+      "type": "const",
+      "line": 129,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "writeRuntimePollSnapshot",
+      "type": "const",
+      "line": 136,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "readRuntimePollSnapshot",
+      "type": "const",
+      "line": 152,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "RuntimePollLeaderLease",
+      "type": "interface",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollCoordinator.ts",
+      "name": "RuntimePollSnapshot",
+      "type": "interface",
+      "line": 8,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollScheduler.ts",
+      "name": "resolveRuntimePollMode",
+      "type": "const",
+      "line": 12,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollScheduler.ts",
+      "name": "RuntimePollModeInput",
+      "type": "interface",
+      "line": 3,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimePollScheduler.ts",
+      "name": "RuntimePollMode",
+      "type": "type",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeStatusHydration.ts",
+      "name": "hydrateRuntimeStatusSnapshot",
+      "type": "const",
+      "line": 24,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeStatusMapping.ts",
+      "name": "TTS_RUNTIME_STATUS_EVENT",
+      "type": "const",
+      "line": 37,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeStatusMapping.ts",
+      "name": "formatRuntimeMetadataSummary",
+      "type": "const",
+      "line": 120,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeStatusMapping.ts",
+      "name": "normalizeEngineRuntimeStateToken",
+      "type": "const",
+      "line": 129,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeStatusMapping.ts",
+      "name": "EngineRuntimeMetadata",
+      "type": "interface",
+      "line": 19,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeStatusMapping.ts",
+      "name": "ENGINE_COMPACT_LABELS",
+      "type": "rexport",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeStatusMapping.ts",
+      "name": "ENGINE_RUNTIME_SUBLABELS",
+      "type": "rexport",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeSwitchErrors.ts",
+      "name": "normalizeRuntimeSwitchErrorMessage",
+      "type": "const",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeSwitchErrors.ts",
+      "name": "isRuntimeSwitchUnlockError",
+      "type": "const",
+      "line": 5,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeSwitchErrors.ts",
+      "name": "isRuntimeSwitchPermissionError",
+      "type": "const",
+      "line": 15,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/runtimeSwitchErrors.ts",
+      "name": "buildRuntimeSwitchReadOnlyMessage",
+      "type": "const",
+      "line": 28,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/selectedEngineTelemetry.ts",
+      "name": "SELECTED_ENGINE_TELEMETRY_HISTORY_LIMIT",
+      "type": "const",
+      "line": 1,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/selectedEngineTelemetry.ts",
+      "name": "appendRollingSample",
+      "type": "const",
+      "line": 3,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/selectedEngineTelemetry.ts",
+      "name": "shouldRefreshSelectedEngineTelemetry",
+      "type": "const",
+      "line": 21,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/selectedEngineTelemetry.ts",
+      "name": "SelectedEngineTelemetryProbeState",
+      "type": "interface",
+      "line": 14,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/webGpuUtils.ts",
+      "name": "getWebGpuInfo",
+      "type": "function",
+      "line": 15,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/webGpuUtils.ts",
+      "name": "getRecommendedWallpaperMode",
+      "type": "function",
+      "line": 57,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/runtime/webGpuUtils.ts",
+      "name": "WebGpuInfo",
+      "type": "interface",
+      "line": 5,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "users",
+      "type": "const",
+      "line": 22,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "wallets",
+      "type": "const",
+      "line": 61,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "userProfiles",
+      "type": "const",
+      "line": 75,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "accountProfiles",
+      "type": "const",
+      "line": 95,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "accountEntitlements",
+      "type": "const",
+      "line": 109,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "accountGenerationHistory",
+      "type": "const",
+      "line": 124,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "accountNotificationPreferences",
+      "type": "const",
+      "line": 141,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "accountUserIdIndex",
+      "type": "const",
+      "line": 160,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "accountNotificationInbox",
+      "type": "const",
+      "line": 175,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "accountSupportConversations",
+      "type": "const",
+      "line": 190,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "accountSupportMessages",
+      "type": "const",
+      "line": 207,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "accountCharacters",
+      "type": "const",
+      "line": 224,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "studioGenerations",
+      "type": "const",
+      "line": 238,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "studioSessions",
+      "type": "const",
+      "line": 260,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "studioCharacterPresets",
+      "type": "const",
+      "line": 283,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "voiceCloneJobs",
+      "type": "const",
+      "line": 304,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "voiceCloneArtifacts",
+      "type": "const",
+      "line": 328,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "voiceCloneConsent",
+      "type": "const",
+      "line": 349,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "domainJobs",
+      "type": "const",
+      "line": 371,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "billingOperations",
+      "type": "const",
+      "line": 394,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "billingWebhookEvents",
+      "type": "const",
+      "line": 414,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "billingCoupons",
+      "type": "const",
+      "line": 436,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "billingCouponRedemptions",
+      "type": "const",
+      "line": 456,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "billingWalletTransactions",
+      "type": "const",
+      "line": 481,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "billingRazorpayCustomers",
+      "type": "const",
+      "line": 509,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "billingSubscriptions",
+      "type": "const",
+      "line": 527,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "billingInvoices",
+      "type": "const",
+      "line": 553,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "adminAuditEvents",
+      "type": "const",
+      "line": 578,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "adminRbacAssignments",
+      "type": "const",
+      "line": 602,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "adminRecords",
+      "type": "const",
+      "line": 611,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "adminConfig",
+      "type": "const",
+      "line": 625,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "generations",
+      "type": "const",
+      "line": 666,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "transactions",
+      "type": "const",
+      "line": 715,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "kvStore",
+      "type": "const",
+      "line": 741,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "session",
+      "type": "const",
+      "line": 766,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "account",
+      "type": "const",
+      "line": 786,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "verification",
+      "type": "const",
+      "line": 815,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "watermarkMetadata",
+      "type": "const",
+      "line": 827,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "ttsGenerationHistory",
+      "type": "const",
+      "line": 856,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "watermarkBranding",
+      "type": "const",
+      "line": 889,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/schema.ts",
+      "name": "contentRegistry",
+      "type": "const",
+      "line": 905,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/security/contentProtection.ts",
+      "name": "activateContentProtection",
+      "type": "function",
+      "line": 245,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/settings/assistantProvider.ts",
+      "name": "AssistantProviderRouting",
+      "type": "interface",
+      "line": 5,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/settings/assistantProvider.ts",
+      "name": "AssistantProvider",
+      "type": "type",
+      "line": 3,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/studio/autoRetry.ts",
+      "name": "classifyGenerationError",
+      "type": "const",
+      "line": 31,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/studio/autoRetry.ts",
+      "name": "AUTO_RETRY_DELAYS_MS",
+      "type": "const",
+      "line": 46,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/studio/autoRetry.ts",
+      "name": "MAX_AUTO_RETRIES",
+      "type": "const",
+      "line": 47,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/studio/autoRetry.ts",
+      "name": "withAutoRetry",
+      "type": "const",
+      "line": 55,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/studio/autoRetry.ts",
+      "name": "AutoRetryOptions",
+      "type": "interface",
+      "line": 49,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/telemetry/frontendErrors.ts",
+      "name": "addBreadcrumb",
+      "type": "function",
+      "line": 52,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/brandThemes.ts",
+      "name": "getUiBrandThemeLabel",
+      "type": "const",
+      "line": 170,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/brandThemes.ts",
+      "name": "UiBrandThemeModeConfig",
+      "type": "interface",
+      "line": 3,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/brandThemes.ts",
+      "name": "UiBrandThemeConfig",
+      "type": "interface",
+      "line": 10,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeCookie.ts",
+      "name": "ThemeCookieKey",
+      "type": "type",
+      "line": 32,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeDom.ts",
+      "name": "DEFAULT_UI_THEME_MODE",
+      "type": "const",
+      "line": 21,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeDom.ts",
+      "name": "DEFAULT_UI_MOTION_LEVEL",
+      "type": "const",
+      "line": 22,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeDom.ts",
+      "name": "DEFAULT_UI_FONT_SCALE",
+      "type": "const",
+      "line": 23,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeDom.ts",
+      "name": "resolveUiThemeMode",
+      "type": "const",
+      "line": 105,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeDom.ts",
+      "name": "resolveUiMotionLevel",
+      "type": "const",
+      "line": 113,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeDom.ts",
+      "name": "resolveUiFontScale",
+      "type": "const",
+      "line": 121,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeDom.ts",
+      "name": "resolveUiResolvedTheme",
+      "type": "const",
+      "line": 135,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeDom.ts",
+      "name": "applyMotionLevelToDocument",
+      "type": "const",
+      "line": 232,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeDom.ts",
+      "name": "readUiThemeModeFromStorage",
+      "type": "const",
+      "line": 275,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeDom.ts",
+      "name": "readUiMotionLevelFromStorage",
+      "type": "const",
+      "line": 277,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/theme/themeDom.ts",
+      "name": "readUiBrandThemeFromStorage",
+      "type": "const",
+      "line": 279,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/BottomTabBar.tsx",
+      "name": "BottomTab",
+      "type": "type",
+      "line": 9,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/BottomTabBar.tsx",
+      "name": "BottomTabBar",
+      "type": "default",
+      "line": 24,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/PageTransitions.tsx",
+      "name": "PageTransition",
+      "type": "function",
+      "line": 30,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/PageTransitions.tsx",
+      "name": "StaggeredGrid",
+      "type": "function",
+      "line": 72,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/PageTransitions.tsx",
+      "name": "StaggeredItem",
+      "type": "function",
+      "line": 94,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/PageTransitions.tsx",
+      "name": "ModalTransition",
+      "type": "function",
+      "line": 116,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/PageTransitions.tsx",
+      "name": "BottomSheet",
+      "type": "function",
+      "line": 170,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/PageTransitions.tsx",
+      "name": "TabSlide",
+      "type": "function",
+      "line": 220,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/RouteErrorBoundary.tsx",
+      "name": "RouteErrorBoundary",
+      "type": "default",
+      "line": 4,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/StarRating.tsx",
+      "name": "RatingDisplay",
+      "type": "function",
+      "line": 80,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/StarRating.tsx",
+      "name": "StarRatingProps",
+      "type": "interface",
+      "line": 4,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/StarRating.tsx",
+      "name": "StarRating",
+      "type": "default",
+      "line": 19,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/tabs.ts",
+      "name": "ManagedTabKey",
+      "type": "type",
+      "line": 4,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/useWorkspaceViewport.ts",
+      "name": "WORKSPACE_LAYOUT_BREAKPOINTS",
+      "type": "const",
+      "line": 7,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/ui/useWorkspaceViewport.ts",
+      "name": "WorkspaceViewportMode",
+      "type": "type",
+      "line": 5,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/utils/idleScheduler.ts",
+      "name": "cancelIdle",
+      "type": "function",
+      "line": 32,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/utils/sanitizeError.ts",
+      "name": "sanitizeErrorMessage",
+      "type": "function",
+      "line": 128,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/utils/sanitizeError.ts",
+      "name": "SanitizedError",
+      "type": "interface",
+      "line": 43,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/voices/castAssignment.ts",
+      "name": "autoAssignSpeakerVoices",
+      "type": "const",
+      "line": 117,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/voices/castAssignment.ts",
+      "name": "AutoAssignedSpeakerVoice",
+      "type": "interface",
+      "line": 10,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/voices/castAssignment.ts",
+      "name": "AutoAssignedSpeakerTraitHint",
+      "type": "interface",
+      "line": 18,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/voices/voicePublicName.ts",
+      "name": "resolvePublicVoiceName",
+      "type": "const",
+      "line": 22,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/workspace/engineAutoSelect.ts",
+      "name": "resolveEngineAutoSelect",
+      "type": "const",
+      "line": 35,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/workspace/engineAutoSelect.ts",
+      "name": "saveEnginePreference",
+      "type": "const",
+      "line": 81,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/workspace/engineAutoSelect.ts",
+      "name": "loadEnginePreference",
+      "type": "const",
+      "line": 95,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/workspace/engineAutoSelect.ts",
+      "name": "autoSelectVoice",
+      "type": "const",
+      "line": 112,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/workspace/engineAutoSelect.ts",
+      "name": "EngineAutoSelectResult",
+      "type": "interface",
+      "line": 5,
+      "reason": "Never imported outside defining file"
+    },
+    {
+      "file": "shared/workspace/mainAppHelpers.ts",
+      "name": "EngineSelectorCopy",
+      "type": "interface",
+      "line": 127,
+      "reason": "Never imported outside defining file"
+    }
+  ],
+  "deadFiles": [
+    {
+      "file": "services/admin/adminService.ts",
+      "reason": "No exports, never imported"
+    },
+    {
+      "file": "services/adminService.ts",
+      "reason": "No exports, never imported"
+    },
+    {
+      "file": "services/geminiService.ts",
+      "reason": "No exports, never imported"
+    },
+    {
+      "file": "shared/auth/index.ts",
+      "reason": "No exports, never imported"
+    },
+    {
+      "file": "shared/config/constants.ts",
+      "reason": "No exports, never imported"
+    },
+    {
+      "file": "shared/state/setter.ts",
+      "reason": "No exports, never imported"
+    },
+    {
+      "file": "shared/workers/audioWorker.ts",
+      "reason": "No exports, never imported"
+    },
+    {
+      "file": "shared/workers/visualizerWorker.ts",
+      "reason": "No exports, never imported"
+    },
+    {
+      "file": "shared/workers/wallpaperWorker.ts",
+      "reason": "No exports, never imported"
+    }
+  ]
+}

@@ -20,7 +20,7 @@ const isRuntimeSafeTextModelCandidate = (value: string): boolean => {
 };
 
 export const TEXT_MODELS_FALLBACK = [
-  "gemini-2.5-flash-lite",
+  "gemini-3.1-flash-lite",
   "gemini-2.5-flash",
   "gemini-2.5-pro",
   "gemini-3-flash",
@@ -36,7 +36,7 @@ export const RUNTIME_TEXT_MODELS_FALLBACK = [...TEXT_MODELS_FALLBACK] as const;
 export const STUDIO_CAST_TEXT_MODELS = [
   'gemini-2.5-flash',
   'gemini-2.5-pro',
-  'gemini-2.5-flash-lite',
+  'gemini-3.1-flash-lite',
   'gemini-3-flash',
 ] as const;
 

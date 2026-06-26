@@ -47,7 +47,7 @@ describe("account_entitlements table", () => {
       expect(rows[0].status).toBe("active");
       expect(rows[0].monthlyVfLimit).toBe(0);
       expect(rows[0].monthlyTextLimit).toBe(100000);
-      expect(rows[0].ttsRpm).toBe(15);
+      expect(rows[0].ttsRpm).toBe(10);
       expect(rows[0].payloadJson).toBe("{}");
     });
 
@@ -157,7 +157,7 @@ describe("account_entitlements table", () => {
         uid: "e-upd",
         plan: "free",
         monthlyVfLimit: 0,
-        ttsRpm: 15,
+        ttsRpm: 10,
         updatedAt: "2026-06-14T00:00:00.000Z",
       });
 
@@ -361,7 +361,7 @@ describe("account_entitlements table", () => {
       expect(rows[0].status).toBe("active");
       expect(rows[0].monthlyVfLimit).toBe(0);
       expect(rows[0].monthlyTextLimit).toBe(100000);
-      expect(rows[0].ttsRpm).toBe(15);
+      expect(rows[0].ttsRpm).toBe(10);
       expect(rows[0].payloadJson).toBe("{}");
     });
   });
@@ -414,7 +414,7 @@ describe("account_entitlements table", () => {
         uid: "e-gate",
         plan: "free",
         monthlyVfLimit: 0,
-        ttsRpm: 15,
+        ttsRpm: 10,
         updatedAt: "2026-06-14T00:00:00.000Z",
       });
 

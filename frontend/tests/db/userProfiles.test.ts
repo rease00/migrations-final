@@ -376,7 +376,7 @@ describe("user_profiles (users) table", () => {
       expect(rows[0].plan).toBe("free");
       expect(rows[0].version).toBe(1);
       expect(rows[0].kycStatus).toBe("none");
-      expect(rows[0].ttsRpm).toBe(15);
+      expect(rows[0].ttsRpm).toBe(10);
       expect(rows[0].monthlyTextLimit).toBe(100000);
       expect(rows[0].uiTheme).toBe("dark");
       expect(rows[0].showScrollbars).toBe(false);

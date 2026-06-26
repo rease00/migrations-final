@@ -30,7 +30,7 @@ const rateLimitBuckets = new Map();
 
 // Per-endpoint limits (granular control per feature)
 const ENDPOINT_LIMITS = {
-  TTS:         { limit: 15, windowMs: 60000 },
+  TTS:         { limit: 10, windowMs: 60000 },
   VOICE_CLONE: { limit: 15, windowMs: 60000 },
   AUTH:        { limit: 5,  windowMs: 60000 },
   ADMIN:       { limit: 30, windowMs: 60000 },

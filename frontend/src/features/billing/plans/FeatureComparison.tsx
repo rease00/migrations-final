@@ -38,10 +38,6 @@ function buildRows(billingCycle: BillingCycle, currency: SupportedCurrency): Com
       getValue: (k) => SUBSCRIPTION_PLANS[k].allowedEngines.join(', '),
     },
     {
-      label: 'TTS RPM',
-      getValue: (k) => String(SUBSCRIPTION_PLANS[k].ttsSuccessRpm),
-    },
-    {
       label: 'Max Chars/Gen',
       getValue: (k) => formatVfCredits(SUBSCRIPTION_PLANS[k].maxCharsPerGen),
     },

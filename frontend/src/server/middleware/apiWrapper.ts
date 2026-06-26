@@ -382,8 +382,7 @@ export function apiHandler(
 
         // ── 6. Token Limit Enforcer ──
         if (options.enforceTokenLimit && !userContext.isAdmin) {
-          const textLimit =
-            userContext.entitlements.monthlyTextLimit || 100_000;
+          const textLimit = userContext.entitlements.monthlyTextLimit ?? 100_000;
           const monthKey = new Date().toISOString().slice(0, 7);
           const db = getTursoClient();
           const usageResult = await db.execute({

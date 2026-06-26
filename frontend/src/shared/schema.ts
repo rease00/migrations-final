@@ -37,7 +37,7 @@ export const users = sqliteTable(
 
     // Account / KYC
     kycStatus: text("kyc_status").default("none").notNull(),
-    ttsRpm: integer("tts_rpm").default(15),
+    ttsRpm: integer("tts_rpm").default(10),
     monthlyTextLimit: integer("monthly_text_limit").default(100000),
 
     // Settings
@@ -115,7 +115,7 @@ export const accountEntitlements = sqliteTable("account_entitlements", {
   status: text("status").default("active"),
   monthlyVfLimit: integer("monthly_vf_limit").default(0),
   monthlyTextLimit: integer("monthly_text_limit").default(100000),
-  ttsRpm: integer("tts_rpm").default(15),
+  ttsRpm: integer("tts_rpm").default(10),
   payloadJson: text("payload_json").notNull().default("{}"),
   createdAt: timestamp("created_at"),
   updatedAt: timestamp("updated_at").notNull(),

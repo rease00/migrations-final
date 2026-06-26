@@ -104,7 +104,6 @@ export const loader = apiHandler(async (request, user, _params, ctx) => {
           (planKey === "free" ? "free_active" : "active"),
         monthlyVfLimit:
           planKey === "free" ? 10_000 : planRow?.vfCredits || 10_000,
-        ttsSuccessRpm: planMeta.ttsSuccessRpm,
         maxCharsPerGeneration: planMeta.maxCharsPerGen,
         allowedEngines: planMeta.allowedEngines,
         earlyAccess: Boolean(entitlements.earlyAccess) || planMeta.earlyAccess,

@@ -90,7 +90,7 @@ Catch-all for better-auth operations:
 
 | Limiter | Rate | Scope |
 |---------|------|-------|
-| **TTS_LIMITER** | 15 requests/min | Per-user |
+| **TTS_LIMITER** | 10 requests/min | Per-user |
 | **VOICE_CLONE_LIMITER** | 15 requests/min | Per-user |
 | **API_LIMITER** | 60 requests/min | Global |
 | **ADMIN_LIMITER** | 30 requests/min | Per-admin |

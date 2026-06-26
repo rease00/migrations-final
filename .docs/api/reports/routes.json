@@ -299,7 +299,7 @@
           "auth": "Bearer JWT",
           "zodSchema": "TtsJobCreateSchema",
           "handler": "api.v2.tts.ts — action",
-          "rateLimit": "TTS_LIMITER (15 rpm)",
+          "rateLimit": "TTS_LIMITER (10 rpm)",
           "resourceCost": "Deducts VF tokens based on text length"
         },
         {
@@ -340,7 +340,7 @@
           "description": "Synthesize TTS audio (supports bidi streaming, speaker isolation, sync fallback)",
           "auth": "Bearer JWT",
           "handler": "api.v2.studio.ts — action",
-          "rateLimit": "TTS_LIMITER (15 rpm)",
+          "rateLimit": "TTS_LIMITER (10 rpm)",
           "resourceCost": "Deducts VF tokens",
           "maxInputLength": 20000,
           "requestBody": "{ text: string, voice?: string, language?: string, engine?: 'VECTOR'|'PRIME', speed?: number, pitch?: number, speakerConfigs?: array }"

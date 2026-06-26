@@ -182,7 +182,6 @@ export interface AccountBillingPlanSummary {
   name: BillingPlanName;
   status: string;
   monthlyVfLimit: number;
-  ttsSuccessRpm: number;
   maxCharsPerGeneration: number;
   allowedEngines: TtsEngineKey[];
   earlyAccess: boolean;

@@ -370,7 +370,7 @@ const engine = ['PRIME_V2', 'PRIME', 'VECTOR'].includes(body.engine) ? body.engi
 
 | Limiter | Limit | Target |
 |---------|-------|--------|
-| TTS_LIMITER | 15 rpm | TTS generation |
+| TTS_LIMITER | 10 rpm | TTS generation |
 | VOICE_CLONE_LIMITER | 15 rpm | Voice cloning |
 | API_LIMITER | 60 rpm | General API |
 | ADMIN_LIMITER | 30 rpm | Admin endpoints |

@@ -14,7 +14,7 @@
     "storage": "Cloudflare R2 (3 buckets: vf-novel-storage, vf-audio-storage, vf-billing-receipts), KV",
     "ai": "Vertex AI REST (Gemini TTS, Gemini models) + @google-cloud/text-to-speech SDK",
     "queue": "Cloudflare Queues (vf-tts-jobs)",
-    "rate_limiting": "Cloudflare native rate limiting (TTS_LIMITER: 15rpm, VOICE_CLONE_LIMITER: 15rpm)",
+    "rate_limiting": "Cloudflare native rate limiting (TTS_LIMITER: 10rpm, VOICE_CLONE_LIMITER: 15rpm)",
     "dependencies": "S3 SDK, better-auth, Drizzle, Firebase, @google-cloud/text-to-speech, @google/genai, framer-motion, radix-ui",
     "tests": "Vitest (single-thread 30s) + Playwright",
     "build": "npm run build (cross-env NODE_OPTIONS=--max-old-space-size=8192)",
