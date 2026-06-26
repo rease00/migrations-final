@@ -81,7 +81,7 @@ export function PlanCard({ plan, currency, billingCycle, onSelect, loading }: Pl
       {/* Promo / badge row */}
       <div className="mb-2 flex min-h-[1.25rem] flex-wrap items-center justify-center gap-1.5">
         {plan.badge && (
-          <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400 border border-amber-500/15">
+          <span className="bc-badge-pulse inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400 border border-amber-500/15">
             {plan.badge}
           </span>
         )}
@@ -98,47 +98,47 @@ export function PlanCard({ plan, currency, billingCycle, onSelect, loading }: Pl
       {/* Feature bullets */}
       {isFree && (
         <ul className="mb-4 space-y-1 text-left text-xs text-slate-400">
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>Limited TTS (3 RPM)</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>VECTOR engine</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>8K chars per generation</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>Limited TTS (3 RPM)</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>VECTOR engine</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>8K chars per generation</span></li>
         </ul>
       )}
       {plan.key === 'starter' && (
         <ul className="mb-4 space-y-1 text-left text-xs text-slate-400">
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>75K VF / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>1M text / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>VECTOR + PRIME engines</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>10K chars per generation</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>5% token pack discount</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>75K VF / month</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>1M text / month</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>VECTOR + PRIME engines</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>10K chars per generation</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5% token pack discount</span></li>
         </ul>
       )}
       {plan.key === 'creator' && (
         <ul className="mb-4 space-y-1 text-left text-xs text-slate-400">
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>225K VF / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>1M text / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>VECTOR + PRIME + PRIME_V2</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>10K chars per generation</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>5% token pack discount</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>225K VF / month</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>1M text / month</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>VECTOR + PRIME + PRIME_V2</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>10K chars per generation</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5% token pack discount</span></li>
         </ul>
       )}
       {plan.key === 'pro' && (
         <ul className="mb-4 space-y-1 text-left text-xs text-slate-400">
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>500K VF / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>5M text / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>All engines</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>10K chars per generation</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>10% token pack discount</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>5% VC pack discount</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>500K VF / month</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5M text / month</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>All engines</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>10K chars per generation</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>10% token pack discount</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5% VC pack discount</span></li>
         </ul>
       )}
       {plan.key === 'scale' && (
         <ul className="mb-4 space-y-1 text-left text-xs text-slate-400">
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>850K VF / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>5M text / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>All engines</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>15K chars per generation</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>10% token pack discount</span></li>
-          <li className="flex items-start gap-1.5"><span className="mt-0.5 shrink-0 text-cyan-400">•</span><span>5% VC pack discount</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>850K VF / month</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5M text / month</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>All engines</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>15K chars per generation</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>10% token pack discount</span></li>
+          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5% VC pack discount</span></li>
         </ul>
       )}
 

@@ -122,17 +122,15 @@ export function BillingCenter({
     vcTokenPackDiscountPercent: 0,
   };
 
-  // ── Computed: plan cards ────────────────────────────────────
+  // ── Computed: plan cards (paid plans only) ──────────────────
   const planCards: PlanCardData[] = useMemo(() => {
     const plans = [
-      SUBSCRIPTION_PLANS.free,
       SUBSCRIPTION_PLANS.starter,
       SUBSCRIPTION_PLANS.creator,
       SUBSCRIPTION_PLANS.pro,
       SUBSCRIPTION_PLANS.scale,
     ];
     return plans
-      .filter((plan) => plan.key !== 'free')
       .filter((plan) => billingCycle === 'monthly' || plan.annualInrPerMonth > 0)
       .map((plan) => ({
       key: plan.key,
@@ -304,7 +302,7 @@ export function BillingCenter({
                   <span className={`text-xs font-medium transition-colors ${billingCycle === 'annual' ? 'text-white' : 'text-slate-400'}`}>
                     Annual
                     <span className="ml-1 rounded-full bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-400">
-                      Save 15%
+                      Save up to 17%
                     </span>
                   </span>
                 </div>
@@ -331,14 +329,14 @@ export function BillingCenter({
 
             {/* Section head */}
             <div className="lp-section-head mb-6 text-center" data-vf-reveal="true">
-              <p className="lp-eyebrow">Simple pricing</p>
+              <p className="lp-eyebrow">Plans &amp; pricing</p>
               <h2 className="lp-section-title">
-                {billingCycle === 'annual' ? 'Annual plans — save 15%.' : 'One transparent plan lane. No surprises.'}
+                {billingCycle === 'annual' ? 'Annual billing — save up to 17%.' : 'Straightforward plans for every scale.'}
               </h2>
               <p className="lp-section-sub">
                 {billingCycle === 'annual'
-                  ? 'Billed annually. All plans include free signup credits and the same core features.'
-                  : 'Pick the tier that matches your volume. All plans include free signup credits, monthly renewals, and the same core features.'}
+                  ? 'Billed annually. Includes the same features, engines, and free signup credits as monthly — at a lower effective rate.'
+                  : 'Choose a monthly plan or pay annually for a discount. All plans include free signup credits, monthly renewals, and access to the same core features.'}
               </p>
             </div>
 
@@ -356,21 +354,67 @@ export function BillingCenter({
               loading={planLoading}
             />
 
+            {/* Payment trust badges */}
+            <div className="mx-auto mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1.5">
+                <svg className="size-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                Secured with 256-bit TLS
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <svg className="size-3.5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+                Payments by Razorpay
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <svg className="size-3.5 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                All prices in INR
+              </span>
+            </div>
+
             {/* Feature Comparison */}
-            <div className="mt-6">
+            <div className="mt-5">
               <FeatureComparison
                 currency={currency}
                 billingCycle={billingCycle}
               />
             </div>
 
+            {/* Enterprise CTA */}
+            <div className="mx-auto mt-5 max-w-2xl rounded-2xl border border-white/[0.04] bg-gradient-to-r from-white/[0.01] to-white/[0.02] px-6 py-5 text-center backdrop-blur-sm">
+              <p className="text-sm font-medium text-white">Need a custom plan for your team?</p>
+              <p className="mt-1 text-xs text-slate-400">
+                Volume discounts, dedicated support, custom contracts, SSO, and more.
+                {' '}<a href="/contact" className="font-medium text-cyan-400 hover:text-cyan-300 underline underline-offset-2">Contact sales →</a>
+              </p>
+            </div>
+
             {/* Footnote */}
-            <p className="lp-pricing-footnote mt-5">
+            <p className="lp-pricing-footnote mt-4">
               All payments processed in INR via{' '}
               <a href="https://razorpay.com" target="_blank" rel="noopener noreferrer" className="lp-pricing-footnote__link">Razorpay</a>.
               Need custom terms?{' '}
               <a href="/contact" className="lp-pricing-footnote__link">Contact us</a>.
             </p>
+
+            {/* Pricing FAQs */}
+            <div className="mx-auto mt-8 max-w-2xl border-t border-white/[0.04] pt-6">
+              <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-widest text-slate-500">Frequently Asked Questions</h3>
+              <div className="space-y-3">
+                {[
+                  { q: 'When do my VF credits reset?', a: 'Your VF allowance resets at the start of each billing cycle. Unused credits roll over for up to 2 months — up to 3× your monthly quota — as long as you stay on a paid plan.' },
+                  { q: 'Can I switch plans anytime?', a: 'Yes — upgrade or downgrade at any time. If you upgrade, unused credits from your current plan roll forward. Downgrades take effect at the end of your billing period.' },
+                  { q: 'What payment methods are accepted?', a: 'All major credit/debit cards (Visa, Mastercard, Amex), UPI, Netbanking, and wallets — powered by Razorpay. International cards accepted. All prices in INR.' },
+                  { q: 'Is there a refund policy?', a: 'Unused credits on paid plans are refundable within 7 days of purchase. Contact support@vflow.ai with your invoice number.' },
+                ].map((faq, i) => (
+                  <details key={i} className="group rounded-xl border border-white/[0.04] bg-white/[0.01] transition-colors hover:border-white/[0.08]">
+                    <summary className="flex cursor-pointer items-center justify-between px-4 py-3 text-sm text-slate-300 group-open:text-white">
+                      {faq.q}
+                      <svg className="size-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    </summary>
+                    <p className="border-t border-white/[0.04] px-4 pb-3 pt-2 text-xs leading-relaxed text-slate-400">{faq.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
@@ -449,11 +493,16 @@ export function BillingCenter({
 
       {/* Footer: Legal + Trust */}
       <footer className="bc-footer">
-        <div className="mx-auto w-full max-w-7xl px-4 py-6 text-center text-xs text-slate-600">
-          All payments processed in INR via Razorpay · Secure checkout ·
-          <a href="/legal/terms" className="ml-1 underline hover:text-slate-400">Terms</a> ·
-          <a href="/legal/privacy" className="ml-1 underline hover:text-slate-400">Privacy</a> ·
-          <a href="/legal/refunds" className="ml-1 underline hover:text-slate-400">Refunds</a>
+        <div className="mx-auto w-full max-w-5xl px-4 py-5">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-600">
+            <span>Payments by Razorpay</span>
+            <span className="text-slate-700">·</span>
+            <a href="/legal/terms" className="underline hover:text-slate-400 transition-colors">Terms</a>
+            <a href="/legal/privacy" className="underline hover:text-slate-400 transition-colors">Privacy</a>
+            <a href="/legal/refunds" className="underline hover:text-slate-400 transition-colors">Refunds</a>
+            <span className="text-slate-700">·</span>
+            <span>© {new Date().getFullYear()} V-Flow AI</span>
+          </div>
         </div>
       </footer>
     </div>
