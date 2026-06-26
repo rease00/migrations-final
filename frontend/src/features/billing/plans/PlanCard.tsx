@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Zap, Clock, BadgePercent } from 'lucide-react';
 import type { PlanCardData, BillingCycle } from '../center/BillingCenter.types';
 import type { PlanKey } from '@/shared/plans';
 import type { SupportedCurrency } from '@/shared/billing/currency';
@@ -20,9 +20,6 @@ function getEffectivePrice(plan: PlanCardData, cycle: BillingCycle): { display: 
 function getCTALabel(plan: PlanCardData): string {
   if (plan.isCurrent) return 'Current Plan';
   if (plan.key === 'free') return 'Sign up free';
-  if (plan.key === 'starter') return 'Get Started';
-  if (plan.key === 'creator') return 'Get Started';
-  if (plan.key === 'pro') return 'Get Started';
   return 'Get Started';
 }
 
@@ -32,6 +29,19 @@ function fmtCompact(n: number): string {
   if (n >= 1_000) return `${(n / 1000).toFixed(1)}K`;
   return String(n);
 }
+
+function fmtMinutes(m: number): string {
+  if (m >= 60) return `${Math.round(m / 60)}h+`;
+  return `${m}min`;
+}
+
+// ── Discount highlights per plan key ──────────────
+const OFFER_INFO: Partial<Record<string, { label: string; highlight: string }>> = {
+  starter: { label: '🔥 First month', highlight: '50% off' },
+  creator: { label: 'Most Popular', highlight: 'Best value' },
+  pro: { label: '10% pack discount', highlight: 'Save more' },
+  scale: { label: 'Early Access', highlight: 'Highest volume' },
+};
 
 // ── Component ───────────────────────────────────────────────────
 
@@ -46,18 +56,24 @@ export interface PlanCardProps {
 export function PlanCard({ plan, currency, billingCycle, onSelect, loading }: PlanCardProps) {
   const { display: price, isPromo } = getEffectivePrice(plan, billingCycle);
 
-  const isFree = plan.key === 'free' || (plan.recurringInr === 0 && plan.firstCycleInr === 0);
   const vfDisplay = fmtCompact(plan.monthlyVf);
+  const minDisplay = fmtMinutes(plan.approxMinutes);
+  const offer = OFFER_INFO[plan.key];
+
+  // Compute savings badge (first month vs recurring)
+  const firstMonthSavings = plan.firstCycleInr > 0 && plan.recurringInr > plan.firstCycleInr
+    ? Math.round((1 - plan.firstCycleInr / plan.recurringInr) * 100)
+    : 0;
 
   return (
     <div
-      className={`lp-price-card flex flex-col text-center
+      className={`lp-price-card flex flex-col text-left
         ${plan.isFeatured ? 'lp-price-card--featured' : ''}
         ${plan.isCurrent ? 'bc-plan-card--current' : ''}
         ${plan.earlyAccess && !plan.isCurrent && !plan.isFeatured ? 'bc-plan-card--early' : ''}
       `}
     >
-      {/* Badge (centered above card like landing page) */}
+      {/* Badge */}
       {plan.isFeatured && <span className="lp-price-card__badge">Most Popular</span>}
       {plan.isCurrent && (
         <span className="lp-price-card__badge" style={{ background: '#4ade80', color: '#0a0e17' }}>Current Plan</span>
@@ -68,96 +84,74 @@ export function PlanCard({ plan, currency, billingCycle, onSelect, loading }: Pl
 
       {/* Price */}
       <div className="lp-price-card__amount">
-        {isFree ? (
-          <span className="lp-price-card__price">Free</span>
-        ) : (
-          <>
-            <span className="lp-price-card__price">{formatPrice(price, currency)}</span>
-            <span className="lp-price-card__period">/mo</span>
-          </>
-        )}
+        <span className="lp-price-card__price">{formatPrice(price, currency)}</span>
+        <span className="lp-price-card__period">/mo</span>
       </div>
 
-      {/* Promo / badge row */}
-      <div className="mb-2 flex min-h-[1.25rem] flex-wrap items-center justify-center gap-1.5">
-        {plan.badge && (
-          <span className="bc-badge-pulse inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400 border border-amber-500/15">
-            {plan.badge}
+      {/* Offer / discount highlight row */}
+      <div className="mb-2 flex min-h-[1.7rem] flex-wrap items-center justify-center gap-1.5">
+        {/* First-month savings badge */}
+        {firstMonthSavings > 0 && (
+          <span className="bc-offer-badge bc-offer-badge--hot">
+            <BadgePercent className="size-3" />
+            First month {firstMonthSavings}% off
           </span>
         )}
+        {/* Early access badge */}
+        {plan.earlyAccess && !plan.isFeatured && (
+          <span className="bc-offer-badge bc-offer-badge--early">
+            <Zap className="size-3" />
+            Early Access
+          </span>
+        )}
+        {/* Featured renewal discount */}
         {plan.isFeatured && (
-          <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400 border border-emerald-500/15">
+          <span className="bc-offer-badge bc-offer-badge--renewal">
             5% renewal discount
           </span>
         )}
       </div>
 
-      {/* VF Credits */}
-      {!isFree && <div className="lp-price-card__credits">{vfDisplay} VF / month</div>}
+      {/* VF Credits + approx minutes */}
+      <div className="lp-price-card__credits">
+        <Zap className="inline size-3 align-text-top" /> {vfDisplay} VF / month
+      </div>
+      <div className="lp-price-card__minutes">
+        <Clock className="inline size-3 align-text-top" /> ~{minDisplay} audio
+      </div>
 
       {/* Feature bullets */}
-      {isFree && (
-        <ul className="mb-4 space-y-1 text-left text-xs text-slate-400">
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>Limited TTS (3 RPM)</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>VECTOR engine</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>8K chars per generation</span></li>
-        </ul>
-      )}
-      {plan.key === 'starter' && (
-        <ul className="mb-4 space-y-1 text-left text-xs text-slate-400">
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>75K VF / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>1M text / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>VECTOR + PRIME engines</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>10K chars per generation</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5% token pack discount</span></li>
-        </ul>
-      )}
-      {plan.key === 'creator' && (
-        <ul className="mb-4 space-y-1 text-left text-xs text-slate-400">
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>225K VF / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>1M text / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>VECTOR + PRIME + PRIME_V2</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>10K chars per generation</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5% token pack discount</span></li>
-        </ul>
-      )}
-      {plan.key === 'pro' && (
-        <ul className="mb-4 space-y-1 text-left text-xs text-slate-400">
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>500K VF / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5M text / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>All engines</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>10K chars per generation</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>10% token pack discount</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5% VC pack discount</span></li>
-        </ul>
-      )}
-      {plan.key === 'scale' && (
-        <ul className="mb-4 space-y-1 text-left text-xs text-slate-400">
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>850K VF / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5M text / month</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>All engines</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>15K chars per generation</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>10% token pack discount</span></li>
-          <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>5% VC pack discount</span></li>
-        </ul>
-      )}
+      <ul className="mb-3 mt-2 space-y-1 text-left text-xs text-slate-400">
+        <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>{vfDisplay} VF / month</span></li>
+        <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>{fmtCompact(plan.monthlyTextLimit || plan.monthlyVf * 4)} text chars / month</span></li>
+        <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>{plan.allowedEngines.join(' + ')} engines</span></li>
+        <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>{fmtCompact(plan.maxCharsPerGen || 10000)} chars per generation</span></li>
+        {plan.tokenPackDiscount > 0 && (
+          <li className="flex items-start gap-1.5">
+            <span className="bc-feature-check">✓</span>
+            <span className="text-emerald-300 font-medium">{plan.tokenPackDiscount}% token pack discount</span>
+          </li>
+        )}
+      </ul>
 
       {/* CTA Button */}
-      <button
-        type="button"
-        disabled={plan.isCurrent || loading}
-        onClick={() => onSelect(plan.key)}
-        className={`lp-price-card__cta ${plan.isFeatured && !plan.isCurrent ? 'lp-btn-primary' : 'lp-btn-secondary'}`}
-      >
-        {loading ? (
-          <span className="inline-flex items-center gap-2">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Processing...
-          </span>
-        ) : (
-          getCTALabel(plan)
-        )}
-      </button>
+      <div className="mt-auto">
+        <button
+          type="button"
+          disabled={plan.isCurrent || loading}
+          onClick={() => onSelect(plan.key)}
+          className={`lp-price-card__cta ${plan.isFeatured && !plan.isCurrent ? 'lp-btn-primary' : 'lp-btn-secondary'}`}
+        >
+          {loading ? (
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Processing...
+            </span>
+          ) : (
+            getCTALabel(plan)
+          )}
+        </button>
+      </div>
     </div>
   );
 }

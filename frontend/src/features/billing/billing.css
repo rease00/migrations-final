@@ -549,7 +549,52 @@
   font-size: .75rem;
   font-weight: 600;
   color: var(--lp-accent, #38e8d0);
-  margin-bottom: .3rem;
+  margin-bottom: .1rem;
+}
+
+.lp-price-card__minutes {
+  font-size: .7rem;
+  font-weight: 500;
+  color: var(--lp-text-muted, #7e8a9e);
+  margin-bottom: .2rem;
+}
+
+/* ── Offer Badges (discount / promo highlights) ── */
+.bc-offer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  animation: bc-badge-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bc-offer-badge--hot {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(245, 158, 11, 0.08));
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  box-shadow: 0 0 12px -2px rgba(251, 191, 36, 0.12);
+}
+
+.bc-offer-badge--early {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.18), rgba(124, 58, 237, 0.08));
+  color: #a78bfa;
+  border: 1px solid rgba(139, 92, 246, 0.25);
+}
+
+.bc-offer-badge--renewal {
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.18), rgba(16, 185, 129, 0.08));
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.25);
+}
+
+@keyframes bc-badge-pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 .lp-price-card__cta {

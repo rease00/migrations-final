@@ -72,6 +72,12 @@ export interface PlanCardData {
   name: string;
   /** Monthly VF credits. 0 for free. */
   monthlyVf: number;
+  /** Monthly text character limit. */
+  monthlyTextLimit: number;
+  /** Max characters per single TTS generation. */
+  maxCharsPerGen: number;
+  /** Approximate audio minutes per month (VECTOR engine at ~900 chars/min). */
+  approxMinutes: number;
   /** First billing cycle price in INR. */
   firstCycleInr: number;
   /** Recurring monthly price in INR. */

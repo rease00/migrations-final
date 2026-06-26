@@ -136,6 +136,9 @@ export function BillingCenter({
       key: plan.key,
       name: plan.name,
       monthlyVf: plan.monthlyVfLimit,
+      monthlyTextLimit: plan.monthlyTextLimit,
+      maxCharsPerGen: plan.maxCharsPerGen,
+      approxMinutes: Math.round(plan.monthlyVfLimit / 900), // VECTOR: 1 VF/char × ~900 chars/min
       firstCycleInr: plan.firstCycleInr,
       recurringInr: plan.recurringInr,
       annualInrPerMonth: plan.annualInrPerMonth,
@@ -400,7 +403,7 @@ export function BillingCenter({
               <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-widest text-slate-500">Frequently Asked Questions</h3>
               <div className="space-y-3">
                 {[
-                  { q: 'When do my VF credits reset?', a: 'Your VF allowance resets at the start of each billing cycle. Unused credits roll over for up to 2 months — up to 3× your monthly quota — as long as you stay on a paid plan.' },
+                  { q: 'When do my VF credits reset?', a: 'Your VF allowance resets at the start of each billing cycle. Unused credits roll over for up to 1 month — up to 3× your monthly quota — as long as you stay on a paid plan.' },
                   { q: 'Can I switch plans anytime?', a: 'Yes — upgrade or downgrade at any time. If you upgrade, unused credits from your current plan roll forward. Downgrades take effect at the end of your billing period.' },
                   { q: 'What payment methods are accepted?', a: 'All major credit/debit cards (Visa, Mastercard, Amex), UPI, Netbanking, and wallets — powered by Razorpay. International cards accepted. All prices in INR.' },
                   { q: 'Is there a refund policy?', a: 'Unused credits on paid plans are refundable within 7 days of purchase. Contact support@vflow.ai with your invoice number.' },
