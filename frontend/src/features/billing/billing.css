@@ -307,6 +307,48 @@
   font-size: 0.75rem;
 }
 
+/* ── Pack Card Grid — single row + slide on ALL screens ── */
+.bc-pack-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.875rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 0.25rem 0.25rem 0.5rem;
+}
+.bc-pack-grid::-webkit-scrollbar { display: none; }
+
+.bc-pack-grid__item {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+  width: clamp(230px, 80vw, 270px);
+}
+
+@media (min-width: 640px) {
+  .bc-pack-grid__item {
+    width: clamp(210px, 38vw, 250px);
+  }
+}
+
+@media (min-width: 900px) {
+  .bc-pack-grid {
+    justify-content: center;
+    gap: 1rem;
+  }
+  .bc-pack-grid__item {
+    width: clamp(230px, 20vw, 260px);
+  }
+}
+
+@media (min-width: 1200px) {
+  .bc-pack-grid__item {
+    width: clamp(240px, 16vw, 260px);
+  }
+}
+
 /* ── Plan Card Grid — single row + slide on ALL screens ── */
 .bc-pricing-grid {
   display: flex;
@@ -643,7 +685,7 @@
   background: var(--bc-bg-card);
   border: 1px solid var(--bc-border);
   border-radius: var(--bc-radius-sm);
-  padding: 1.25rem;
+  padding: 1rem;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -898,7 +940,7 @@
 /* ── Responsive ────────────────────────────────── */
 @media (max-width: 768px) {
   .bc-plan-card { padding: 1.25rem; }
-  .bc-pack-card { padding: 1rem; }
+  .bc-pack-card { padding: 0.85rem; }
   
   .bc-wallet-bar .wallet-item {
     flex: 1 1 0;
