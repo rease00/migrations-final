@@ -1,14 +1,13 @@
 /**
  * PackGrid — Responsive grid layout for pack cards.
  *
- * Desktop: 3–5 columns (auto-adapts to pack count).
- * Tablet:  2 columns.
- * Mobile:  Horizontal scroll with snap.
+ * Single horizontal row with scroll-snap and arrow navigation.
  */
 
 import type { PackCardData } from '../center/BillingCenter.types';
 import type { SupportedCurrency } from '@/shared/billing/currency';
 import { PackCard } from './PackCard';
+import { ScrollableCarousel } from '../components/ScrollableCarousel';
 
 // ── Types ───────────────────────────────────────────────────────
 
@@ -23,7 +22,7 @@ export interface PackGridProps {
 
 export function PackGrid({ packs, currency, selectedKey, onSelect }: PackGridProps) {
   return (
-    <div className="bc-pack-grid">
+    <ScrollableCarousel containerClassName="bc-pack-grid" label="Credit packs">
       {packs.map((pack) => (
         <div key={pack.key} className="bc-pack-grid__item">
           <PackCard
@@ -34,6 +33,6 @@ export function PackGrid({ packs, currency, selectedKey, onSelect }: PackGridPro
           />
         </div>
       ))}
-    </div>
+    </ScrollableCarousel>
   );
 }

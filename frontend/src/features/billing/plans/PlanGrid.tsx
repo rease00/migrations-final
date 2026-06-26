@@ -2,6 +2,7 @@ import type { PlanCardData, BillingCycle } from '../center/BillingCenter.types';
 import type { PlanKey } from '@/shared/plans';
 import type { SupportedCurrency } from '@/shared/billing/currency';
 import { PlanCard } from './PlanCard';
+import { ScrollableCarousel } from '../components/ScrollableCarousel';
 
 // ── Types ───────────────────────────────────────────────────────
 
@@ -17,7 +18,7 @@ export interface PlanGridProps {
 
 export function PlanGrid({ plans, currency, billingCycle, onSelect, loading }: PlanGridProps) {
   return (
-    <div className="bc-pricing-grid">
+    <ScrollableCarousel containerClassName="bc-pricing-grid" label="Subscription plans">
       {plans.map((plan) => (
         <div
           key={plan.key}
@@ -32,6 +33,6 @@ export function PlanGrid({ plans, currency, billingCycle, onSelect, loading }: P
           />
         </div>
       ))}
-    </div>
+    </ScrollableCarousel>
   );
 }
