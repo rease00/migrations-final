@@ -5,6 +5,7 @@ import {
 } from "../../src/server/middleware/apiWrapper";
 import { respond, respondError, ErrorCode } from "../../src/server/middleware/response";
 import { createLogger } from "../../src/server/observability/logger";
+import { recordTokenUsage } from "../../src/server/services/tokenUsage";
 import { getTursoClient } from "@/shared/db/client";
 
 const ttsLog = createLogger("api.tts");
@@ -144,18 +145,6 @@ async function setCachedJob(jobId: string, data: CachedJob): Promise<void> {
   } catch (err) {
     ttsLog.error("cache_kv_write_error", { error: err instanceof Error ? err.message : String(err) });
   }
-}
-
-async function recordTokenUsage(uid: string, charCount: number): Promise<void> {
-  if (charCount <= 0) return;
-  const monthKey = new Date().toISOString().slice(0, 7);
-  const db = getTursoClient();
-  await execute(
-    db,
-    `INSERT INTO monthly_tokens (uid, month, used) VALUES (?, ?, ?)
-     ON CONFLICT(uid, month) DO UPDATE SET used = used + ?`,
-    [uid, monthKey, charCount, charCount],
-  );
 }
 
 // SECURITY: Headers that must NEVER be forwarded to the external backend

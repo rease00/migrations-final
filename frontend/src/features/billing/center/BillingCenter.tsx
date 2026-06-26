@@ -22,7 +22,7 @@ import { toast } from 'sonner';
 
 // ── Shared types ────────────────────────────────────────────────
 import type { PlanKey, TokenPackKey, VcTokenPackKey } from '@/shared/plans';
-import { SUBSCRIPTION_PLANS, BILLING_TOKEN_PACK_ROWS, BILLING_VC_PACK_ROWS } from '@/shared/plans';
+import { SUBSCRIPTION_PLANS, BILLING_TOKEN_PACK_ROWS, BILLING_VC_PACK_ROWS, ENGINE_VF_RATES } from '@/shared/plans';
 import type { SupportedCurrency } from '@/shared/billing/currency';
 import { formatPrice } from '@/shared/billing/currency';
 
@@ -116,6 +116,9 @@ export function BillingCenter({
     paidVf: 0,
     vcSpendable: 0,
     vcLimit: 0,
+    textCharsUsed: 0,
+    textCharsLimit: 1_000_000,
+    textCharsRemaining: 1_000_000,
     planKey: 'free',
     planName: 'Free',
     tokenPackDiscountPercent: 0,
@@ -138,7 +141,8 @@ export function BillingCenter({
       monthlyVf: plan.monthlyVfLimit,
       monthlyTextLimit: plan.monthlyTextLimit,
       maxCharsPerGen: plan.maxCharsPerGen,
-      approxMinutes: Math.round(plan.monthlyVfLimit / 900), // VECTOR: 1 VF/char × ~900 chars/min
+      approxMinutesMin: Math.round(plan.monthlyVfLimit / Math.max(...plan.allowedEngines.map(e => ENGINE_VF_RATES[e])) / 750),
+      approxMinutesMax: Math.round(plan.monthlyVfLimit / Math.min(...plan.allowedEngines.map(e => ENGINE_VF_RATES[e])) / 750),
       firstCycleInr: plan.firstCycleInr,
       recurringInr: plan.recurringInr,
       annualInrPerMonth: plan.annualInrPerMonth,
@@ -339,7 +343,7 @@ export function BillingCenter({
               <p className="lp-section-sub">
                 {billingCycle === 'annual'
                   ? 'Billed annually. Includes the same features, engines, and free signup credits as monthly — at a lower effective rate.'
-                  : 'Choose a monthly plan or pay annually for a discount. All plans include free signup credits, monthly renewals, and access to the same core features.'}
+                  : 'Choose a monthly plan or pay annually for a discount. All plans include free signup credits, monthly renewals, and access to the same core features. AI text characters (for script generation, TTS, and other AI tools) are shared across all AI features.'}
               </p>
             </div>
 
@@ -403,7 +407,7 @@ export function BillingCenter({
               <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-widest text-slate-500">Frequently Asked Questions</h3>
               <div className="space-y-3">
                 {[
-                  { q: 'When do my VF credits reset?', a: 'Your VF allowance resets at the start of each billing cycle. Unused credits roll over for up to 1 month — up to 3× your monthly quota — as long as you stay on a paid plan.' },
+                  { q: 'When do my VF credits reset?', a: 'Your VF credits and AI text characters both reset at the start of each billing cycle. Unused VF credits roll over for up to 1 month — up to 3× your monthly quota — as long as you stay on a paid plan.' },
                   { q: 'Can I switch plans anytime?', a: 'Yes — upgrade or downgrade at any time. If you upgrade, unused credits from your current plan roll forward. Downgrades take effect at the end of your billing period.' },
                   { q: 'What payment methods are accepted?', a: 'All major credit/debit cards (Visa, Mastercard, Amex), UPI, Netbanking, and wallets — powered by Razorpay. International cards accepted. All prices in INR.' },
                   { q: 'Is there a refund policy?', a: 'Unused credits on paid plans are refundable within 7 days of purchase. Contact support@vflow.ai with your invoice number.' },

@@ -85,6 +85,20 @@
       "when": 1790400000000,
       "tag": "0011_webhook_provider_agnostic",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1790450000000,
+      "tag": "0012_dunning_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1790500000000,
+      "tag": "0013_recreate_monthly_tokens",
+      "breakpoints": true
     }
   ]
 }

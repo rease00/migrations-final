@@ -19,7 +19,6 @@ function getEffectivePrice(plan: PlanCardData, cycle: BillingCycle): { display: 
 
 function getCTALabel(plan: PlanCardData): string {
   if (plan.isCurrent) return 'Current Plan';
-  if (plan.key === 'free') return 'Sign up free';
   return 'Get Started';
 }
 
@@ -31,8 +30,9 @@ function fmtCompact(n: number): string {
 }
 
 function fmtMinutes(m: number): string {
-  if (m >= 60) return `${Math.round(m / 60)}h+`;
-  return `${m}min`;
+  if (m >= 120) return `${Math.round(m / 60)}h`;
+  if (m >= 60) return `1h${m % 60 > 10 ? ` ${Math.round(m % 60)}min` : ''}`;
+  return `${Math.round(m)}min`;
 }
 
 // ── Discount highlights per plan key ──────────────
@@ -57,7 +57,8 @@ export function PlanCard({ plan, currency, billingCycle, onSelect, loading }: Pl
   const { display: price, isPromo } = getEffectivePrice(plan, billingCycle);
 
   const vfDisplay = fmtCompact(plan.monthlyVf);
-  const minDisplay = fmtMinutes(plan.approxMinutes);
+  const minDisplayMin = fmtMinutes(plan.approxMinutesMin);
+  const minDisplayMax = fmtMinutes(plan.approxMinutesMax);
   const offer = OFFER_INFO[plan.key];
 
   // Compute savings badge (first month vs recurring)
@@ -117,15 +118,15 @@ export function PlanCard({ plan, currency, billingCycle, onSelect, loading }: Pl
         <Zap className="inline size-3 align-text-top" /> {vfDisplay} VF / month
       </div>
       <div className="lp-price-card__minutes">
-        <Clock className="inline size-3 align-text-top" /> ~{minDisplay} audio
+        <Clock className="inline size-3 align-text-top" /> ≈{minDisplayMin}–{minDisplayMax} min audio (VECTOR–PRIME_V2)
       </div>
 
       {/* Feature bullets */}
       <ul className="mb-3 mt-2 space-y-1 text-left text-xs text-slate-400">
         <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>{vfDisplay} VF / month</span></li>
-        <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>{fmtCompact(plan.monthlyTextLimit || plan.monthlyVf * 4)} text chars / month</span></li>
+        <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>{fmtCompact(plan.monthlyTextLimit)} AI text input / month</span></li>
         <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>{plan.allowedEngines.join(' + ')} engines</span></li>
-        <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>{fmtCompact(plan.maxCharsPerGen || 10000)} chars per generation</span></li>
+        <li className="flex items-start gap-1.5"><span className="bc-feature-check">✓</span><span>{fmtCompact(plan.maxCharsPerGen)} max chars per AI generation</span></li>
         {plan.tokenPackDiscount > 0 && (
           <li className="flex items-start gap-1.5">
             <span className="bc-feature-check">✓</span>

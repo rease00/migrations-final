@@ -43,6 +43,12 @@ export interface BillingWalletSummary {
   vcSpendable: number;
   /** Voice clone minutes limit. */
   vcLimit: number;
+  /** Text characters used this billing period (across all AI features). */
+  textCharsUsed?: number;
+  /** Monthly text character limit for the current plan. */
+  textCharsLimit?: number;
+  /** Remaining text characters this billing period. */
+  textCharsRemaining?: number;
   /** Current plan key. */
   planKey: PlanKey;
   /** Plan display name. */
@@ -76,8 +82,10 @@ export interface PlanCardData {
   monthlyTextLimit: number;
   /** Max characters per single TTS generation. */
   maxCharsPerGen: number;
-  /** Approximate audio minutes per month (VECTOR engine at ~900 chars/min). */
-  approxMinutes: number;
+  /** Approximate audio minutes per month on the cheapest engine (VECTOR). */
+  approxMinutesMin: number;
+  /** Approximate audio minutes per month on the most expensive engine (PRIME_V2). */
+  approxMinutesMax: number;
   /** First billing cycle price in INR. */
   firstCycleInr: number;
   /** Recurring monthly price in INR. */

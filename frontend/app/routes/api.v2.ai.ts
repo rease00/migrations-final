@@ -3,6 +3,7 @@ import { createPrivateKey, createSign } from "node:crypto";
 import { safeJsonParse } from "../../src/shared/utils/safeJson";
 import { apiHandler } from "../../src/server/middleware/apiWrapper";
 import { respond, respondError } from "../../src/server/middleware/response";
+import { recordTokenUsage } from "../../src/server/services/tokenUsage";
 
 // In-memory token cache for Vertex access tokens
 const vertexTokenCache: Record<string, { token: string; expiresAt: number }> =
@@ -288,6 +289,10 @@ export const action = apiHandler(
           prompt,
           safeTemp,
         );
+        // Record input prompt characters as AI text usage
+        if (user?.uid) {
+          recordTokenUsage(user.uid, prompt.length).catch(() => {});
+        }
         return respond({ text });
       } catch (err) {
         return respondError("AI text generation failed", 502, {
@@ -373,6 +378,10 @@ export const action = apiHandler(
               cue: string;
               text: string;
             }>;
+            // Record input chapter text characters as AI usage
+            if (user?.uid) {
+              recordTokenUsage(user.uid, chapterText.length).catch(() => {});
+            }
             return respond({ script, raw: result, lineCount: script.length });
           } catch (err) {
             lastError = err;

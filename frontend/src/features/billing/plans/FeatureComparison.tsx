@@ -27,7 +27,7 @@ function buildRows(billingCycle: BillingCycle, currency: SupportedCurrency): Com
       getValue: (k) => formatVfCredits(SUBSCRIPTION_PLANS[k].monthlyVfLimit),
     },
     {
-      label: 'Text Chars/mo',
+      label: 'AI Text Input/mo',
       getValue: (k) => {
         const v = SUBSCRIPTION_PLANS[k].monthlyTextLimit;
         return v > 0 ? formatVfCredits(v) : '—';
