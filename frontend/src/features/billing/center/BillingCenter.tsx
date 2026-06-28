@@ -15,8 +15,9 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router';
 import {
-  Zap, Mic,
+  Zap, Mic, ArrowLeft,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -87,6 +88,7 @@ export function BillingCenter({
   isAuthenticated = false,
   billingCountry,
   returnPath = '/app/studio',
+  onBackToWorkspace,
   onRefreshEntitlements,
   tokenPackDiscountPercent = 0,
   vcTokenPackDiscountPercent = 0,
@@ -105,7 +107,7 @@ export function BillingCenter({
   // ── Billing actions hook ────────────────────────────────────
   const billingApi = useBillingActions({
     baseUrl: '/api/v2/billing',
-    returnPath: '/app/billing',
+    returnPath: returnPath || '/app/studio',
   });
 
   // ── Computed: default wallet ────────────────────────────────
@@ -116,9 +118,6 @@ export function BillingCenter({
     paidVf: 0,
     vcSpendable: 0,
     vcLimit: 0,
-    textCharsUsed: 0,
-    textCharsLimit: 1_000_000,
-    textCharsRemaining: 1_000_000,
     planKey: 'free',
     planName: 'Free',
     tokenPackDiscountPercent: 0,
@@ -215,15 +214,25 @@ export function BillingCenter({
 
     if (billingState === 'success') {
       toast.success('Payment successful! Your credits have been added.');
+      // Clean URL param
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('billing');
+      cleanUrl.searchParams.delete('tab');
+      window.history.replaceState({}, '', cleanUrl.toString());
     } else if (billingState === 'cancel') {
       toast('Checkout cancelled. No charges were made.', { icon: 'ℹ️' });
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('billing');
+      cleanUrl.searchParams.delete('tab');
+      window.history.replaceState({}, '', cleanUrl.toString());
     }
   }, []);
 
   // ── Handlers ────────────────────────────────────────────────
   const handleCheckout = useCallback(async (packKey: string) => {
     if (!isAuthenticated) {
-      window.location.href = `/auth/signup?pack=${packKey}&redirect=/billing`;
+      const resumePath = `/app/studio?billing_open=1`;
+      window.location.href = `/app/login?mode=signup&next=${encodeURIComponent(resumePath)}`;
       return;
     }
     setCheckoutLoading(true);
@@ -247,7 +256,8 @@ export function BillingCenter({
 
   const handlePlanSelect = useCallback(async (planKey: PlanKey) => {
     if (!isAuthenticated) {
-      window.location.href = `/auth/signup?plan=${planKey}&redirect=/billing`;
+      const resumePath = `/app/studio?billing_open=1`;
+      window.location.href = `/app/login?mode=signup&next=${encodeURIComponent(resumePath)}`;
       return;
     }
 
@@ -283,8 +293,21 @@ export function BillingCenter({
           Unified Header: Tabs + Controls (currency + billing cycle)
           ═══════════════════════════════════════════════════════════ */}
       <header className="bc-header">
-        {/* Tab Navigation */}
-        <BillingTabs activeTab={activeTab} onChange={setActiveTab} />
+        {/* Back button + Tab Navigation row */}
+        <div className="flex items-center justify-center gap-3 relative">
+          {/* Back button (app mode only) — absolute left */}
+          {mode === 'app' && onBackToWorkspace && (
+            <button
+              type="button"
+              onClick={onBackToWorkspace}
+              aria-label="Back to workspace"
+              className="absolute left-0 flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate-400 hover:border-white/20 hover:bg-white/5 hover:text-white transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+          <BillingTabs activeTab={activeTab} onChange={setActiveTab} />
+        </div>
 
         {/* Control bar — billing cycle (Plans only) + currency (all tabs) */}
         <div className="bc-control-bar">
@@ -343,7 +366,7 @@ export function BillingCenter({
               <p className="lp-section-sub">
                 {billingCycle === 'annual'
                   ? 'Billed annually. Includes the same features, engines, and free signup credits as monthly — at a lower effective rate.'
-                  : 'Choose a monthly plan or pay annually for a discount. All plans include free signup credits, monthly renewals, and access to the same core features. AI text characters (for script generation, TTS, and other AI tools) are shared across all AI features.'}
+                  : 'Choose a monthly plan or pay annually for a discount. All plans include free signup credits, monthly renewals, and access to the same core features.'}
               </p>
             </div>
 
@@ -407,7 +430,7 @@ export function BillingCenter({
               <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-widest text-slate-500">Frequently Asked Questions</h3>
               <div className="space-y-3">
                 {[
-                  { q: 'When do my VF credits reset?', a: 'Your VF credits and AI text characters both reset at the start of each billing cycle. Unused VF credits roll over for up to 1 month — up to 3× your monthly quota — as long as you stay on a paid plan.' },
+                  { q: 'When do my VF credits reset?', a: 'Your VF allowance resets at the start of each billing cycle. Unused credits roll over for up to 1 month — up to 3× your monthly quota — as long as you stay on a paid plan.' },
                   { q: 'Can I switch plans anytime?', a: 'Yes — upgrade or downgrade at any time. If you upgrade, unused credits from your current plan roll forward. Downgrades take effect at the end of your billing period.' },
                   { q: 'What payment methods are accepted?', a: 'All major credit/debit cards (Visa, Mastercard, Amex), UPI, Netbanking, and wallets — powered by Razorpay. International cards accepted. All prices in INR.' },
                   { q: 'Is there a refund policy?', a: 'Unused credits on paid plans are refundable within 7 days of purchase. Contact support@vflow.ai with your invoice number.' },

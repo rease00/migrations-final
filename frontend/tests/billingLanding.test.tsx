@@ -5,20 +5,18 @@ import { MemoryRouter } from 'react-router';
 import { PublicBillingPage } from '../src/features/billing/PublicBillingPage';
 
 describe('billing landing', () => {
-  it('keeps pricing public but fully locked behind a coming soon state', () => {
+  it('renders the public billing landing page with subscription plans', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
         <PublicBillingPage />
       </MemoryRouter>
     );
 
-    expect(html).toContain('data-billing-mode="public"');
-    expect(html).toContain('data-billing-state="coming-soon"');
-    expect(html).toContain('Pricing is coming soon.');
-    expect(html).toContain('Plans are blurred until launch.');
-    expect(html).toContain('New account creation is temporarily paused while we finish launch checks.');
-    expect(html).toContain('Sign in');
-    expect(html).toContain('Back to landing');
-    expect(html).not.toContain('Sign in to open billing');
+    expect(html).toContain('Back to Home');
+    expect(html).toContain('Starter');
+    expect(html).toContain('Creator');
+    expect(html).toContain('Pro');
+    expect(html).toContain('Scale');
+    expect(html).toContain('Choose a monthly plan');
   });
 });

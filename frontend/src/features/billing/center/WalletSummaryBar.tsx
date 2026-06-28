@@ -83,10 +83,10 @@ export function WalletSummaryBar({
           <button
             type="button"
             onClick={onBackToWorkspace}
-            className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-white/5 hover:text-white transition-colors"
+            aria-label="Back to workspace"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate-400 hover:border-white/20 hover:bg-white/5 hover:text-white transition-colors shrink-0"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Studio
+            <ArrowLeft className="h-4 w-4" />
           </button>
         )}
 

@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { useNavigate } from "react-router";
+import { useUser } from "../../src/features/auth/context/UserContext";
 import { WorkspaceRouteEntryScreen } from "../../src/app/workspace/WorkspaceRouteEntryScreen";
 import { RouteErrorBoundary } from "../../src/ui/RouteErrorBoundary";
 import { RouteLoadingShell } from "../../src/ui/RouteLoadingShell";
@@ -20,6 +22,16 @@ export function HydrateFallback() {
 }
 
 export default function WorkspaceBillingRoute() {
+  const navigate = useNavigate();
+  const { isAuthenticated, authReady } = useUser();
+
+  // If user is authenticated, redirect to studio with billing modal open
+  useEffect(() => {
+    if (authReady && isAuthenticated) {
+      navigate("/app/studio?billing_open=1", { replace: true });
+    }
+  }, [authReady, isAuthenticated, navigate]);
+
   return (
     <React.Suspense fallback={<RouteLoadingShell label="Loading Billing…" />}>
       <WorkspaceRouteEntryScreen
