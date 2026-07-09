@@ -90,6 +90,6 @@
     "typescript": "5.8.3",
     "vite": "7.3.5",
     "vitest": "3.2.6",
-    "wrangler": "4.95.0"
+    "wrangler": "4.107.1"
   }
 }
