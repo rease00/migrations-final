@@ -56,7 +56,7 @@ export async function handleAudioDownload(request: Request, user: any, env: any)
     });
     const row = result.rows[0] as { kyc_status?: string } | undefined;
     const kycVerified = row?.kyc_status === 'verified';
-function concatWavs(b1: ArrayBuffer, b2: ArrayBuffer): ArrayBuffer {
+export function concatWavs(b1: ArrayBuffer, b2: ArrayBuffer): ArrayBuffer {
   if (b1.byteLength < 44 || b2.byteLength < 44) return b2;
   const data1 = new Uint8Array(b1, 44);
   const data2 = new Uint8Array(b2, 44);

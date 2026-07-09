@@ -282,6 +282,11 @@ export const action = apiHandler(
 
       // Restrict temperature to a safe range [0, 1]
       const safeTemp = Math.min(1.0, Math.max(0, asNumber(temperature, 0.7)));
+      
+      // Enforce an allowlist for the model parameter to prevent model injection
+      const requestedModel = (body as any).model;
+      const allowedModels = ["gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
+      const finalModel = allowedModels.includes(requestedModel) ? requestedModel : "gemini-2.5-flash-lite";
 
       try {
         const text = await callVertexAiText(
@@ -289,7 +294,7 @@ export const action = apiHandler(
           effectiveSystemPrompt,
           prompt,
           safeTemp,
-          (body as any).model || undefined,
+          finalModel,
         );
         // Record input prompt characters as AI text usage
         if (user?.uid) {

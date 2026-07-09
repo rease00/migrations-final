@@ -22,6 +22,7 @@ import { writeR2Object, getR2SignedObjectUrl } from "../../src/lib/r2";
 
 const vcLog = createLogger("api.voice-clone");
 import { getTursoClient } from "@/shared/db/client";
+import { walletDebit } from "../../src/server/services/billing/walletService";
 import { isFeatureEnabled } from "@/shared/config/featureFlags";
 import {
   recordConsent,
@@ -310,32 +311,24 @@ export const action = apiHandler(
         );
       }
 
-      // 🔒 VC balance check: verify user has credits before accepting job
+      // 🔒 VC balance check & DEBIT: verify user has credits and deduct 1 credit atomically
       try {
-        const balanceResult = await flagDb.execute({
-          sql: "SELECT payload_json FROM account_entitlements WHERE uid = ? LIMIT 1",
-          args: [user.uid],
+        await walletDebit(flagDb, {
+          uid: user.uid,
+          amount: 1,
+          bucket: "vcSpendable",
+          reason: "voice_clone_job",
         });
-        const balanceRow = balanceResult.rows[0] as { payload_json?: string } | undefined;
-        let vcBalance = 0;
-        if (balanceRow?.payload_json) {
-          const entitlements = safeJsonParse<Record<string, unknown>>(String(balanceRow.payload_json), {});
-          vcBalance =
-            Number(entitlements.vcSpendableBalance ?? 0) ||
-            Number(entitlements.vcFreeBalance ?? 0) +
-              Number(entitlements.vcGrantedBalance ?? 0) +
-              Number(entitlements.vcPaidBalance ?? 0);
-        }
-        if (vcBalance <= 0) {
+      } catch (e: any) {
+        if (e.message?.includes("Insufficient")) {
           return respondError(
             "Insufficient voice clone credits. Please top up from Account Settings.",
             403,
           );
         }
-      } catch (e) {
-        vcLog.error("balance_check_error", { error: String(e) });
+        vcLog.error("balance_debit_error", { error: String(e) });
         return respondError(
-          "Unable to verify account balance. Please try again later.",
+          "Unable to process account balance. Please try again later.",
           503,
         );
       }
@@ -560,7 +553,7 @@ export const action = apiHandler(
         (ctx.env as Record<string, unknown>).GEMINI_RUNTIME_ADMIN_TOKEN || "",
       );
       const modalStartTime = Date.now();
-      fetch("https://runtime.v-flow-ai.com/voice-clone/start", {
+      const modalPromise = fetch("https://runtime.v-flow-ai.com/voice-clone/start", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${adminToken}`,
@@ -593,6 +586,8 @@ export const action = apiHandler(
           });
           vcLog.error("modal_start_error", { error: String(err) });
         });
+        
+      ctx.waitUntil(modalPromise);
 
       return respondCreated(toJobStatusResponse(record));
     }

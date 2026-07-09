@@ -453,19 +453,12 @@ export const action = apiHandler(
         // ── Per-User RPM Enforcement (D1) ─────────────────────────────────
         // Hard 10 RPM limit per user. If consumed, wait for reset and apply next calls.
         if (user) {
-          let rpmResult: { allowed: boolean; remaining: number; retryAfter?: number } | undefined;
-          let rpmAttempt = 0;
-          while (rpmAttempt < 12) {
-            rpmResult = await checkAndIncrementUserRpm(
-              ctx.env as Record<string, unknown>,
-              user.uid,
-              10,   // 10 requests per minute
-              60,   // 60-second window
-            );
-            if (rpmResult?.allowed) break;
-            await new Promise(r => setTimeout(r, (rpmResult?.retryAfter || 5) * 1000));
-            rpmAttempt++;
-          }
+          const rpmResult = await checkAndIncrementUserRpm(
+            ctx.env as Record<string, unknown>,
+            user.uid,
+            10,   // 10 requests per minute
+            60,   // 60-second window
+          );
           if (!rpmResult?.allowed) {
             return respondError(
               "Rate limit exceeded. You can make up to 10 TTS requests per minute.",
@@ -804,16 +797,9 @@ export const action = apiHandler(
 
       // RPM check
       if (user) {
-        let rpmResult: { allowed: boolean; remaining: number; retryAfter?: number } | undefined;
-        let rpmAttempt = 0;
-        while (rpmAttempt < 12) {
-          rpmResult = await checkAndIncrementUserRpm(
-            ctx.env as Record<string, unknown>, user.uid, 10, 60,
-          );
-          if (rpmResult?.allowed) break;
-          await new Promise(r => setTimeout(r, (rpmResult?.retryAfter || 5) * 1000));
-          rpmAttempt++;
-        }
+        const rpmResult = await checkAndIncrementUserRpm(
+          ctx.env as Record<string, unknown>, user.uid, 10, 60,
+        );
         if (!rpmResult?.allowed) {
           return respondError("Rate limit exceeded. Max 10 TTS requests/minute.", 429, {
             code: "rate_limit_exceeded", retryAfter: rpmResult?.retryAfter,
@@ -846,7 +832,11 @@ export const action = apiHandler(
       const stream = new ReadableStream({
         async start(controller) {
           const sendEvent = (event: string, data: unknown) => {
-            controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+            try {
+              controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+            } catch (err) {
+              // Ignore enqueue errors if client has disconnected
+            }
           };
 
           try {
@@ -927,6 +917,10 @@ export const action = apiHandler(
             // Process in batches of MAX_PARALLEL_CHUNKS (4)
             const PARALLEL = 4;
             for (let batchStart = 0; batchStart < totalChunks; batchStart += PARALLEL) {
+              if (request.signal.aborted) {
+                ttsLog.info("stream_aborted", { jobId, requestId });
+                break;
+              }
               const batch = chunks.slice(batchStart, batchStart + PARALLEL);
 
               const results = await Promise.allSettled(
@@ -979,9 +973,12 @@ export const action = apiHandler(
           } catch (err: any) {
             sendEvent("error", { code: "stream_error", message: err.message || String(err) });
           } finally {
-            controller.close();
+            try { controller.close(); } catch (_) {}
           }
         },
+        cancel() {
+          ttsLog.info("stream_cancelled_by_client", { jobId });
+        }
       });
 
       return new Response(stream, {
