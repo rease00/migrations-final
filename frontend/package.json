@@ -64,7 +64,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.42.1",
-    "@playwright/test": "1.56.1",
+    "@playwright/test": "1.61.1",
     "@react-router/dev": "8.0.1",
     "@tailwindcss/node": "4.0.9",
     "@tailwindcss/oxide": "4.0.9",
