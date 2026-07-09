@@ -7,6 +7,7 @@ import { respond, respondError, ErrorCode } from "../../src/server/middleware/re
 import { createLogger } from "../../src/server/observability/logger";
 import { recordTokenUsage } from "../../src/server/services/tokenUsage";
 import { getTursoClient } from "@/shared/db/client";
+import { concatWavs } from "../../src/server/services/audio-download";
 
 const ttsLog = createLogger("api.tts");
 import { execute } from "@/shared/db/queries";
@@ -218,52 +219,6 @@ export const loader = apiHandler(
     const url = new URL(request.url);
     const pathname = url.pathname;
 
-    // 0. WebSocket upgrade — GET /api/v2/tts/v2/ws
-    // Realtime TTS progress via Durable Object. Forward the upgrade request
-    // to the DO which manages WebSocket connections per userId.
-    // NOTE: Requires auth — user must be logged in. Works because same-origin
-    // WebSocket requests carry the session cookie.
-    if (
-      pathname === '/api/v2/tts/v2/ws' &&
-      request.headers.get('Upgrade') === 'websocket'
-    ) {
-      const wsUserId = url.searchParams.get('userId');
-      const jobId = url.searchParams.get('jobId');
-
-      if (!wsUserId || !jobId) {
-        return new Response('Missing userId or jobId', { status: 400 });
-      }
-
-      // Verify auth: the API handler already resolved `user`. Reject if
-      // unauthenticated or if the requested userId doesn't match the session.
-      if (!user) {
-        return new Response('Unauthorized', { status: 401 });
-      }
-      if (user.uid !== wsUserId) {
-        return new Response('Forbidden: userId does not match session', { status: 403 });
-      }
-
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const doNamespace: any = ctx.env.TTS_PROGRESS_DO;
-        if (!doNamespace || typeof doNamespace.idFromString !== 'function') {
-          return new Response('TTS progress service not available', { status: 503 });
-        }
-
-        // Deterministic DO ID based on userId — all jobs for this user
-        // share the same DO instance for connection reuse.
-        const doId = doNamespace.idFromString(wsUserId);
-        const stub = doNamespace.get(doId);
-
-        // Forward the entire request to the DO — it handles the WebSocket
-        // upgrade and returns the 101 Switching Protocols response.
-        return stub.fetch(request);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        return new Response(`WebSocket upgrade failed: ${message}`, { status: 500 });
-      }
-    }
-
     // 1. GET /api/v2/tts/v2/jobs/:jobId/result/audio
     const matchResultAudio = pathname.match(
       /^\/api\/v2\/tts\/v2\/jobs\/([^\/]+)\/result\/audio$/,
@@ -278,10 +233,41 @@ export const loader = apiHandler(
           headers: { "Content-Type": "text/plain" },
         });
       }
-      return new Response(new Uint8Array(job.audioContent), {
+      let kycVerified = false;
+      try {
+        const db = getTursoClient();
+        const result = await db.execute({
+          sql: "SELECT kyc_status FROM user_profiles WHERE uid = ? LIMIT 1",
+          args: [uid],
+        });
+        kycVerified = (result.rows[0] as any)?.kyc_status === 'verified';
+      } catch (e) {
+        ttsLog.error("kyc_check_failed", { error: String(e) });
+      }
+
+      let resultBuf: ArrayBuffer = job.audioContent.buffer.slice(
+        job.audioContent.byteOffset, 
+        job.audioContent.byteOffset + job.audioContent.byteLength
+      );
+      
+      if (!kycVerified) {
+         try {
+           const cfEnv = await getCloudflareEnv();
+           const introObj = await (cfEnv as any)?.VF_WATERMARKS?.get('watermarks/branding/default.wav');
+           if (introObj) {
+             const introBuf = await introObj.arrayBuffer();
+             resultBuf = concatWavs(introBuf, resultBuf);
+           }
+         } catch (err) {
+           ttsLog.warn('watermark_prepend_failed', { error: err instanceof Error ? err.message : String(err) });
+         }
+      }
+
+      const finalAudio = new Uint8Array(resultBuf);
+      return new Response(finalAudio, {
         headers: {
           "Content-Type": job.contentType,
-          "Content-Length": String(job.audioContent.length),
+          "Content-Length": String(finalAudio.length),
         },
       });
     }
@@ -300,10 +286,41 @@ export const loader = apiHandler(
           headers: { "Content-Type": "text/plain" },
         });
       }
-      return new Response(new Uint8Array(job.audioContent), {
+      let kycVerified = false;
+      try {
+        const db = getTursoClient();
+        const result = await db.execute({
+          sql: "SELECT kyc_status FROM user_profiles WHERE uid = ? LIMIT 1",
+          args: [uid],
+        });
+        kycVerified = (result.rows[0] as any)?.kyc_status === 'verified';
+      } catch (e) {
+        ttsLog.error("kyc_check_failed", { error: String(e) });
+      }
+
+      let resultBuf: ArrayBuffer = job.audioContent.buffer.slice(
+        job.audioContent.byteOffset, 
+        job.audioContent.byteOffset + job.audioContent.byteLength
+      );
+      
+      if (!kycVerified) {
+         try {
+           const cfEnv = await getCloudflareEnv();
+           const introObj = await (cfEnv as any)?.VF_WATERMARKS?.get('watermarks/branding/default.wav');
+           if (introObj) {
+             const introBuf = await introObj.arrayBuffer();
+             resultBuf = concatWavs(introBuf, resultBuf);
+           }
+         } catch (err) {
+           ttsLog.warn('watermark_prepend_failed', { error: err instanceof Error ? err.message : String(err) });
+         }
+      }
+
+      const finalAudio = new Uint8Array(resultBuf);
+      return new Response(finalAudio, {
         headers: {
           "Content-Type": job.contentType,
-          "Content-Length": String(job.audioContent.length),
+          "Content-Length": String(finalAudio.length),
         },
       });
     }

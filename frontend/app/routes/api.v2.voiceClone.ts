@@ -587,7 +587,7 @@ export const action = apiHandler(
           vcLog.error("modal_start_error", { error: String(err) });
         });
         
-      ctx.waitUntil(modalPromise);
+      ctx.ctx?.waitUntil?.(modalPromise);
 
       return respondCreated(toJobStatusResponse(record));
     }

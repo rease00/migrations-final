@@ -586,6 +586,31 @@ export const billingInvoices = sqliteTable(
   }),
 );
 
+// KYC Records — append-only ledger of payment identity details per transaction.
+// Every successful payment inserts a row; old records are never updated or deleted.
+// Sensitive method-specific details (card last4, UPI VPA, bank codes) are encrypted
+// at rest using encryptPII() from src/server/auth/encryption.ts.
+export const kycRecords = sqliteTable(
+  "kyc_records",
+  {
+    id: text("id").primaryKey(),                          // 'kyc_{payment_id}'
+    uid: text("uid").notNull().references(() => users.uid, { onDelete: "cascade" }),
+    paymentId: text("payment_id").notNull(),               // Razorpay pay_xxx
+    method: text("method").notNull(),                      // 'upi' | 'card' | 'netbanking' | 'wallet'
+    email: text("email"),                                  // payment.email
+    phone: text("phone"),                                  // payment.contact
+    amountPaise: integer("amount_paise").notNull(),         // Transaction amount
+    billingKind: text("billing_kind"),                      // 'subscription' | 'token-pack' | 'vc-token-pack'
+    orderId: text("order_id"),
+    methodDetailsEnc: text("method_details_enc").notNull(), // encryptPII(JSON) — salt:iv:cipher
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => ({
+    uidIdx: index("idx_kyc_records_uid").on(t.uid),
+    uidCreatedIdx: index("idx_kyc_records_uid_created").on(t.uid, t.createdAt),
+  }),
+);
+
 
 // Admin RBAC role/permission assignments
 // Refactored from jsonTable: typed columns for queried fields.

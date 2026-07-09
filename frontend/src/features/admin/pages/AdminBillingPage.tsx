@@ -14,6 +14,7 @@ import {
   fetchAdminPayments,
   cancelAdminSubscription,
   refundAdminPayment,
+  fetchAdminKycRecords,
 } from '@/services/adminService';
 import { asNumber, formatDate, formatInr } from '@/components/adminPanelHelpers';
 
@@ -27,7 +28,7 @@ export const AdminBillingPage: React.FC<AdminBillingPageProps> = ({
   onToast,
 }) => {
   const perms = useAdminPermissions();
-  const [billingView, setBillingView] = useState<'subscriptions' | 'invoices' | 'payments'>('subscriptions');
+  const [billingView, setBillingView] = useState<'subscriptions' | 'invoices' | 'payments' | 'kyc'>('subscriptions');
 
   // Subscriptions
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
@@ -40,6 +41,12 @@ export const AdminBillingPage: React.FC<AdminBillingPageProps> = ({
   // Payments
   const [payments, setPayments] = useState<any[]>([]);
   const [isLoadingPayments, setIsLoadingPayments] = useState(false);
+
+  // KYC Records
+  const [kycRecords, setKycRecords] = useState<any[]>([]);
+  const [isLoadingKyc, setIsLoadingKyc] = useState(false);
+  const [kycSearchUid, setKycSearchUid] = useState('');
+  const [kycUserStatus, setKycUserStatus] = useState<string>('none');
 
   // Filters
   const [subscriptionStatusFilter, setSubscriptionStatusFilter] = useState('');
@@ -82,6 +89,23 @@ export const AdminBillingPage: React.FC<AdminBillingPageProps> = ({
     }
   }, [adminApiBaseUrl, onToast]);
 
+  const reloadKycRecords = useCallback(async () => {
+    if (!kycSearchUid.trim()) {
+      onToast('Enter a user UID to search.', 'info');
+      return;
+    }
+    setIsLoadingKyc(true);
+    try {
+      const data = (await fetchAdminKycRecords(adminApiBaseUrl, kycSearchUid.trim())) as any;
+      setKycRecords(data.data?.records || []);
+      setKycUserStatus(data.data?.kycStatus || 'none');
+    } catch {
+      onToast('Failed to load KYC records.', 'error');
+    } finally {
+      setIsLoadingKyc(false);
+    }
+  }, [adminApiBaseUrl, onToast, kycSearchUid]);
+
   useEffect(() => {
     if (billingView === 'subscriptions') void reloadSubscriptions();
     else if (billingView === 'invoices') void reloadInvoices();
@@ -117,7 +141,8 @@ export const AdminBillingPage: React.FC<AdminBillingPageProps> = ({
           onClick={() => {
             if (billingView === 'subscriptions') void reloadSubscriptions();
             else if (billingView === 'invoices') void reloadInvoices();
-            else void reloadPayments();
+            else if (billingView === 'payments') void reloadPayments();
+            else if (billingView === 'kyc') void reloadKycRecords();
           }}
           className="rounded border-[color:var(--vf-border)]/40 px-2.5 py-1.5 text-xs font-semibold text-[color:var(--vf-text)]"
         >
@@ -131,6 +156,7 @@ export const AdminBillingPage: React.FC<AdminBillingPageProps> = ({
           ['subscriptions', 'Subscriptions'],
           ['invoices', 'Invoices'],
           ['payments', 'Payments'],
+          ['kyc', 'KYC Records'],
         ] as const).map(([tabId, label]) => (
           <button
             key={tabId}
@@ -313,6 +339,84 @@ export const AdminBillingPage: React.FC<AdminBillingPageProps> = ({
                           </button>
                         )}
                       </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* KYC Records view */}
+      {billingView === 'kyc' && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              placeholder="User UID"
+              value={kycSearchUid}
+              onChange={(e) => setKycSearchUid(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && reloadKycRecords()}
+              className="flex-1 rounded border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] px-2.5 py-1.5 text-xs text-[color:var(--vf-text)] placeholder:text-[color:var(--vf-text-muted)]"
+            />
+            <button
+              onClick={() => void reloadKycRecords()}
+              disabled={isLoadingKyc}
+              className="rounded border-[color:var(--vf-border)]/40 px-2.5 py-1.5 text-xs font-semibold text-[color:var(--vf-text)] disabled:opacity-50"
+            >
+              {isLoadingKyc ? 'Loading\u2026' : 'Search'}
+            </button>
+          </div>
+          {kycRecords.length > 0 && (
+            <div className="text-xs text-[color:var(--vf-text-muted)]">
+              KYC Status:{' '}
+              <span className={`font-semibold ${kycUserStatus === 'verified' ? 'text-green-500' : 'text-amber-500'}`}>
+                {kycUserStatus}
+              </span>
+              {' \u00b7 '}{kycRecords.length} record{kycRecords.length !== 1 ? 's' : ''}
+            </div>
+          )}
+          {isLoadingKyc ? (
+            <div className="py-4 text-center text-xs text-[color:var(--vf-text-muted)]">Loading KYC records...</div>
+          ) : kycRecords.length === 0 ? (
+            <div className="py-4 text-center text-xs text-[color:var(--vf-text-muted)]">
+              {kycSearchUid ? 'No KYC records found.' : 'Enter a UID and press Search.'}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-[color:var(--vf-border)]/20 text-[color:var(--vf-text-muted)]">
+                    <th className="px-2 py-1.5 text-left font-semibold">Date</th>
+                    <th className="px-2 py-1.5 text-left font-semibold">Method</th>
+                    <th className="px-2 py-1.5 text-left font-semibold">Email</th>
+                    <th className="px-2 py-1.5 text-left font-semibold">Phone</th>
+                    <th className="px-2 py-1.5 text-right font-semibold">Amount</th>
+                    <th className="px-2 py-1.5 text-left font-semibold">Details</th>
+                    <th className="px-2 py-1.5 text-left font-semibold">Kind</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {kycRecords.map((r: any) => (
+                    <tr key={r.id} className="border-b border-[color:var(--vf-border)]/10 hover:bg-[color:var(--vf-surface-soft)]/50">
+                      <td className="px-2 py-1.5 whitespace-nowrap">{r.createdAt ? new Date(r.createdAt).toLocaleString() : '\u2014'}</td>
+                      <td className="px-2 py-1.5">
+                        <span className={`inline-flex rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${
+                          r.method === 'upi' ? 'bg-green-500/20 text-green-500'
+                          : r.method === 'card' ? 'bg-blue-500/20 text-blue-500'
+                          : 'bg-amber-500/20 text-amber-500'
+                        }`}>
+                          {r.method?.toUpperCase()}
+                        </span>
+                      </td>
+                      <td className="px-2 py-1.5">{r.email || '\u2014'}</td>
+                      <td className="px-2 py-1.5">{r.phone || '\u2014'}</td>
+                      <td className="px-2 py-1.5 text-right font-semibold">\u20b9{(r.amountInr || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                      <td className="px-2 py-1.5 max-w-[200px] overflow-hidden text-ellipsis">
+                        {r.methodDetails ? Object.entries(r.methodDetails).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(', ') : '\u2014'}
+                      </td>
+                      <td className="px-2 py-1.5">{r.billingKind || '\u2014'}</td>
                     </tr>
                   ))}
                 </tbody>

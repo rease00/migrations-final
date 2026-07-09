@@ -1807,10 +1807,7 @@ export const loader = apiHandler(async (request, user) => {
 
     const queue = { pending: queuePending, inFlight: queueInFlight, completed: queueCompleted, dlq: queueDLQ };
 
-    // DO metrics (mock)
-    const durableObjects = { activeWebSockets: 3 };
-
-    return respond({ workers, r2, turso, d1, gemini, queue, durableObjects, checkedAt: nowIso() });
+    return respond({ workers, r2, turso, d1, gemini, queue, checkedAt: nowIso() });
   }
 
   // ── FEATURE FLAGS ROUTES ───────────────────────────────────────────

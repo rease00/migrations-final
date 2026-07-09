@@ -24,7 +24,6 @@ interface __BaseEnv_CloudflareEnv {
 	GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: string;
 	HISTORY_RETENTION_DAYS: string;
 	INVOICE_RETENTION_DAYS: string;
-	JOB_QUEUE: Queue;
 	KYC_RETENTION_DAYS: string;
 	NODE_ENV: "production";
 	R2_ACCESS_KEY_ID: string;
@@ -39,7 +38,6 @@ interface __BaseEnv_CloudflareEnv {
 	SENTRY_ENV?: string;
 	TURNSTILE_SECRET_KEY: string;
 	TURNSTILE_SITE_KEY: string;
-	TTS_PROGRESS_DO: DurableObjectNamespace;
 	TURSO_DB_TOKEN: string;
 	TURSO_DB_URL: string;
 	VF_ACCOUNT_BILLING_MODE: "native";

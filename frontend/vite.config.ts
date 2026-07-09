@@ -34,8 +34,8 @@ function servicesAliasPlugin(): Plugin {
 //
 // SSR routes: /, /landing, /landing/:tab, /api/*
 // SPA routes: everything else
-const SSR_ROUTES = new Set(["/", "/landing"]);
-const SSR_PREFIXES = ["/landing/", "/api/"];
+const SSR_ROUTES = new Set(["/", "/landing", "/billing", "/legal"]);
+const SSR_PREFIXES = ["/landing/", "/api/", "/legal/"];
 
 function isSpaRoute(pathname: string): boolean {
   if (SSR_ROUTES.has(pathname)) return false;
@@ -124,6 +124,15 @@ export default defineConfig(async ({ ssrBuild }) => {
           if (info?.isExternal) return;
 
           if (id.includes("node_modules")) {
+            if (
+              id.includes("node_modules/react/") ||
+              id.includes("node_modules/react-dom/") ||
+              id.includes("node_modules/react-router/") ||
+              id.includes("node_modules/@remix-run/") ||
+              id.includes("node_modules/@react-router/")
+            ) {
+              return "vendor-react";
+            }
             if (id.includes("@radix-ui")) return "vendor-radix";
             if (id.includes("motion/") || id.includes("@motionone/"))
               return "vendor-motion";

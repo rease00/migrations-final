@@ -41,6 +41,7 @@ import {
 } from "./billingHelpers";
 
 import { walletCredit, walletDebit } from "../../../src/server/services/billing/walletService";
+import { encryptPII } from '../../../src/server/auth/encryption';
 
 /**
  * Handle an incoming Razorpay webhook event.
@@ -56,14 +57,14 @@ export async function handleRazorpayWebhook(
   const signature = request.headers.get("x-razorpay-signature") || "";
   const secret = razorpayWebhookSecret(env);
 
-  // Verify signature in production
-  if (secret) {
-    const isValid = await verifyRazorpaySignature(rawBody, signature, secret);
-    if (!isValid) {
-      return respondError("Invalid Razorpay webhook signature.", 400);
-    }
-  } else {
-    webhookLog.warn('webhook_secret_missing', { message: 'RAZORPAY_WEBHOOK_SECRET not configured — skipping signature verification' });
+  if (!secret) {
+    webhookLog.error('webhook_secret_missing', { message: 'RAZORPAY_WEBHOOK_SECRET not configured — rejecting webhook' });
+    return respondError("Webhook configuration error.", 500);
+  }
+
+  const isValid = await verifyRazorpaySignature(rawBody, signature, secret);
+  if (!isValid) {
+    return respondError("Invalid Razorpay webhook signature.", 400);
   }
 
   let event: Record<string, unknown>;
@@ -256,14 +257,86 @@ async function handlePaymentCaptured(
     }
   }
 
-  // Auto-verify KYC
+  // ── KYC: Extract method-specific details, encrypt, and store as historical record ──
   try {
+    const kycEmail = asString(payment.email);
+    const kycPhone = asString(payment.contact);
+    const kycMethod = asString(payment.method);
+    const paymentIdStr = asString(payment.id);
+    const kycId = `kyc_${paymentIdStr}`;
+
+    // Extract method-specific details from the Razorpay payment entity
+    let methodDetails: Record<string, string> = {};
+    const card = (payment as any).card;
+    const acquirerData = (payment as any).acquirer_data;
+
+    switch (kycMethod) {
+      case 'upi':
+        methodDetails = {
+          vpa: asString(payment.vpa || (payment as any).upi?.vpa),
+          rrn: asString(acquirerData?.rrn),
+        };
+        break;
+      case 'card':
+        methodDetails = {
+          last4: asString(card?.last4),
+          network: asString(card?.network),
+          type: asString(card?.type),
+          issuer: asString(card?.issuer),
+          cardholderName: asString(card?.name),
+        };
+        break;
+      case 'netbanking':
+        methodDetails = {
+          bank: asString(payment.bank),
+          bankTxnId: asString(acquirerData?.bank_transaction_id),
+        };
+        break;
+      case 'wallet':
+        methodDetails = {
+          wallet: asString(payment.wallet),
+        };
+        break;
+    }
+
+    // Encrypt method-specific details before storage
+    const methodDetailsEnc = await encryptPII(JSON.stringify(methodDetails)) || '';
+
+    // Insert append-only KYC record (idempotent — ON CONFLICT DO NOTHING)
     await db.execute({
-      sql: "UPDATE user_profiles SET kyc_status = 'verified', updated_at = ? WHERE uid = ? AND kyc_status = 'none'",
-      args: [now, uid],
+      sql: `INSERT INTO kyc_records (id, uid, payment_id, method, email, phone, amount_paise, billing_kind, order_id, method_details_enc, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO NOTHING`,
+      args: [
+        kycId,
+        uid,
+        paymentIdStr,
+        kycMethod,
+        kycEmail,
+        kycPhone,
+        asPositiveNumber(payment.amount),
+        kind,
+        orderId,
+        methodDetailsEnc,
+        Date.now(),
+      ],
+    });
+
+    // Mark user as KYC verified on first purchase (don't overwrite existing verified status)
+    // Fix: store actual cardholder name for cards, email for other methods
+    const kycName = kycMethod === 'card' ? asString(card?.name) || kycEmail : kycEmail;
+    await db.execute({
+      sql: `UPDATE user_profiles
+            SET kyc_status = 'verified',
+                kyc_name = COALESCE(kyc_name, ?),
+                kyc_phone = COALESCE(kyc_phone, ?),
+                kyc_payment_method = ?,
+                updated_at = ?
+            WHERE uid = ? AND kyc_status = 'none'`,
+      args: [kycName, kycPhone, kycMethod, now, uid],
     });
   } catch (e) {
-    webhookLog.error('kyc_auto_verify_failed', { error: String(e) });
+    webhookLog.error('kyc_record_insert_failed', { error: String(e) });
   }
 
   // ── Insert billing_invoices record ──

@@ -557,12 +557,12 @@ async function streamingSynthesize(
   };
 }
 
-// Map engine to Vertex AI model name
 const resolveModelForEngine = (engine?: string): string => {
   const e = String(engine || '').trim().toUpperCase();
   if (e === 'NOVA') return 'gemini-3.1-flash-tts';
   if (e === 'PRIME') return 'gemini-2.5-pro-tts';
-  return 'gemini-2.5-flash-tts'; // VECTOR / default
+  if (e === 'VECTOR') return 'gemini-2.5-flash-tts';
+  throw new Error(`Engine resolution failed: strict mode requires VECTOR, PRIME, or NOVA.`);
 };
 
 async function doTtsRequest(

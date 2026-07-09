@@ -54,6 +54,25 @@ import {
   WalletConvertSchema,
   parseJsonBody,
 } from "../../src/server/validation/requestSchemas";
+import { decryptPII } from '../../src/server/auth/encryption';
+
+// ── KYC masking helpers ──────────────────────────────────────────────
+const maskVpa = (vpa: string): string => {
+  if (!vpa || vpa.length < 3) return '***';
+  const [local, domain] = vpa.split('@');
+  if (!local || !domain) return '***@***';
+  return `${local[0]}***@${domain}`;
+};
+
+const maskPhone = (phone: string | null | undefined): string | null => {
+  if (!phone || phone.length < 4) return phone || null;
+  return phone.slice(0, -4).replace(/\d/g, '*') + phone.slice(-4);
+};
+
+const maskName = (name: string): string => {
+  if (!name || name.length < 2) return '***';
+  return name[0] + '*'.repeat(name.length - 2) + name[name.length - 1];
+};
 
 export const loader = apiHandler(async (request, user, _params, ctx) => {
   if (!user) {
@@ -63,6 +82,108 @@ export const loader = apiHandler(async (request, user, _params, ctx) => {
 
   const url = new URL(request.url);
   const normalizedPath = url.pathname.replace(/\/$/, "");
+
+  // ── GET /v2/billing/kyc-records — user's own KYC payment identity records ──
+  if (normalizedPath.endsWith("/v2/billing/kyc-records")) {
+    const records = await db.execute({
+      sql: `SELECT id, payment_id, method, email, phone, amount_paise, billing_kind, order_id, method_details_enc, created_at
+            FROM kyc_records WHERE uid = ? ORDER BY created_at DESC LIMIT 50`,
+      args: [user.uid],
+    });
+
+    const kycProfile = await db.execute({
+      sql: "SELECT kyc_status FROM user_profiles WHERE uid = ? LIMIT 1",
+      args: [user.uid],
+    });
+    const kycStatus = (kycProfile.rows[0] as any)?.kyc_status || 'none';
+
+    const decryptedRecords = await Promise.all(
+      records.rows.map(async (row: any) => {
+        let methodDetails: Record<string, string> = {};
+        try {
+          const decrypted = await decryptPII(row.method_details_enc);
+          if (decrypted) methodDetails = JSON.parse(decrypted);
+        } catch { /* encrypted data may be corrupted — skip */ }
+
+        // Mask sensitive details for user-facing view
+        const masked = { ...methodDetails };
+        if (masked.vpa) masked.vpa = maskVpa(masked.vpa);
+        if (masked.last4) masked.last4 = `****${masked.last4}`;
+        if (masked.cardholderName) masked.cardholderName = maskName(masked.cardholderName);
+
+        return {
+          id: row.id,
+          paymentId: row.payment_id,
+          method: row.method,
+          email: row.email,
+          phone: maskPhone(row.phone),
+          amountInr: (row.amount_paise || 0) / 100,
+          methodDetails: masked,
+          billingKind: row.billing_kind,
+          createdAt: row.created_at ? new Date(Number(row.created_at)).toISOString() : null,
+        };
+      }),
+    );
+
+    return respond({ records: decryptedRecords, kycStatus });
+  }
+
+  // ── GET /v2/billing/admin/kyc-records/:uid — admin view of any user's KYC records ──
+  const kycAdminMatch = normalizedPath.match(/\/v2\/billing\/admin\/kyc-records\/([^\/]+)$/);
+  if (kycAdminMatch) {
+    // Verify admin
+    const isAdmin = await db.execute({
+      sql: "SELECT is_admin FROM user_profiles WHERE uid = ? LIMIT 1",
+      args: [user.uid],
+    });
+    if (!(isAdmin.rows[0] as any)?.is_admin) {
+      return respondError("Forbidden", 403, undefined, ErrorCode.AUTH_ERROR);
+    }
+
+    const targetUid = kycAdminMatch[1]!;
+    const records = await db.execute({
+      sql: `SELECT id, payment_id, method, email, phone, amount_paise, billing_kind, order_id, method_details_enc, created_at
+            FROM kyc_records WHERE uid = ? ORDER BY created_at DESC LIMIT 100`,
+      args: [targetUid],
+    });
+
+    const kycProfile = await db.execute({
+      sql: "SELECT kyc_status, kyc_name, kyc_phone, kyc_payment_method FROM user_profiles WHERE uid = ? LIMIT 1",
+      args: [targetUid],
+    });
+    const profile = kycProfile.rows[0] as any;
+
+    const decryptedRecords = await Promise.all(
+      records.rows.map(async (row: any) => {
+        let methodDetails: Record<string, string> = {};
+        try {
+          const decrypted = await decryptPII(row.method_details_enc);
+          if (decrypted) methodDetails = JSON.parse(decrypted);
+        } catch { /* skip */ }
+
+        return {
+          id: row.id,
+          paymentId: row.payment_id,
+          method: row.method,
+          email: row.email,
+          phone: row.phone,  // unmasked for admin
+          amountInr: (row.amount_paise || 0) / 100,
+          methodDetails,     // unmasked for admin
+          billingKind: row.billing_kind,
+          orderId: row.order_id,
+          createdAt: row.created_at ? new Date(Number(row.created_at)).toISOString() : null,
+        };
+      }),
+    );
+
+    return respond({
+      records: decryptedRecords,
+      kycStatus: profile?.kyc_status || 'none',
+      kycName: profile?.kyc_name || null,
+      kycPhone: profile?.kyc_phone || null,
+      kycPaymentMethod: profile?.kyc_payment_method || null,
+    });
+  }
 
   if (normalizedPath.endsWith("/v2/billing/account-summary")) {
     const [profile, entitlements] = await Promise.all([

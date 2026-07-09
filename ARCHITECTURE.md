@@ -21,8 +21,7 @@
 | | D1 | Edge cache (webhook dedup, rate limits, feature flags) |
 | | R2 | Object storage (5 buckets) |
 | | KV | Hot reads cache |
-| | Queues | TTS job processing |
-| | Durable Objects | Real-time TTS progress streaming |
+
 | | better-auth | `^1.6.11` — Google OAuth + Email |
 | | Razorpay | Payments & subscriptions |
 | **AI** | Google Vertex AI (Gemini TTS) | Multi-region (Americas, Europe, Asia) |
@@ -47,7 +46,7 @@ graph TD
     ROUTER -->|/api/*| API[API Handlers]
 
     API --> AUTH[better-auth]
-    API --> TTS_CREATE[Queue TTS job]
+    API --> TTS_EXEC[Direct TTS Execution]
     API --> BILLING[Razorpay]
 
     SSR --> KV_CACHE[KV Cache<br/>sitemap, robots, public data]
@@ -60,19 +59,12 @@ graph TD
         R2[(R2 Object Storage<br/>5 buckets)]
     end
 
-    subgraph Async[Async Processing]
-        QUEUE[vf-tts-jobs Queue]
-        QUEUE -->|Consumer| TTS_WORKER[tts-consumer.ts]
-        TTS_WORKER --> VERTEX[Vertex AI Gemini TTS]
-        TTS_WORKER --> R2
-        TTS_WORKER --> TURSO
-        TTS_WORKER -->|Max 2 retries| DLQ[vf-tts-jobs-dlq]
-    end
-
-    subgraph RealTime[Real-Time]
-        DO[TTS Progress DO<br/>Durable Object]
-        DO -.->|WebSocket| User
-        TTS_WORKER -->|POST /progress| DO
+    subgraph Execution[TTS Processing]
+        TTS_EXEC[api.v2.tts.ts]
+        TTS_EXEC --> VERTEX[Vertex AI Gemini TTS]
+        TTS_EXEC --> R2
+        TTS_EXEC --> TURSO
+        TTS_EXEC -->|SSE Stream| User
     end
 
     ROUTER -->|OPTIONS| CORS[204 No Content<br/>Short-circuit]
@@ -84,41 +76,11 @@ graph TD
     style SPA fill:#2d6a4f,color:#fff
     style SSR fill:#1b4332,color:#fff
     style API fill:#0b525b,color:#fff
-    style QUEUE fill:#7b2cbf,color:#fff
-    style DO fill:#e8590c,color:#fff
+
 ```
 
 ---
 
-## Durable Objects
-
-### TTS Progress DO (`src/server/do/TtsProgressDo.ts`)
-
-Provides **real-time progress updates** for TTS jobs via **WebSocket connections**. Each DO instance is scoped to a single `userId` — all jobs for that user broadcast through the same DO.
-
-| Property | Value |
-|----------|-------|
-| **Class** | `TtsProgressDo extends DurableObject` |
-| **Scope** | 1 DO per `userId` |
-| **Transport** | WebSocket (wss upgrade) |
-| **Max sessions** | 5 per DO (rate-limited) |
-| **Persistence** | Ephemeral — Turso is source of truth |
-| **Fallback** | Non-blocking — app works without DO |
-
-**Key design decisions:**
-- **Turso remains the source of truth** for job state — DO is ephemeral and can be recreated at any time.
-- **DO lives only as long** as active WebSocket connections exist. When all clients disconnect, the DO is garbage-collected.
-- **Max 5 concurrent sessions** per DO prevents resource exhaustion.
-- **Non-blocking**: if the DO is unavailable (e.g., after a deploy), the app degrades gracefully — clients poll Turso as fallback.
-
-**Endpoints:**
-| Method | Path | Purpose |
-|--------|------|---------|
-| `GET` | `/` or `/health` | Health check, session count |
-| `WS` | `/?userId=&jobId=` | WebSocket upgrade for progress events |
-| `POST` | `/progress` | Update job progress (called by tts-consumer) |
-
----
 
 ## 1. Overview
 
@@ -229,31 +191,6 @@ artifacts/voice-clone/{userId}/{sessionId}/
 
 ---
 
-## 4. Queue Architecture (TTS Job Processing)
-
-```mermaid
-graph LR
-    API[API Route<br/>api.v2.tts.ts] -->|send()| QUEUE[vf-tts-jobs]
-    QUEUE -->|Consumer (batch=1)| TTS[tts-consumer.ts Worker]
-    TTS --> VERTEX[Vertex AI<br/>Gemini TTS]
-    TTS --> R2[R2 Audio Bucket]
-    TTS --> DB[Turso DB<br/>update status]
-    TTS -->|Max 2 retries| DLQ[vf-tts-jobs-dlq]
-```
-
-| Queue | Binding | Max batch | Max retries | DLQ |
-|---|---|---|---|---|
-| `vf-tts-jobs` | `JOB_QUEUE` | 1 | 2 | `vf-tts-jobs-dlq` |
-
-### Consumer: `src/server/workers/tts-consumer.ts`
-
-- Processes one TTS job at a time
-- Calls Vertex AI Gemini TTS API
-- Stores output in R2 `AUDIO_BUCKET`
-- Updates job status in Turso DB
-- On failure: retries up to 2 times, then sends to DLQ
-
----
 
 ## 5. Auth Flow
 
@@ -372,7 +309,7 @@ frontend/drizzle/migrations/
 |---|---|
 | **Single Pages project** (vs 3 separate) | Simpler deployment, shared Worker runtime, unified routing, no cross-project CORS |
 | **Hybrid SSR/SPA** | SEO for public pages + zero edge CPU cost for authenticated app |
-| **Cloudflare Queues for TTS** | Async processing avoids 30s Worker CPU limit; retry + DLQ for reliability |
+
 | **Turso/libSQL** | SQLite compatibility + edge replication for low-latency global reads |
 | **Vertex AI multi-region** | Three GCP projects (Americas, Europe, Asia) with automatic failover for TTS |
 | **R2 for audio storage** | No egress fees; signed URLs for secure delivery without proxying through Worker |

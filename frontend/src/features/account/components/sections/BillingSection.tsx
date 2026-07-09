@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   formatCurrencyInr,
   formatCurrencyMinor,
@@ -9,6 +9,7 @@ import {
 import { Loader2, ExternalLink, CreditCard, Sparkles } from 'lucide-react';
 import { BillingProfileSaveState } from '../../model/types';
 import { cn } from '@/ui/cn';
+import { fetchKycRecords } from '@/services/accountService';
 
 interface BillingSectionProps {
   isDarkUi: boolean;
@@ -71,6 +72,26 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
   setShowAllInvoices,
   recurringBenefit,
 }) => {
+  // KYC / Payment Identity state
+  const [kycRecords, setKycRecords] = useState<any[]>([]);
+  const [kycStatus, setKycStatus] = useState<string>('none');
+  const [isLoadingKyc, setIsLoadingKyc] = useState(false);
+
+  const loadKycRecords = useCallback(async () => {
+    setIsLoadingKyc(true);
+    try {
+      const data = await fetchKycRecords();
+      setKycRecords(data.records);
+      setKycStatus(data.kycStatus);
+    } catch {
+      // silently fail — non-critical section
+    } finally {
+      setIsLoadingKyc(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadKycRecords(); }, [loadKycRecords]);
+
   return (
     <div className="space-y-4">
       {/* Strategic Action Bar */}
@@ -329,6 +350,98 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
             ))
           )}
         </div>
+      </div>
+
+      {/* Payment Identity */}
+      <div className={cn('relative overflow-hidden rounded-2xl border p-5 md:p-6 transition-all duration-300 mt-4', isDarkUi ? 'border-white/10 bg-[#0a0a0c] hover:border-white/20 hover:shadow-[0_8px_30px_rgba(0,0,0,0.5)]' : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]')}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+          <div>
+            <span className={cn('text-xs font-semibold uppercase tracking-wider', isDarkUi ? 'text-cyan-400' : 'text-cyan-600')}>
+              Verification
+            </span>
+            <h3 className="mt-1.5 text-lg font-semibold tracking-tight text-vf-text">
+              Payment Identity
+            </h3>
+            <p className={cn('mt-0.5 text-xs', isDarkUi ? 'text-slate-400' : 'text-slate-500')}>
+              KYC records linked to your payment activity.
+            </p>
+          </div>
+          <span className={cn(
+            'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all',
+            kycStatus === 'verified'
+              ? (isDarkUi ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700')
+              : (isDarkUi ? 'border-amber-500/20 bg-amber-500/10 text-amber-400' : 'border-amber-200 bg-amber-50 text-amber-700')
+          )}>
+            <span className={`h-1.5 w-1.5 rounded-full ${kycStatus === 'verified' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+            {kycStatus === 'verified' ? 'Verified' : kycStatus === 'none' ? 'No Records' : humanizeToken(kycStatus)}
+          </span>
+        </div>
+
+        {isLoadingKyc ? (
+          <div className="py-4 text-center">
+            <Loader2 size={16} className="mx-auto animate-spin text-cyan-400" />
+          </div>
+        ) : kycRecords.length === 0 ? (
+          <div className={cn('rounded-xl border p-5 text-center text-xs font-medium', isDarkUi ? 'border-white/5 bg-white/[0.01] text-slate-600' : 'border-slate-100 bg-slate-50 text-slate-400')}>
+            No payment identity records yet.
+          </div>
+        ) : (
+          <div className="grid gap-2">
+            {kycRecords.map((r: any) => (
+              <div key={r.id} className={cn(
+                'group relative overflow-hidden rounded-xl border p-4 transition-all hover:-translate-y-0.5 hover:shadow-md',
+                isDarkUi
+                  ? 'border-white/5 bg-white/[0.01] hover:border-white/10 hover:bg-white/[0.03]'
+                  : 'border-slate-100 bg-slate-50/50 hover:border-slate-200 hover:bg-slate-50'
+              )}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold tracking-tight truncate text-vf-text">
+                      {r.method?.toUpperCase() || 'Payment'}
+                      {r.methodDetails ? (
+                        <span className={cn('ml-2 text-xs font-normal', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>
+                          {Object.entries(r.methodDetails).filter(([, v]) => v).map(([k, v]) => {
+                            let displayValue = String(v);
+                            if (k === 'card_last4') {
+                              displayValue = `****${displayValue}`;
+                            } else if (k === 'vpa' || k === 'upi_id') {
+                              const [user, domain] = displayValue.split('@');
+                              if (user && domain) {
+                                displayValue = `${user.charAt(0)}***@${domain}`;
+                              } else {
+                                displayValue = `***`;
+                              }
+                            } else if (k.toLowerCase().includes('id') || k.toLowerCase().includes('number')) {
+                                displayValue = `***${displayValue.slice(-4)}`;
+                            }
+                            return `${k}: ${displayValue}`;
+                          }).join(', ')}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className={cn('text-xs mt-0.5', isDarkUi ? 'text-slate-500' : 'text-slate-400')}>
+                      {r.createdAt ? formatDateTime(r.createdAt) : '—'}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="text-right">
+                      <div className="text-sm font-semibold tabular-nums tracking-tight text-vf-text">
+                        {formatCurrencyInr(r.amountInr || 0)}
+                      </div>
+                    </div>
+                    <span className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all',
+                      isDarkUi ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    )}>
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      {r.billingKind || 'Payment'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

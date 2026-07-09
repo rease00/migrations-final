@@ -367,11 +367,11 @@ V-Flow AI is an **AI voice generation platform** deployed as a **single Cloudfla
   │   WALLETS    │  ON DELETE CASCADE (unless noted)
   ├──────────────┤
   │ uid PK/FK    │  ┌──────────────────┐  ┌──────────────────────┐
-  │ vff_balance  │  │ ACCOUNT-PROFILES │  │ ACCOUNT-ENTITLEMENTS │
+  │ vff_balance  │  │   KYC-RECORDS    │  │ ACCOUNT-ENTITLEMENTS │
   │ paid_vf_bal  │  ├──────────────────┤  ├──────────────────────┤
-  │ vc_free_bal  │  │ payload_json     │  │ payload_json         │
-  │ vc_paid_bal  │  │ Being merged     │  │ Plan limits & status │
-  │ mnthly_free  │  │ into user_prof   │  │                      │
+  │ vc_free_bal  │  │ id PK            │  │ payload_json         │
+  │ vc_paid_bal  │  │ uid FK           │  │ Plan limits & status │
+  │ mnthly_free  │  │ method, enc_data │  │                      │
   └──────────────┘  └──────────────────┘  └──────────────────────┘
 
   ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
@@ -1205,96 +1205,18 @@ Wallet Balances:
 
 ## 11. Queue, Cron & Background Jobs
 
-### 11.1 Queue Architecture
-
-```
-  ┌─────────────────────────────────────────────────────────────────────┐
-  │  PRODUCER — JOB_QUEUE.send()                                        │
-  │  ⚠️ NEVER CALLED IN CODE — Queue infra exists but unused for TTS   │
-  │     (TTS currently synchronous via POST /api/v2/tts/v2/jobs)       │
-  └──────────────────────────┬──────────────────────────────────────────┘
-                             │
-                             ▼
-  ┌────────────────────────────────────────────────────────────────────┐
-  │                    CLOUDFLARE QUEUE                                 │
-  │  ┌─────────────────────────────────────┐                            │
-  │  │  vf-tts-jobs                        │                            │
-  │  │  max_batch_size: 1, max_retries: 2  │                            │
-  │  └───┬───┬───┬───┬─────────────────────┘                            │
-  │      │   │   │   │                                                  │
-  │      ▼   ▼   ▼   ▼                                                  │
-  │  ┌────┐┌────┐┌────┐┌────┐                                          │
-  │  │tts:││bll:││cln:││wtr:│                                          │
-  │  │batch││wbhk││clnp││mrk │                                          │
-  │  └────┘└────┘└────┘└────┘                                          │
-  └──────────────────────────┬──────────────────────────────────────────┘
-                             │
-                             ▼
-  ┌─────────────────────────────────────────────────────────────────────┐
-  │  CONSUMER — tts-consumer.ts                                         │
-  │                                                                     │
-  │  handleTtsBatch()           handleBillingWebhook()                  │
-  │  ┌─────────────────────┐    ┌─────────────────────┐                │
-  │  │ 1. Resolve Vertex   │    │ 1. Parse job payload│                │
-  │  │    AI region        │    │ 2. Insert to Turso  │                │
-  │  │ 2. Get OAuth2 token │    │ 3. Acknowledge      │                │
-  │  │ 3. POST to Vertex AI│    └─────────────────────┘                │
-  │  │ 4. Handle 429 retry │                                           │
-  │  │ 5. Decode audio     │    cleanupExpiredObjects()                │
-  │  │ 6. Apply watermark  │    ┌─────────────────────┐                │
-  │  │ 7. Store to R2      │    │ 1. List objects w/  │                │
-  │  │ 8. Record in Turso  │    │    pagination       │                │
-  │  │    (content_registry)│   │ 2. Check expiresAt  │                │
-  │  │ 9. Write KV cache   │    │ 3. Delete if expired│                │
-  │  │10. Push to DO       │    └─────────────────────┘                │
-  │  └─────────────────────┘                                           │
-  │                                                                     │
-  │  Each handler retries internally: delays = [5s, 25s]                │
-  │  On persistent failure → routes to DLQ                              │
-  └──────────────────────────┬──────────────────────────────────────────┘
-                             │  Max 2 Queue retries
-                             ▼
-  ┌─────────────────────────────────────────────────────────────────────┐
-  │  DEAD LETTER QUEUE                                                  │
-  │  vf-tts-jobs-dlq                                                    │
-  │  max_batch_size: 5, max_retries: 0                                  │
-  └──────────────────────────┬──────────────────────────────────────────┘
-                             │
-                             ▼
-  ┌─────────────────────────────────────────────────────────────────────┐
-  │  DLQ CONSUMER — dlq-consumer.ts                                     │
-  │                                                                     │
-  │  1. Structured error log (createLogger)                             │
-  │  2. Sentry notification (captureException with context)              │
-  │  3. Persist to Turso domain_jobs as 'failed' (ON CONFLICT upsert)   │
-  │  4. batch.ackAll() — remove from DLQ                                │
-  │                                                                     │
-  │  ⚠️ No retry inside DLQ — messages have exhausted all attempts     │
-  └─────────────────────────────────────────────────────────────────────┘
-```
-
 ### 11.2 Cron Schedule
 
 | Cron | Time | Tasks |
 |:----:|:----:|-------|
 | `0 6 * * *` | 06:00 UTC | 1. R2 Cleanup (expired objects, all buckets)<br>2. Abuse Score Decay (auto-unsuspend)<br>3. Payment Dunning (retry failed ops)<br>4. Queue Health Check<br>5. Studio Cleanup (orphaned sessions/presets/artifacts) |
 
-### 11.3 Durable Object: TtsProgressDo
-
-| Property | Value |
-|----------|-------|
-| **Class** | `TtsProgressDo extends DurableObject` |
-| **Scope** | 1 DO per `userId` (deterministic via `idFromName`) |
-| **Transport** | WebSocket (wss upgrade) |
-| **Max sessions** | 5 per DO (rate-limited, 429) |
-| **Persistence** | Ephemeral — Turso/KV is source of truth |
-| **Fallback** | KV polling (non-blocking) |
 
 ### 11.4 Critical Findings
 
 | Component | Status | Impact |
 |-----------|:------:|--------|
-| Queue Producer (`JOB_QUEUE.send()`) | ❌ **Never called** | TTS is synchronous, queue unused |
+
 | Billing Reconciliation Cron | ❌ **Not implemented** | No subscription state syncing |
 | D1 Cleanup Sweep | ❌ **Not implemented** | `webhook_dedup` accumulates forever |
 | Double Retry Layers | ⚠️ Redundant | Queue (2) + in-code (2) = 6 max attempts |
@@ -1312,8 +1234,7 @@ Wallet Balances:
 | **R2 x4** | `AUDIO_BUCKET`, `BILLING_RECEIPTS`, `VF_WATERMARKS`, `VF_ARTIFACTS` | Object storage (see 12.3) |
 | **KV** | `CACHE` | Hot cache: TTS job state, config cache, SSR cache |
 | **D1** | `EDGE_DB` | Edge DB: webhook dedup, rate limits, feature flags, abuse scores |
-| **DO** | `TTS_PROGRESS_DO` | Real-time TTS progress via WebSocket |
-| **Queue** | `JOB_QUEUE` | TTS job processing (vf-tts-jobs + DLQ) |
+
 | **Analytics** | `ANALYTICS` | Dataset: `vf_app_analytics` |
 | **Cron** | — | `0 6 * * *` daily maintenance |
 
@@ -1570,8 +1491,7 @@ StudioShellV2
 | **KV** | 1 GB, 10M reads/mo | ~50K users | $5/mo bundled |
 | **D1** | 5 GB, 5M reads/mo, 100K writes/mo | ~10K users | $0.001/M rows |
 | **R2** | 10 GB, 10M ops/mo | ~100K users | Pay-as-you-go |
-| **Queues** | 1M ops/mo | ~10K users | $0.40/M ops |
-| **DO** | 1M req/mo, 400K GB-duration | ~50K users | $0.20/1M req |
+
 | **Cron** | Free with Workers | N/A | $0 |
 | **WAF** | 1 rule (10K req/mo) | ~500 users | $5/mo |
 
@@ -1582,7 +1502,7 @@ StudioShellV2
 | Cloudflare Workers | **$0** | ~5% of free tier |
 | Cloudflare R2 | **$0** | ~10% of 10 GB |
 | Cloudflare KV | **$0** | ~1% of 10M reads |
-| Cloudflare Queues | **$0** | <1% |
+
 | D1 (EDGE_DB) | **$0** | ~1% of 5M reads |
 | Turso DB | **$0** | <1% of 1B reads |
 | Vertex AI TTS | **$0-8** | Free quotas |

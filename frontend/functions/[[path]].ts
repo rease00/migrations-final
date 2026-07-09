@@ -46,8 +46,8 @@ const handleRequest = createRequestHandler(
 // falls through to SPA, which is the desired default.
 // ══════════════════════════════════════════════════════════════════════
 
-const SSR_ROUTES = new Set(["/", "/landing"]);
-const SSR_PREFIXES = ["/landing/", "/api/"];
+const SSR_ROUTES = new Set(["/", "/landing", "/billing", "/legal"]);
+const SSR_PREFIXES = ["/landing/", "/api/", "/legal/"];
 
 // Known SPA route patterns — used by the allowlist validator to warn
 // when an unrecognized route falls through to SPA (indicating a
@@ -55,15 +55,11 @@ const SSR_PREFIXES = ["/landing/", "/api/"];
 const KNOWN_SPA_PREFIXES = [
   "/app/",
   "/auth/",
-  "/billing",
-  "/legal",
   "/offline",
   "/studio/",
 ];
 
 const KNOWN_SPA_EXACT = new Set([
-  "/billing",
-  "/legal",
   "/offline",
 ]);
 
@@ -238,7 +234,6 @@ interface Env {
       options?: { expirationTtl?: number },
     ) => Promise<void>;
   };
-  JOB_QUEUE: { send: (msg: unknown) => Promise<void> };
   AUDIO_BUCKET: {
     get: (key: string) => Promise<{
       body: ReadableStream | null;

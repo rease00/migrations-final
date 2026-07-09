@@ -241,7 +241,6 @@ interface Env {
       options?: { expirationTtl?: number },
     ) => Promise<void>;
   };
-  JOB_QUEUE: { send: (msg: unknown) => Promise<void> };
   AUDIO_BUCKET: {
     get: (key: string) => Promise<{
       body: ReadableStream | null;
@@ -365,7 +364,6 @@ export default {
       return;
     }
 
-    // Queue consumer for TTS jobs was removed (dead code — JOB_QUEUE.send() never called)
     return;
   },
 

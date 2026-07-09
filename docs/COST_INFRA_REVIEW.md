@@ -120,15 +120,7 @@ export const isBillingCheckoutLocked = (): boolean => {
 - **1K writes/day limit** on the free Workers plan is strict
 - Once users generate >1,000 TTS/day, KV writes will hit 1K/day and fail silently (the code catches KV errors)
 
-### Queues — 100K Operations/Month
 
-- `vf-tts-jobs` queue with batch size 1
-- 100K operations/month free (Workers Free plan)
-- At 3,333 TTS jobs/day, you hit the limit
-- Each TTS generation = 1 produce + 1 consume = 2 ops
-- **Breakeven:** ~1,666 TTS jobs/day before hitting queue limits
-
-Raising batch size from 1 to a higher number (e.g., 10) would reduce operations but requires reworking consumer logic. Currently `max_batch_size: 1` means each message is a separate queue op.
 
 ### R2 — 10GB Storage, 1M Class A Ops, 10M Class B Ops
 
@@ -271,7 +263,7 @@ Multi-project routing:
 | Pages Functions | 100K req/day, 10ms CPU | Unlimited, 30s CPU | **2,000 DAU** |
 | KV | 1GB, 100K reads/day, 1K writes/day | Unlimited | **1,000 TTS/day** |
 | R2 | 10GB, 1M Class A, 10M Class B | $0.015/GB, $4.50/1M A, $0.36/1M B | **Solo < 10GB safe** |
-| Queues | 100K ops/month | Unlimited | **1,666 TTS jobs/day** |
+
 | D1 | 5GB, 5M read, 500K write | $0.75+/M rows | N/A (using Turso) |
 
 ### Stripe Fee Structure (INR Pricing)

@@ -212,47 +212,7 @@ watermarks/{name}.wav
 artifacts/voice-clone/{userId}/{sessionId}/
 ```
 
-### 2.5 Cloudflare Queues (TTS Processing)
 
-**Binding:** `JOB_QUEUE` (producer), consumers inline  
-**Cost:** ~$2/mo at 10K users
-
-| Queue | Purpose | Max Batch | Max Retries | DLQ |
-|-------|---------|-----------|-------------|-----|
-| `vf-tts-jobs` | TTS generation jobs | 1 | 2 | `vf-tts-jobs-dlq` |
-| `vf-tts-jobs-dlq` | Failed job inspection | 1 | 0 | — |
-
-**Why batch=1 for TTS:** Vertex AI TTS has rate limits. Processing multiple TTS jobs in parallel would cause throttling. Sequential processing with batch=1 ensures fair resource usage.
-
-**Consumer flow:**
-1. Receive job message (contains `userId`, `engine`, `text`, `voiceId`, `settings`)
-2. Call Vertex AI Gemini TTS (appropriate model for engine)
-3. Store output in R2 `AUDIO_BUCKET`
-4. Update job status in Turso (`status: 'completed'`, `outputUrl:`)
-5. POST progress update to Durable Object (if WebSocket connected)
-6. On failure: increment retries, re-queue (up to 2), then send to DLQ
-
-### 2.6 Durable Objects (TTS Progress)
-
-**Binding:** `TTS_PROGRESS_DO`  
-**Class:** `TtsProgressDo extends DurableObject`  
-**Cost:** ~$5/mo at 10K users
-
-**Architecture:**
-- 1 DO instance per `userId` (deterministic ID via `idFromString(userId)`)
-- Max 5 concurrent WebSocket sessions per DO
-- WebSocket transport for real-time progress updates
-- Ephemeral — Turso is the source of truth. DO can be recreated anytime.
-- Non-blocking: if DO is unavailable, clients fall back to polling Turso
-
-**Endpoints:**
-| Method | Path | Purpose |
-|--------|------|---------|
-| `GET` | `/` or `/health` | Health check, session count |
-| `WS` | `/?userId=&jobId=` | WebSocket upgrade for progress events |
-| `POST` | `/progress` | Called by tts-consumer to broadcast progress |
-
-**Fallback:** If DO is unavailable (deploy, migration), `TTS_PROGRESS_DO` in `queue.ts` is null → falls through to `await ctx.waitUntil(...)` which is a no-op. Client-side WebSocket connection fails → polling mode via `fetch('/api/v2/tts/job/${jobId}')` kicks in.
 
 ### 2.7 Analytics Engine (ANALYTICS)
 
@@ -262,7 +222,6 @@ artifacts/voice-clone/{userId}/{sessionId}/
 
 **Tracked events:**
 - `trackTtsJob(jobId, engine, status, durationMs, charCount, cost)` — TTS job lifecycle
-- `trackQueueMetrics(queueDepth, processingTimeMs)` — Queue health
 - `trackRateLimit(limiterName, action, userId)` — Rate limit hits
 - `trackVertexFailover(region, error)` — Vertex AI region failover events
 

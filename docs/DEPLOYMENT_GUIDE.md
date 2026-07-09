@@ -24,7 +24,7 @@
 
 | Service | Account Required | Purpose | Free Tier |
 |---------|-----------------|---------|-----------|
-| **Cloudflare** | [dash.cloudflare.com](https://dash.cloudflare.com/sign-up) | Pages, Workers, R2, KV, Queues, D1, Durable Objects | Yes |
+| **Cloudflare** | [dash.cloudflare.com](https://dash.cloudflare.com/sign-up) | Pages, Workers, R2, KV, D1 | Yes |
 | **Turso** | [turso.tech](https://turso.tech) | Primary database (libSQL) | 500 MB, 9 GB/month bandwidth |
 | **Razorpay** | [razorpay.com](https://razorpay.com) | Payment processing | Test mode available |
 | **Google Cloud** | [console.cloud.google.com](https://console.cloud.google.com) | Vertex AI (Gemini TTS) | $300 free credits |
@@ -79,9 +79,7 @@ The following are already configured in `frontend/wrangler.jsonc` — review bef
 | `r2_buckets` | 5 buckets | Audio, receipts, watermarks, artifacts, payloads |
 | `kv_namespaces` | 1 namespace | Hot reads cache |
 | `d1_databases` | 1 database | Edge cache (webhook dedup, rate limits, feature flags) |
-| `queues.producers` | `vf-tts-jobs` | TTS job queue |
-| `queues.consumers` | `vf-tts-jobs` → consumer handler | TTS consumer |
-| `durable_objects.bindings` | `TTS_PROGRESS_DO` | Real-time progress streaming |
+
 | `rate_limiting` | 6 limiters | TTS, voice clone, API, admin, auth, public |
 
 > **Important:** If you change any binding names, update the `CloudflareEnv` interface:
@@ -237,15 +235,7 @@ npx wrangler kv:namespace create VF_CACHE
 
 Update the namespace ID in `wrangler.jsonc` under `kv_namespaces`.
 
-### 4.3 Queues
 
-The queue and DLQ are defined in `wrangler.jsonc` and created on first deploy. Verify:
-
-```bash
-npx wrangler queue list
-```
-
-Expected queues: `vf-tts-jobs`, `vf-tts-jobs-dlq`
 
 ### 4.4 Custom Domain
 
@@ -330,7 +320,7 @@ curl -s -o /dev/null -w "%{http_code}" https://v-flow-ai.com/app/studio
 | **R2 buckets** | `npx wrangler r2 bucket list` | 5 buckets exist |
 | **D1 database** | `npx wrangler d1 list` | `vf-edge-data` exists |
 | **KV namespace** | `npx wrangler kv:namespace list` | Namespace exists |
-| **Queues** | `npx wrangler queue list` | `vf-tts-jobs`, `vf-tts-jobs-dlq` exist |
+
 | **Sentry** | Visit Sentry dashboard | No new errors |
 | **Webhook** | Test from Razorpay dashboard | Endpoint responds 200 |
 | **Backup** | Run backup script | Success |

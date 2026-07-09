@@ -817,3 +817,13 @@ const normalizeSubscriptionActionResult = (payload: Record<string, any>): Billin
   }
   return result;
 };
+
+export const fetchKycRecords = async (baseUrl?: string): Promise<{ records: any[]; kycStatus: string }> => {
+  const payload = await readJsonOrThrow<any>(
+    await authFetch(`${toBaseUrl(baseUrl)}/billing/kyc-records`, undefined, { requireAuth: true })
+  );
+  return {
+    records: payload?.data?.records || [],
+    kycStatus: payload?.data?.kycStatus || 'none',
+  };
+};

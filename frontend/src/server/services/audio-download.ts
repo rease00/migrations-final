@@ -19,6 +19,22 @@ const buildSafeFilename = (key: string, format: string): string => {
   return `${safe}.${format}`;
 };
 
+export function concatWavs(b1: ArrayBuffer, b2: ArrayBuffer): ArrayBuffer {
+  if (b1.byteLength < 44 || b2.byteLength < 44) return b2;
+  const data1 = new Uint8Array(b1, 44);
+  const data2 = new Uint8Array(b2, 44);
+  const outLength = 44 + data1.byteLength + data2.byteLength;
+  const out = new Uint8Array(outLength);
+  out.set(new Uint8Array(b1, 0, 44), 0);
+  out.set(data1, 44);
+  out.set(data2, 44 + data1.byteLength);
+  
+  const view = new DataView(out.buffer);
+  view.setUint32(4, outLength - 8, true);
+  view.setUint32(40, data1.byteLength + data2.byteLength, true);
+  return out.buffer;
+}
+
 export async function handleAudioDownload(request: Request, user: any, env: any): Promise<Response> {
   try {
     const url = new URL(request.url);
@@ -56,21 +72,6 @@ export async function handleAudioDownload(request: Request, user: any, env: any)
     });
     const row = result.rows[0] as { kyc_status?: string } | undefined;
     const kycVerified = row?.kyc_status === 'verified';
-export function concatWavs(b1: ArrayBuffer, b2: ArrayBuffer): ArrayBuffer {
-  if (b1.byteLength < 44 || b2.byteLength < 44) return b2;
-  const data1 = new Uint8Array(b1, 44);
-  const data2 = new Uint8Array(b2, 44);
-  const outLength = 44 + data1.byteLength + data2.byteLength;
-  const out = new Uint8Array(outLength);
-  out.set(new Uint8Array(b1, 0, 44), 0);
-  out.set(data1, 44);
-  out.set(data2, 44 + data1.byteLength);
-  
-  const view = new DataView(out.buffer);
-  view.setUint32(4, outLength - 8, true);
-  view.setUint32(40, data1.byteLength + data2.byteLength, true);
-  return out.buffer;
-}
 
     // Clean audio for all users — SynthID embedded by Gemini automatically.
     // Spoken intro prepend for non-KYC users.

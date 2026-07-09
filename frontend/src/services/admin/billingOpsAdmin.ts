@@ -102,3 +102,15 @@ export const fetchAdminPaymentHistory = async (
   const payload = (await readJsonOrThrow(response)) as any;
   return payload.items || [];
 };
+
+export const fetchAdminKycRecords = async (
+  baseUrl: string | undefined,
+  uid: string
+): Promise<any> => {
+  const response = await adminAuthFetch(
+    `${toBaseUrl(baseUrl)}/billing/admin/kyc-records/${encodeURIComponent(uid)}`,
+    undefined,
+    { requireAuth: true }
+  );
+  return (await readJsonOrThrow(response)) as any;
+};
