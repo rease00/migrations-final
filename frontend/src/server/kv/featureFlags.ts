@@ -31,16 +31,17 @@ async function getFeatureFlagFromKv(
   return kv.get(`feature_flag:${featureKey}`);
 }
 
+import { CONFIG_TTL_S } from '../../shared/cacheConfig';
+
 /**
- * Write a feature flag to KV with TTL (1 year default — flags are rarely changed).
+ * Write a feature flag to KV with TTL (5 min).
  */
 async function setFeatureFlagToKv(
   kv: { put: (key: string, value: string, options?: { expirationTtl?: number }) => Promise<void> },
   featureKey: string,
   value: string,
 ): Promise<void> {
-  // 1 year TTL — feature flags essentially don't expire
-  await kv.put(`feature_flag:${featureKey}`, value, { expirationTtl: 31536000 });
+  await kv.put(`feature_flag:${featureKey}`, value, { expirationTtl: CONFIG_TTL_S });
 }
 
 /**

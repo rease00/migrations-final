@@ -91,12 +91,12 @@ export const useStudioStore = create<StudioState>()(
   generationTiming: null,
   engineSwitchInProgress: null,
   managedActiveEngine: null,
-  // REAL FIX: Add PRIME_V2 to the initial runtime status so the engine
+  // REAL FIX: Add NOVA to the initial runtime status so the engine
   // selector shows all three engines. The type requires it.
   ttsRuntimeStatus: {
     VECTOR: { state: 'checking', detail: 'Initializing...' },
     PRIME: { state: 'checking', detail: 'Initializing...' },
-    PRIME_V2: { state: 'checking', detail: 'Initializing...' },
+    NOVA: { state: 'checking', detail: 'Initializing...' },
   },
   ttsAccessState: {
     blocked: true,

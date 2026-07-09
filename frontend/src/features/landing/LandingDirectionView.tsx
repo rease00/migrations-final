@@ -13,7 +13,7 @@ export function LandingDirectionView({ proof }: LandingDirectionViewProps) {
       <section className="lp-page lp-page--detail" data-testid="landing-ai-director">
         <div className="lp-section">
           <div className="lp-section-head lp-page__intro" data-vf-reveal>
-            <p className="lp-eyebrow"><Brain size={13} /> AI Director</p>
+            <p className="lp-eyebrow"><Brain size={13} aria-hidden="true" /> AI Director</p>
             <h1 className="lp-section-title">Write any story. AI Director turns it into a cast-ready script.</h1>
             <p className="lp-section-sub">
               Paste a story into the editor, press AI Director, and it detects every speaker, tags emotions line by line, and outputs a directed multi-voice script you can render immediately.

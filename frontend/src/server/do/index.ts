@@ -5,4 +5,5 @@
  * separate file that wrangler can reference as the DO entry point.
  * This module re-exports all DO classes for wrangler.jsonc bindings.
  */
-export { TtsProgressDo } from './TtsProgressDo';
+// TtsProgressDo removed — replaced by D1 polling
+// export { TtsProgressDo } from './TtsProgressDo';

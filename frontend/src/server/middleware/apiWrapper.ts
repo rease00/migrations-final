@@ -38,7 +38,6 @@ function validateCsrfToken(request: Request): boolean {
   if (!csrfCookieValue || !csrfHeaderValue) return false;
   return csrfCookieValue === csrfHeaderValue;
 }
-import { creditSignupBonus } from "@/services/signupBonusService";
 import { sendEmail } from "../email/service";
 import { renderTosAcceptanceEmail } from "../email/templates";
 import { getCached } from "@/shared/cacheService";
@@ -263,21 +262,51 @@ export function apiHandler(
 
       // ── 3. Authentication Check ──
       if (!options.bypassAuth) {
-        const session = await auth.api.getSession({
-          headers: request.headers,
-        });
+        let userObj: any = null;
+        let uid: string = '';
 
-        if (!session || !session.user) {
-          return respondError(
-            "Missing Authorization",
-            401,
-            undefined,
-            ErrorCode.AUTH_ERROR,
-          );
+        // Check D1 session cache first (fast path)
+        const cookieHeader = request.headers.get('cookie') || '';
+        const sessionMatch = cookieHeader.match(/better-auth.session_token=([^;]+)/);
+        const sessionId = sessionMatch ? decodeURIComponent(sessionMatch[1]!) : null;
+        if (sessionId && env?.EDGE_DB) {
+          try {
+            const { getCachedSession } = await import('../d1/client');
+            const cached = await getCachedSession(env, sessionId);
+            if (cached) {
+              uid = cached.uid;
+              userObj = { id: cached.uid, email: cached.email || '', name: cached.name || '', role: cached.role || 'user' } as any;
+            }
+          } catch { /* D1 unavailable — fall through */ }
         }
 
-        const userObj = session.user as typeof session.user & { role?: string };
-        const uid = userObj.id;
+        if (!userObj) {
+          const session = await auth.api.getSession({
+            headers: request.headers,
+          });
+          if (!session || !session.user) {
+            return respondError(
+              "Missing Authorization",
+              401,
+              undefined,
+              ErrorCode.AUTH_ERROR,
+            );
+          }
+          userObj = session.user as typeof session.user & { role?: string };
+          uid = userObj.id;
+
+          // Cache in D1 for subsequent requests
+          if (sessionId && env?.EDGE_DB) {
+            try {
+              const { setCachedSession } = await import('../d1/client');
+              await setCachedSession(env, sessionId, uid, {
+                email: userObj.email,
+                name: userObj.name,
+                role: (userObj as any).role,
+              });
+            } catch { /* best-effort */ }
+          }
+        }
         const email = userObj.email;
         const displayName = userObj.name;
         const photoURL = userObj.image || "";
@@ -325,9 +354,8 @@ export function apiHandler(
               args: [uid, Date.now(), Date.now()],
             });
 
-            // ── Auto-credit signup bonus for new users (idempotent) ──
-            const bonusResult = await creditSignupBonus(uid).catch(() => ({ credited: false, amount: 0 }));
-            if (bonusResult.credited && email) {
+            // ── Send welcome email for new users ──
+            if (email) {
               // Send ToS acceptance record email on first signup
               try {
                 const { subject, html } = renderTosAcceptanceEmail({

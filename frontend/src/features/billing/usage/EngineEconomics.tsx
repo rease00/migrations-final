@@ -50,7 +50,7 @@ const ENGINES: EngineMeta[] = [
     badgeText: '',
   },
   {
-    key: 'PRIME_V2',
+    key: 'NOVA',
     label: 'PRIME V2',
     icon: Crown,
     badge: 'Highest Quality',

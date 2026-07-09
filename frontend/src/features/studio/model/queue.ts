@@ -1,7 +1,7 @@
 import type { GenerationSettings, StudioQueueItem, StudioQueueState } from '@/types';
 import { buildSentenceAlignedCharWindows } from '@services/ttsLongTextService';
 
-const CANONICAL_ENGINE_TOKENS = new Set<GenerationSettings['engine']>(['VECTOR', 'PRIME', 'PRIME_V2']);
+const CANONICAL_ENGINE_TOKENS = new Set<GenerationSettings['engine']>(['VECTOR', 'PRIME', 'NOVA']);
 
 const normalizeQueueEngineTokenKey = (
   value: unknown,
@@ -27,7 +27,7 @@ const normalizeQueueEngineToken = (
   fallback: GenerationSettings['engine'] = 'PRIME'
 ): GenerationSettings['engine'] => {
   const token = resolveQueueEngineToken(value);
-  if (token === 'VECTOR' || token === 'PRIME' || token === 'PRIME_V2') return token;
+  if (token === 'VECTOR' || token === 'PRIME' || token === 'NOVA') return token;
   return fallback;
 };
 
@@ -56,14 +56,62 @@ export const computeStudioQueueMasterOrder = (items: StudioQueueItem[]): string 
 export const buildStudioQueueItems = (
   text: string,
   maxCharsPerGeneration: number,
-  settings: GenerationSettings
+  settings: GenerationSettings,
+  queueLimit: number = 0
 ): StudioQueueItem[] => {
   const engine = resolveQueueEngineToken(settings.engine);
   const normalizedSettings = {
     ...settings,
     engine: (engine || 'PRIME') as GenerationSettings['engine'],
   } as GenerationSettings;
-  const chunks = buildSentenceAlignedCharWindows(text, maxCharsPerGeneration);
+  // 500 char headroom so chunks stay safely under the plan's hard cap
+  const effectiveMax = Math.max(500, Number(maxCharsPerGeneration) || 500) - 500;
+  let chunks = buildSentenceAlignedCharWindows(text, effectiveMax);
+
+  // Cap chunks to queueLimit by merging trailing chunks
+  if (queueLimit > 0 && chunks.length > queueLimit) {
+    const safeCap = Math.max(1, Number(maxCharsPerGeneration) || 1);
+    const keep = chunks.slice(0, queueLimit);
+    const excess = chunks.slice(queueLimit);
+    const mergedText = excess.map((c: { text: string }) => c.text).join(' ');
+    // Merge excess into the last kept chunk if it fits
+    const lastIdx = keep.length - 1;
+    const lastChunk = keep[lastIdx];
+    if (lastChunk) {
+      const candidate = lastChunk.text + ' ' + mergedText;
+      if (candidate.length <= safeCap) {
+        keep[lastIdx] = { ...lastChunk, text: candidate, charCount: candidate.length, wordCount: candidate.split(/\s+/).length };
+      } else {
+        // Distribute overflow text across remaining chunks
+        let overflow = mergedText;
+        let chunkIdx = lastIdx;
+        while (overflow.length > 0 && chunkIdx >= 0) {
+          const cur = keep[chunkIdx];
+          if (cur && cur.text) {
+            const room = safeCap - cur.text.length - 1;
+            if (room > 0) {
+              const take = Math.min(room, overflow.length);
+              const newText = cur.text + ' ' + overflow.slice(0, take);
+              keep[chunkIdx] = { ...cur, text: newText, charCount: newText.length, wordCount: newText.split(/\s+/).length };
+              overflow = overflow.slice(take);
+            }
+          }
+          chunkIdx--;
+        }
+        if (overflow.length > 0 && keep.length > 0) {
+          // Best-effort: append remaining overflow to first chunk
+          const firstChunk = keep[0];
+          if (firstChunk) {
+            const merged = firstChunk.text + ' ' + overflow;
+            const capped = merged.length > safeCap ? merged.slice(0, safeCap) : merged;
+            keep[0] = { ...firstChunk, text: capped, charCount: capped.length, wordCount: capped.split(/\s+/).length };
+          }
+        }
+      }
+    }
+    chunks = keep;
+  }
+
   return chunks.map((chunk: any, index: number) => ({
     id: crypto.randomUUID(),
     order: index,
@@ -81,15 +129,20 @@ export const createStudioQueueState = (
   text: string,
   maxCharsPerGeneration: number,
   settings: GenerationSettings,
-  queueModeEnabled: boolean
+  queueModeEnabled: boolean,
+  queueMode: 'sequential' | 'batch' = 'sequential',
+  batchParallelLimit: number = 3,
+  queueLimit: number = 0
 ): StudioQueueState => {
-  const items = buildStudioQueueItems(text, maxCharsPerGeneration, settings);
+  const items = buildStudioQueueItems(text, maxCharsPerGeneration, settings, queueLimit);
   return {
     items,
     activeItemId: items[0]?.id,
     masterOrder: computeStudioQueueMasterOrder(items),
     masterStatus: 'idle',
     queueModeEnabled,
+    queueMode,
+    batchParallelLimit,
     sourceHash: hashStudioQueueSource(text),
   };
 };
@@ -144,6 +197,8 @@ export const normalizeStoredStudioQueueState = (value: unknown): StudioQueueStat
       ? candidate.masterStatus
       : 'idle',
     queueModeEnabled: candidate.queueModeEnabled !== false,
+    queueMode: candidate.queueMode === 'batch' ? 'batch' : 'sequential',
+    batchParallelLimit: typeof candidate.batchParallelLimit === 'number' ? candidate.batchParallelLimit : 3,
     sourceHash: String(candidate.sourceHash || ''),
   };
   return normalized;

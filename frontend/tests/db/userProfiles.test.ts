@@ -433,7 +433,7 @@ describe("user_profiles (users) table", () => {
       // Stale writer tries to update with old version — should fail WHERE clause
       const result = await ctx.db
         .update(schema.users)
-        .set({ version: staleVersion + 1, plan: "enterprise" })
+        .set({ version: staleVersion + 1, plan: "business" })
         .where(eq(schema.users.uid, "u-lost"));
 
       // The update affects the row regardless in raw SQL, but application code
@@ -484,11 +484,11 @@ describe("user_profiles (users) table", () => {
 
       await ctx.db
         .update(schema.users)
-        .set({ plan: "enterprise" })
+        .set({ plan: "business" })
         .where(eq(schema.users.plan, "free"));
 
       const rows = await ctx.db.select().from(schema.users);
-      const freeUsers = rows.filter((r) => r.plan === "enterprise");
+      const freeUsers = rows.filter((r) => r.plan === "business");
       expect(freeUsers).toHaveLength(2);
     });
   });

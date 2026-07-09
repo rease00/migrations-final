@@ -65,7 +65,7 @@ export function LandingShell({ activePage, nextAction, children }: LandingShellP
           <div className="lp-header__actions">
             <a href="/billing" className="lp-header__secondary">Pricing</a>
             <a href={loginHref} className="lp-btn-primary" data-testid="hero-primary-cta">
-              Sign in <ArrowRight size={16} />
+              Sign in <ArrowRight size={16} aria-hidden="true" />
             </a>
           </div>
         </div>

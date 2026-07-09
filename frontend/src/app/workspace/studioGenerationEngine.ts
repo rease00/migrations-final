@@ -229,3 +229,44 @@ export const updateStudioQueueState = (
     };
   });
 };
+
+// ─── Batch Mode Helpers ────────────────────────────────────────────────────
+
+/**
+ * Get all queued items that are ready to process in batch mode.
+ * Returns up to `parallelLimit` items sorted by order.
+ */
+export const getBatchReadyItems = (
+  state: StudioQueueState | null | undefined,
+  parallelLimit: number = 3
+): StudioQueueItem[] => {
+  if (!state) return [];
+  return [...state.items]
+    .sort((left, right) => left.order - right.order)
+    .filter((item) => item.status === 'queued')
+    .slice(0, Math.max(1, parallelLimit));
+};
+
+/**
+ * Check if batch mode can process more items (not all items are running/done).
+ */
+export const canProcessBatchItems = (state: StudioQueueState | null | undefined): boolean => {
+  if (!state) return false;
+  return state.items.some((item) => item.status === 'queued');
+};
+
+/**
+ * Get batch progress summary.
+ */
+export const getBatchProgress = (state: StudioQueueState | null | undefined) => {
+  if (!state || !state.items.length) {
+    return { total: 0, queued: 0, running: 0, done: 0, failed: 0, percent: 0 };
+  }
+  const total = state.items.length;
+  const queued = state.items.filter((i) => i.status === 'queued').length;
+  const running = state.items.filter((i) => i.status === 'running').length;
+  const done = state.items.filter((i) => i.status === 'completed').length;
+  const failed = state.items.filter((i) => i.status === 'failed').length;
+  const percent = total > 0 ? Math.round(((done + failed) / total) * 100) : 0;
+  return { total, queued, running, done, failed, percent };
+};

@@ -31,3 +31,9 @@ export const ADMIN_CHECK_TTL_S = ttlFromEnv('ADMIN_CHECK', 30);
 
 /** TTS job — status + audio metadata (default: 7 days) */
 export const TTS_JOB_TTL_S = ttlFromEnv('TTS_JOB', 7 * 24 * 60 * 60); // 604 800
+
+/** Config cache — admin feature flags (default: 5 min) */
+export const CONFIG_TTL_S = ttlFromEnv('CONFIG', 5 * 60); // 300
+
+/** Vertex token — GCP Vertex API auth (default: 55 min) */
+export const VERTEX_TOKEN_TTL_S = ttlFromEnv('VERTEX_TOKEN', 55 * 60); // 3300

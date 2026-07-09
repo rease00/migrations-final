@@ -97,7 +97,7 @@ export function VoicePickerDrawer({
       {/* Header title */}
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--vf-color-text-muted)] flex items-center gap-1.5">
-          <Mic2 className="h-3.5 w-3.5 text-[var(--aurora-2)]" />
+          <Mic2 className="h-3.5 w-3.5 text-[var(--aurora-2)]" aria-hidden="true" />
           {isMultiSpeaker ? "Cast & Crew" : "Voices & Casting"}
         </h3>
 
@@ -108,7 +108,7 @@ export function VoicePickerDrawer({
             className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-fuchsia-500/10 border border-fuchsia-500/20 text-fuchsia-400 hover:bg-fuchsia-500/20 transition-all cursor-pointer"
             title="Clone custom reference voice"
           >
-            <Sparkles size={10} className="text-fuchsia-400 animate-pulse" />
+            <Sparkles size={10} className="text-fuchsia-400 animate-pulse" aria-hidden="true" />
             <span>Clone Voice</span>
           </button>
         )}
@@ -144,9 +144,9 @@ export function VoicePickerDrawer({
                 className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/30 transition disabled:opacity-50 cursor-pointer"
               >
                 {isAutoAssigningCast ? (
-                  <Loader2 size={10} className="animate-spin text-indigo-300" />
+                  <Loader2 size={10} className="animate-spin text-indigo-300" aria-hidden="true" />
                 ) : (
-                  <Sparkles size={10} className="text-indigo-300" />
+                  <Sparkles size={10} className="text-indigo-300" aria-hidden="true" />
                 )}
                 <span>AI Auto</span>
               </button>
@@ -201,7 +201,7 @@ export function VoicePickerDrawer({
                       <div className="flex items-center gap-1.5 shrink-0">
                         {speakerVcReference && (
                           <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-bold bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 shadow-inner">
-                            <ShieldCheck size={9} />
+                            <ShieldCheck size={9} aria-hidden="true" />
                             VC
                           </span>
                         )}
@@ -212,7 +212,7 @@ export function VoicePickerDrawer({
                             className="flex items-center gap-0.5 text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-fuchsia-500/10 border border-fuchsia-500/20 text-fuchsia-400 hover:bg-fuchsia-500/20 transition-all cursor-pointer"
                             title={`Clone voice for ${speaker}`}
                           >
-                            <Mic2 size={8} />
+                            <Mic2 size={8} aria-hidden="true" />
                             Clone
                           </button>
                         )}
@@ -245,9 +245,9 @@ export function VoicePickerDrawer({
                         title="Preview voice"
                       >
                         {previewingVoiceId === currentMappedId ? (
-                          <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                          <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" />
                         ) : (
-                          <Play className="h-2.5 w-2.5" />
+                          <Play className="h-2.5 w-2.5" aria-hidden="true" />
                         )}
                       </button>
                     </div>
@@ -301,7 +301,7 @@ export function VoicePickerDrawer({
           {/* Search + filter panel */}
           <div className="space-y-1.5">
             <div className="relative">
-              <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--vf-color-text-muted)]" />
+              <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--vf-color-text-muted)]" aria-hidden="true" />
               <input
                 type="text"
                 value={search}

@@ -37,6 +37,10 @@ export const users = sqliteTable(
 
     // Account / KYC
     kycStatus: text("kyc_status").default("none").notNull(),
+    kycName: text("kyc_name"),
+    kycPhone: text("kyc_phone"),
+    kycPaymentMethod: text("kyc_payment_method"),
+    kycBank: text("kyc_bank"),  // Encrypted JSON: { accountNumber, ifsc, beneficiaryName }
     ttsRpm: integer("tts_rpm").default(10),
     monthlyTextLimit: integer("monthly_text_limit").default(100000),
 
@@ -54,6 +58,8 @@ export const users = sqliteTable(
     emailIdx: uniqueIndex("idx_users_email").on(table.email),
     statusIdx: index("idx_users_status").on(table.status),
     roleIdx: index("idx_users_role").on(table.role),
+    planIdx: index("idx_users_plan").on(table.plan),
+    createdAtIdx: index("idx_users_created_at").on(table.createdAt),
   }),
 );
 
@@ -119,7 +125,11 @@ export const accountEntitlements = sqliteTable("account_entitlements", {
   payloadJson: text("payload_json").notNull().default("{}"),
   createdAt: timestamp("created_at"),
   updatedAt: timestamp("updated_at").notNull(),
-});
+}, (table) => ({
+  planIdx: index("idx_account_entitlements_plan").on(table.plan),
+  statusIdx: index("idx_account_entitlements_status").on(table.status),
+  createdAtIdx: index("idx_account_entitlements_created_at").on(table.createdAt),
+}));
 
 export const accountGenerationHistory = sqliteTable(
   "account_generation_history",
@@ -407,6 +417,7 @@ export const billingOperations = sqliteTable(
   (t) => ({
     uidIdx: index("idx_bo_uid").on(t.uid),
     statusIdx: index("idx_bo_status").on(t.status),
+    uidStatusIdx: index("idx_billing_ops_uid_status").on(t.uid, t.status),
     uidCreatedIdx: index("idx_bo_uid_created").on(t.uid, t.createdAt),
   }),
 );
@@ -575,28 +586,7 @@ export const billingInvoices = sqliteTable(
   }),
 );
 
-export const adminAuditEvents = sqliteTable(
-  "admin_audit_events",
-  {
-    eventId: text("event_id").primaryKey().notNull(),
-    payloadJson: text("payload_json").notNull().default("{}"),
-    sequence: integer("sequence"),
-    ts: timestamp("ts"),
-    actorUid: text("actor_uid").references(() => users.uid, { onDelete: "set null" }),
-    action: text("action"),
-    resourceType: text("resource_type"),
-    subjectUid: text("subject_uid").references(() => users.uid, { onDelete: "set null" }),
-  },
-  (t) => ({
-    // Performance: composite (actor_uid, ts) speeds up "what did admin X do?" queries
-    actorTsIdx: index("idx_admin_audit_events_actor_uid_ts").on(
-      t.actorUid,
-      t.ts,
-    ),
-    // Performance: speeds up "what happened to user Y?" subject-scoped lookups
-    subjectIdx: index("idx_admin_audit_events_subject_uid").on(t.subjectUid),
-  }),
-);
+
 // Admin RBAC role/permission assignments
 // Refactored from jsonTable: typed columns for queried fields.
 export const adminRbacAssignments = sqliteTable("admin_rbac_assignments", {
@@ -738,18 +728,7 @@ export const transactions = sqliteTable(
   }),
 );
 
-export const kvStore = sqliteTable(
-  "kv_store",
-  {
-    key: text("key").primaryKey(),
-    value: text("value").notNull(),
-    expiresAt: timestamp("expires_at"),
-    updatedAt: timestamp("updated_at").notNull(),
-  },
-  (table) => ({
-    expiresIdx: index("idx_kv_store_expires").on(table.expiresAt),
-  }),
-);
+
 
 // 6. BETTER AUTH TABLES
 export const user = sqliteTable("user", {
@@ -780,6 +759,7 @@ export const session = sqliteTable(
   },
   (t) => ({
     userIdIdx: index("session_user_id_idx").on(t.userId),
+    expiresAtIdx: index("session_expires_at_idx").on(t.expiresAt),
   }),
 );
 
@@ -819,7 +799,22 @@ export const verification = sqliteTable("verification", {
   expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
   createdAt: integer("created_at", { mode: "timestamp" }),
   updatedAt: integer("updated_at", { mode: "timestamp" }),
-});
+}, (t) => ({
+  expiresAtIdx: index("verification_expires_at_idx").on(t.expiresAt),
+}));
+
+// ─── 10. MONTHLY TOKEN USAGE (text character tracking) ───────────────
+// Tracks per-user monthly text consumption for AI + TTS limits.
+// FK to user_profiles ensures orphaned rows are cleaned up on user delete.
+// Cleanup sweep: DELETE WHERE month < 3 months ago (cold-start in d1/client.ts).
+export const monthlyTokens = sqliteTable("monthly_tokens", {
+  uid: text("uid").notNull().references(() => users.uid, { onDelete: "cascade" }),
+  month: text("month").notNull(), // "YYYY-MM" format
+  used: integer("used").notNull().default(0),
+}, (t) => ({
+  pk: primaryKey({ columns: [t.uid, t.month] }),
+  monthIdx: index("idx_monthly_tokens_month").on(t.month),
+}));
 
 // ─── 7. WATERMARK SYSTEM ─────────────────────────────────────────────
 // Stores watermark metadata for legal compliance.
@@ -907,15 +902,17 @@ export const contentRegistry = sqliteTable(
   {
     id: text("id").primaryKey(),                          // UUID content ID
     userId: text("user_id").notNull(),                    // FK → better-auth.user.id
-    engine: text("engine").notNull(),                     // VECTOR | PRIME | PRIME_V2
+    engine: text("engine").notNull(),                     // VECTOR | PRIME | NOVA
     modelVersion: text("model_version").notNull(),        // e.g. gemini-2.5-flash-tts
     inputTextHash: text("input_text_hash").notNull(),     // SHA-256 of input text (for tracing)
     voiceId: text("voice_id"),                            // Voice ID used (nullable for non-cloned)
     consentId: text("consent_id"),                        // FK → voice clone consent (nullable)
     audioR2Key: text("audio_r2_key").notNull(),           // R2 object key for the generated audio
     generationId: text("generation_id").notNull(),        // Generation UUID (links to job)
-    watermarkContentId: text("watermark_content_id"),     // Content ID embedded in watermark
-    createdAt: timestamp("created_at").notNull(),         // When the generation occurred
+    watermarkContentId: text("watermark_content_id"),     // Content ID embedded in watermark    retentionJurisdiction: text("retention_jurisdiction").default("eu"), // 'eu' | 'in' | 'gdpr'
+    retentionExpiresAt: timestamp("retention_expires_at"), // 10yr EU / 5yr India
+    isDeleted: integer("is_deleted").default(0),           // Soft delete for GDPR
+    createdAt: timestamp("created_at").notNull(),          // When the generation occurred
   },
   (table) => ({
     userIdIdx: index("idx_content_registry_user_id").on(table.userId),

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { devtools } from "zustand/middleware";
 import type {
   UserStats,
   HistoryItem,
@@ -32,14 +33,9 @@ const normalizePlanNameForStats = (value: unknown): UserStats["planName"] => {
   if (token === "starter") return "Starter";
   if (token === "creator") return "Creator";
   if (token === "pro") return "Pro";
-  if (
-    token === "scale" ||
-    token === "plus" ||
-    token === "pro_plus" ||
-    token === "pro-plus"
-  )
-    return "Scale";
-  if (token === "enterprise") return "Enterprise";
+  if (token === "creator_pro" || token === "scale" || token === "plus" || token === "pro_plus" || token === "pro-plus")
+    return "Creator Pro";
+  if (token === "business" || token === "enterprise") return "Business";
   return "Free";
 };
 
@@ -47,8 +43,8 @@ const isPaidPlanName = (planName: UserStats["planName"]): boolean =>
   planName === "Starter" ||
   planName === "Creator" ||
   planName === "Pro" ||
-  planName === "Scale" ||
-  planName === "Enterprise";
+  planName === "Creator Pro" ||
+  planName === "Business";
 
 import { normalizeActiveEngine } from '@/shared/utils/engine';
 
@@ -78,7 +74,7 @@ const createEmptyWalletStats = () => ({
   vcGrantedBalance: 0,
   vcPaidBalance: 0,
   vcSpendableBalance: 0,
-  spendableNowByEngine: { VECTOR: 0, PRIME: 0, PRIME_V2: 0 },
+  spendableNowByEngine: { VECTOR: 0, PRIME: 0, NOVA: 0 },
   vffMonthKey: undefined,
   vcMonthKey: undefined,
 });
@@ -98,9 +94,9 @@ const mapEntitlementRatesToUsage = (
     PRIME: Number.isFinite(vfRates.PRIME)
       ? Math.max(0, Number(vfRates.PRIME))
       : fallback.PRIME,
-    PRIME_V2: Number.isFinite(vfRates.PRIME_V2)
-      ? Math.max(0, Number(vfRates.PRIME_V2))
-      : fallback.PRIME_V2,
+    NOVA: Number.isFinite(vfRates.NOVA)
+      ? Math.max(0, Number(vfRates.NOVA))
+      : fallback.NOVA,
   };
 };
 
@@ -118,17 +114,17 @@ const mapEntitlementsToStats = (
   const dailyUsage = {
     VECTOR: readCanonicalEngineBucket(dailyByEngine, "VECTOR"),
     PRIME: readCanonicalEngineBucket(dailyByEngine, "PRIME"),
-    PRIME_V2: readCanonicalEngineBucket(dailyByEngine, "PRIME_V2"),
+    NOVA: readCanonicalEngineBucket(dailyByEngine, "NOVA"),
   };
   const monthlyUsage = {
     VECTOR: readCanonicalEngineBucket(monthlyByEngine, "VECTOR"),
     PRIME: readCanonicalEngineBucket(monthlyByEngine, "PRIME"),
-    PRIME_V2: readCanonicalEngineBucket(monthlyByEngine, "PRIME_V2"),
+    NOVA: readCanonicalEngineBucket(monthlyByEngine, "NOVA"),
   };
 
-  const dailyTotalChars = dailyUsage.VECTOR.chars + dailyUsage.PRIME.chars + dailyUsage.PRIME_V2.chars;
+  const dailyTotalChars = dailyUsage.VECTOR.chars + dailyUsage.PRIME.chars + dailyUsage.NOVA.chars;
   const monthlyTotalChars =
-    monthlyUsage.VECTOR.chars + monthlyUsage.PRIME.chars + monthlyUsage.PRIME_V2.chars;
+    monthlyUsage.VECTOR.chars + monthlyUsage.PRIME.chars + monthlyUsage.NOVA.chars;
 
   return ensureStatsUsageWindows({
     ...prev,
@@ -184,7 +180,7 @@ const mapEntitlementsToStats = (
       spendableNowByEngine: {
         VECTOR: Math.max(0, Number(wallet.spendableNowByEngine?.VECTOR || 0)),
         PRIME: Math.max(0, Number(wallet.spendableNowByEngine?.PRIME || 0)),
-        PRIME_V2: Math.max(0, Number(wallet.spendableNowByEngine?.PRIME_V2 || 0)),
+        NOVA: Math.max(0, Number(wallet.spendableNowByEngine?.NOVA || 0)),
       },
       vffMonthKey: wallet.vffMonthKey,
       vcMonthKey: wallet.vcMonthKey,
@@ -206,11 +202,6 @@ const mapEntitlementsToStats = (
       )
         ? Math.max(0, Number(entitlements.limits.tokenPackDiscountPercent))
         : prev.limits?.tokenPackDiscountPercent,
-      vcTokenPackDiscountPercent: Number.isFinite(
-        entitlements?.limits?.vcTokenPackDiscountPercent,
-      )
-        ? Math.max(0, Number(entitlements.limits.vcTokenPackDiscountPercent))
-        : prev.limits?.vcTokenPackDiscountPercent,
     },
     features: {
       earlyAccess: Boolean(entitlements?.features?.earlyAccess),
@@ -264,7 +255,9 @@ export interface ProfileState {
   recordTtsUsage: (uid?: string) => void;
 }
 
-export const useProfileStore = create<ProfileState>((set, get) => ({
+export const useProfileStore = create<ProfileState>()(
+  devtools(
+    (set, get) => ({
   stats: INITIAL_STATS,
   history: [],
   clonedVoices: [],
@@ -399,4 +392,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   recordTtsUsage: (uid) => {
     if (uid) get().refreshEntitlements(uid);
   },
-}));
+    }),
+    { name: 'ProfileStore' },
+  ),
+);

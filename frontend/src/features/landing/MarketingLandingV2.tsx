@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import {
   ArrowRight,
@@ -22,6 +22,10 @@ import { APP_ROUTE_PATHS, resolveLoginPath } from '../../app/navigation';
 import { LegalLinks } from '../legal/LegalLinks';
 import { MarketingAudioCard } from './MarketingAudioCard';
 import { LandingTestimonials } from './components/LandingTestimonials';
+import { useUserRegion } from '@/shared/geo/useUserRegion';
+import { regionDefaultCurrency } from '@/shared/geo/region';
+import { formatPrice } from '@/shared/billing/currency';
+import { useLiveCurrency } from '@/shared/billing/useLiveCurrency';
 import type {
   LandingDirectorProof,
   LandingMultiSpeakerDemo,
@@ -45,7 +49,7 @@ const TRUST_ITEMS = [
   'Multi-Speaker Scenes',
   'AI Director',
   '30 AI Voices',
-  'Token-Based Billing',
+  'Credit-Based Billing',
   'Real-Time Preview',
 ] as const;
 
@@ -96,31 +100,31 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What is a VF credit?',
-    a: 'VF (Voice Flow) credits are the token unit for rendering audio. Different voices, engines, and languages consume different amounts. You get 1,000 VF free on signup, and can buy affordable credit packs to keep going.',
+    a: 'VF credits are the token unit for rendering audio. Different voices, engines, and languages consume different amounts. You get 1,000 VF free on signup, and can buy credit packs to keep going.',
   },
   {
     q: 'Is there a free tier?',
-    a: 'Yes — new accounts start with 1,000 VF free. No credit card required to get started.',
+    a: 'Yes — the free tier gives you access to basic features with no credit card required. Upgrade anytime to unlock more VF credits and all three AI engines.',
   },
   {
     q: 'How does billing work?',
-    a: 'New users get 1,000 VF free as a signup bonus. After that, you can buy one-time token packs (starting at ₹49 for 5K VF) or subscribe to a plan (Starter at ₹249/mo, Creator at ₹1,499/mo, Pro at ₹2,999/mo). All payments are processed in INR via Razorpay — international credit and debit cards are supported.',
+    a: 'You can start free, buy one-time token packs or subscribe to a plan. All plans include a generous monthly VF credit allowance with access to premium AI engines. International credit and debit cards are supported.',
   },
   {
     q: "What's the best way to start?",
-    a: "Sign up, get 1,000 VF free. Then grab the Starter token pack at ₹49 for 5,000 VF to test the waters, or jump straight to the Creator plan at ₹1,499/mo for 225,000 VF with all three engines. No commitment — cancel anytime.",
+    a: "Sign up for free, then grab a token pack to test the waters, or jump straight to a monthly plan — Creator gets you 225K VF with all three engines. No commitment — cancel anytime.",
   },
   {
     q: 'What payment methods are accepted?',
-    a: 'All major credit and debit cards (Visa, Mastercard, Amex) are accepted. Pricing is in INR — international cards are supported and your bank handles the currency conversion. No tax is charged on purchases below the applicable threshold.',
+    a: 'All major credit and debit cards (Visa, Mastercard, Amex) are accepted. Pricing is displayed in your local currency — your bank handles the conversion.',
   },
   {
     q: 'How do I get watermark-free audio?',
-    a: 'Free-tier renders include an invisible metadata watermark and a brief audible brand tone. Any purchase — from a ₹49 token pack to a subscription plan — removes both watermarks from all future downloads automatically.',
+    a: 'Paid plans include watermark-free audio download. Google SynthID is automatically embedded by the generation engine for EU AI Act compliance.',
   },
   {
     q: 'Where do the AI voices come from?',
-    a: "The VECTOR, PRIME, and PRIME_V2 engines are powered by Google's Vertex AI platform — the same infrastructure trusted by enterprises worldwide. We don't train our own models; we integrate industry-leading technology so you get reliable, high-quality output without the complexity. Voice cloning features use a separate GPU cloud backend.",
+    a: "The VECTOR, PRIME, and NOVA engines are powered by Google's Vertex AI platform — the same infrastructure trusted by enterprises worldwide. We don't train our own models; we integrate industry-leading technology so you get reliable, high-quality output without the complexity. Voice cloning features use a separate GPU cloud backend.",
   },
   {
     q: 'Who builds this?',
@@ -143,6 +147,10 @@ export function MarketingLandingV2({
   multiSpeakerDemos,
   directorProof,
 }: MarketingLandingV2Props) {
+  const region = useUserRegion();
+  const defaultCurrency = regionDefaultCurrency(region);
+  const { rates } = useLiveCurrency();
+
   const featuredScene = multiSpeakerDemos[0];
   const singleDemos = singleSpeakerDemos.slice(0, 8);
   const multiDemos = multiSpeakerDemos.slice(0, 4);
@@ -173,8 +181,6 @@ export function MarketingLandingV2({
       data-testid="marketing-landing"
       data-vf-brand-theme="aurora"
     >
-      <a className="lp-skip" href="#main-content">Skip to main content</a>
-
       {/* ── Background ──────────────────────────────── */}
       <div className="lp-bg-grid" aria-hidden="true" />
       <div className="lp-spotlight lp-spotlight--a" aria-hidden="true" />
@@ -508,6 +514,40 @@ export function MarketingLandingV2({
           </div>
         </section>
 
+        {/* ═══════════════ FINAL CTA ═════════════════ */}
+        <section className="lp-pricing" id="pricing">
+          <div className="lp-section max-w-5xl mx-auto px-4">
+            <div className="lp-section-head text-center mb-8" data-vf-reveal>
+              <p className="lp-eyebrow">Pricing</p>
+              <h2 className="lp-section-title">Straightforward plans for every scale.</h2>
+              <p className="lp-section-sub">Start free. Upgrade when you need more. All plans include 1,000 VF on signup.</p>
+            </div>
+            <div className="grid md:grid-cols-3 gap-4 max-w-4xl mx-auto">
+              {([
+                { name: 'Starter', priceInr: 249, recurringInr: 450, period: '/first month', vf: '75K VF/mo', engines: 'VECTOR + PRIME', note: 'then {recurring}/mo', featured: false },
+                { name: 'Creator', priceInr: 1499, recurringInr: 1499, period: '/mo', vf: '225K VF/mo', engines: 'All 3 engines', note: 'Save 15% annually', featured: true },
+                { name: 'Pro', priceInr: 2999, recurringInr: 2999, period: '/mo', vf: '500K VF/mo', engines: 'All 3 + API access', note: 'Save 15% annually', featured: false },
+              ].map((plan) => ({
+                ...plan,
+                price: formatPrice(plan.priceInr, defaultCurrency, rates?.[defaultCurrency]),
+                noteText: plan.note.includes('{recurring}')
+                  ? plan.note.replace('{recurring}', formatPrice(plan.recurringInr, defaultCurrency, rates?.[defaultCurrency]))
+                  : plan.note,
+              }))).map((plan) => (
+                <div key={plan.name} className={`rounded-2xl border p-5 text-center transition-all ${plan.featured ? 'border-cyan-500/40 bg-gradient-to-b from-cyan-500/8 to-transparent' : 'border-white/[0.06] bg-white/[0.02]'}`}>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-2">{plan.name}</p>
+                  <p className="text-3xl font-extrabold text-white">{plan.price}<span className="text-sm font-normal text-slate-500">{plan.period}</span></p>
+                  <p className="mt-2 text-sm font-medium text-cyan-400">{plan.vf}</p>
+                  <p className="mt-1 text-xs text-slate-400">{plan.engines}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">{plan.noteText}</p>
+                  <a href="/billing" className="mt-4 inline-block w-full rounded-xl bg-white/[0.06] px-4 py-2 text-xs font-medium text-white hover:bg-white/[0.1] transition-colors">View all plans →</a>
+                </div>
+              ))}
+            </div>
+            <p className="text-center mt-4 text-xs text-slate-500">Token packs available · No credit card required · Cancel anytime</p>
+          </div>
+        </section>
+
         {/* ═══════════════ FAQ ════════════════════════ */}
         <section className="lp-faq" id="faq" aria-labelledby="faq-heading">
           <div className="lp-section">
@@ -569,10 +609,20 @@ export function MarketingLandingV2({
             </nav>
           </div>
           <div>
+            <p className="lp-footer__col-title">Legal</p>
+            <nav className="lp-footer__links" aria-label="Legal links">
+              <a href="/legal/terms" className="lp-footer__link">Terms</a>
+              <a href="/legal/privacy" className="lp-footer__link">Privacy</a>
+              <a href="/legal/billing-refunds" className="lp-footer__link">Refunds</a>
+              <a href="/legal/ai-disclosure" className="lp-footer__link">AI Disclosure</a>
+            </nav>
+          </div>
+          <div>
             <p className="lp-footer__col-title">Get started</p>
             <nav className="lp-footer__links" aria-label="Get started links">
               <a href={APP_ROUTE_PATHS.studio} className="lp-footer__link">Studio</a>
               <a href={loginHref} className="lp-footer__link">Sign in</a>
+              <a href="mailto:support@v-flow-ai.com" className="lp-footer__link">Contact</a>
             </nav>
           </div>
         </div>

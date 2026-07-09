@@ -28,7 +28,7 @@ export function LandingCallToAction({
           <p className="lp-final-cta__body">{body}</p>
           <div className="lp-final-cta__actions">
             <a href={primaryHref} className="lp-btn-primary">
-              {primaryLabel} <ArrowRight size={16} />
+              {primaryLabel} <ArrowRight size={16} aria-hidden="true" />
             </a>
             <a href={secondaryHref} className="lp-btn-secondary">{secondaryLabel}</a>
           </div>

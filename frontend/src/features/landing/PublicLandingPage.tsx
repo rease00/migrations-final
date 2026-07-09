@@ -40,7 +40,7 @@ const softwareStructuredData = {
     '@type': 'Offer',
     price: '0',
     priceCurrency: 'INR',
-    description: 'Free tier available — 1,000 VF signup bonus. Paid plans start at ₹249/mo.',
+    description: 'Free tier available with basic features. Paid plans start at ₹249/mo.',
   },
 };
 

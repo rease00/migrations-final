@@ -92,11 +92,11 @@ const makeBillingIdempotencyKey = (operation: string, subject: string, extra?: s
   return semanticKey;
 };
 
-export type BillingPlanName = 'Free' | 'Starter' | 'Creator' | 'Pro' | 'Scale';
-export type BillingPlanKey = 'starter' | 'creator' | 'pro' | 'scale';
-export type TokenPackKey = 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6' | 'primev2_pack1' | 'primev2_pack2' | 'primev2_pack3' | 'primev2_pack4' | 'primev2_pack5' | 'primev2_pack6';
+export type BillingPlanName = 'Free' | 'Starter' | 'Creator' | 'Pro' | 'Creator Pro' | 'Business';
+export type BillingPlanKey = 'starter' | 'creator' | 'pro' | 'creator_pro' | 'business';
+export type TokenPackKey = 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6' | 'pack7';
 export type BillingVcPackKey = 'starter' | 'standard' | 'growth' | 'pro' | 'scale';
-export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'PRIME_V2';
+export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'NOVA';
 
 export interface AccountBillingProfile {
   companyName?: string | null;
@@ -153,7 +153,6 @@ export interface AccountEntitlements {
     maxCharsPerGeneration: number;
     allowedEngines: TtsEngineKey[];
     tokenPackDiscountPercent?: number;
-    vcTokenPackDiscountPercent?: number;
   };
   features: {
     earlyAccess: boolean;
@@ -191,7 +190,6 @@ export interface AccountBillingPlanSummary {
     discountPercent: number;
   };
   tokenPackDiscountPercent?: number | undefined;
-  vcTokenPackDiscountPercent?: number | undefined;
   // launcherOfferConsumed removed — launcher plan no longer offered
 }
 
@@ -483,7 +481,7 @@ export const exportAccountData = async (
 };
 
 export const createCheckoutSession = async (
-  plan: BillingPlanKey | 'plus' | 'launch',
+  plan: BillingPlanKey,
   baseUrl?: string,
   options?: { successUrl?: string; cancelUrl?: string; couponCode?: string }
 ): Promise<BillingCheckoutLaunch> => {

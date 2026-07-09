@@ -26,7 +26,7 @@ describe('public billing page', () => {
     expect(html).toContain('Starter');
     expect(html).toContain('Creator');
     expect(html).toContain('Pro');
-    expect(html).toContain('Scale');
+    expect(html).toContain('Creator Pro');
     expect(html).toContain('Choose a monthly plan');
   });
 });

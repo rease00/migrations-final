@@ -95,12 +95,12 @@ describe('studio queue model', () => {
       120,
       {
         ...TEST_SETTINGS,
-        engine: 'prime_v2',
+        engine: 'nova',
       } as any
     );
 
     expect(items).toHaveLength(1);
-    expect(items[0]?.settingsSnapshot.engine).toBe('PRIME_V2');
+    expect(items[0]?.settingsSnapshot.engine).toBe('NOVA');
   });
 
   it('accepts production engine labels when rebuilding persisted queue state', () => {

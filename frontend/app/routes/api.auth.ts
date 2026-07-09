@@ -2,7 +2,7 @@ import { type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
 import { getTursoClient } from "@/shared/db/client";
 import { queryRow } from "@/shared/db/queries";
 import { auth } from "../../src/server/auth/better-auth";
-import { respondError } from "../../src/server/middleware/response";
+import { respond, respondError } from "../../src/server/middleware/response";
 import { createLogger } from "../../src/server/observability/logger";
 import { getEnv } from "../../src/server/utils/env";
 
@@ -47,19 +47,16 @@ const handleMe = async (request: Request) => {
     );
   }
 
-  return Response.json({
-    ok: true,
-    data: {
-      user: {
-        uid: profile.uid,
-        email: profile.email,
-        displayName: profile.display_name,
-        photoURL: profile.photo_url,
-        isAdmin: profile.is_admin,
-        role: profile.role,
-        status: profile.status,
-        plan: profile.plan,
-      },
+  return respond({
+    user: {
+      uid: profile.uid,
+      email: profile.email,
+      displayName: profile.display_name,
+      photoURL: profile.photo_url,
+      isAdmin: profile.is_admin,
+      role: profile.role,
+      status: profile.status,
+      plan: profile.plan,
     },
   });
 };

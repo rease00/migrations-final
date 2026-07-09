@@ -1,4 +1,4 @@
-﻿export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'PRIME_V2';
+export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'NOVA';
 export type ActiveTtsEngineKey = TtsEngineKey;
 
 export interface VoiceOption {
@@ -170,12 +170,16 @@ export interface StudioQueueItem {
 
 export type StudioQueueMasterStatus = 'idle' | 'building' | 'ready';
 
+export type StudioQueueMode = 'sequential' | 'batch';
+
 export interface StudioQueueState {
   items: StudioQueueItem[];
   activeItemId?: string | undefined;
   masterOrder: string;
   masterStatus: StudioQueueMasterStatus;
   queueModeEnabled: boolean;
+  queueMode: StudioQueueMode;
+  batchParallelLimit: number;
   sourceHash: string;
 }
 
@@ -255,7 +259,7 @@ export interface UserWalletStats {
 export interface UserStats {
   generationsUsed: number;
   isPremium: boolean;
-  planName: 'Free' | 'Starter' | 'Creator' | 'Pro' | 'Scale' | 'Plus' | 'Enterprise';
+  planName: 'Free' | 'Starter' | 'Creator' | 'Pro' | 'Creator Pro' | 'Business';
   lastResetDate?: string | undefined;
   billingCountry?: string | undefined;
   vfUsage: VfUsageStats;
@@ -264,7 +268,6 @@ export interface UserStats {
     maxCharsPerGeneration: number;
     allowedEngines: ActiveTtsEngineKey[];
     tokenPackDiscountPercent?: number | undefined;
-    vcTokenPackDiscountPercent?: number | undefined;
   };
   features?: {
     earlyAccess: boolean;
@@ -413,7 +416,7 @@ export interface NormalizedSynthesisRequest {
   request_id?: string | undefined;
 }
 
-// ─── Unified User Model ─────────────────────
+// --- Unified User Model ---------------------
 
 export interface UserBankDetails {
   accountNumber: string;
@@ -433,7 +436,6 @@ export interface FirestoreUserDoc {
   kycStatus: KycStatus;
   referralCode: string;
   bankDetails?: UserBankDetails;
-  signupBonusCredited: boolean;
   favoriteBooks: string[];
 
   /** Wallet sub-doc reference */

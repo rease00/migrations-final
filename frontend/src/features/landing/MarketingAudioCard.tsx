@@ -220,7 +220,7 @@ export function MarketingAudioCard({
               onClick={togglePlayback}
               aria-label={isPlaying ? `Pause ${title}` : `Play ${title}`}
             >
-              {isPlaying ? <Pause size={18} /> : <Play size={18} />}
+              {isPlaying ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
             </button>
 
             <div className="vf-marketing-audio-card__timeline">

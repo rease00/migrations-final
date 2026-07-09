@@ -55,7 +55,7 @@ const RUNTIME_PROVIDER_LABELS: Record<string, string> = {
 };
 
 const RUNTIME_LANE_LABELS: Record<string, string> = {
-  vector: 'VECTOR', vec: 'VECTOR', prime: 'PRIME', PRIME: 'PRIME', gemini: 'PRIME', prime_v2: 'PRIME_V2', PRIME_V2: 'PRIME_V2',
+  vector: 'VECTOR', vec: 'VECTOR', prime: 'PRIME', PRIME: 'PRIME', gemini: 'PRIME', nova: 'NOVA', NOVA: 'NOVA',
 };
 
 const GCP_REGION_LABELS: Record<string, string> = {

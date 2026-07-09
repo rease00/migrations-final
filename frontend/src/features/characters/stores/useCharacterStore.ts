@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { devtools, persist } from "zustand/middleware";
 import type { CharacterProfile } from "@/types";
 import type {
   VoiceCloneTarget,
@@ -268,7 +268,9 @@ export const useCharacterUIStore = create<CharacterUIState>()(
 // Data Slice — cloud-synced character library CRUD
 // ──────────────────────────────────────────────
 
-export const useCharacterStore = create<CharactersState>((set, get) => ({
+export const useCharacterStore = create<CharactersState>()(
+  devtools(
+    (set, get) => ({
   characterLibrary: DEFAULT_CHARACTERS,
   isSyncing: false,
 
@@ -437,4 +439,7 @@ export const useCharacterStore = create<CharactersState>((set, get) => ({
   resetCharacterLibrary: () => {
     set({ characterLibrary: DEFAULT_CHARACTERS });
   },
-}));
+    }),
+    { name: 'CharacterStore' },
+  ),
+);

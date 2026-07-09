@@ -8,6 +8,8 @@ interface StudioQueuePanelProps {
   planCap: number;
   queueEligible: boolean;
   isQueueModeEnabled: boolean;
+  queueMode: 'sequential' | 'batch';
+  batchParallelLimit: number;
   isGenerating: boolean;
   audioUrls: Record<string, string>;
   isDarkUi?: boolean;
@@ -20,6 +22,8 @@ interface StudioQueuePanelProps {
   onDeleteItem: (itemId: string) => void;
   onRetryItem: (itemId: string) => void;
   onReorderItems: (sourceIndex: number, targetIndex: number) => void;
+  onToggleQueueMode: () => void;
+  onSetBatchParallelLimit: (limit: number) => void;
 }
 
 export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
@@ -28,6 +32,8 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
   planCap,
   queueEligible,
   isQueueModeEnabled,
+  queueMode,
+  batchParallelLimit,
   isGenerating,
   audioUrls,
   isDarkUi = false,
@@ -40,8 +46,27 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
   onDeleteItem,
   onRetryItem,
   onReorderItems,
+  onToggleQueueMode,
+  onSetBatchParallelLimit,
 }) => {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [focusIndex, setFocusIndex] = useState<number>(-1);
+
+  const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
+    if (isGenerating) return;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const target = e.key === 'ArrowUp' ? index - 1 : index + 1;
+      if (target >= 0 && target < sortedItems.length) {
+        onReorderItems(index, target);
+        setFocusIndex(target);
+      }
+    }
+  };
+
+  const handleDragEnd = () => {
+    setDragIndex(null);
+  };
 
   const sortedItems = useMemo(() => (
     [...(queueState?.items || [])].sort((left, right) => left.order - right.order)
@@ -49,6 +74,8 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
 
   const completedCount = sortedItems.filter((item) => item.status === 'completed').length;
   const failedCount = sortedItems.filter((item) => item.status === 'failed').length;
+  const runningCount = sortedItems.filter((item) => item.status === 'running').length;
+  const queuedCount = sortedItems.filter((item) => item.status === 'queued').length;
   const hasItems = sortedItems.length > 0;
   const summaryLabel = queueState?.masterOrder || (draftPartCount > 0
     ? Array.from({ length: draftPartCount }, (_, index) => String(index + 1)).join('+')
@@ -59,12 +86,10 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
     : 'border-cyan-100/70 bg-cyan-50/60';
   const headingToneClass = isDarkUi ? 'text-cyan-300' : 'text-cyan-600';
   const summaryToneClass = isDarkUi ? 'text-cyan-100/80' : 'text-cyan-700';
-  const surfaceClass = isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]' : 'border-[color:var(--vf-border)] bg-vf-surface';
   const mutedSurfaceClass = isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] text-[color:var(--vf-text-muted)]' : 'border-[color:var(--vf-border)] bg-vf-surface text-vf-text-muted';
   const queueModeBadgeClass = isQueueModeEnabled
     ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
     : (isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] text-[color:var(--vf-text-muted)]' : 'border-gray-200 bg-white text-gray-500');
-  const variantClass = visualVariant === 'embedded' ? '' : 'shadow-sm';
 
   return (
     <div className={isEmbedded ? '' : `${isPhone ? 'p-4 rounded-2xl' : 'p-5 rounded-3xl'} border ${panelToneClass}`}>
@@ -95,11 +120,11 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className={`rounded-md border px-2 py-1 text-xs font-bold ${isDarkUi ? 'border-cyan-500/30 bg-slate-950 text-cyan-200' : 'border-cyan-200 bg-white text-cyan-700'}`}>
+            <span aria-live="polite" aria-atomic="true" className={`rounded-md border px-2 py-1 text-xs font-bold ${isDarkUi ? 'border-cyan-500/30 bg-slate-950 text-cyan-200' : 'border-cyan-200 bg-white text-cyan-700'}`}>
               {hasItems ? `${completedCount}/${sortedItems.length} done` : `${planCap.toLocaleString()} cap`}
             </span>
             {failedCount > 0 && (
-              <span className={`rounded-md border px-2 py-1 text-xs font-bold ${isDarkUi ? 'border-rose-500/30 bg-slate-950 text-rose-300' : 'border-rose-200 bg-white text-rose-600'}`}>
+              <span aria-live="polite" aria-atomic="true" className={`rounded-md border px-2 py-1 text-xs font-bold ${isDarkUi ? 'border-rose-500/30 bg-slate-950 text-rose-300' : 'border-rose-200 bg-white text-rose-600'}`}>
                 {failedCount} failed
               </span>
             )}
@@ -113,6 +138,35 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
             <span className={`rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${queueModeBadgeClass}`}>
               {isQueueModeEnabled ? 'Queue mode on' : 'Queue mode off'}
             </span>
+            {isQueueModeEnabled && (
+              <>
+                <button
+                  type="button"
+                  onClick={onToggleQueueMode}
+                  disabled={isGenerating}
+                  className={`rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-wide transition-colors ${
+                    queueMode === 'batch'
+                      ? (isDarkUi ? 'border-cyan-400 bg-cyan-400/20 text-cyan-100' : 'border-cyan-500 bg-cyan-500 text-white')
+                      : (isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] text-[color:var(--vf-text-muted)]' : 'border-gray-200 bg-white text-gray-500')
+                  } disabled:opacity-60`}
+                >
+                  {queueMode === 'batch' ? '⚡ Batch' : '→ Sequential'}
+                </button>
+                {queueMode === 'batch' && (
+                  <select
+                    value={batchParallelLimit}
+                    onChange={(e) => onSetBatchParallelLimit(Number(e.target.value))}
+                    disabled={isGenerating}
+                    className={`rounded-md border px-2 py-1 text-xs font-bold ${isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)] text-[color:var(--vf-text)]' : 'border-gray-200 bg-white text-gray-700'}`}
+                  >
+                    <option value={2}>2 parallel</option>
+                    <option value={3}>3 parallel</option>
+                    <option value={4}>4 parallel</option>
+                    <option value={5}>5 parallel</option>
+                  </select>
+                )}
+              </>
+            )}
             {hasItems && failedCount > 0 && (
               <button
                 type="button"
@@ -161,29 +215,36 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
             <div className="space-y-2">
               {sortedItems.map((item, index) => {
                 const audioUrl = audioUrls[item.id];
+                const isRunning = item.status === 'running';
+                const isDraggable = hasItems && !isRunning;
                 const isFailed = item.status === 'failed';
                 const isCompleted = item.status === 'completed';
-                const isRunning = item.status === 'running';
-
                 return (
                   <div
                     key={item.id}
-                    draggable={hasItems}
+                    draggable={isDraggable}
                     onDragStart={() => setDragIndex(index)}
                     onDragOver={(event) => event.preventDefault()}
                     onDrop={(event) => {
                       event.preventDefault();
-                      if (dragIndex === null || dragIndex === index) return;
+                      if (dragIndex === null || dragIndex === index || isRunning) return;
                       onReorderItems(dragIndex, index);
                       setDragIndex(null);
                     }}
-                    className={`rounded-2xl border p-3 shadow-sm ${
-                      isRunning
-                        ? (isDarkUi ? 'border-cyan-500/40 bg-[color:var(--vf-surface)]' : 'border-cyan-300 bg-white')
-                        : isFailed
-                          ? (isDarkUi ? 'border-rose-500/30 bg-rose-950/20' : 'border-rose-200 bg-rose-50/70')
-                          : (isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]' : 'border-cyan-100 bg-white/90')
-                    }`}
+                    onDragEnd={handleDragEnd}
+                    onKeyDown={(e) => handleKeyDown(e, index)}
+                    tabIndex={0}
+                    role="listitem"
+                    aria-grabbed={dragIndex === index}
+                    className={`flex items-center gap-2 rounded-xl border p-3 text-xs transition-colors
+                      ${isRunning ? 'opacity-60' : ''}
+                      ${item.status === 'failed' ? (isDarkUi ? 'border-rose-500/30 bg-rose-950/30' : 'border-rose-200 bg-rose-50') :
+                        item.status === 'completed' ? (isDarkUi ? 'border-emerald-500/30 bg-emerald-950/30' : 'border-emerald-200 bg-emerald-50') :
+                        item.status === 'running' ? (isDarkUi ? 'border-cyan-500/30 bg-cyan-950/30' : 'border-cyan-200 bg-cyan-50') :
+                        (isDarkUi ? 'border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]' : 'border-gray-200 bg-white')}
+                      ${dragIndex === index ? 'opacity-50 ring-2 ring-cyan-400' : ''}
+                      ${focusIndex === index ? 'ring-2 ring-cyan-400' : ''}
+                      cursor-${isDraggable ? 'grab' : 'default'}`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-2">
@@ -255,6 +316,30 @@ export const StudioQueuePanel: React.FC<StudioQueuePanelProps> = ({
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {queueMode === 'batch' && hasItems && sortedItems.length > 1 && (
+            <div className={`mt-2 rounded-xl border px-3 py-2 ${isDarkUi ? 'border-cyan-500/20 bg-cyan-500/5' : 'border-cyan-100 bg-cyan-50/30'}`}>
+              <div className="flex items-center justify-between text-xs">
+                <span className={`font-semibold ${isDarkUi ? 'text-cyan-200' : 'text-cyan-700'}`}>
+                  ⚡ Batch Progress
+                </span>
+                <span className={`${isDarkUi ? 'text-cyan-300/70' : 'text-cyan-600/70'}`}>
+                  {completedCount + failedCount}/{sortedItems.length} done
+                </span>
+              </div>
+              <div className={`mt-1.5 h-1.5 overflow-hidden rounded-full ${isDarkUi ? 'bg-cyan-900/30' : 'bg-cyan-100'}`}>
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-cyan-400 transition-all duration-300"
+                  style={{ width: `${sortedItems.length > 0 ? ((completedCount + failedCount) / sortedItems.length) * 100 : 0}%` }}
+                />
+              </div>
+              {runningCount > 0 && (
+                <p className={`mt-1 text-xs ${isDarkUi ? 'text-cyan-300/60' : 'text-cyan-600/60'}`}>
+                  Processing {runningCount} part{runningCount > 1 ? 's' : ''} in parallel...
+                </p>
+              )}
             </div>
           )}
         </div>

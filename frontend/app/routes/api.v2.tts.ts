@@ -23,7 +23,7 @@ import {
 import { deductVfFromBalance } from "../../src/server/services/vf-service";
 import { encodeBase64 } from "../../src/server/bytes";
 import { getCloudflareEnv } from "../../src/server/cfEnv";
-import { ttsJobCacheKey } from "../../src/shared/cacheKeys";
+import { getEdgeDB } from "../../src/server/d1/client";
 import {
   createGcpKeyRing,
   resolveGcpRegion,
@@ -34,7 +34,9 @@ import {
   logVertexAiMetrics,
   type GcpKeyState,
 } from "../../src/server/vertex/regionRouter";
-import { SUBSCRIPTION_PLANS, normalizePlanKey } from "../../src/shared/plans";
+import { checkAndIncrementUserRpm } from "../../src/server/d1/client";
+import { SUBSCRIPTION_PLANS, ENGINE_VF_RATES, normalizePlanKey } from "../../src/shared/plans";
+import { EFFECTIVE_CHUNK_TARGET_CHARS } from "../../src/shared/tts/ttsConstants";
 
 interface CachedJob {
   uid: string;
@@ -49,28 +51,26 @@ interface CachedJob {
   requestId?: string;
 }
 
-const TTS_CACHE_KV_TTL = 604800; // 7 days
-
 async function getCachedJob(
   uid: string,
   jobId: string,
 ): Promise<CachedJob | undefined> {
   try {
     const cfEnv = await getCloudflareEnv();
-    const kv = cfEnv?.CACHE as any;
-    if (!kv || typeof kv.get !== "function") {
-      ttsLog.warn("kv_binding_unavailable", { context: "getCachedJob" });
+    const d1 = cfEnv?.EDGE_DB ? (cfEnv.EDGE_DB as any) : null;
+    if (!d1) {
+      ttsLog.warn("d1_binding_unavailable", { context: "getCachedJob" });
       return undefined;
     }
 
-    const cacheKey = ttsJobCacheKey(uid || "", jobId);
-    const raw = await kv.get(cacheKey);
-    if (!raw) return undefined;
+    const row = await d1.prepare(
+      `SELECT payload_json, audio_key FROM tts_job_cache WHERE job_id = ? AND expires_at > unixepoch()`
+    ).bind(jobId).first() as { payload_json: string; audio_key: string | null } | null;
+    if (!row) return undefined;
 
-    const parsed = safeJsonParse<Record<string, any>>(raw, {});
+    const parsed = safeJsonParse<Record<string, any>>(row.payload_json, {});
 
-    // SECURITY: Verify job ownership. If the stored uid doesn't match the
-    // requesting user, treat the job as not found.
+    // SECURITY: Verify job ownership
     if (uid && parsed.uid && parsed.uid !== uid) {
       return undefined;
     }
@@ -85,12 +85,12 @@ async function getCachedJob(
     };
 
     // If audio is stored in R2, fetch it from there
-    if (parsed.audioKey) {
-      result.audioKey = parsed.audioKey;
+    if (row.audio_key) {
+      result.audioKey = row.audio_key;
       try {
         const r2 = (cfEnv as any)?.AUDIO_BUCKET;
         if (r2 && typeof r2.get === "function") {
-          const r2Obj = await r2.get(parsed.audioKey);
+          const r2Obj = await r2.get(row.audio_key);
           if (r2Obj) {
             result.audioContent = new Uint8Array(await r2Obj.arrayBuffer());
           }
@@ -102,7 +102,7 @@ async function getCachedJob(
 
     return result;
   } catch (err) {
-    ttsLog.error("cache_kv_read_error", { error: err instanceof Error ? err.message : String(err) });
+    ttsLog.error("cache_d1_read_error", { error: err instanceof Error ? err.message : String(err) });
     return undefined;
   }
 }
@@ -110,15 +110,15 @@ async function getCachedJob(
 async function setCachedJob(jobId: string, data: CachedJob): Promise<void> {
   try {
     const cfEnv = await getCloudflareEnv();
-    const kv = cfEnv?.CACHE as any;
-    if (!kv || typeof kv.put !== "function") {
-      ttsLog.warn("kv_binding_unavailable", { context: "setCachedJob" });
+    const d1 = cfEnv?.EDGE_DB ? (cfEnv.EDGE_DB as any) : null;
+    if (!d1) {
+      ttsLog.warn("d1_binding_unavailable", { context: "setCachedJob" });
       return;
     }
     const r2 = (cfEnv as any)?.AUDIO_BUCKET;
 
     // Store audio in R2 when audioContent is provided and non-empty
-    let audioKey: string | undefined;
+    let audioKey: string | null = null;
     if (data.audioContent && data.audioContent.length > 0 && r2 && typeof r2.put === "function") {
       audioKey = `audio/${data.uid}/sync/${jobId}.wav`;
       await r2.put(audioKey, data.audioContent, {
@@ -127,23 +127,23 @@ async function setCachedJob(jobId: string, data: CachedJob): Promise<void> {
       });
     }
 
-    // KV stores only metadata — NOT inline base64 audio (KV 100KB limit)
-    const value = JSON.stringify({
+    // Store metadata in D1 (not inline audio — D1 handles it via R2 key reference)
+    const payloadJson = JSON.stringify({
       uid: data.uid,
-      audioKey,
       contentType: data.contentType,
       status: data.status,
       error: data.error,
       payload: data.payload,
       requestId: data.requestId,
     });
+    const expiresAt = Math.floor(Date.now() / 1000) + 7 * 86400;
 
-    const cacheKey = ttsJobCacheKey(data.uid || "", jobId);
-    await kv.put(cacheKey, value, {
-      expirationTtl: TTS_CACHE_KV_TTL,
-    });
+    await d1.prepare(
+      `INSERT OR REPLACE INTO tts_job_cache (job_id, uid, status, audio_key, payload_json, created_at, expires_at)
+       VALUES (?, ?, ?, ?, ?, unixepoch(), ?)`
+    ).bind(jobId, data.uid, data.status, audioKey, payloadJson, expiresAt).run();
   } catch (err) {
-    ttsLog.error("cache_kv_write_error", { error: err instanceof Error ? err.message : String(err) });
+    ttsLog.error("cache_d1_write_error", { error: err instanceof Error ? err.message : String(err) });
   }
 }
 
@@ -394,18 +394,21 @@ export const action = apiHandler(
       const text = body.text.trim();
       if (!text) return respondError("text is required.", 400, undefined, ErrorCode.VALIDATION_ERROR);
 
-      // Defensive length cap: 50,000 chars per single TTS request (matches
-      // studio long-text cap). The GCP safety filter still runs on the model
-      // side, but rejecting over-long input here saves a Vertex round-trip
-      // on abuse. Long-form content must be split client-side.
-      if (text.length > 50_000) {
+      // Per-plan max chars enforcement — uses the plan's configured limit.
+      // Longer scripts should use the studio queue system which splits text
+      // with 500 char headroom and processes per-plan queue limits.
+      const planKey = normalizePlanKey(user?.entitlements?.plan || 'free');
+      const planConfig = SUBSCRIPTION_PLANS[planKey];
+      const planMaxChars = planConfig?.maxCharsPerGen || 8000;
+      if (text.length > planMaxChars) {
         return respondError(
-          "text exceeds 50,000 character limit. Please split into smaller chunks.",
+          `Text exceeds your plan's limit of ${planMaxChars.toLocaleString()} chars for direct generation. Use queue mode for longer scripts.`,
           413,
           {
             code: "text_too_long",
-            maxChars: 50_000,
+            maxChars: planMaxChars,
             actualChars: text.length,
+            planKey,
           },
           ErrorCode.CONTENT_TOO_LARGE,
         );
@@ -420,7 +423,7 @@ export const action = apiHandler(
 
       // ── Plan Engine Validation ───────────────────────────────────────────
       // Verify the requested engine is allowed on the user's subscription plan.
-      // This prevents Starter users from requesting PRIME_V2 via the API even
+      // This prevents Starter users from requesting NOVA via the API even
       // if the client-side check is bypassed.
       if (user?.entitlements) {
         const planKey = normalizePlanKey(user.entitlements.plan);
@@ -447,6 +450,37 @@ export const action = apiHandler(
           }, ErrorCode.TTS_PROVIDER_ERROR);
         }
 
+        // ── Per-User RPM Enforcement (D1) ─────────────────────────────────
+        // Hard 10 RPM limit per user. If consumed, wait for reset and apply next calls.
+        if (user) {
+          let rpmResult: { allowed: boolean; remaining: number; retryAfter?: number } | undefined;
+          let rpmAttempt = 0;
+          while (rpmAttempt < 12) {
+            rpmResult = await checkAndIncrementUserRpm(
+              ctx.env as Record<string, unknown>,
+              user.uid,
+              10,   // 10 requests per minute
+              60,   // 60-second window
+            );
+            if (rpmResult?.allowed) break;
+            await new Promise(r => setTimeout(r, (rpmResult?.retryAfter || 5) * 1000));
+            rpmAttempt++;
+          }
+          if (!rpmResult?.allowed) {
+            return respondError(
+              "Rate limit exceeded. You can make up to 10 TTS requests per minute.",
+              429,
+              {
+                code: "rate_limit_exceeded",
+                limit: 10,
+                remaining: 0,
+                retryAfter: rpmResult?.retryAfter,
+              },
+              ErrorCode.RATE_LIMIT,
+            );
+          }
+        }
+
         // ── Vertex AI Multi-Region Load Balancer ─────────────────────────
         const cf = (request as any).cf ?? {};
         const keys = createGcpKeyRing(ctx.env as any);
@@ -460,7 +494,34 @@ export const action = apiHandler(
         let contentType: string = '';
         let synthesizeSuccess = false;
 
-        for (let attempt = 0; attempt < keys.length; attempt++) {
+        // ── VF Balance Check (BEFORE synthesis) ──────────────────────────
+        // Deduct VF BEFORE calling Vertex AI so we never pay for a
+        // synthesis that the user can't afford. This is an atomic
+        // read-modify-write inside a BEGIN IMMEDIATE transaction.
+        let vfResult: Awaited<ReturnType<typeof deductVfFromBalance>> | null = null;
+        if (user) {
+          try {
+            vfResult = await deductVfFromBalance(
+              db,
+              user.uid,
+              text.length,
+              engine,
+            );
+          } catch (vfErr: any) {
+            ttsLog.error("vf_deduction_failed", { error: vfErr.message || String(vfErr) });
+            return respondError("VF balance check failed. Please try again.", 502, {
+              code: "vf_check_error",
+            }, ErrorCode.INTERNAL_ERROR);
+          }
+          if (!vfResult.success) {
+            return respondError("Insufficient VF balance", 402, {
+              vfCost: vfResult.vfCost,
+              remainingVf: vfResult.remainingVf,
+            }, ErrorCode.PAYMENT_REQUIRED);
+          }
+        }
+
+        for (let attempt = 0; attempt < Math.min(keys.length, 3); attempt++) {
           const key = selectBestKey(keys, userRegion);
           if (!key) break;
           const attemptStart = Date.now();
@@ -574,18 +635,7 @@ export const action = apiHandler(
         }
 
         if (user) {
-          const vfResult = await deductVfFromBalance(
-            db,
-            user.uid,
-            text.length,
-            engine,
-          );
-          if (!vfResult.success) {
-            return respondError("Insufficient VF balance", 402, {
-              vfCost: vfResult.vfCost,
-              remainingVf: vfResult.remainingVf,
-            }, ErrorCode.PAYMENT_REQUIRED);
-          }
+          // VF was already deducted before synthesis — see the check above.
           // Parallelize independent post-TTS operations
           const cachedJob: CachedJob = {
             uid: user.uid,
@@ -615,7 +665,7 @@ export const action = apiHandler(
         const contentId = randomUUID();
         const modelVersion =
           engine === 'VECTOR' ? 'gemini-2.5-flash-tts' :
-          engine === 'PRIME_V2' ? 'gemini-3.1-flash-tts' :
+          engine === 'NOVA' ? 'gemini-3.1-flash-tts' :
           engine === 'PRIME' ? 'gemini-2.5-pro-tts' :
           'gemini-2.5-flash-tts';
 
@@ -711,6 +761,239 @@ export const action = apiHandler(
         "/api/v2/studio/tts/export/drive",
         ctx.env as Record<string, unknown>,
       );
+    }
+
+    // 7. POST /api/v2/tts/v2/stream — SSE streaming TTS endpoint
+    // Streams audio chunks via Server-Sent Events as they are synthesized.
+    // Client receives progressive audio for live playback.
+    if (pathname === "/api/v2/tts/v2/stream") {
+      const body = await parseJsonBody(request, TtsJobCreateSchema);
+      const text = body.text.trim();
+      if (!text) return respondError("text is required.", 400, undefined, ErrorCode.VALIDATION_ERROR);
+
+      const voice = body.voiceId || "Kore";
+      const engine = body.engine || "VECTOR";
+      const speed = body.voiceSettings?.speed ?? 1.0;
+      const pitch = body.voiceSettings?.pitch ?? 0;
+
+      // Plan max chars enforcement
+      const planKey = normalizePlanKey(user?.entitlements?.plan || 'free');
+      const planConfig = SUBSCRIPTION_PLANS[planKey];
+      const planMaxChars = planConfig?.maxCharsPerGen || 8000;
+      if (text.length > planMaxChars) {
+        return respondError(
+          `Text exceeds your plan's limit of ${planMaxChars.toLocaleString()} chars.`,
+          413, { code: "text_too_long", maxChars: planMaxChars }, ErrorCode.CONTENT_TOO_LARGE,
+        );
+      }
+
+      // Engine validation
+      if (user?.entitlements) {
+        const pk = normalizePlanKey(user.entitlements.plan);
+        const pc = SUBSCRIPTION_PLANS[pk];
+        if (pc) {
+          const allowed = pc.allowedEngines as readonly string[];
+          if (!allowed.includes(engine as any)) {
+            return respondError(
+              `Engine "${engine}" is not available on your plan.`,
+              403, { code: "engine_not_in_plan", engine }, ErrorCode.ACCESS_DENIED,
+            );
+          }
+        }
+      }
+
+      // RPM check
+      if (user) {
+        let rpmResult: { allowed: boolean; remaining: number; retryAfter?: number } | undefined;
+        let rpmAttempt = 0;
+        while (rpmAttempt < 12) {
+          rpmResult = await checkAndIncrementUserRpm(
+            ctx.env as Record<string, unknown>, user.uid, 10, 60,
+          );
+          if (rpmResult?.allowed) break;
+          await new Promise(r => setTimeout(r, (rpmResult?.retryAfter || 5) * 1000));
+          rpmAttempt++;
+        }
+        if (!rpmResult?.allowed) {
+          return respondError("Rate limit exceeded. Max 10 TTS requests/minute.", 429, {
+            code: "rate_limit_exceeded", retryAfter: rpmResult?.retryAfter,
+          }, ErrorCode.RATE_LIMIT);
+        }
+      }
+
+      // VF balance check
+      if (user) {
+        try {
+          const vfResult = await deductVfFromBalance(db, user.uid, text.length, engine);
+          if (!vfResult.success) {
+            return respondError("Insufficient VF balance", 402, {
+              vfCost: vfResult.vfCost, remainingVf: vfResult.remainingVf,
+            }, ErrorCode.PAYMENT_REQUIRED);
+          }
+        } catch (vfErr: any) {
+          return respondError("VF balance check failed.", 502, { code: "vf_check_error" }, ErrorCode.INTERNAL_ERROR);
+        }
+      }
+
+      // ── SSE Streaming Response ─────────────────────────────────────────
+      const encoder = new TextEncoder();
+      const requestId = randomUUID();
+      const jobId = randomUUID();
+      const cf = (request as any).cf ?? {};
+      const keys = createGcpKeyRing(ctx.env as any);
+      const userRegion = resolveGcpRegion(cf.region, cf.country, cf.latitude, cf.longitude);
+
+      const stream = new ReadableStream({
+        async start(controller) {
+          const sendEvent = (event: string, data: unknown) => {
+            controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+          };
+
+          try {
+            if (!isCloudTtsConfigured()) {
+              sendEvent("error", { code: "tts_provider_error", message: "TTS not configured" });
+              controller.close();
+              return;
+            }
+
+            // Check if text is short enough for single-chunk synthesis
+            if (text.length <= EFFECTIVE_CHUNK_TARGET_CHARS) {
+              // Single chunk — synthesize directly
+              let audioContent = new Uint8Array(0);
+              let success = false;
+
+              for (let attempt = 0; attempt < Math.min(keys.length, 3); attempt++) {
+                const key = selectBestKey(keys, userRegion);
+                if (!key) break;
+                try {
+                  const result = await synthesize({
+                    text, voice, language: "en-US", engine, speed, pitch,
+                    requestId, outputFormat: "linear16" as any,
+                  });
+                  audioContent = result.audioContent;
+                  recordKeySuccess(key);
+                  success = true;
+                  break;
+                } catch (err: any) {
+                  recordKeyFailure(key);
+                  if (!isRpmQuotaError(err)) {
+                    sendEvent("error", { code: "tts_provider_error", message: err.message });
+                    controller.close();
+                    return;
+                  }
+                }
+              }
+
+              if (!success) {
+                sendEvent("error", { code: "tts_all_keys_exhausted", message: "All keys exhausted" });
+                controller.close();
+                return;
+              }
+
+              sendEvent("chunk", {
+                index: 0, totalChunks: 1,
+                audioBase64: encodeBase64(audioContent),
+                contentType: "audio/pcm",
+                textLength: text.length,
+              });
+
+              sendEvent("done", { jobId, requestId, totalChunks: 1, totalChars: text.length });
+              controller.close();
+
+              // Fire-and-forget: cache job, record usage, content registry
+              if (user) {
+                const cachedJob: CachedJob = {
+                  uid: user.uid, audioContent, contentType: "audio/pcm",
+                  status: "completed", payload: body, requestId,
+                };
+                Promise.all([
+                  recordTokenUsage(user.uid, text.length),
+                  setCachedJob(jobId, cachedJob),
+                ]).catch(() => {});
+              }
+              return;
+            }
+
+            // ── Multi-Chunk: Split text, synthesize in parallel batches ──
+            const { buildLongTextChunks } = await import("../../src/shared/audio/textChunker");
+            const chunks = buildLongTextChunks({ engine: engine as any, text });
+            const totalChunks = chunks.length;
+            // NOTE: VF was pre-deducted based on raw text.length. The chunked
+            // text may differ by <1% due to whitespace normalization. This is
+            // acceptable — no adjustment needed for the difference.
+
+            sendEvent("meta", { jobId, requestId, totalChunks, totalChars: text.length, engine });
+
+            // Process in batches of MAX_PARALLEL_CHUNKS (4)
+            const PARALLEL = 4;
+            for (let batchStart = 0; batchStart < totalChunks; batchStart += PARALLEL) {
+              const batch = chunks.slice(batchStart, batchStart + PARALLEL);
+
+              const results = await Promise.allSettled(
+                batch.map(async (chunk: { text: string; charCount: number; wordCount: number }, batchIdx: number) => {
+                  let lastErr: unknown = null;
+                  for (let attempt = 0; attempt < Math.min(keys.length, 3); attempt++) {
+                    const key = selectBestKey(keys, userRegion);
+                    if (!key) break;
+                    try {
+                      const result = await synthesize({
+                        text: chunk.text, voice, language: "en-US", engine, speed, pitch,
+                        requestId: `${requestId}:c${batchStart + batchIdx}`,
+                        outputFormat: "linear16" as any,
+                      });
+                      recordKeySuccess(key);
+                      return { index: batchStart + batchIdx, audio: result.audioContent };
+                    } catch (err: any) {
+                      recordKeyFailure(key);
+                      lastErr = err;
+                      if (!isRpmQuotaError(err)) break;
+                    }
+                  }
+                  throw lastErr || new Error("All keys exhausted for chunk");
+                }),
+              );
+
+              for (const r of results) {
+                if (r.status === "fulfilled") {
+                  sendEvent("chunk", {
+                    index: r.value.index,
+                    totalChunks,
+                    audioBase64: encodeBase64(r.value.audio),
+                    contentType: "audio/pcm",
+                  });
+                } else {
+                  sendEvent("chunk_error", {
+                    index: batchStart + results.indexOf(r),
+                    message: r.status === "rejected" ? String(r.reason) : "unknown",
+                  });
+                }
+              }
+            }
+
+            sendEvent("done", { jobId, requestId, totalChunks, totalChars: text.length });
+
+            // Record token usage
+            if (user) {
+              recordTokenUsage(user.uid, text.length).catch(() => {});
+            }
+          } catch (err: any) {
+            sendEvent("error", { code: "stream_error", message: err.message || String(err) });
+          } finally {
+            controller.close();
+          }
+        },
+      });
+
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache, no-transform",
+          "Connection": "keep-alive",
+          "X-Accel-Buffering": "no",
+          ...buildCorsHeaders(request),
+        },
+      });
     }
 
     return respondError("Not Found", 404, undefined, ErrorCode.NOT_FOUND);

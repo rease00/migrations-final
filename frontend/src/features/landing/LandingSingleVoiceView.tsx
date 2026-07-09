@@ -13,7 +13,7 @@ export function LandingSingleVoiceView({ demos }: LandingSingleVoiceViewProps) {
       <section className="lp-page lp-page--detail" data-testid="landing-single-speaker">
         <div className="lp-section">
           <div className="lp-section-head lp-page__intro" data-vf-reveal>
-            <p className="lp-eyebrow"><Mic2 size={13} /> Single Voice</p>
+            <p className="lp-eyebrow"><Mic2 size={13} aria-hidden="true" /> Single Voice</p>
             <h1 className="lp-section-title">Hear short reads before you commit the scene.</h1>
             <p className="lp-section-sub">
               These app-generated previews mirror the same fast audition flow teams use inside

@@ -111,6 +111,8 @@ export const getVertexProjectId = (saJson: string): string => {
   try { return JSON.parse(saJson).project_id || '' } catch { return '' }
 }
 
+import { VERTEX_TOKEN_TTL_S } from '../../shared/cacheConfig';
+
 export const getVertexAccessTokenKv = async (kv: KVNamespace, saJson: string, cacheKeyBase: string = 'vertex:access_token'): Promise<string> => {
   const projectId = getVertexProjectId(saJson) || 'default'
   const cacheKey = `${cacheKeyBase}:${projectId}`
@@ -118,7 +120,7 @@ export const getVertexAccessTokenKv = async (kv: KVNamespace, saJson: string, ca
   if (cached) return cached
   try {
     const token = await getVertexAccessTokenRaw(saJson)
-    await kv.put(cacheKey, token, { expirationTtl: 3300 })
+    await kv.put(cacheKey, token, { expirationTtl: VERTEX_TOKEN_TTL_S })
     return token
   } catch {
     if (vertexTokenCache[projectId] && Date.now() < vertexTokenCache[projectId].expiresAt) {

@@ -280,7 +280,7 @@ export const createSelectedEngineTelemetry = (
 
 export const createInitialSelectedEngineTelemetry = (): Record<ActiveTtsEngineKey, SelectedEngineTelemetry> => ({
   PRIME: createSelectedEngineTelemetry(),
-  PRIME_V2: createSelectedEngineTelemetry(),
+  NOVA: createSelectedEngineTelemetry(),
   VECTOR: createSelectedEngineTelemetry(),
 });
 

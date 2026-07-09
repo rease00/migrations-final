@@ -110,16 +110,17 @@ vi.mock('../../src/server/account/service', () => ({
 // ─── Mock: shared plans ─────────────────────────────────────────────────────
 vi.mock('../../../shared/plans', () => ({
   SUBSCRIPTION_PLANS: {
-    free: { monthlyVfLimit: 10000, maxCharsPerGen: 5000, earlyAccess: false },
-    starter: { monthlyVfLimit: 100000, maxCharsPerGen: 10000, earlyAccess: false },
-    creator: { monthlyVfLimit: 250000, maxCharsPerGen: 15000, earlyAccess: true },
-    pro: { monthlyVfLimit: 500000, maxCharsPerGen: 20000, earlyAccess: true },
-    scale: { monthlyVfLimit: 1000000, maxCharsPerGen: 50000, earlyAccess: true },
+    free: { monthlyVfLimit: 1000, maxCharsPerGen: 8000, earlyAccess: false },
+    starter: { monthlyVfLimit: 75000, maxCharsPerGen: 20000, earlyAccess: false },
+    creator: { monthlyVfLimit: 225000, maxCharsPerGen: 20000, earlyAccess: false },
+    pro: { monthlyVfLimit: 500000, maxCharsPerGen: 20000, earlyAccess: false },
+    creator_pro: { monthlyVfLimit: 850000, maxCharsPerGen: 25000, earlyAccess: true },
+    business: { monthlyVfLimit: 2000000, maxCharsPerGen: 35000, earlyAccess: true },
   },
   normalizePlanKey: (key: string) => (key || 'free').toLowerCase(),
   getPlanConfig: (key: string) => ({
     key,
-    earlyAccess: key === 'pro' || key === 'scale',
+    earlyAccess: key === 'pro' || key === 'creator_pro' || key === 'business',
   }),
 }));
 

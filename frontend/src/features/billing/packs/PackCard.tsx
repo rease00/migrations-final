@@ -5,7 +5,6 @@
  * Follows the same design language as PlanCard in ../plans/.
  */
 
-import { Check } from 'lucide-react';
 import type { PackCardData } from '../center/BillingCenter.types';
 import type { SupportedCurrency } from '@/shared/billing/currency';
 import { formatPrice, formatNumber } from '@/shared/billing/currency';
@@ -87,13 +86,6 @@ export function PackCard({ pack, currency, onSelect, isSelected }: PackCardProps
       {/* Cost per unit */}
       {costDisplay && (
         <p className="mt-0.5 text-xs text-slate-500">{costDisplay}</p>
-      )}
-
-      {/* Benefit badge */}
-      {(pack.benefitPercent ?? 0) > 0 && (
-        <span className="mt-3 inline-flex w-fit items-center rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-400">
-          Save {pack.benefitPercent}%
-        </span>
       )}
 
       {/* Spacer pushes button to bottom */}

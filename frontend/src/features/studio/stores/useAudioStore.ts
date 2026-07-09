@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
 import type { StudioQueueState } from '@/types';
 import type { LiveAudioChunkItem } from '@/app/workspace/studioTypes';
 import { STORAGE_KEYS } from '@/shared/storage/keys';
@@ -25,7 +26,9 @@ export interface AudioState {
   setStudioQueueAudioUrls: (urls: Record<string, string> | ((prev: Record<string, string>) => Record<string, string>)) => void;
 }
 
-export const useAudioStore = create<AudioState>((set) => ({
+export const useAudioStore = create<AudioState>()(
+  devtools(
+    (set) => ({
   generatedAudioUrl: null,
   audioPlayerAutoplayNonce: 0,
   audioPlayerSessionKey: '',
@@ -45,4 +48,7 @@ export const useAudioStore = create<AudioState>((set) => ({
     return { studioQueueState: newState };
   }),
   setStudioQueueAudioUrls: (urls) => set((state) => ({ studioQueueAudioUrls: typeof urls === 'function' ? urls(state.studioQueueAudioUrls) : urls })),
-}));
+    }),
+    { name: 'AudioStore' },
+  ),
+);

@@ -55,7 +55,7 @@ export function TranslatePanel({
     <div className="flex h-full flex-col p-4 gap-6">
       <div className="space-y-4">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--vf-color-text-muted)] flex items-center gap-1.5">
-          <Globe className="h-4 w-4 text-[var(--aurora-2)]" />
+          <Globe className="h-4 w-4 text-[var(--aurora-2)]" aria-hidden="true" />
           AI Script Translation
         </h3>
 

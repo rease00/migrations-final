@@ -21,6 +21,18 @@ const loadGeminiService = (() => {
   };
 })();
 
+// Lazy-load SSE streaming service
+let _streamTtsViaSSE: typeof import('@/services/gemini/geminiTtsService').streamTtsViaSSE | null = null;
+let _createPlaybackScheduler: typeof import('@/services/gemini/geminiTtsService').createPlaybackScheduler | null = null;
+async function loadSseStreaming() {
+  if (!_streamTtsViaSSE) {
+    const mod = await import('@/services/gemini/geminiTtsService');
+    _streamTtsViaSSE = mod.streamTtsViaSSE;
+    _createPlaybackScheduler = mod.createPlaybackScheduler;
+  }
+  return { streamTtsViaSSE: _streamTtsViaSSE!, createPlaybackScheduler: _createPlaybackScheduler! };
+}
+
 interface UseStudioGenerateProps {
   hasUnlimitedAccess?: boolean;
   isPaidBillingPlan?: boolean;
@@ -200,7 +212,6 @@ export function useStudioGenerate(props?: Partial<UseStudioGenerateProps>) {
     } as GenerationSettings & { runtimeVoiceCatalog?: VoiceOption[] };
 
     setLiveProgress(40, 'Generating audio...');
-    const { generateSpeech } = await loadGeminiService();
     const generationSpeechOptions: any = {
       context: 'studio',
       preferLiveChunks: true,
@@ -208,16 +219,77 @@ export function useStudioGenerate(props?: Partial<UseStudioGenerateProps>) {
     };
     const generationRequestId = String(generationSpeechOptions.requestId || '').trim();
     if (signal?.aborted) throw new Error("AbortError");
-    const ttsBuffer = await runSingleFlightTtsRequest(generationRequestId, async () => (
-      generateSpeech(
-        scriptText,
-        engineVoiceName,
-        generationSettings,
-        'speech',
-        signal,
-        generationSpeechOptions
-      )
-    ));
+
+    // ── SSE Streaming Attempt (progressive playback for long text) ──
+    let ttsBuffer: AudioBuffer;
+    const useSse = scriptText.length > 1000 && !signal?.aborted;
+
+    if (useSse) {
+      try {
+        const { streamTtsViaSSE } = await loadSseStreaming();
+        const ctx = getAudioContext();
+        const sseBuffers = await streamTtsViaSSE({
+          text: scriptText,
+          voiceId: engineVoiceName,
+          engine: String(generationSettings.engine || 'VECTOR'),
+          speed: generationSettings.speed ?? 1.0,
+          // pitch is a string enum ("Low"|"Medium"|"High") in GenerationSettings
+          // but the SSE backend expects a number. Pass 0 (neutral) — the engine
+          // handles pitch via text instructions if needed.
+          signal,
+          onProgress: (pct, stage) => {
+            setLiveProgress(Math.max(40, Math.min(74, 40 + pct * 0.34)), `SSE: ${stage}`);
+          },
+        });
+
+        if (sseBuffers.length > 0) {
+          // Merge SSE chunks into single buffer
+          const { mergeChunkBuffersWithCrossfade } = await import('@/services/ttsLongTextService');
+          ttsBuffer = sseBuffers.length === 1
+            ? sseBuffers[0]!
+            : mergeChunkBuffersWithCrossfade(ctx, sseBuffers, 30);
+        } else {
+          // SSE returned no buffers — fall back
+          const { generateSpeech } = await loadGeminiService();
+          ttsBuffer = await runSingleFlightTtsRequest(generationRequestId, async () => (
+            generateSpeech(
+              scriptText,
+              engineVoiceName,
+              generationSettings,
+              'speech',
+              signal,
+              generationSpeechOptions
+            )
+          ));
+        }
+      } catch {
+        // SSE failed — fall back to standard path
+        const { generateSpeech } = await loadGeminiService();
+        ttsBuffer = await runSingleFlightTtsRequest(generationRequestId, async () => (
+          generateSpeech(
+            scriptText,
+            engineVoiceName,
+            generationSettings,
+            'speech',
+            signal,
+            generationSpeechOptions
+          )
+        ));
+      }
+    } else {
+      const { generateSpeech } = await loadGeminiService();
+      ttsBuffer = await runSingleFlightTtsRequest(generationRequestId, async () => (
+        generateSpeech(
+          scriptText,
+          engineVoiceName,
+          generationSettings,
+          'speech',
+          signal,
+          generationSpeechOptions
+        )
+      ));
+    }
+
     if (signal?.aborted) throw new Error("AbortError");
     setLiveProgress(74, 'TTS response received. Applying studio mix...');
     const { applyStudioAudioMix } = await loadStudioMixService();

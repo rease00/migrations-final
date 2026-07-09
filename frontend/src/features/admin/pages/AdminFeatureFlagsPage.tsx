@@ -24,7 +24,7 @@ interface AdminFeatureFlagsPageProps {
 
 type FlagsView = 'overview' | 'scoped' | 'audit' | 'quick';
 
-const SCOPE_PLANS = ['Free', 'Starter', 'Creator', 'Pro', 'Scale'] as const;
+const SCOPE_PLANS = ['Free', 'Starter', 'Creator', 'Pro', 'Creator Pro'] as const;
 const QUICK_FLAGS = [
   { key: 'tts_engine_enabled', label: 'Engine Kill Switch', description: 'Disables all TTS engine processing globally', danger: true },
   { key: 'billing_enabled', label: 'Billing Lock', description: 'Prevents new billing transactions and subscriptions', danger: false },

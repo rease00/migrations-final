@@ -1,5 +1,5 @@
 import { getTursoClient } from '@/shared/db/client';
-import { applyAudibleBrandTone, transcodePcmToMp3 } from './watermark';
+import { transcodePcmToMp3 } from './audioTranscode';
 import { createLogger } from '../observability/logger';
 import { safeJsonParse } from '../../shared/utils/safeJson';
 
@@ -56,15 +56,37 @@ export async function handleAudioDownload(request: Request, user: any, env: any)
     });
     const row = result.rows[0] as { kyc_status?: string } | undefined;
     const kycVerified = row?.kyc_status === 'verified';
-    let resultBuf: ArrayBuffer;
-    let mimeType: string;
+function concatWavs(b1: ArrayBuffer, b2: ArrayBuffer): ArrayBuffer {
+  if (b1.byteLength < 44 || b2.byteLength < 44) return b2;
+  const data1 = new Uint8Array(b1, 44);
+  const data2 = new Uint8Array(b2, 44);
+  const outLength = 44 + data1.byteLength + data2.byteLength;
+  const out = new Uint8Array(outLength);
+  out.set(new Uint8Array(b1, 0, 44), 0);
+  out.set(data1, 44);
+  out.set(data2, 44 + data1.byteLength);
+  
+  const view = new DataView(out.buffer);
+  view.setUint32(4, outLength - 8, true);
+  view.setUint32(40, data1.byteLength + data2.byteLength, true);
+  return out.buffer;
+}
+
+    // Clean audio for all users — SynthID embedded by Gemini automatically.
+    // Spoken intro prepend for non-KYC users.
+    let resultBuf: ArrayBuffer = audioBuf;
     if (!kycVerified) {
-      resultBuf = applyAudibleBrandTone(audioBuf);
-      mimeType = 'audio/wav';
-    } else {
-      resultBuf = audioBuf;
-      mimeType = obj.httpMetadata?.contentType || 'audio/wav';
+       try {
+         const introObj = await env.VF_WATERMARKS?.get('watermarks/branding/default.wav');
+         if (introObj) {
+           const introBuf = await introObj.arrayBuffer();
+           resultBuf = concatWavs(introBuf, resultBuf);
+         }
+       } catch (err) {
+         audioLogger.warn('watermark_prepend_failed', { error: err instanceof Error ? err.message : String(err) });
+       }
     }
+    let mimeType: string = obj.httpMetadata?.contentType || 'audio/wav';
     if (format === 'mp3') {
       resultBuf = await transcodePcmToMp3(resultBuf);
       mimeType = 'audio/mpeg';

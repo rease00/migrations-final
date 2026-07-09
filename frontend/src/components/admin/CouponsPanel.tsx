@@ -300,10 +300,10 @@ export const CouponsPanel: React.FC<CouponsPanelProps> = ({
                           </button>
                           <button
                             type="button"
-                            onClick={() => addCouponPlanRow('scale')}
+                            onClick={() => addCouponPlanRow('creator_pro')}
                             className="rounded border border-[color:var(--vf-border)]/40 px-2 py-1 text-xs font-semibold text-[color:var(--vf-text)]"
                           >
-                            + Scale
+                            + Creator Pro
                           </button>
                           <button
                             type="button"

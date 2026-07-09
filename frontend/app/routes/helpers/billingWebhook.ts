@@ -4,13 +4,10 @@
  * Razorpay is the SOLE payment provider.
  * Handles all Razorpay webhook events: payments, subscriptions, refunds.
  *
- * DATA DISTRIBUTION NOTE:
- *   Webhook dedup currently writes to Turso (billing_webhook_events).
- *   D1 EDGE_DB also has a webhook_dedup table. The migration path is:
- *     1. Add D1-based dedup check (tryIsWebhookProcessed / tryMarkWebhookProcessed)
- *     2. Dual-write to both Turso and D1 during migration
- *     3. Drop Turso billing_webhook_events table
- *   For now, Turso dedup is the stable path. See d1/client.ts for D1 helpers.
+ * D1-BACKED DEDUP — webhook dedup uses D1's webhook_dedup table.
+ * Two-phase dedup: INSERT as 'pending' → process → UPDATE to 'processed'.
+ * D1's strong consistency prevents double processing.
+ * Schema defined in src/server/d1/client.ts.
  *
  * TODO: Migrate to Drizzle ORM query syntax.
  * Schema defined in shared/schema.ts
@@ -19,6 +16,7 @@
 import { createLogger } from '../../../src/server/observability/logger';
 import { getTursoClient } from '@/shared/db/client';
 import { execute } from '@/shared/db/queries';
+import { getEdgeDB } from '../../../src/server/d1/client';
 
 const webhookLog = createLogger('billing.webhook');
 import { respond, respondError } from "../../../src/server/middleware/response";
@@ -36,13 +34,13 @@ import {
   verifyRazorpaySignature,
   readAccountEntitlements,
   writeAccountEntitlements,
-  atomicUpdateEntitlementsBalance,
   normalizePlanKey,
   BILLING_PLAN_ROWS,
-  BILLING_INTRODUCTORY_OFFERS,
   normalizeOpToken,
   ensureRazorpayCustomer,
 } from "./billingHelpers";
+
+import { walletCredit, walletDebit } from "../../../src/server/services/billing/walletService";
 
 /**
  * Handle an incoming Razorpay webhook event.
@@ -78,64 +76,84 @@ export async function handleRazorpayWebhook(
   const eventId = asString(event.id);
   const eventType = asString(event.event);
 
-  // Deduplicate: atomically insert event ID; skip if already processed
-  if (eventId) {
-    const db = getTursoClient();
-    const now = currentIso();
-    const result = await execute(
-      db,
-      `INSERT INTO billing_webhook_events (id, type, payload_json, created_at)
-       VALUES (?, ?, ?, ?)
-       ON CONFLICT(id) DO NOTHING`,
-      [eventId, eventType, rawBody, now]
-    );
-    if (result.changes === 0) {
-      return respond({ deduplicated: true });
+  // Deduplicate via D1 — strong consistency, two-phase (pending → processed)
+  const dedupDb = env ? getEdgeDB(env as any) : null;
+  if (eventId && dedupDb) {
+    const now = Math.floor(Date.now() / 1000);
+    const result = await dedupDb.prepare(
+      `INSERT INTO webhook_dedup (event_id, event_type, status, source, processed_at)
+       VALUES (?, ?, 'pending', 'razorpay', unixepoch())
+       ON CONFLICT(event_id) DO NOTHING`
+    ).bind(eventId, eventType).run();
+
+    if (result.meta.changes === 0 || (result.meta.changes ?? 0) === 0) {
+      // Event already exists — check if processed
+      const existing = await dedupDb.prepare(
+        "SELECT status FROM webhook_dedup WHERE event_id = ?"
+      ).bind(eventId).first<{ status: string }>();
+      if (existing?.status === "processed") {
+        return respond({ deduplicated: true });
+      }
+      // pending/failed → retry: update and continue
+      await dedupDb.prepare(
+        "UPDATE webhook_dedup SET processed_at = unixepoch() WHERE event_id = ?"
+      ).bind(eventId).run();
     }
   }
 
   try {
+    let resp: Response;
     switch (eventType) {
       // ── Payment Events ──────────────────────────────────────────
       case "payment.captured":
-        return await handlePaymentCaptured(event, ctx, env);
+        resp = await handlePaymentCaptured(event, ctx, env); break;
 
       case "payment.failed":
-        return await handlePaymentFailed(event);
+        resp = await handlePaymentFailed(event); break;
 
       case "payment.refunded":
-        return await handlePaymentRefunded(event);
+        resp = await handlePaymentRefunded(event); break;
 
       // ── Invoice Events ─────────────────────────────────────────
       case "invoice.paid":
-        return await handleInvoicePaid(event);
+        resp = await handleInvoicePaid(event); break;
 
       // ── Subscription Events ─────────────────────────────────────
       case "subscription.activated":
-        return await handleSubscriptionActivated(event);
+        resp = await handleSubscriptionActivated(event); break;
 
       case "subscription.charged":
-        return await handleSubscriptionCharged(event, ctx, env);
+        resp = await handleSubscriptionCharged(event, ctx, env); break;
 
       case "subscription.cancelled":
-        return await handleSubscriptionCancelled(event);
+        resp = await handleSubscriptionCancelled(event); break;
 
-      case "subscription.completed":
-        return await handleSubscriptionCompleted(event);
-
+      // Merged handler for paused/resumed/updated/completed
       case "subscription.paused":
-        return await handleSubscriptionPaused(event);
-
       case "subscription.resumed":
-        return await handleSubscriptionResumed(event);
-
       case "subscription.updated":
-        return await handleSubscriptionUpdated(event);
+      case "subscription.completed":
+        resp = await handleSubscriptionStatusChange(eventType, event); break;
 
       // ── Default ─────────────────────────────────────────────────
       default:
-        return respond({});
+        resp = respond({});
     }
+
+    // Mark event as processed in D1 after successful handling
+    if (eventId && env) {
+      ctx?.waitUntil?.(Promise.resolve().then(async () => {
+        try {
+          const dedupDb = getEdgeDB(env as any);
+          await dedupDb.prepare(
+            "UPDATE webhook_dedup SET status = 'processed' WHERE event_id = ?"
+          ).bind(eventId).run();
+        } catch (e) {
+          webhookLog.error('mark_processed_failed', { eventId, error: String(e) });
+        }
+      }));
+    }
+    return resp;
   } catch (err) {
     webhookLog.error('webhook_processing_error', { eventType, error: String(err) });
     return respond({});
@@ -179,9 +197,15 @@ async function handlePaymentCaptured(
   } else if (kind === "token-pack") {
     const packVf = asPositiveNumber(notes.packVf);
     if (packVf > 0) {
-      const current = await readAccountEntitlements(db, uid);
-      const nextPaidVf = asPositiveNumber(current?.paidVfBalance) + packVf;
+      await walletCredit(db, {
+        uid,
+        bucket: "paidVF",
+        amount: packVf,
+        reason: "Purchase: Token Pack",
+        idempotencyKey: asString(payment.id),
+      });
 
+      const current = await readAccountEntitlements(db, uid);
       // Track 2-month validity for pack credits
       const packExpiresAt = new Date(Date.now() + 2 * 30 * 24 * 60 * 60 * 1000).toISOString();
       const existingPackVfExpiresAt = asString(current?.packVfExpiresAt);
@@ -192,21 +216,29 @@ async function handlePaymentCaptured(
 
       await writeAccountEntitlements(db, uid, {
         ...current, uid,
-        paidVfBalance: nextPaidVf,
         packVfExpiresAt: nextPackVfExpiresAt,
         updatedAt: now,
       }, now);
     }
-    const packKey = asString(notes.packKey);
-    if (packKey && BILLING_INTRODUCTORY_OFFERS.some((r) => r.key === packKey)) {
-      await db.execute({
-        sql: "UPDATE user_profiles SET intro_offer_claimed = 1, updated_at = ? WHERE uid = ?",
-        args: [now, uid],
-      });
-    }
   } else if (kind === "vc-token-pack") {
     const packVc = asPositiveNumber(notes.packVc);
     if (packVc > 0) {
+      const paymentIdStr = asString(payment.id) || "unknown_payment";
+      await walletCredit(db, {
+        uid,
+        bucket: "vcPaid",
+        amount: packVc,
+        reason: "Purchase: VC Token Pack (Paid Bucket)",
+        idempotencyKey: paymentIdStr + "_paid",
+      });
+      await walletCredit(db, {
+        uid,
+        bucket: "vcSpendable",
+        amount: packVc,
+        reason: "Purchase: VC Token Pack (Spendable Bucket)",
+        idempotencyKey: paymentIdStr + "_spendable",
+      });
+
       // Track 2-month validity for VC pack credits
       const current = await readAccountEntitlements(db, uid);
       const packExpiresAt = new Date(Date.now() + 2 * 30 * 24 * 60 * 60 * 1000).toISOString();
@@ -215,14 +247,8 @@ async function handlePaymentCaptured(
         ? existingPackVcExpiresAt
         : packExpiresAt;
 
-      await atomicUpdateEntitlementsBalance(db, uid, {
-        vcPaidBalance: packVc,
-        vcSpendableBalance: packVc,
-      });
-      // Set packVcExpiresAt separately since atomicUpdateEntitlementsBalance doesn't handle strings
-      const afterUpdate = await readAccountEntitlements(db, uid);
       await writeAccountEntitlements(db, uid, {
-        ...afterUpdate,
+        ...current,
         uid,
         packVcExpiresAt: nextPackVcExpiresAt,
         updatedAt: now,
@@ -493,32 +519,40 @@ async function handlePaymentRefunded(
     const packVf = asPositiveNumber(notes.packVf);
     if (packVf > 0) {
       // DEDUCT tokens (user gets money back → loses tokens)
-      const nextPaidVf = Math.max(0, asPositiveNumber(current?.paidVfBalance) - packVf);
-      await writeAccountEntitlements(db, uid, { ...current, uid, paidVfBalance: nextPaidVf, updatedAt: now }, now);
-
-      // Record wallet transaction using Drizzle-schema-compliant columns
-      const txId = `refund_vf_${normalizeOpToken(uid)}_${Date.now()}`;
-      await db.execute({
-        sql: `INSERT INTO billing_wallet_transactions (transaction_id, uid, type, amount, currency, description, status, metadata, payload_json, created_at, updated_at)
-              VALUES (?, ?, 'debit', ?, 'INR', ?, 'completed', ?, ?, ?, ?)
-              ON CONFLICT(transaction_id) DO NOTHING`,
-        args: [
-          txId, uid, packVf,
-          `Token-pack refund deduction: ${packVf} VF (payment ${payment.id})`,
-          JSON.stringify({ paymentId: payment.id, eventId: event.id, billingKind: kind, notes }),
-          JSON.stringify({ uid, kind: "debit", bucket: "paidVF", amount: packVf, reason: "refund_deduction", paymentId: payment.id }),
-          now, now,
-        ],
-      });
+      try {
+        await walletDebit(db, {
+          uid,
+          bucket: "paidVF",
+          amount: packVf,
+          reason: `Token-pack refund deduction: ${packVf} VF (payment ${payment.id})`,
+          metadata: { paymentId: payment.id, eventId: event.id, billingKind: kind, notes },
+        });
+      } catch (err) {
+        webhookLog.error('refund_debit_failed', { uid, amount: packVf, error: String(err) });
+      }
     }
   } else if (kind === "vc-token-pack") {
     const packVc = asPositiveNumber(notes.packVc);
     if (packVc > 0) {
       // DEDUCT VC tokens
-      await atomicUpdateEntitlementsBalance(db, uid, {
-        vcPaidBalance: -packVc,
-        vcSpendableBalance: -packVc,
-      });
+      try {
+        await walletDebit(db, {
+          uid,
+          bucket: "vcPaid",
+          amount: packVc,
+          reason: `VC Token-pack refund deduction (paid bucket): ${packVc} (payment ${payment.id})`,
+          metadata: { paymentId: payment.id, eventId: event.id, billingKind: kind },
+        });
+        await walletDebit(db, {
+          uid,
+          bucket: "vcSpendable",
+          amount: packVc,
+          reason: `VC Token-pack refund deduction (spendable bucket): ${packVc} (payment ${payment.id})`,
+          metadata: { paymentId: payment.id, eventId: event.id, billingKind: kind },
+        });
+      } catch (err) {
+        webhookLog.error('refund_vc_debit_failed', { uid, amount: packVc, error: String(err) });
+      }
     }
   } else if (kind === "subscription") {
     // Subscription refund: downgrade plan
@@ -673,6 +707,18 @@ async function handleSubscriptionCharged(
     updatedAt: now,
   }, now);
 
+  // Renew credits for the new billing cycle
+  const vfCredits = planRow?.vfCredits || 10_000;
+  await db.execute({
+    sql: `INSERT INTO wallets (uid, vff_balance, monthly_free_remaining, updated_at, created_at)
+          VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(uid) DO UPDATE SET
+          vff_balance = ?,
+          monthly_free_remaining = ?,
+          updated_at = ?`,
+    args: [uid, vfCredits, vfCredits, now, now, vfCredits, vfCredits, now],
+  });
+
   // ── Insert billing_invoices record for recurring charge ──
   const subEntity = (event.payload as any)?.subscription?.entity || {};
   const invoiceId = `inv_sub_${asString(sub.id)}_${Date.now()}`;
@@ -816,34 +862,11 @@ async function handleSubscriptionCancelled(
 /**
  * Handle subscription.completed — all billing cycles finished.
  */
-async function handleSubscriptionCompleted(
-  event: Record<string, unknown>,
-): Promise<Response> {
-  const db = getTursoClient();
-  const sub = (event.payload as any)?.subscription?.entity || {};
-  const notes = sub.notes || {};
-  const uid = asString(notes.uid);
-  if (!uid) return respond({});
-
-  const now = currentIso();
-  const current = await readAccountEntitlements(db, uid);
-  await writeAccountEntitlements(db, uid, {
-    ...current, uid, status: "completed", updatedAt: now,
-  }, now);
-
-  const pConf = getPlanConfig("free");
-  await db.execute({
-    sql: "UPDATE user_profiles SET plan = ?, tts_rpm = ?, monthly_text_limit = ?, updated_at = ? WHERE uid = ?",
-    args: [pConf.name, pConf.ttsSuccessRpm, pConf.monthlyTextLimit, now, uid],
-  });
-
-  return respond({});
-}
-
 /**
- * Handle subscription.paused — billing paused by user or system.
+ * Handle subscription status changes — merged handler for paused/resumed/updated/completed.
  */
-async function handleSubscriptionPaused(
+async function handleSubscriptionStatusChange(
+  eventType: string,
   event: Record<string, unknown>,
 ): Promise<Response> {
   const db = getTursoClient();
@@ -854,55 +877,65 @@ async function handleSubscriptionPaused(
 
   const now = currentIso();
   const current = await readAccountEntitlements(db, uid);
-  await writeAccountEntitlements(db, uid, {
-    ...current, uid, status: "paused", updatedAt: now,
-  }, now);
 
-  return respond({});
-}
+  // Map event type to status string
+  let status: string;
+  let downgradeToFree = false;
+  if (eventType === "subscription.completed") {
+    status = "completed";
+    downgradeToFree = true;
+  } else if (eventType === "subscription.paused") {
+    status = "paused";
+    // Freeze credits
+    const walletRow = await db.execute({
+      sql: `SELECT vff_balance, monthly_free_remaining FROM wallets WHERE uid = ?`,
+      args: [uid]
+    });
+    const vff = asPositiveNumber(walletRow.rows[0]?.vff_balance);
+    const monthly = asPositiveNumber(walletRow.rows[0]?.monthly_free_remaining);
+    
+    current.frozenVff = vff;
+    current.frozenMonthlyRemaining = monthly;
+    
+    await db.execute({
+      sql: `UPDATE wallets SET vff_balance = 0, monthly_free_remaining = 0, updated_at = ? WHERE uid = ?`,
+      args: [now, uid]
+    });
+  } else if (eventType === "subscription.resumed") {
+    status = "active";
+    // Restore credits
+    const frozenVff = asPositiveNumber(current?.frozenVff);
+    const frozenMonthly = asPositiveNumber(current?.frozenMonthlyRemaining);
+    if (frozenVff > 0 || frozenMonthly > 0) {
+      await db.execute({
+        sql: `UPDATE wallets SET vff_balance = vff_balance + ?, monthly_free_remaining = monthly_free_remaining + ?, updated_at = ? WHERE uid = ?`,
+        args: [frozenVff, frozenMonthly, now, uid]
+      });
+      current.frozenVff = 0;
+      current.frozenMonthlyRemaining = 0;
+    }
+  } else {
+    // subscription.updated
+    status = asString(sub.status) || asString(current?.status) || "active";
+  }
 
-/**
- * Handle subscription.resumed — billing resumed.
- */
-async function handleSubscriptionResumed(
-  event: Record<string, unknown>,
-): Promise<Response> {
-  const db = getTursoClient();
-  const sub = (event.payload as any)?.subscription?.entity || {};
-  const notes = sub.notes || {};
-  const uid = asString(notes.uid);
-  if (!uid) return respond({});
-
-  const now = currentIso();
-  const current = await readAccountEntitlements(db, uid);
-  await writeAccountEntitlements(db, uid, {
-    ...current, uid, status: "active", updatedAt: now,
-  }, now);
-
-  return respond({});
-}
-
-/**
- * Handle subscription.updated — subscription attributes changed.
- */
-async function handleSubscriptionUpdated(
-  event: Record<string, unknown>,
-): Promise<Response> {
-  const db = getTursoClient();
-  const sub = (event.payload as any)?.subscription?.entity || {};
-  const notes = sub.notes || {};
-  const uid = asString(notes.uid);
-  if (!uid) return respond({});
-
-  const now = currentIso();
-  const current = await readAccountEntitlements(db, uid);
   await writeAccountEntitlements(db, uid, {
     ...current,
     uid,
-    status: asString(sub.status) || asString(current?.status) || "active",
-    subscriptionId: asString(sub.id) || asString(current?.subscriptionId),
+    status,
+    subscriptionId: eventType === "subscription.updated"
+      ? (asString(sub.id) || asString(current?.subscriptionId))
+      : asString(current?.subscriptionId),
     updatedAt: now,
   }, now);
+
+  if (downgradeToFree) {
+    const pConf = getPlanConfig("free");
+    await db.execute({
+      sql: "UPDATE user_profiles SET plan = ?, tts_rpm = ?, monthly_text_limit = ?, updated_at = ? WHERE uid = ?",
+      args: [pConf.name, pConf.ttsSuccessRpm, pConf.monthlyTextLimit, now, uid],
+    });
+  }
 
   return respond({});
 }

@@ -6,7 +6,6 @@
   padding-bottom: var(--lp-section-gap);
   position: relative;
   z-index: 1;
-  content-visibility: auto;
   contain-intrinsic-size: auto 400px;
 }
 

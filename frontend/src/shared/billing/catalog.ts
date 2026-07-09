@@ -34,7 +34,6 @@ export interface BillingTokenPackCatalogRow {
   label: string;
   vf: number;
   priceInr: number;
-  benefitPercent?: number;
   /** Minimum plan key required to purchase this pack. Omit for all plans. */
   minPlan?: BillingPlanKey;
 }
@@ -67,7 +66,6 @@ export const BILLING_TOKEN_PACK_ROWS: readonly BillingTokenPackCatalogRow[] = SH
   label: row.label,
   vf: row.vf,
   priceInr: row.priceInr,
-  benefitPercent: row.benefitPercent,
   ...(row.minPlan ? { minPlan: row.minPlan as BillingPlanKey } : {}),
 }));
 

@@ -219,7 +219,7 @@ export const loader = apiHandler(
 
     return respondError("Voice clone route not found.", 404);
   },
-  { rateLimitType: "voiceClone" },
+  { rateLimitType: "voiceClone", maxBodyBytes: 15 * 1024 * 1024 },
 );
 
 export const action = apiHandler(
@@ -639,5 +639,5 @@ export const action = apiHandler(
       404,
     );
   },
-  { rateLimitType: "voiceClone" },
+  { rateLimitType: "voiceClone", maxBodyBytes: 15 * 1024 * 1024 },
 );

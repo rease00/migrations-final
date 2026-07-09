@@ -67,7 +67,7 @@ export const DeepfakeFooterTool: React.FC = () => {
             <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
                 <div className="max-w-md">
                     <h3 className="flex items-center gap-2 text-lg font-bold text-white">
-                        <ShieldCheck className="text-indigo-400" size={24} />
+                        <ShieldCheck className="text-indigo-400" size={24} aria-hidden="true" />
                         Voice authenticity check
                     </h3>
                     <p className="mt-2 text-sm text-slate-400">
@@ -84,7 +84,7 @@ export const DeepfakeFooterTool: React.FC = () => {
                             onClick={() => fileInputRef.current?.click()}
                             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-6 py-4 font-bold text-white transition hover:bg-indigo-500 lg:w-auto"
                         >
-                            <Upload size={18} />
+                            <Upload size={18} aria-hidden="true" />
                             Upload WAV for Check
                         </button>
                     )}
@@ -99,7 +99,7 @@ export const DeepfakeFooterTool: React.FC = () => {
                     {result && (
                         <div className="flex flex-col gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 animate-in fade-in zoom-in duration-300">
                             <div className="flex items-center gap-2 font-bold text-emerald-400">
-                                <CheckCircle2 size={18} />
+                                <CheckCircle2 size={18} aria-hidden="true" />
                                 Authenticity confirmed
                             </div>
                             <p className="text-sm leading-6 text-emerald-50">{result.message}</p>
@@ -118,7 +118,7 @@ export const DeepfakeFooterTool: React.FC = () => {
                     {error && (
                         <div className="flex flex-col gap-2 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 animate-in fade-in">
                             <div className="flex items-center gap-2 font-bold text-rose-400">
-                                <AlertCircle size={18} />
+                                <AlertCircle size={18} aria-hidden="true" />
                                 Analysis Failed
                             </div>
                             <p className="text-xs text-rose-300/80">{error}</p>

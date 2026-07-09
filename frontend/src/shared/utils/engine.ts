@@ -19,6 +19,6 @@ import type { ActiveTtsEngineKey } from '@/types';
  */
 export function normalizeActiveEngine(value: unknown): ActiveTtsEngineKey {
   const token = String(value ?? '').trim().toUpperCase();
-  if (token === 'PRIME_V2') return 'PRIME_V2';
+  if (token === 'NOVA') return 'NOVA';
   return token === 'PRIME' ? 'PRIME' : 'VECTOR';
 }

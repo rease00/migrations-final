@@ -9,13 +9,13 @@ export type RuntimeVoiceCatalogMap = Record<ActiveTtsEngineKey, VoiceOption[]>;
 const EMPTY_CATALOG: RuntimeVoiceCatalogMap = {
   PRIME: [],
   VECTOR: [],
-  PRIME_V2: [],
+  NOVA: [],
 };
 
 const FREE_TIER_ALLOWED_VOICE_IDS: Record<ActiveTtsEngineKey, string[]> = {
   PRIME: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
   VECTOR: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
-  PRIME_V2: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
+  NOVA: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
 };
 
 const inferCountryFromAccent = (accent?: string): string => {
@@ -197,9 +197,9 @@ export const fetchRuntimeVoiceRegistry = async (
   }
 
   try {
-    entries.PRIME_V2 = await fetchEngineRuntimeVoices('PRIME_V2', '');
+    entries.NOVA = await fetchEngineRuntimeVoices('NOVA', '');
   } catch {
-    entries.PRIME_V2 = entries.PRIME.map((voice) => ({ ...voice, engine: 'PRIME_V2' }));
+    entries.NOVA = entries.PRIME.map((voice) => ({ ...voice, engine: 'NOVA' }));
   }
 
   return entries;

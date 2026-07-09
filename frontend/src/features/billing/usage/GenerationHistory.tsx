@@ -27,13 +27,13 @@ interface GenerationHistoryProps {
 const ENGINE_ICON: Record<string, typeof Cpu> = {
   VECTOR: Cpu,
   PRIME: Sparkles,
-  PRIME_V2: Crown,
+  NOVA: Crown,
 };
 
 const ENGINE_COLOR: Record<string, string> = {
   VECTOR: 'text-emerald-400',
   PRIME: 'text-blue-400',
-  PRIME_V2: 'text-purple-400',
+  NOVA: 'text-purple-400',
 };
 
 function relativeTime(iso: string): string {

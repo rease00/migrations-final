@@ -19,7 +19,7 @@ import { GenerationSettings, VfUsageWindow } from '@/types';
 import { AccountBillingSummary } from '@services/accountService';
 import { getEngineDisplayName } from '@services/engineDisplay';
 
-export const ENGINE_ORDER: GenerationSettings['engine'][] = ['VECTOR', 'PRIME', 'PRIME_V2'];
+export const ENGINE_ORDER: GenerationSettings['engine'][] = ['VECTOR', 'PRIME', 'NOVA'];
 
 export const surfaceClass = (isDarkUi: boolean): string =>
   isDarkUi

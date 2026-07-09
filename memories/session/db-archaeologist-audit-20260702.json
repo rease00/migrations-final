@@ -1,0 +1,121 @@
+{
+  "agent": "db-archaeologist",
+  "totalTables": 46,
+  "totalIndexes": 79,
+  "issues": [
+    {
+      "file": "src/shared/schema.ts",
+      "severity": "critical",
+      "category": "schema",
+      "description": "account_entitlements table stores ALL financial data (paidVfBalance, monthlyVfUsed, periodKey, packVfExpiresAt, etc.) inside payload_json JSON blob instead of typed columns. Every credit/debit requires fragile json_extract/json_set SQL. Fields cannot be indexed, type-checked, or foreign-key enforced. This affects 6+ service files that parse/write this JSON blob.",
+      "lineNumber": 120
+    },
+    {
+      "file": "src/shared/schema.ts",
+      "severity": "high",
+      "category": "schema",
+      "description": "wallets table is defined in Drizzle schema and created in migration 0005, but has ZERO read/write usage across all server code (verified by grep). All wallet balance operations go through account_entitlements.payload_json instead. The wallets table is dead schema — adds migration overhead and maintenance burden.",
+      "lineNumber": 68
+    },
+    {
+      "file": "src/server/account/service.ts",
+      "severity": "high",
+      "category": "schema",
+      "description": "account_profiles dual-write pattern: readPersistedProfileRecord/writePersistedProfileRecord maintain a separate account_profiles table that duplicates data from user_profiles. Every account/profile read hits both tables. A TODO comment (line 649) acknowledges this should be migrated to the users table but the migration is incomplete.",
+      "lineNumber": 617
+    },
+    {
+      "file": "drizzle/migrations/0009_drop_orphaned_tables.sql",
+      "severity": "high",
+      "category": "migration",
+      "description": "Migration 0009 incorrectly dropped the monthly_tokens table as 'orphaned', even though it was actively used by 3 production code paths: apiWrapper.ts (line 384-399 for monthly limit enforcement), api.v2.tts.ts (line 149-158 for usage tracking), and account/service.ts (line 1471 for GDPR export). Between migrations 0009 and 0013, monthly text character limits were completely unenforced. Migration 0013 recreated the table, but this shows a migration review gap.",
+      "lineNumber": 1
+    },
+    {
+      "file": "drizzle/migrations/0000_productive_stellaris.sql",
+      "severity": "medium",
+      "category": "schema",
+      "description": "billing_stripe_customers table exists from migration 0000 (recreated in 0006 with FK) but has no Drizzle schema definition and zero read/write usage across all server code. It's a leftover from a previous Stripe billing phase — the project now uses Razorpay. Orphaned table adding migration overhead.",
+      "lineNumber": 1
+    },
+    {
+      "file": "src/server/services/billing/walletService.ts",
+      "severity": "medium",
+      "category": "query-performance",
+      "description": "walletService.ts uses SQLite json_extract/json_set for all financial operations (credit, debit, convert). The credit function alone runs 4 separate DB calls inside a single transaction (idempotency check → UPDATE with json_set → SELECT json_extract for balance → INSERT transaction log). This is fragile and bypasses type safety. Example: 'UPDATE account_entitlements SET payload_json = json_set(COALESCE(payload_json, \"{}\"), \"$.paidVfBalance\", ...)' — string-interpolated JSON paths.",
+      "lineNumber": 91
+    },
+    {
+      "file": "src/server/account/service.ts",
+      "severity": "medium",
+      "category": "query-performance",
+      "description": "exportUserData runs 31+ sequential SELECT * queries for GDPR data export — one per table, all awaited sequentially. While GDPR export is a one-time operation, SELECT * on tables with large payload_json columns (e.g., account_profiles, account_entitlements, account_notification_inbox) can return megabytes of data per query. No pagination, no column projection.",
+      "lineNumber": 1427
+    },
+    {
+      "file": "drizzle/migrations/0005_monetary_integer_cents.sql",
+      "severity": "medium",
+      "category": "schema",
+      "description": "Migration 0005 added vn_balance column to the wallets table, but the current Drizzle schema.ts removed it. This creates schema drift between the actual database (has vn_balance) and the Drizzle schema (doesn't have it). Drizzle generate would try to drop this column or fail.",
+      "lineNumber": 24
+    },
+    {
+      "file": "src/server/services/vf-service.ts",
+      "severity": "medium",
+      "category": "query-performance",
+      "description": "readAccountEntitlements is independently implemented in 3 separate files: vf-service.ts (line 16), billing/service.ts (line 167), and account/service.ts (line 732). All three do the same 'SELECT payload_json FROM account_entitlements WHERE uid = ? LIMIT 1' query followed by JSON.parse. Should be centralized into a shared function.",
+      "lineNumber": 16
+    },
+    {
+      "file": "src/server/account/service.ts",
+      "severity": "medium",
+      "category": "schema",
+      "description": "account_profiles table still uses TEXT timestamps (from original 0000 migration) while Drizzle schema expects INTEGER epoch ms (mode: 'timestamp_ms'). The readPersistedProfileRecord/writePersistedProfileRecord functions work around this by using ISO strings, but any auto-generated Drizzle query would get type mismatch errors.",
+      "lineNumber": 624
+    },
+    {
+      "file": "src/shared/schema.ts",
+      "severity": "low",
+      "category": "index",
+      "description": "studio_queue table has only an index on user_id (idx_studio_queue_user_id). Missing composite index on (user_id, status) for queue processing queries that filter by status, and (user_id, created_at) for ordered list queries.",
+      "lineNumber": 352
+    },
+    {
+      "file": "src/shared/schema.ts",
+      "severity": "low",
+      "category": "index",
+      "description": "content_registry table has 4 single-column indexes (user_id, engine, created_at, input_hash) but no composite index on (user_id, created_at) which would be the most common query pattern for listing a user's generations chronologically.",
+      "lineNumber": 720
+    },
+    {
+      "file": "src/shared/schema.ts",
+      "severity": "low",
+      "category": "index",
+      "description": "billing_webhook_events has indexes on type and status separately, but missing composite on (type, status) for idempotency lookup patterns like 'WHERE type = ? AND status = ?'. Also missing (created_at) for time-windowed cleanup queries.",
+      "lineNumber": 220
+    },
+    {
+      "file": "src/server/account/service.ts",
+      "severity": "low",
+      "category": "query-performance",
+      "description": "deleteUserAccount runs 20+ sequential DELETE queries inside a single transaction. All deletes target different tables by uid, so they can't be easily parallelized, but the pattern adds latency for account deletion. Worse, each DELETE bypasses the FK CASCADE constraints that are defined on most tables — the code manually deletes child tables in order instead.",
+      "lineNumber": 1482
+    },
+    {
+      "file": "src/server/account/service.ts",
+      "severity": "low",
+      "category": "connection",
+      "description": "Every query to getTursoClient() calls getEnv() on every call. The client is cached globally via module-level 'let client' variable, but the cache depends on options matching. If any caller passes different options, the old client is closed and a new one created. This can cause connection churn if options vary across requests.",
+      "lineNumber": 617
+    },
+    {
+      "file": "src/shared/db/client.ts",
+      "severity": "low",
+      "category": "connection",
+      "description": "The Turso client is a singleton cached at module level. In Cloudflare Workers (isolated per-request), this could mean the client from one request is reused in another — potentially with stale auth tokens or closed connections. The resetTursoClient() function exists but is never called.",
+      "lineNumber": 35
+    }
+  ],
+  "score": 7,
+  "summary": "The database schema is structurally sound with 46 tables, 79 indexes, and well-defined foreign keys (added across migrations 0006-0008). The migration history shows a clear progression from jsonTable blobs → typed columns with proper FK constraints. However, critical architectural debt remains: account_entitlements stores ALL financial data inside a JSON blob (payload_json) forcing fragile json_extract/json_set SQL across 6+ service files, the wallets table is completely dead schema with zero usage, and account_profiles dual-writes duplicate user_profiles. A migration management gap (monthly_tokens accidentally dropped in 0009, recreated in 0013) shows migration review is needed. Most query patterns are reasonable with proper column projection and composite indexes, but the heavy jsonTable legacy and orphaned tables reduce the overall health score. Priority fixes: (1) Migrate account_entitlements JSON blob to typed columns, (2) Remove/clean up dead tables (wallets, billing_stripe_customers), (3) Resolve account_profiles dual-write pattern, (4) Add missing composite indexes."
+}

@@ -13,7 +13,7 @@ export function LandingPrimeScenesView({ demos }: LandingPrimeScenesViewProps) {
       <section className="lp-page lp-page--detail" data-testid="landing-multi-speaker">
         <div className="lp-section">
           <div className="lp-section-head lp-page__intro" data-vf-reveal>
-            <p className="lp-eyebrow"><WandSparkles size={13} /> Prime Scenes</p>
+            <p className="lp-eyebrow"><WandSparkles size={13} aria-hidden="true" /> Prime Scenes</p>
             <h1 className="lp-section-title">Review the cast, pacing, and handoff before you open the heavier workspace.</h1>
             <p className="lp-section-sub">
               Prime Scenes are generated from the real app workflow so teams can hear final handoffs,

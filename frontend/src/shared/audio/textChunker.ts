@@ -6,9 +6,11 @@
  * Tree-shakable — only import what you need.
  */
 
+import { ENGINE_CHUNK_PROFILES } from '@/shared/tts/ttsConstants';
+
 // ── Types ────────────────────────────────────────────────────────────
 
-export type PrimaryTtsEngine = 'PRIME' | 'VECTOR' | 'PRIME_V2';
+export type PrimaryTtsEngine = 'PRIME' | 'VECTOR' | 'NOVA';
 
 export interface ChunkingProfile {
   hardCharCap: number;
@@ -52,11 +54,12 @@ export const MAX_WORDS_PER_WINDOW = 400;
 export const RETRY_ATTEMPTS_PER_CHUNK = 3;
 export const RETRY_BACKOFF_MS: readonly [number, number] = [500, 1200];
 
-const GEMINI_POLICY_CHUNK_CHARS = 3000;
-const GEMINI_POLICY_TARGET_CHUNK_CHARS = 2400;
-const GEMINI_POLICY_MIN_CHUNK_WORDS = 300;
-const GEMINI_POLICY_TARGET_CHUNK_WORDS = 400;
-const GEMINI_POLICY_CHUNK_WORDS = 500;
+const GEMINI_POLICY_CHUNK_CHARS = 4000;             // Uniform 4K across all engines
+const GEMINI_POLICY_TARGET_CHUNK_CHARS = 3500;
+const GEMINI_POLICY_MIN_CHUNK_WORDS = 400;
+const GEMINI_POLICY_TARGET_CHUNK_WORDS = 500;
+const GEMINI_POLICY_CHUNK_WORDS = 600;
+const GEMINI_POLICY_JOIN_CROSSFADE_MS = 30;
 const GEMINI_LIVE_POLICY_STAGE_CHARS = [24, 48, 96, 130, 260, 520] as const;
 const GEMINI_LIVE_POLICY_STAGE_WORDS = [5, 10, 20, 22, 44, 88] as const;
 const GEMINI_LIVE_POLICY_CHUNK_CHARS = 130;
@@ -78,56 +81,56 @@ const QUALITY_CHUNK_PROFILES: Record<
 > = {
   VECTOR: {
     hi: {
-      hardCharCap: GEMINI_POLICY_CHUNK_CHARS,
-      targetCharCap: GEMINI_POLICY_TARGET_CHUNK_CHARS,
+      hardCharCap: ENGINE_CHUNK_PROFILES.VECTOR.hardCharCap,
+      targetCharCap: ENGINE_CHUNK_PROFILES.VECTOR.targetCharCap,
       minWordsPerChunk: GEMINI_POLICY_MIN_CHUNK_WORDS,
       targetWordsPerChunk: GEMINI_POLICY_TARGET_CHUNK_WORDS,
-      maxWordsPerChunk: GEMINI_POLICY_CHUNK_WORDS,
-      joinCrossfadeMs: 8,
+      maxWordsPerChunk: ENGINE_CHUNK_PROFILES.VECTOR.maxWordsPerChunk,
+      joinCrossfadeMs: GEMINI_POLICY_JOIN_CROSSFADE_MS,
     },
     default: {
-      hardCharCap: GEMINI_POLICY_CHUNK_CHARS,
-      targetCharCap: GEMINI_POLICY_TARGET_CHUNK_CHARS,
+      hardCharCap: ENGINE_CHUNK_PROFILES.VECTOR.hardCharCap,
+      targetCharCap: ENGINE_CHUNK_PROFILES.VECTOR.targetCharCap,
       minWordsPerChunk: GEMINI_POLICY_MIN_CHUNK_WORDS,
       targetWordsPerChunk: GEMINI_POLICY_TARGET_CHUNK_WORDS,
-      maxWordsPerChunk: GEMINI_POLICY_CHUNK_WORDS,
-      joinCrossfadeMs: 8,
+      maxWordsPerChunk: ENGINE_CHUNK_PROFILES.VECTOR.maxWordsPerChunk,
+      joinCrossfadeMs: GEMINI_POLICY_JOIN_CROSSFADE_MS,
     },
   },
   PRIME: {
     hi: {
-      hardCharCap: GEMINI_POLICY_CHUNK_CHARS,
-      targetCharCap: GEMINI_POLICY_TARGET_CHUNK_CHARS,
+      hardCharCap: ENGINE_CHUNK_PROFILES.PRIME.hardCharCap,
+      targetCharCap: ENGINE_CHUNK_PROFILES.PRIME.targetCharCap,
       minWordsPerChunk: GEMINI_POLICY_MIN_CHUNK_WORDS,
       targetWordsPerChunk: GEMINI_POLICY_TARGET_CHUNK_WORDS,
-      maxWordsPerChunk: GEMINI_POLICY_CHUNK_WORDS,
-      joinCrossfadeMs: 8,
+      maxWordsPerChunk: ENGINE_CHUNK_PROFILES.PRIME.maxWordsPerChunk,
+      joinCrossfadeMs: GEMINI_POLICY_JOIN_CROSSFADE_MS,
     },
     default: {
-      hardCharCap: GEMINI_POLICY_CHUNK_CHARS,
-      targetCharCap: GEMINI_POLICY_TARGET_CHUNK_CHARS,
+      hardCharCap: ENGINE_CHUNK_PROFILES.PRIME.hardCharCap,
+      targetCharCap: ENGINE_CHUNK_PROFILES.PRIME.targetCharCap,
       minWordsPerChunk: GEMINI_POLICY_MIN_CHUNK_WORDS,
       targetWordsPerChunk: GEMINI_POLICY_TARGET_CHUNK_WORDS,
-      maxWordsPerChunk: GEMINI_POLICY_CHUNK_WORDS,
-      joinCrossfadeMs: 8,
+      maxWordsPerChunk: ENGINE_CHUNK_PROFILES.PRIME.maxWordsPerChunk,
+      joinCrossfadeMs: GEMINI_POLICY_JOIN_CROSSFADE_MS,
     },
   },
-  PRIME_V2: {
+  NOVA: {
     hi: {
-      hardCharCap: GEMINI_POLICY_CHUNK_CHARS,
-      targetCharCap: GEMINI_POLICY_TARGET_CHUNK_CHARS,
+      hardCharCap: ENGINE_CHUNK_PROFILES.NOVA.hardCharCap,
+      targetCharCap: ENGINE_CHUNK_PROFILES.NOVA.targetCharCap,
       minWordsPerChunk: GEMINI_POLICY_MIN_CHUNK_WORDS,
       targetWordsPerChunk: GEMINI_POLICY_TARGET_CHUNK_WORDS,
-      maxWordsPerChunk: GEMINI_POLICY_CHUNK_WORDS,
-      joinCrossfadeMs: 8,
+      maxWordsPerChunk: ENGINE_CHUNK_PROFILES.NOVA.maxWordsPerChunk,
+      joinCrossfadeMs: GEMINI_POLICY_JOIN_CROSSFADE_MS,
     },
     default: {
-      hardCharCap: GEMINI_POLICY_CHUNK_CHARS,
-      targetCharCap: GEMINI_POLICY_TARGET_CHUNK_CHARS,
+      hardCharCap: ENGINE_CHUNK_PROFILES.NOVA.hardCharCap,
+      targetCharCap: ENGINE_CHUNK_PROFILES.NOVA.targetCharCap,
       minWordsPerChunk: GEMINI_POLICY_MIN_CHUNK_WORDS,
       targetWordsPerChunk: GEMINI_POLICY_TARGET_CHUNK_WORDS,
-      maxWordsPerChunk: GEMINI_POLICY_CHUNK_WORDS,
-      joinCrossfadeMs: 8,
+      maxWordsPerChunk: ENGINE_CHUNK_PROFILES.NOVA.maxWordsPerChunk,
+      joinCrossfadeMs: GEMINI_POLICY_JOIN_CROSSFADE_MS,
     },
   },
 };
@@ -197,7 +200,7 @@ export const preflightWordLimit = (text: string, maxWords = MAX_WORDS_PER_REQUES
 
 export const isPrimaryTtsEngine = (value: string): value is PrimaryTtsEngine => {
   const normalized = String(value || '').trim().toUpperCase();
-  return normalized === 'PRIME' || normalized === 'VECTOR' || normalized === 'PRIME_V2';
+  return normalized === 'PRIME' || normalized === 'VECTOR' || normalized === 'NOVA';
 };
 
 export const getChunkProfile = (engine: PrimaryTtsEngine, language?: string): ChunkingProfile => {
@@ -658,7 +661,7 @@ export const resolveLiveChunkRequest = (
   engine: PrimaryTtsEngine,
   language?: string,
 ): LiveChunkRequestProfile => {
-  if (engine === 'PRIME' || engine === 'VECTOR' || engine === 'PRIME_V2') {
+  if (engine === 'PRIME' || engine === 'VECTOR' || engine === 'NOVA') {
     return {
       liveChunkChars: GEMINI_LIVE_POLICY_CHUNK_CHARS,
       liveChunkWords: GEMINI_LIVE_POLICY_CHUNK_WORDS,

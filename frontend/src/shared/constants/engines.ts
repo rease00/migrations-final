@@ -9,4 +9,4 @@
 import type { ActiveTtsEngineKey } from '@/types';
 
 /** All engine IDs in display order (Vector → Prime → Prime V2). */
-export const ENGINE_ORDER: ActiveTtsEngineKey[] = ['VECTOR', 'PRIME', 'PRIME_V2'];
+export const ENGINE_ORDER: ActiveTtsEngineKey[] = ['VECTOR', 'PRIME', 'NOVA'];

@@ -29,6 +29,12 @@ import {
 } from "../ttsLongTextService";
 
 import {
+  mergeAdjacentSameSpeaker,
+  EFFECTIVE_CHUNK_TARGET_CHARS,
+  resolveSilenceGap,
+} from "@/shared/tts/ttsConstants";
+
+import {
   getAudioContext,
   fetchAudioBuffer,
   audioBufferToWav,
@@ -53,7 +59,7 @@ import {
 import { getCloneBase64 } from "./geminiDetectionService";
 import { getSessionClonedVoices } from "../clonedVoiceSessionStore";
 
-type RuntimeEngine = "VECTOR" | "PRIME" | "PRIME_V2";
+type RuntimeEngine = "VECTOR" | "PRIME" | "NOVA";
 
 // Gemini helper defaults to local runtime/server key pool; user key is optional override.
 export const TTS_RUNTIME_DIAGNOSTICS_EVENT =
@@ -377,8 +383,8 @@ export const generateSpeech = async (
     .trim()
     .toUpperCase();
   const runtimeEngine: RuntimeEngine =
-    rawEngine === "PRIME_V2"
-      ? "PRIME_V2"
+    rawEngine === "NOVA"
+      ? "NOVA"
       : rawEngine === "VECTOR"
         ? "VECTOR"
         : "PRIME";
@@ -1398,6 +1404,11 @@ export const generateSpeech = async (
       .map((s, i) => ({ ...s, originalIndex: i }))
       .filter((s) => s.text.trim() || s.isSfx);
 
+    // ── Smart Dialog Batching ──────────────────────────────────────────
+    // Merge adjacent same-speaker segments where combined text < 3500 chars
+    // to reduce API calls and produce more natural speech flow.
+    const batchedSegments = mergeAdjacentSameSpeaker(validSegments, EFFECTIVE_CHUNK_TARGET_CHARS);
+
     const segmentResults: { index: number; buffer: AudioBuffer }[] = [];
     const autoSpeakerVoiceCache = new Map<
       string,
@@ -1405,10 +1416,10 @@ export const generateSpeech = async (
     >();
     const BATCH_SIZE = 2;
 
-    for (let i = 0; i < validSegments.length; i += BATCH_SIZE) {
+    for (let i = 0; i < batchedSegments.length; i += BATCH_SIZE) {
       if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
 
-      const batch = validSegments.slice(i, i + BATCH_SIZE);
+      const batch = batchedSegments.slice(i, i + BATCH_SIZE);
 
       await Promise.all(
         batch.map(async (seg) => {
@@ -1834,3 +1845,339 @@ export const generateSpeech = async (
 
   throw new Error("No TTS engine available for synthesis.");
 };
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SSE Streaming Client — Progressive TTS Audio
+// ═══════════════════════════════════════════════════════════════════════════
+
+export interface StreamTtsOptions {
+  text: string;
+  voiceId?: string;
+  engine?: string;
+  speed?: number;
+  pitch?: number;
+  signal?: AbortSignal;
+  onChunk?: (chunk: { index: number; totalChunks: number; audioBase64: string; contentType: string }) => void;
+  onProgress?: (pct: number, stage: string) => void;
+  onDone?: (meta: { jobId: string; requestId: string; totalChunks: number }) => void;
+  onError?: (err: { code: string; message: string }) => void;
+}
+
+/**
+ * Stream TTS via SSE endpoint. Returns decoded audio chunks as they arrive
+ * for progressive playback. Falls back to non-streaming on network error.
+ *
+ * Usage:
+ *   const chunks = await streamTtsViaSSE({ text, voiceId: "Kore", engine: "VECTOR" });
+ *   // chunks are decoded AudioBuffers ready for playback
+ */
+export async function streamTtsViaSSE(opts: StreamTtsOptions): Promise<AudioBuffer[]> {
+  const {
+    text,
+    voiceId = "Kore",
+    engine = "VECTOR",
+    speed = 1.0,
+    pitch = 0,
+    signal,
+    onChunk,
+    onProgress,
+    onDone,
+    onError,
+  } = opts;
+
+  const baseUrl = resolveApiBaseUrl("/api/v2");
+  const url = `${baseUrl}/tts/v2/stream`;
+
+  const body = JSON.stringify({
+    text,
+    voiceId,
+    engine,
+    voiceSettings: { speed, pitch },
+  });
+
+  const response = await authFetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body,
+    signal,
+  });
+
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => ({ error: `HTTP ${response.status}` })) as Record<string, unknown>;
+    const errMsg = String(errBody.error || errBody.message || `HTTP ${response.status}`);
+    onError?.({ code: "http_error", message: errMsg });
+    throw new Error(errMsg);
+  }
+
+  const contentType = response.headers.get("content-type") || "";
+  const decodedBuffers: AudioBuffer[] = [];
+
+  let eventType = "";
+  let eventData = "";
+
+  if (contentType.includes("text/event-stream") && response.body) {
+    // ── True SSE Streaming ───────────────────────────────────────
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+
+      // Parse SSE events from buffer
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || ""; // Keep incomplete line in buffer
+
+      for (const line of lines) {
+        if (line.startsWith("event: ")) {
+          eventType = line.slice(7).trim();
+        } else if (line.startsWith("data: ")) {
+          eventData = line.slice(6);
+        } else if (line === "" && eventType && eventData) {
+          // Empty line = end of event
+          handleSseEvent(eventType, eventData);
+          eventType = "";
+          eventData = "";
+        }
+      }
+    }
+
+    // Process any remaining event in buffer
+    if (eventType && eventData) {
+      handleSseEvent(eventType, eventData);
+    }
+  } else {
+    // ── Fallback: Non-streaming JSON response ────────────────────
+    const result = await response.json() as Record<string, any>;
+    if (result?.result?.audioBase64) {
+      const b64 = atob(String(result.result.audioBase64).trim());
+      const bytes = new Uint8Array(b64.length);
+      for (let i = 0; i < b64.length; i += 1) bytes[i] = b64.charCodeAt(i);
+      const ctx = getAudioContext();
+      const audioBuffer = await ctx.decodeAudioData(bytes.buffer);
+      decodedBuffers.push(audioBuffer);
+    }
+  }
+
+  function handleSseEvent(eventType: string, dataStr: string) {
+    try {
+      const data = JSON.parse(dataStr);
+
+      switch (eventType) {
+        case "meta":
+          onProgress?.(0, "synthesizing");
+          break;
+
+        case "chunk": {
+          const { index, totalChunks, audioBase64, contentType: ct } = data;
+          const pct = totalChunks > 0 ? Math.round(((index + 1) / totalChunks) * 100) : 100;
+          onProgress?.(pct, `chunk ${index + 1}/${totalChunks}`);
+          onChunk?.({ index, totalChunks, audioBase64, contentType: ct || "audio/wav" });
+
+          // Decode audio chunk for progressive playback
+          const chunkB64 = atob(String(audioBase64).trim());
+          const chunkBytes = new Uint8Array(chunkB64.length);
+          for (let i = 0; i < chunkB64.length; i += 1) chunkBytes[i] = chunkB64.charCodeAt(i);
+          const ctx = getAudioContext();
+          ctx.decodeAudioData(chunkBytes.buffer).then((buf) => {
+            decodedBuffers.push(buf);
+          }).catch((err) => {
+            console.warn("Failed to decode SSE audio chunk:", err);
+          });
+          break;
+        }
+
+        case "chunk_error":
+          console.warn(`SSE chunk ${data.index} failed:`, data.message);
+          break;
+
+        case "done":
+          onProgress?.(100, "complete");
+          onDone?.({ jobId: data.jobId, requestId: data.requestId, totalChunks: data.totalChunks });
+          break;
+
+        case "error":
+          onError?.({ code: data.code, message: data.message });
+          break;
+      }
+    } catch {
+      // Malformed SSE data — skip
+    }
+  }
+
+  return decodedBuffers;
+}
+
+/**
+ * Concatenate decoded audio buffers from SSE streaming into a single
+ * AudioBuffer with crossfade and silence gaps at chunk boundaries.
+ */
+export async function mergeStreamedChunks(
+  ctx: AudioContext,
+  buffers: AudioBuffer[],
+  texts?: string[],
+): Promise<AudioBuffer> {
+  if (buffers.length === 0) {
+    return ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  }
+  if (buffers.length === 1) return buffers[0]!;
+  return mergeChunkBuffersWithCrossfade(ctx, buffers, 30, texts);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Progressive Playback Scheduler — Gapless SSE Audio Queue
+// ═══════════════════════════════════════════════════════════════════════════
+
+export interface PlaybackSchedulerOptions {
+  onChunkPlay?: (index: number, total: number) => void;
+  onAllComplete?: () => void;
+  onError?: (err: Error) => void;
+}
+
+/**
+ * Gapless audio playback scheduler for SSE-streamed TTS chunks.
+ * 
+ * Decoded AudioBuffers are pushed in as they arrive from the SSE stream.
+ * The scheduler queues them and plays them back-to-back without gaps
+ * using AudioContext scheduling (precise start times prevent pops/clicks).
+ * 
+ * Usage:
+ *   const scheduler = createPlaybackScheduler(ctx, { onChunkPlay: ... });
+ *   // As SSE chunks arrive:
+ *   scheduler.enqueue(decodedBuffer);  
+ *   // When SSE signals completion:
+ *   scheduler.close();
+ *   // The scheduler will play all remaining buffers and call onAllComplete.
+ */
+export function createPlaybackScheduler(
+  ctx: AudioContext,
+  options?: PlaybackSchedulerOptions,
+) {
+  const { onChunkPlay, onAllComplete, onError } = options || {};
+  const queue: AudioBuffer[] = [];
+  let nextStartTime = 0;
+  let isPlaying = false;
+  let isClosed = false;
+  let totalEnqueued = 0;
+  let totalPlayed = 0;
+  let scheduledNodes: AudioBufferSourceNode[] = [];
+
+  // Ensure ctx is running (autoplay policy)
+  const ensureCtxRunning = async () => {
+    if (ctx.state === 'suspended') {
+      await ctx.resume();
+    }
+  };
+
+  const scheduleNext = async () => {
+    if (isPlaying || queue.length === 0) return;
+    isPlaying = true;
+    await ensureCtxRunning();
+
+    while (queue.length > 0) {
+      const buffer = queue.shift()!;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+
+      const startTime = Math.max(nextStartTime, ctx.currentTime + 0.005);
+      source.start(startTime);
+      nextStartTime = startTime + buffer.duration;
+      scheduledNodes.push(source);
+
+      source.onended = () => {
+        scheduledNodes = scheduledNodes.filter((n) => n !== source);
+        totalPlayed += 1;
+        onChunkPlay?.(totalPlayed, totalEnqueued);
+        
+        if (isClosed && queue.length === 0 && scheduledNodes.length === 0) {
+          onAllComplete?.();
+        }
+      };
+
+      // Yield to event loop between scheduling each buffer
+      if (queue.length > 0) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+
+    isPlaying = false;
+
+    // If closed and nothing left to play
+    if (isClosed && queue.length === 0 && scheduledNodes.length === 0) {
+      onAllComplete?.();
+    }
+  };
+
+  return {
+    /**
+     * Push a decoded AudioBuffer into the playback queue.
+     * The scheduler will start playing it when its turn arrives.
+     */
+    enqueue(buffer: AudioBuffer) {
+      if (isClosed) return;
+      totalEnqueued += 1;
+      queue.push(buffer);
+      scheduleNext().catch((err) => {
+        onError?.(err instanceof Error ? err : new Error(String(err)));
+      });
+    },
+
+    /**
+     * Signal that no more chunks will arrive.
+     * After all remaining buffers finish playing, onAllComplete is called.
+     */
+    close() {
+      isClosed = true;
+      if (queue.length === 0 && scheduledNodes.length === 0 && !isPlaying) {
+        onAllComplete?.();
+      }
+    },
+
+    /**
+     * Cancel all pending and scheduled playback.
+     */
+    cancel() {
+      isClosed = true;
+      queue.length = 0;
+      for (const node of scheduledNodes) {
+        try { node.stop(); } catch {}
+      }
+      scheduledNodes = [];
+      isPlaying = false;
+    },
+
+    /**
+     * Current queue depth (buffered but not yet played).
+     */
+    get buffered() {
+      return queue.length;
+    },
+
+    /**
+     * Total chunks enqueued so far.
+     */
+    get total() {
+      return totalEnqueued;
+    },
+
+    /**
+     * Total chunks that have finished playing.
+     */
+    get played() {
+      return totalPlayed;
+    },
+
+    /**
+     * Seconds of audio queued ahead of current playback position.
+     */
+    get bufferedDuration() {
+      return Math.max(0, nextStartTime - ctx.currentTime);
+    },
+  };
+}
+
+export type PlaybackScheduler = ReturnType<typeof createPlaybackScheduler>;

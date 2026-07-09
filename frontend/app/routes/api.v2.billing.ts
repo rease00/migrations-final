@@ -35,7 +35,6 @@ import {
   normalizeOpToken,
   BILLING_PROVIDER_RAZORPAY,
   BILLING_PLAN_ROWS,
-  BILLING_INTRODUCTORY_OFFERS,
   IS_DEV_MOCK,
   readUserProfile,
 } from "./helpers/billingHelpers";
@@ -103,7 +102,7 @@ export const loader = apiHandler(async (request, user, _params, ctx) => {
           asString(entitlements.status) ||
           (planKey === "free" ? "free_active" : "active"),
         monthlyVfLimit:
-          planKey === "free" ? 10_000 : planRow?.vfCredits || 10_000,
+          planKey === "free" ? (getPlanConfig(planKey).monthlyVfLimit || 1_000) : (planRow?.vfCredits || getPlanConfig(planKey).monthlyVfLimit),
         maxCharsPerGeneration: planMeta.maxCharsPerGen,
         allowedEngines: planMeta.allowedEngines,
         earlyAccess: Boolean(entitlements.earlyAccess) || planMeta.earlyAccess,
@@ -124,9 +123,6 @@ export const loader = apiHandler(async (request, user, _params, ctx) => {
         },
         tokenPackDiscountPercent: asPositiveInt(
           entitlements.tokenPackDiscountPercent,
-        ),
-        vcTokenPackDiscountPercent: asPositiveInt(
-          entitlements.vcTokenPackDiscountPercent,
         ),
       },
       billing: {
@@ -256,14 +252,15 @@ export const action = async (args: ActionFunctionArgs) => {
 
         // Update account entitlements
         const current = await readAccountEntitlements(db, user.uid);
+        const planConfig = getPlanConfig(planKey);
         await writeAccountEntitlements(db, user.uid, {
           ...current,
           uid: user.uid,
           plan: plan.name,
           status: "active",
-          monthlyVfLimit: plan.vfCredits || 10_000,
+          monthlyVfLimit: plan.vfCredits || planConfig.monthlyVfLimit,
           subscriptionId: razorpaySubId,
-          earlyAccess: getPlanConfig(planKey).earlyAccess || false,
+          earlyAccess: planConfig.earlyAccess || false,
           updatedAt: new Date().toISOString(),
         }, new Date().toISOString());
 
@@ -694,8 +691,7 @@ export const action = async (args: ActionFunctionArgs) => {
       const body = await parseJsonBody(request, TokenPackCheckoutSchema);
       const { razorpayReq } = await import("./helpers/razorpayHelpers");
 
-      const pack = BILLING_TOKEN_PACK_ROWS.find((r) => r.key === body.pack)
-        || BILLING_INTRODUCTORY_OFFERS.find((r) => r.key === body.pack);
+      const pack = BILLING_TOKEN_PACK_ROWS.find((r) => r.key === body.pack);
       if (!pack) return respondError("Unknown token pack", 400, undefined, ErrorCode.VALIDATION_ERROR);
 
       const amount = Math.round(calculateTotalWithFee(pack.priceInr) * 100); // in paise

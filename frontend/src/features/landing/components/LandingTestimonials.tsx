@@ -58,7 +58,7 @@ export function LandingTestimonials() {
         {/* ── Heading ──────────────────────────── */}
         <div className="lp-section-head" data-vf-reveal>
           <p className="lp-eyebrow">
-            <Users size={13} /> Perfect for
+            <Users size={13} aria-hidden="true" /> Perfect for
           </p>
           <h2 className="lp-section-title">Built for content creators.</h2>
           <p className="lp-section-sub">

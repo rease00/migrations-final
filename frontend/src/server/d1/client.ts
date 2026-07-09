@@ -62,9 +62,45 @@ export async function ensureEdgeDbTables(env: Record<string, unknown>): Promise<
     CREATE TABLE IF NOT EXISTS webhook_dedup (
       event_id TEXT PRIMARY KEY,
       event_type TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
       source TEXT NOT NULL DEFAULT 'razorpay',
       processed_at INTEGER NOT NULL DEFAULT (unixepoch()),
       ttl_seconds INTEGER NOT NULL DEFAULT 86400
+    );
+
+    -- TTS job cache (replaces KV tts-cache:v1:*)
+    CREATE TABLE IF NOT EXISTS tts_job_cache (
+      job_id TEXT PRIMARY KEY,
+      uid TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      audio_key TEXT,
+      engine TEXT,
+      char_count INTEGER DEFAULT 0,
+      payload_json TEXT DEFAULT '{}',
+      created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+      expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_tts_job_cache_uid ON tts_job_cache (uid);
+    CREATE INDEX IF NOT EXISTS idx_tts_job_cache_expires ON tts_job_cache (expires_at);
+
+    -- Session cache (reduces better-auth DB reads)
+    CREATE TABLE IF NOT EXISTS session_cache (
+      session_id TEXT PRIMARY KEY,
+      uid TEXT NOT NULL,
+      user_data TEXT NOT NULL DEFAULT '{}',
+      expires_at INTEGER NOT NULL,
+      created_at INTEGER NOT NULL DEFAULT (unixepoch())
+    );
+    CREATE INDEX IF NOT EXISTS idx_session_cache_uid ON session_cache (uid);
+    CREATE INDEX IF NOT EXISTS idx_session_cache_expires ON session_cache (expires_at);
+
+    -- Spoken intro cache
+    CREATE TABLE IF NOT EXISTS spoken_intro_cache (
+      intro_key TEXT PRIMARY KEY,
+      audio_data BLOB NOT NULL,
+      duration_ms INTEGER DEFAULT 0,
+      created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+      expires_at INTEGER NOT NULL
     );
 
     -- Rate limit counters
@@ -397,5 +433,155 @@ export async function tryMarkWebhookProcessed(
     await markWebhookProcessed(env, eventId, eventType, source, ttlSeconds);
   } catch {
     // D1 unavailable — webhook will be re-processed on next event (idempotent)
+  }
+}
+
+// ─── TTS Job Cache Functions ──────────────────────────────────────────
+
+/**
+ * Get a cached TTS job by ID.
+ * Returns null if not found or expired.
+ */
+export async function getCachedTtsJob(
+  env: Record<string, unknown>,
+  jobId: string,
+): Promise<Record<string, unknown> | null> {
+  try {
+    const db = getEdgeDB(env);
+    const row = await db.prepare(
+      'SELECT * FROM tts_job_cache WHERE job_id = ? AND expires_at > unixepoch()'
+    ).bind(jobId).first<Record<string, unknown>>();
+    if (!row) return null;
+    return row;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Set a TTS job in the cache.
+ */
+export async function setCachedTtsJob(
+  env: Record<string, unknown>,
+  jobId: string,
+  uid: string,
+  data: Record<string, unknown>,
+): Promise<void> {
+  try {
+    const db = getEdgeDB(env);
+    const expiresAt = Math.floor(Date.now() / 1000) + 7 * 86400; // 7 days
+    await db.prepare(
+      `INSERT OR REPLACE INTO tts_job_cache (job_id, uid, status, audio_key, engine, char_count, payload_json, created_at, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, unixepoch(), ?)`
+    ).bind(
+      jobId,
+      uid,
+      String(data.status || 'completed'),
+      String(data.audioKey || ''),
+      String(data.engine || ''),
+      Number(data.charCount || 0),
+      JSON.stringify(data),
+      expiresAt,
+    ).run();
+  } catch {
+    // best-effort
+  }
+}
+
+// ─── Session Cache Functions ─────────────────────────────────────────
+
+/**
+ * Get a cached session by ID.
+ * Returns null if not found or expired.
+ */
+export async function getCachedSession(
+  env: Record<string, unknown>,
+  sessionId: string,
+): Promise<{ uid: string; email?: string; name?: string; role?: string } | null> {
+  try {
+    const db = getEdgeDB(env);
+    const row = await db.prepare(
+      'SELECT uid, user_data FROM session_cache WHERE session_id = ? AND expires_at > unixepoch()'
+    ).bind(sessionId).first<{ uid: string; user_data: string }>();
+    if (!row) return null;
+    const userData = JSON.parse(row.user_data || '{}');
+    return { uid: row.uid, email: userData.email, name: userData.name, role: userData.role };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Set a session in the cache with full user data.
+ */
+export async function setCachedSession(
+  env: Record<string, unknown>,
+  sessionId: string,
+  uid: string,
+  userData?: { email?: string; name?: string; role?: string },
+  ttlDays: number = 7,
+): Promise<void> {
+  try {
+    const db = getEdgeDB(env);
+    const expiresAt = Math.floor(Date.now() / 1000) + ttlDays * 86400;
+    const userJson = JSON.stringify(userData ?? {});
+    await db.prepare(
+      `INSERT OR REPLACE INTO session_cache (session_id, uid, user_data, expires_at, created_at)
+       VALUES (?, ?, ?, ?, unixepoch())`
+    ).bind(sessionId, uid, userJson, expiresAt).run();
+  } catch {
+    // best-effort
+  }
+}
+
+// ─── RPM Counter Functions ──────────────────────────────────────────
+
+/**
+ * Check and increment the per-user RPM counter in D1.
+ * Returns true if the request is allowed, false if rate limited.
+ * Uses the rate_limit_counters table with 60s window.
+ */
+export async function checkAndIncrementUserRpm(
+  env: Record<string, unknown>,
+  uid: string,
+  rpmLimit: number = 10,
+  windowSeconds: number = 60,
+): Promise<{ allowed: boolean; remaining: number; retryAfter?: number }> {
+  try {
+    const db = getEdgeDB(env);
+    const counterKey = `tts:rpm:${uid}`;
+    const now = Math.floor(Date.now() / 1000);
+
+    const existing = await db.prepare(
+      'SELECT count, window_start FROM rate_limit_counters WHERE counter_key = ?'
+    ).bind(counterKey).first<{ count: number; window_start: number }>();
+
+    if (!existing) {
+      await db.prepare(
+        `INSERT INTO rate_limit_counters (counter_key, count, window_start, window_seconds)
+         VALUES (?, 1, ?, ?)`
+      ).bind(counterKey, now, windowSeconds).run();
+      return { allowed: true, remaining: rpmLimit - 1 };
+    }
+
+    const elapsed = now - existing.window_start;
+    if (elapsed >= windowSeconds) {
+      await db.prepare(
+        `UPDATE rate_limit_counters SET count = 1, window_start = ? WHERE counter_key = ?`
+      ).bind(now, counterKey).run();
+      return { allowed: true, remaining: rpmLimit - 1 };
+    }
+
+    if (existing.count >= rpmLimit) {
+      const retryAfter = windowSeconds - elapsed;
+      return { allowed: false, remaining: 0, retryAfter };
+    }
+
+    await db.prepare(
+      `UPDATE rate_limit_counters SET count = count + 1 WHERE counter_key = ?`
+    ).bind(counterKey).run();
+    return { allowed: true, remaining: rpmLimit - existing.count - 1 };
+  } catch {
+    return { allowed: true, remaining: 10 };
   }
 }

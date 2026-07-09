@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import { toast } from 'sonner';
+import { dispatchGlobalToast } from '@/shared/notifications/toastBridge';
 import {
   CharacterProfile,
   UserContextType,
@@ -265,7 +265,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // Warn if session is expiring within 5 minutes
     const minsLeft = minutesUntilSessionExpiry();
     if (minsLeft !== null && minsLeft < 5 && minsLeft > 0) {
-      toast.warning(`Your session will expire in ${minsLeft} minutes.`);
+      dispatchGlobalToast(`Your session will expire in ${minsLeft} minutes.`, 'warning');
     }
 
     // Start the session monitor that auto-refreshes at 80% of expiry
@@ -273,7 +273,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       undefined,
       () => {
         // Session expired — show toast then redirect
-        toast.error('Your session has expired. Please sign in again.');
+        dispatchGlobalToast('Your session has expired. Please sign in again.', 'error');
         setTimeout(() => { window.location.href = '/app/login'; }, 2000);
       }
     );

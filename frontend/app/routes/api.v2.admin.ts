@@ -15,7 +15,7 @@ import {
 } from "@/shared/plans";
 import { cacheThrough } from "../../src/server/cache/cacheThrough";
 import type { Client } from "@libsql/client/web";
-import { analyzeAudioForensics } from "../../src/server/services/watermark";
+import { analyzeAudioForensics } from "../../src/server/services/audioTranscode";
 import {
   AdminUserUpdateSchema,
   AdminCouponCreateSchema,
@@ -25,6 +25,11 @@ import {
   AdminUpdateConfigSchema,
   AdminFeatureFlagsSchema,
   AdminAuditQuerySchema,
+  AdminSupportReplySchema,
+  AdminSupportAiPolicySchema,
+  AdminBillingCreditAdjustSchema,
+  AdminSchedulerTaskCreateSchema,
+  AdminMoneyBudgetCreateSchema,
   parseJsonBody,
   parseSearchParams,
 } from "../../src/server/validation/requestSchemas";
@@ -200,10 +205,24 @@ const PLAN_META: Record<
     status: "active",
   },
   Scale: {
-    plan: "Scale",
-    monthlyVfLimit: SUBSCRIPTION_PLANS.scale.monthlyVfLimit,
-    maxCharsPerGeneration: SUBSCRIPTION_PLANS.scale.maxCharsPerGen,
-    earlyAccess: SUBSCRIPTION_PLANS.scale.earlyAccess,
+    plan: "Creator Pro",
+    monthlyVfLimit: SUBSCRIPTION_PLANS.creator_pro.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.creator_pro.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.creator_pro.earlyAccess,
+    status: "active",
+  },
+  "Creator Pro": {
+    plan: "Creator Pro",
+    monthlyVfLimit: SUBSCRIPTION_PLANS.creator_pro.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.creator_pro.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.creator_pro.earlyAccess,
+    status: "active",
+  },
+  Business: {
+    plan: "Business",
+    monthlyVfLimit: SUBSCRIPTION_PLANS.business.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.business.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.business.earlyAccess,
     status: "active",
   },
 };
@@ -239,8 +258,9 @@ const normalizePlanNameEx = (v: unknown): string => {
   if (t === "starter") return "Starter";
   if (t === "creator") return "Creator";
   if (t === "pro") return "Pro";
-  if (t === "scale" || t === "plus" || t === "pro_plus" || t === "pro-plus")
-    return "Scale";
+  if (t === "creator_pro" || t === "scale" || t === "plus" || t === "pro_plus" || t === "pro-plus")
+    return "Creator Pro";
+  if (t === "business" || t === "enterprise") return "Business";
   return "Free";
 };
 
@@ -409,7 +429,7 @@ const getUserEntitlements = async (
       byEngine: {
         VECTOR: { chars: 0, vf: 0 },
         PRIME: { chars: 0, vf: 0 },
-        PRIME_V2: { chars: 0, vf: 0 },
+        NOVA: { chars: 0, vf: 0 },
       },
     },
     daily: {
@@ -421,7 +441,7 @@ const getUserEntitlements = async (
       byEngine: {
         VECTOR: { chars: 0, vf: 0 },
         PRIME: { chars: 0, vf: 0 },
-        PRIME_V2: { chars: 0, vf: 0 },
+        NOVA: { chars: 0, vf: 0 },
       },
     },
     billing: {
@@ -431,7 +451,7 @@ const getUserEntitlements = async (
       billingCountry: asString(row?.billingCountry) || null,
     },
     limits: {
-      vfRates: { VECTOR: 1, PRIME: 1, PRIME_V2: 2 },
+      vfRates: { VECTOR: 1, PRIME: 1.5, NOVA: 2 },
       monthlyPlanCaps: Object.fromEntries(
         Object.entries(PLAN_META).map(([k, r]) => [
           k.toLowerCase(),
@@ -442,11 +462,8 @@ const getUserEntitlements = async (
         row?.maxCharsPerGeneration,
         meta.maxCharsPerGeneration,
       ),
-      allowedEngines: SUBSCRIPTION_PLANS[plan.toLowerCase() as PlanKey]?.allowedEngines ?? ['VECTOR', 'PRIME', 'PRIME_V2'],
+      allowedEngines: SUBSCRIPTION_PLANS[plan.toLowerCase() as PlanKey]?.allowedEngines ?? ['VECTOR', 'PRIME', 'NOVA'],
       tokenPackDiscountPercent: asPositiveInt(row?.tokenPackDiscountPercent),
-      vcTokenPackDiscountPercent: asPositiveInt(
-        row?.vcTokenPackDiscountPercent,
-      ),
     },
     features: { earlyAccess: asBoolean(row?.earlyAccess) || meta.earlyAccess },
     wallet: {
@@ -470,7 +487,7 @@ const getUserEntitlements = async (
           asPositiveNum(row?.paidVfBalance) + asPositiveNum(row?.vffBalance),
         PRIME:
           asPositiveNum(row?.paidVfBalance) + asPositiveNum(row?.vffBalance),
-        PRIME_V2:
+        NOVA:
           asPositiveNum(row?.paidVfBalance) + asPositiveNum(row?.vffBalance),
       },
       vnBalance: asPositiveNum(row?.vnBalance),
@@ -2432,9 +2449,8 @@ export const action = apiHandler(async (request, user) => {
   // 11. POST /api/v2/admin/support/conversations/:id/reply
   if (method === "POST" && path.length === 4 && path[0] === "support" && path[1] === "conversations" && path[3] === "reply") {
     const convId = path[2]!;
-    const body = await readJsonBody(request);
-    const text = asString(body.text);
-    if (!text) return respondError("Message text is required", 400);
+    const input = await parseJsonBody(request, AdminSupportReplySchema);
+    const text = input.text;
 
     const messageId = `msg_${randomId()}`;
     const now = nowIso();
@@ -2516,9 +2532,9 @@ export const action = apiHandler(async (request, user) => {
     if (!hasPermission(actor, "support.ai.config")) {
       return respondError("Access denied: support.ai.config permission required.", 403);
     }
-    const body = await readJsonBody(request);
-    const enabled = asBoolean(body.enabled);
-    const instruction = asString(body.instruction);
+    const input = await parseJsonBody(request, AdminSupportAiPolicySchema);
+    const enabled = input.enabled;
+    const instruction = input.instruction;
     const now = nowIso();
     await execute(
       db,
@@ -2719,15 +2735,11 @@ export const action = apiHandler(async (request, user) => {
     if (!hasPermission(actor, "billing.write")) {
       return respondError("Access denied: billing.write permission required.", 403);
     }
-    const body = await readJsonBody(request);
-    const targetUid = asString(body.uid);
-    const wallet = asString(body.wallet); // 'paidVf' | 'vff' | 'vcPaid' | 'vcFree'
-    const amount = asNumber(body.amount); // delta to add/subtract
-    const reason = asString(body.reason);
-
-    if (!targetUid) return respondError("Target UID is required", 400);
-    if (!['paidVf', 'vff', 'vcPaid', 'vcFree'].includes(wallet)) return respondError("Invalid wallet type", 400);
-    if (amount === 0) return respondError("Amount cannot be zero", 400);
+    const input = await parseJsonBody(request, AdminBillingCreditAdjustSchema);
+    const targetUid = input.uid;
+    const wallet = input.wallet;
+    const amount = input.amount;
+    const reason = input.reason;
 
     const userRecord = await readCollectionRecord(db, "users", targetUid);
     const currentEnt = await getUserEntitlements(db, targetUid, userRecord) as any;

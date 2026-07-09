@@ -14,7 +14,8 @@ export const toPlanName = (planKey: 'free' | BillingPlanKey): AccountBillingSumm
   if (planKey === 'starter') return 'Starter';
   if (planKey === 'creator') return 'Creator';
   if (planKey === 'pro') return 'Pro';
-  if (planKey === 'scale') return 'Scale';
+  if (planKey === 'creator_pro') return 'Creator Pro';
+  if (planKey === 'business') return 'Business';
   return 'Free';
 };
 

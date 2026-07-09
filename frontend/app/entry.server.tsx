@@ -153,6 +153,9 @@ export default async function handleRequest(
     );
     // Referrer-Policy: no referrer info on cross-origin navigation
     responseHeaders.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    // Cross-Origin-Opener-Policy: mitigate Spectre, protect cross-origin isolation
+    responseHeaders.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+
     // Permissions-Policy: restrict powerful features (geolocation, camera, etc.)
     responseHeaders.set(
       "Permissions-Policy",
@@ -169,10 +172,10 @@ export default async function handleRequest(
           `default-src 'self'`,
           `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`,
           `style-src 'self' 'nonce-${nonce}'`,
-          `img-src 'self' data: blob: https:`,
+          `img-src 'self' data: blob:`,
           `font-src 'self' data:`,
-          `connect-src 'self' https: wss: https://challenges.cloudflare.com`,
-          `frame-src 'self' https://challenges.cloudflare.com`,
+          `connect-src 'self' wss: https://challenges.cloudflare.com https://*.razorpay.com https://*.turso.io https://*.googleapis.com`,
+          `frame-src 'self' https://challenges.cloudflare.com https://*.razorpay.com`,
           `base-uri 'self'`,
           `object-src 'none'`,
           `form-action 'self'`,
@@ -216,6 +219,18 @@ export default async function handleRequest(
     // `Vary` header below.
     const cookieHeader = request.headers.get("Cookie");
     const resolvedThemeSnapshot = await parseResolvedUiTheme(cookieHeader);
+
+    // ── Geo region detection ──────────────────────────────────────────
+    // Extract user's country from Cloudflare's request.cf and set a
+    // cookie so the frontend can display localized pricing.
+    const cf = (request as any).cf;
+    const detectedCountry = String(cf?.country || "").toUpperCase().trim();
+    if (detectedCountry && detectedCountry.length === 2) {
+      responseHeaders.append(
+        "Set-Cookie",
+        `vf-region=${detectedCountry}; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 60 * 60}${isSecure ? "; Secure" : ""}`,
+      );
+    }
 
     // Apply default cache policy at SSR entry. Routes can override via
     // their own `headers` export.

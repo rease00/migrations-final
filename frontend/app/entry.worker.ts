@@ -365,9 +365,8 @@ export default {
       return;
     }
 
-    const { handleTtsQueue } =
-      await import("../src/server/workers/tts-consumer");
-    await handleTtsQueue(batch, env);
+    // Queue consumer for TTS jobs was removed (dead code — JOB_QUEUE.send() never called)
+    return;
   },
 
   /**

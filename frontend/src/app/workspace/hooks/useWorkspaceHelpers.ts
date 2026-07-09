@@ -140,7 +140,7 @@ export function useWorkspaceHelpers() {
     (engine: ActiveTtsEngineKey) => {
       if (isAdmin) return true;
       // Check actual plan's allowedEngines instead of blanket isPaidBillingPlan.
-      // Starter has ['VECTOR', 'PRIME'] — no PRIME_V2.
+      // Starter has ['VECTOR', 'PRIME'] — no NOVA.
       const planKey = normalizePlanKey(stats.planName);
       const planConfig = SUBSCRIPTION_PLANS[planKey];
       if (planConfig) {
@@ -153,12 +153,12 @@ export function useWorkspaceHelpers() {
 
   const isPrimeV2EngineAllowed = useCallback(
     (engine: ActiveTtsEngineKey) => {
-      if (isAdmin) return engine === "PRIME_V2";
+      if (isAdmin) return engine === "NOVA";
       // Check actual plan's allowedEngines instead of blanket isPaidBillingPlan.
       const planKey = normalizePlanKey(stats.planName);
       const planConfig = SUBSCRIPTION_PLANS[planKey];
       if (planConfig) {
-        return (planConfig.allowedEngines as readonly string[]).includes("PRIME_V2") && engine === "PRIME_V2";
+        return (planConfig.allowedEngines as readonly string[]).includes("NOVA") && engine === "NOVA";
       }
       return false;
     },
@@ -167,7 +167,7 @@ export function useWorkspaceHelpers() {
 
   const isGemRuntimeEngine = useCallback(
     (engine: GenerationSettings["engine"]) =>
-      engine === "PRIME" || engine === "VECTOR" || engine === "PRIME_V2",
+      engine === "PRIME" || engine === "VECTOR" || engine === "NOVA",
     [],
   );
 

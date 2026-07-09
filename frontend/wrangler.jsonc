@@ -54,7 +54,7 @@
     "VF_READER_TTS_MODEL": "gemini-2.5-flash-tts",
     "AUDIO_CACHE_TTL_DAYS": "7",
     "VF_RUNTIME": "pages",
-    "VF_LOG_LEVEL": "info",
+    "VF_LOG_LEVEL": "warn",
     "VF_MEDIA_BACKEND_ORIGINS_JSON": "[]",
     "VF_MEDIA_BACKEND_URLS_JSON": "[]",
     "VF_MEDIA_BACKEND_URL": "",
@@ -84,7 +84,6 @@
   "r2_buckets": [
     { "binding": "AUDIO_BUCKET", "bucket_name": "vf-audio-storage" },
     { "binding": "BILLING_RECEIPTS", "bucket_name": "vf-billing-receipts" },
-    { "binding": "VF_WATERMARKS", "bucket_name": "vf-watermarks" },
     { "binding": "VF_ARTIFACTS", "bucket_name": "vf-artifacts" }
   ],
 
@@ -94,7 +93,7 @@
   //   • Cloudflare Dashboard → R2 → bucket → Settings → Lifecycle Rules
   //   • S3 API: PUT ?lifecycle on the bucket endpoint
   // Recommended rules (apply to all buckets):
-  //   - vf-audio-storage:   Delete objects > 30 days (temp audio)
+  //   - vf-audio-storage:   Delete objects > 7 days (temp audio)
   //   - vf-billing-receipts: Delete objects > 7 years (regulatory)
   //   - vf-watermarks:      Abort multipart uploads > 1 day
   //   - vf-artifacts:       Transition to Infrequent Access after 90 days
@@ -123,52 +122,6 @@
   "d1_databases": [
     { "binding": "EDGE_DB", "database_name": "vf-edge-data", "database_id": "vf-edge-data" /* Run: wrangler d1 info vf-edge-data — then paste the UUID here */ }
   ],
-
-  // ── Durable Objects ──────────────────────────────────────────────
-  // TtsProgressDo: real-time TTS job progress push via WebSocket.
-  // Each DO instance is scoped to a userId — the userId string is used
-  // as the DO ID via idFromString() for deterministic routing.
-  // Migrations: tag-based, increment when adding/renaming DO classes.
-  "durable_objects": {
-    "bindings": [
-      { "name": "TTS_PROGRESS_DO", "class_name": "TtsProgressDo" }
-    ]
-  },
-  "migrations": [
-    { "tag": "v1", "new_classes": ["TtsProgressDo"] }
-  ],
-
-  "analytics_engine": [
-    { "binding": "ANALYTICS", "dataset": "vf_app_analytics" }
-  ],
-
-  "queues": {
-    "producers": [
-      { "queue": "vf-tts-jobs", "binding": "JOB_QUEUE" }
-    ],
-    // ── Queue Consumer Batch Sizes ──────────────────────────────────
-    // TTS queue (vf-tts-jobs):       max_batch_size = 1 (mandatory)
-    //   Audio processing must be sequential per job — parallel TTS
-    //   invocations would cause Vertex AI rate limits & audio overlaps.
-    //   Each consumer receives 1 message at a time.
-    //
-    // DLQ (vf-tts-jobs-dlq):         max_batch_size = 5 (billing webhooks)
-    //   Billing webhook retries are idempotent DB inserts — batching 5
-    //   at a time improves throughput without risk. TTS failures still
-    //   land here but at low volume; batch size 5 is safe for both.
-    //
-    // When adding NEW (non-TTS) queues, use:
-    //   max_batch_size = 5   — optimal throughput for idempotent,
-    //                          non-sequential workloads (email sends,
-    //                          analytics writes, cache invalidations)
-    //                          without exceeding the 10 msg batch ceiling.
-    //   max_retries  = 3     — default retry budget
-    // ──────────────────────────────────────────────────────────────────
-    "consumers": [
-      { "queue": "vf-tts-jobs", "max_batch_size": 1, "max_retries": 2, "dead_letter_queue": "vf-tts-jobs-dlq" },
-      { "queue": "vf-tts-jobs-dlq", "max_batch_size": 5, "max_retries": 0 }
-    ]
-  },
 
   // ═══════════════════════════════════════════════════════════════════
   //  REQUIRED ENVIRONMENT BINDINGS — COMPLETE MANIFEST

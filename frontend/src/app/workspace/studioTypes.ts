@@ -156,12 +156,12 @@ export { ENGINE_ORDER } from '@/shared/constants/engines';
 
 export const FALLBACK_RUNTIME_URLS: Record<ActiveTtsEngineKey, string> = {
   PRIME: 'http://127.0.0.1:7810',
-  PRIME_V2: 'http://127.0.0.1:7810',
+  NOVA: 'http://127.0.0.1:7810',
   VECTOR: 'http://127.0.0.1:7810',
 };
 
 export const SIMULATED_GENERATION_TICK_MS = 200;
-export const EMPTY_RUNTIME_CATALOG: Record<ActiveTtsEngineKey, VoiceOption[]> = { PRIME: [], PRIME_V2: [], VECTOR: [] };
+export const EMPTY_RUNTIME_CATALOG: Record<ActiveTtsEngineKey, VoiceOption[]> = { PRIME: [], NOVA: [], VECTOR: [] };
 
 import { VOICES } from '@/constants';
 export const DEFAULT_GEM_VOICE_ID = VOICES[0]?.id ?? 'gem_default_voice';
@@ -169,7 +169,7 @@ export const BUILT_IN_VOICE_IDS = new Set([...VOICES.map((voice) => voice.id)]);
 
 export const FREE_TIER_ALLOWED_VOICE_IDS: Record<ActiveTtsEngineKey, string[]> = {
   PRIME: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
-  PRIME_V2: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
+  NOVA: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
   VECTOR: ['v2', 'v4', 'v6', 'v8', 'v10', 'v1', 'v3', 'v5', 'v7', 'v9'],
 };
 
@@ -246,6 +246,9 @@ export const STUDIO_SINGLE_RUN_CHAR_CAP = 8000;
 export const STUDIO_EDITOR_HARD_CAP = 50000;
 export const STUDIO_DRAFT_PERSIST_DEBOUNCE_MS = 450;
 export const STUDIO_QUEUE_INTER_PART_DELAY_MS = 3000;
+export const STUDIO_BATCH_MODE_ENABLED = true;
+export const STUDIO_BATCH_PARALLEL_LIMIT = 3;
+export const STUDIO_BATCH_INTER_DELAY_MS = 1500;
 export const TRANSIENT_GENERATION_RETRY_MAX = 1;
 export const TRANSIENT_GENERATION_RETRY_DELAY_MS = 700;
 export const SINGLE_INFLIGHT_AUTO_RESUME_MAX_AGE_MS = 10 * 60 * 1000;

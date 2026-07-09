@@ -52,6 +52,23 @@ import {
   isRpmQuotaError,
   logVertexAiMetrics,
 } from '../server/vertex/regionRouter';
+import { createLogger } from '../server/observability/logger';
+
+const log = createLogger('vertexAiRest');
+
+/**
+ * Models explicitly allowed for TTS synthesis.
+ * Only models in this set are permitted — all others are rejected.
+ * This is a defense-in-depth control against model parameter injection,
+ * ensuring even if the engine→model mapping changes or is bypassed,
+ * only known TTS models reach the Vertex AI API.
+ */
+const ALLOWED_TTS_MODELS = new Set([
+  'gemini-2.5-flash-tts',
+  'gemini-2.0-flash-tts',
+  'gemini-2.5-pro-tts',
+  'gemini-3.1-flash-tts',
+]);
 
 // NOTE: These are referenced via environment variables for security.
 // The actual values must be set in Cloudflare Pages/Workers secrets.
@@ -339,7 +356,7 @@ export interface VertexAiTtsParams {
   /** Prompt sent to the first chunk in a streaming sequence. */
   prompt?: string;
   /** Engine type for model resolution. */
-  engine?: 'VECTOR' | 'PRIME' | 'PRIME_V2';
+  engine?: 'VECTOR' | 'PRIME' | 'NOVA';
 }
 
 export interface VertexAiTtsResult {
@@ -469,7 +486,7 @@ async function streamingSynthesize(
     language?: string;
     speed?: number;
     pitch?: number;
-    engine?: 'VECTOR' | 'PRIME' | 'PRIME_V2';
+    engine?: 'VECTOR' | 'PRIME' | 'NOVA';
     country?: string | null;
     env?: Record<string, string>;
     prompt?: string;
@@ -543,7 +560,7 @@ async function streamingSynthesize(
 // Map engine to Vertex AI model name
 const resolveModelForEngine = (engine?: string): string => {
   const e = String(engine || '').trim().toUpperCase();
-  if (e === 'PRIME_V2') return 'gemini-3.1-flash-tts';
+  if (e === 'NOVA') return 'gemini-3.1-flash-tts';
   if (e === 'PRIME') return 'gemini-2.5-pro-tts';
   return 'gemini-2.5-flash-tts'; // VECTOR / default
 };
@@ -554,6 +571,15 @@ async function doTtsRequest(
   region: string
 ): Promise<VertexAiTtsResult> {
   const model = resolveModelForEngine(params.engine);
+
+  // SECURITY: Defense-in-depth — verify resolved model is in the allowlist.
+  // This catches any future engine→model mapping changes, bypasses, or
+  // model parameter injection from upstream callers.
+  if (!ALLOWED_TTS_MODELS.has(model)) {
+    log.error('model_not_allowed_for_tts', { model, engine: params.engine });
+    throw new Error(`Model ${model} is not allowed for TTS`);
+  }
+
   const endpoint = `https://${region}-aiplatform.googleapis.com/v1beta1/projects/${project.projectNumber}/locations/${region}/publishers/google/models/${model}:predict`;
 
   // Map internal voice names to Gemini TTS voice names
@@ -589,33 +615,52 @@ async function doTtsRequest(
     },
   };
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${project.apiKey}`,
-    },
-    body: JSON.stringify(payload),
-  });
+  // Retry with exponential backoff on rate-limit (429) and service-unavailable (503)
+  const MAX_RETRIES = 3;
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    if (attempt > 0) {
+      const delay = Math.min(1000 * Math.pow(2, attempt - 1), 8000);
+      log.info('vertex_ai_tts_retry', { attempt, delay, model });
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
 
-  if (!response.ok) {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${project.apiKey}`,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (response.ok) {
+      const result = await response.json() as { predictions?: Array<{ bytesBase64Encoded?: string }> };
+
+      if (!result.predictions?.[0]?.bytesBase64Encoded) {
+        throw new Error('Vertex AI TTS: No audio content in response');
+      }
+
+      const audioBase64 = result.predictions[0].bytesBase64Encoded;
+      const audioBytes = Uint8Array.from(atob(audioBase64), c => c.charCodeAt(0));
+
+      return {
+        audioContent: audioBytes,
+        contentType: params.outputFormat === 'mp3' ? 'audio/mpeg' : params.outputFormat === 'ogg' ? 'audio/ogg' : 'audio/wav',
+      };
+    }
+
     const errorText = await response.text();
-    throw new Error(`Vertex AI TTS error (${response.status}): ${errorText}`);
+    lastError = new Error(`Vertex AI TTS error (${response.status}): AI service temporarily unavailable`);
+    log.error('vertex_ai_tts_error', { error: errorText, model, status: response.status, attempt });
+
+    // Only retry on 429 (rate limit) or 503 (service unavailable)
+    if (response.status !== 429 && response.status !== 503) {
+      break;
+    }
   }
 
-  const result = await response.json() as { predictions?: Array<{ bytesBase64Encoded?: string }> };
-
-  if (!result.predictions?.[0]?.bytesBase64Encoded) {
-    throw new Error('Vertex AI TTS: No audio content in response');
-  }
-
-  const audioBase64 = result.predictions[0].bytesBase64Encoded;
-  const audioBytes = Uint8Array.from(atob(audioBase64), c => c.charCodeAt(0));
-
-  return {
-    audioContent: audioBytes,
-    contentType: params.outputFormat === 'mp3' ? 'audio/mpeg' : params.outputFormat === 'ogg' ? 'audio/ogg' : 'audio/wav',
-  };
+  throw lastError || new Error('Vertex AI TTS: Max retries exceeded');
 }
 
 // ─── Gemini REST API ─────────────────────────────────────────────────
@@ -733,7 +778,12 @@ async function doGeminiRequest(
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(`Vertex AI Gemini error (${response.status}): ${errorText}`);
+    // SECURITY: Log full error server-side but DO NOT expose internal
+    // project IDs, model names, or infrastructure details to the client.
+    // Vertex AI error responses may contain GCP project numbers, region names,
+    // model identifiers, and other internal infrastructure details.
+    log.error('vertex_ai_gemini_error', { error: errorText, model, status: response.status });
+    throw new Error(`Vertex AI Gemini error (${response.status}): AI service temporarily unavailable`);
   }
 
   const result = await response.json() as {
@@ -742,7 +792,8 @@ async function doGeminiRequest(
 
   const text = result.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
   if (!text) {
-    throw new Error(`Gemini model "${model}" returned empty text.`);
+    log.error('gemini_empty_response', { model });
+    throw new Error('Gemini model returned empty text');
   }
   return { text, model };
 }

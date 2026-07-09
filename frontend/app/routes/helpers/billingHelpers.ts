@@ -8,10 +8,8 @@ import { getTursoClient } from "@/shared/db/client";
 import {
   SUBSCRIPTION_PLANS,
   getPlanConfig,
-  BILLING_INTRODUCTORY_OFFERS as _BILLING_INTRODUCTORY_OFFERS,
 } from "@/shared/plans";
 import { normalizePlanKey } from "../../../src/shared/utils/plan";
-export const BILLING_INTRODUCTORY_OFFERS = _BILLING_INTRODUCTORY_OFFERS;
 
 // ── Constants ──────────────────────────────────────────────────────────
 

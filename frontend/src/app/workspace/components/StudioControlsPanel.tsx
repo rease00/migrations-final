@@ -1225,6 +1225,8 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
                 className={isPhone ? "p-3 rounded-2xl" : "p-5 rounded-3xl"}
               >
                 <div
+                  aria-live="polite"
+                  aria-atomic="true"
                   className={`text-sm ${isDarkUi ? "text-slate-400" : "text-gray-500"}`}
                 >
                   Loading queue...
@@ -1256,6 +1258,24 @@ export const StudioControlsPanel: React.FC<StudioControlsPanelProps> = ({
               }}
               onRetryItem={retryStudioQueueItem}
               onReorderItems={reorderStudioQueueItems as any}
+              queueMode={studioQueueState?.queueMode || 'sequential'}
+              batchParallelLimit={studioQueueState?.batchParallelLimit || 3}
+              onToggleQueueMode={() => {
+                const current = studioQueueState;
+                if (!current) return;
+                useAudioStore.getState().setStudioQueueState({
+                  ...current,
+                  queueMode: current.queueMode === 'batch' ? 'sequential' : 'batch',
+                });
+              }}
+              onSetBatchParallelLimit={(limit: number) => {
+                const current = studioQueueState;
+                if (!current) return;
+                useAudioStore.getState().setStudioQueueState({
+                  ...current,
+                  batchParallelLimit: limit,
+                });
+              }}
             />
           </Suspense>
         )}

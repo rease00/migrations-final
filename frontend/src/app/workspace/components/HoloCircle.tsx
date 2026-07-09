@@ -269,7 +269,7 @@ export const HoloCircle: React.FC<HoloCircleProps> = ({
                     <span className="text-xs font-black tracking-wide text-[color:var(--vf-text)]">{activeEngine}</span>
                   </div>
                   <span className="text-xs font-bold text-[color:var(--vf-text-muted)] bg-[color:var(--vf-surface-soft)]/50 px-1.5 py-0.5 rounded">
-                    {activeEngine === 'PRIME_V2' ? 'Premium V2 2.0x Rate' : activeEngine === 'PRIME' ? 'Premium 1.5x Rate' : 'Standard 1.0x Rate'}
+                    {activeEngine === 'NOVA' ? 'Premium V2 2.0x Rate' : activeEngine === 'PRIME' ? 'Premium 1.5x Rate' : 'Standard 1.0x Rate'}
                   </span>
                 </div>
               </div>

@@ -131,11 +131,25 @@ const PLAN_META = {
     status: SUBSCRIPTION_PLANS.pro.status,
   },
   Scale: {
-    plan: 'Scale',
-    monthlyVfLimit: SUBSCRIPTION_PLANS.scale.monthlyVfLimit,
-    maxCharsPerGeneration: SUBSCRIPTION_PLANS.scale.maxCharsPerGen,
-    earlyAccess: SUBSCRIPTION_PLANS.scale.earlyAccess,
-    status: SUBSCRIPTION_PLANS.scale.status,
+    plan: 'Creator Pro',
+    monthlyVfLimit: SUBSCRIPTION_PLANS.creator_pro.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.creator_pro.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.creator_pro.earlyAccess,
+    status: SUBSCRIPTION_PLANS.creator_pro.status,
+  },
+  'Creator Pro': {
+    plan: 'Creator Pro',
+    monthlyVfLimit: SUBSCRIPTION_PLANS.creator_pro.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.creator_pro.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.creator_pro.earlyAccess,
+    status: SUBSCRIPTION_PLANS.creator_pro.status,
+  },
+  Business: {
+    plan: 'Business',
+    monthlyVfLimit: SUBSCRIPTION_PLANS.business.monthlyVfLimit,
+    maxCharsPerGeneration: SUBSCRIPTION_PLANS.business.maxCharsPerGen,
+    earlyAccess: SUBSCRIPTION_PLANS.business.earlyAccess,
+    status: SUBSCRIPTION_PLANS.business.status,
   },
 } as const;
 
@@ -243,9 +257,10 @@ const queryRecords = async (
   } = {},
 ): Promise<Array<{ id: string; data: AnyRecord }>> => {
   let rows = await listRecords(collectionName);
+  const limit = options.limit ?? 5000;
   if (options.filter) rows = rows.filter(options.filter);
   if (options.sort) rows = rows.sort(options.sort);
-  if (Number.isFinite(options.limit)) rows = rows.slice(0, Math.max(0, Number(options.limit)));
+  rows = rows.slice(0, Math.max(0, Number(limit)));
   return rows;
 };
 
@@ -254,7 +269,8 @@ const normalizePlanName = (value: unknown): keyof typeof PLAN_META => {
   if (token === 'starter') return 'Starter';
   if (token === 'creator') return 'Creator';
   if (token === 'pro') return 'Pro';
-  if (token === 'scale' || token === 'plus' || token === 'pro_plus' || token === 'pro-plus') return 'Scale';
+  if (token === 'creator_pro' || token === 'scale' || token === 'plus' || token === 'pro_plus' || token === 'pro-plus') return 'Creator Pro';
+  if (token === 'business' || token === 'enterprise') return 'Business';
   return 'Free';
 };
 
@@ -280,7 +296,7 @@ const buildFallbackEntitlements = (uid: string, userData: AnyRecord | null, enti
       periodKey: monthKey,
       windowStartUtc: '',
       windowEndUtc: '',
-      byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, PRIME_V2: { chars: 0, vf: 0 } },
+      byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, NOVA: { chars: 0, vf: 0 } },
     },
     daily: {
       generationUsed: 0,
@@ -288,7 +304,7 @@ const buildFallbackEntitlements = (uid: string, userData: AnyRecord | null, enti
       periodKey: dayKey,
       windowStartUtc: '',
       windowEndUtc: '',
-      byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, PRIME_V2: { chars: 0, vf: 0 } },
+      byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, NOVA: { chars: 0, vf: 0 } },
     },
     billing: {
       subscriptionId: asString(entitlementsDoc?.subscriptionId) || null,
@@ -296,12 +312,11 @@ const buildFallbackEntitlements = (uid: string, userData: AnyRecord | null, enti
       billingCountry: asString(entitlementsDoc?.billingCountry) || null,
     },
     limits: {
-      vfRates: { VECTOR: 1, PRIME: 1, PRIME_V2: 2 },
+      vfRates: { VECTOR: 1, PRIME: 1.5, NOVA: 2 },
       monthlyPlanCaps: Object.fromEntries(Object.entries(PLAN_META).map(([key, row]) => [key.toLowerCase(), row.monthlyVfLimit])),
       maxCharsPerGeneration: asPositiveInt(entitlementsDoc?.maxCharsPerGeneration, meta.maxCharsPerGeneration),
-      allowedEngines: SUBSCRIPTION_PLANS[plan.toLowerCase()]?.allowedEngines ?? ['VECTOR', 'PRIME', 'PRIME_V2'],
+      allowedEngines: SUBSCRIPTION_PLANS[plan.toLowerCase()]?.allowedEngines ?? ['VECTOR', 'PRIME', 'NOVA'],
       tokenPackDiscountPercent: asPositiveInt(entitlementsDoc?.tokenPackDiscountPercent),
-      vcTokenPackDiscountPercent: asPositiveInt(entitlementsDoc?.vcTokenPackDiscountPercent),
     },
     features: { earlyAccess: asBoolean(entitlementsDoc?.earlyAccess) || meta.earlyAccess },
     wallet: {
@@ -315,7 +330,7 @@ const buildFallbackEntitlements = (uid: string, userData: AnyRecord | null, enti
       vcSpendableBalance: asPositiveNumber(entitlementsDoc?.vcSpendableBalance, vcFreeBalance + vcGrantedBalance + vcPaidBalance),
       vffMonthKey: monthKey,
       vcMonthKey: monthKey,
-      spendableNowByEngine: { VECTOR: paidVfBalance + vffBalance, PRIME: paidVfBalance + vffBalance, PRIME_V2: paidVfBalance + vffBalance },
+      spendableNowByEngine: { VECTOR: paidVfBalance + vffBalance, PRIME: paidVfBalance + vffBalance, NOVA: paidVfBalance + vffBalance },
     },
   };
 };
@@ -644,7 +659,7 @@ const patchAdminUserHandler = async (request: NextRequest, uid: string): Promise
   // Atomic read-modify-write inside transaction to prevent balance race conditions
   await withDbRetry(async () => {
     const _db = getTursoClient();
-    await _db.execute('BEGIN');
+    await _db.execute('BEGIN IMMEDIATE');
     try {
       const rowsResult = await _db.execute({ sql: 'SELECT uid, payload_json, created_at, updated_at FROM account_entitlements WHERE uid = ? LIMIT 1', args: [uid] });
       const rows = rowsResult.rows;
@@ -824,7 +839,7 @@ const grantAdminUserVcHandler = async (request: NextRequest, uid: string): Promi
   // Atomic read-modify-write inside transaction to prevent balance race conditions
   await withDbRetry(async () => {
     const _db = getTursoClient();
-    await _db.execute('BEGIN');
+    await _db.execute('BEGIN IMMEDIATE');
     try {
       const rowsResult = await _db.execute({ sql: 'SELECT uid, payload_json, created_at, updated_at FROM account_entitlements WHERE uid = ? LIMIT 1', args: [uid] });
       const rows = rowsResult.rows;
@@ -1209,7 +1224,7 @@ const resetDailyUsageAllHandler = async (request: NextRequest): Promise<Response
       await writeRecord(COLLECTIONS.usageDaily, row.id, {
         vfUsed: 0,
         generationUsed: 0,
-        byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, PRIME_V2: { chars: 0, vf: 0 } },
+        byEngine: { VECTOR: { chars: 0, vf: 0 }, PRIME: { chars: 0, vf: 0 }, NOVA: { chars: 0, vf: 0 } },
         updatedAt: nowIso(),
       }, true);
     }

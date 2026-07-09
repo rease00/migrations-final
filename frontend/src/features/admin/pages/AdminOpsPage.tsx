@@ -413,7 +413,7 @@ export const AdminOpsPage: React.FC<AdminOpsPageProps> = ({
   const voiceCloneProviderInfo = voiceCloneProvider?.providerStatus || null;
   const voiceCloneProviderReady = Boolean(voiceCloneProvider?.ready ?? voiceCloneProviderInfo?.ready);
 
-  const audioMetadataEngineOptions = useMemo(() => (['VECTOR', 'PRIME', 'PRIME_V2'] as const).map((engine) => ({ value: engine, label: getEngineDisplayName(engine) })), []);
+  const audioMetadataEngineOptions = useMemo(() => (['VECTOR', 'PRIME', 'NOVA'] as const).map((engine) => ({ value: engine, label: getEngineDisplayName(engine) })), []);
 
   const selectedAudioMetadataProvenanceEntries = useMemo(() => getAudioMetadataProvenanceEntries(selectedAudioMetadataRecord), [selectedAudioMetadataRecord]);
 

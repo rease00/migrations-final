@@ -2,9 +2,12 @@ import { audioBufferToWav, getAudioContext } from './geminiService';
 import { mergeChunkBuffersWithCrossfade } from './ttsLongTextService';
 import { globalStreamPool } from '@/shared/audio/streamUrlPool';
 
+import { resolveSilenceGap } from '@/shared/tts/ttsConstants';
+
 export const mergeStudioQueueAudioBlobs = async (
   blobs: Blob[],
-  crossfadeMs = 12
+  texts?: string[],
+  crossfadeMs = 30
 ): Promise<Blob | null> => {
   const safeBlobs = blobs.filter((blob): blob is Blob => Boolean(blob));
   if (safeBlobs.length === 0) return null;

@@ -10,6 +10,8 @@ import { getNotificationCatalogEntry } from './catalog';
 import { applyNotificationActionTarget } from './deepLink';
 import { toUserMessage } from './format';
 import { buildEventDedupeKey, resolveNotificationPolicy } from './policy';
+import { getGlobalToastEventType } from './toastBridge';
+import type { GlobalToastEventDetail } from './toastBridge';
 import {
   applyPrefsFilter,
   archiveResolved,

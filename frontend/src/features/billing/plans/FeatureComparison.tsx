@@ -49,17 +49,24 @@ function buildRows(billingCycle: BillingCycle, currency: SupportedCurrency): Com
       },
     },
     {
-      label: 'VC Pack Disc.',
-      getValue: (k) => {
-        const v = SUBSCRIPTION_PLANS[k].vcTokenPackDiscountPercent;
-        return v > 0 ? `${v}%` : '—';
-      },
-    },
-    {
       label: 'Annual Disc.',
       getValue: (k) => {
         const v = SUBSCRIPTION_PLANS[k].annualTokenPackDiscountPercent;
         return v > 0 ? `${v}%` : '—';
+      },
+    },
+    {
+      label: 'Queue Split Limit',
+      getValue: (k) => {
+        const v = SUBSCRIPTION_PLANS[k].queueLimit;
+        return v > 0 ? `${v} parts` : '—';
+      },
+    },
+    {
+      label: 'Batch Limit',
+      getValue: (k) => {
+        const v = SUBSCRIPTION_PLANS[k].batchLimit;
+        return v > 0 ? `${v} scenes` : '—';
       },
     },
     {
@@ -69,6 +76,9 @@ function buildRows(billingCycle: BillingCycle, currency: SupportedCurrency): Com
         if (plan.recurringInr === 0 && plan.firstCycleInr === 0) return 'Free';
         if (billingCycle === 'annual' && plan.annualInrPerMonth > 0) {
           return `${formatPrice(plan.annualInrPerMonth, currency)}/mo`;
+        }
+        if (billingCycle === 'half_yearly' && plan.halfYearlyInrPerMonth > 0) {
+          return `${formatPrice(plan.halfYearlyInrPerMonth, currency)}/mo`;
         }
         if (plan.firstCycleInr > 0 && plan.firstCycleInr !== plan.recurringInr) {
           return `${formatPrice(plan.firstCycleInr, currency)} → ${formatPrice(plan.recurringInr, currency)}`;

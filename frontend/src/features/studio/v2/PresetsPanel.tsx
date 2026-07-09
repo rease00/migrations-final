@@ -80,7 +80,7 @@ export function PresetsPanel({
     <div className="flex h-full flex-col p-4 gap-4 overflow-y-auto">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--vf-color-text-muted)] flex items-center gap-1.5">
-          <Bot className="h-4 w-4 text-[var(--aurora-2)]" />
+          <Bot className="h-4 w-4 text-[var(--aurora-2)]" aria-hidden="true" />
           Character Presets
         </h3>
         <Button
@@ -189,7 +189,7 @@ export function PresetsPanel({
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-[var(--vf-color-text)] flex items-center gap-1.5">
-                  <UserCheck className="h-3.5 w-3.5 text-[var(--aurora-2)]" />
+                  <UserCheck className="h-3.5 w-3.5 text-[var(--aurora-2)]" aria-hidden="true" />
                   {p.name}
                 </span>
                 <button

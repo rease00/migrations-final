@@ -44,8 +44,8 @@ export interface BillingCheckoutIntentDraft {
   ttlMs?: number;
 }
 
-const VALID_BILLING_PLAN_KEYS = new Set<BillingPlanKey>(['starter', 'creator', 'pro', 'scale']);
-const VALID_TOKEN_PACK_KEYS = new Set<TokenPackKey>(['pack1', 'pack2', 'pack3', 'pack4', 'pack5', 'pack6', 'primev2_pack1', 'primev2_pack2', 'primev2_pack3', 'primev2_pack4', 'primev2_pack5', 'primev2_pack6']);
+const VALID_BILLING_PLAN_KEYS = new Set<BillingPlanKey>(['starter', 'creator', 'pro', 'creator_pro', 'business']);
+const VALID_TOKEN_PACK_KEYS = new Set<TokenPackKey>(['pack1', 'pack2', 'pack3', 'pack4', 'pack5', 'pack6', 'pack7']);
 const VALID_VC_PACK_KEYS = new Set<BillingVcPackCatalogKey>(['starter', 'standard', 'growth', 'pro', 'scale']);
 
 const isAuthRouteMode = (value: unknown): value is AuthRouteMode => value === 'login' || value === 'signup';

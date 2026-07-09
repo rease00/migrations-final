@@ -19,7 +19,7 @@ import { useLocation } from 'react-router';
 import {
   Zap, Mic, ArrowLeft,
 } from 'lucide-react';
-import { toast } from 'sonner';
+import { useNotifications } from '@/shared/notifications/NotificationProvider';
 
 // ── Shared types ────────────────────────────────────────────────
 import type { PlanKey, TokenPackKey, VcTokenPackKey } from '@/shared/plans';
@@ -74,8 +74,6 @@ export interface BillingCenterProps {
   onBackToWorkspace?: () => void;
   /** Token pack discount % from the user's plan. */
   tokenPackDiscountPercent?: number;
-  /** VC pack discount % from the user's plan. */
-  vcTokenPackDiscountPercent?: number;
 }
 
 // ────────────────────────────────────────────────────────────────
@@ -91,7 +89,6 @@ export function BillingCenter({
   onBackToWorkspace,
   onRefreshEntitlements,
   tokenPackDiscountPercent = 0,
-  vcTokenPackDiscountPercent = 0,
 }: BillingCenterProps) {
   // ── State ───────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState<BillingCenterTab>('plans');
@@ -103,6 +100,9 @@ export function BillingCenter({
   const [currency, setCurrency] = useBillingCurrency(
     billingCountry === 'IN' ? 'INR' : 'USD',
   );
+
+  // ── Notification hook ───────────────────────────────────────
+  const { notifySuccess, notifyError, notifyInfo } = useNotifications();
 
   // ── Billing actions hook ────────────────────────────────────
   const billingApi = useBillingActions({
@@ -121,7 +121,6 @@ export function BillingCenter({
     planKey: 'free',
     planName: 'Free',
     tokenPackDiscountPercent: 0,
-    vcTokenPackDiscountPercent: 0,
   };
 
   // ── Computed: plan cards (paid plans only) ──────────────────
@@ -130,10 +129,11 @@ export function BillingCenter({
       SUBSCRIPTION_PLANS.starter,
       SUBSCRIPTION_PLANS.creator,
       SUBSCRIPTION_PLANS.pro,
-      SUBSCRIPTION_PLANS.scale,
+      SUBSCRIPTION_PLANS.creator_pro,
+      SUBSCRIPTION_PLANS.business,
     ];
     return plans
-      .filter((plan) => billingCycle === 'monthly' || plan.annualInrPerMonth > 0)
+      .filter((plan) => billingCycle === 'monthly' || (billingCycle === 'half_yearly' ? plan.halfYearlyInrPerMonth > 0 : plan.annualInrPerMonth > 0))
       .map((plan) => ({
       key: plan.key,
       name: plan.name,
@@ -145,14 +145,17 @@ export function BillingCenter({
       firstCycleInr: plan.firstCycleInr,
       recurringInr: plan.recurringInr,
       annualInrPerMonth: plan.annualInrPerMonth,
+      halfYearlyInrPerMonth: plan.halfYearlyInrPerMonth,
       allowedEngines: [...plan.allowedEngines],
       tokenPackDiscount: plan.tokenPackDiscountPercent,
       earlyAccess: plan.earlyAccess,
+      queueLimit: plan.queueLimit,
+      batchLimit: plan.batchLimit,
       isCurrent: plan.key === w.planKey,
       isFeatured: plan.key === 'creator',
       badge: plan.key === 'starter' && plan.firstCycleInr < plan.recurringInr
         ? `First month ${formatPrice(plan.firstCycleInr, 'INR')}`
-        : plan.key === 'scale' && plan.earlyAccess
+        : plan.earlyAccess
           ? 'Early Access'
           : undefined,
     }));
@@ -162,14 +165,13 @@ export function BillingCenter({
   const tokenPackCards: PackCardData[] = useMemo(() => {
     return BILLING_TOKEN_PACK_ROWS.map((pack, i) => {
       const costPerUnit = pack.vf > 0 ? pack.priceInr / pack.vf : 0;
-      const bestValueIndex = 2; // Boost pack (index 2)
+      const bestValueIndex = 2; // Booster pack (index 2)
       return {
         key: pack.key,
         label: pack.label,
         amount: pack.vf,
         priceInr: pack.priceInr,
         costPerUnit,
-        benefitPercent: pack.benefitPercent,
         unitLabel: 'VF',
         badge: i === bestValueIndex ? 'Best Value'
           : i === BILLING_TOKEN_PACK_ROWS.length - 1 ? 'Most Credits'
@@ -213,14 +215,14 @@ export function BillingCenter({
     }
 
     if (billingState === 'success') {
-      toast.success('Payment successful! Your credits have been added.');
+      notifySuccess('Payment successful! Your credits have been added.');
       // Clean URL param
       const cleanUrl = new URL(window.location.href);
       cleanUrl.searchParams.delete('billing');
       cleanUrl.searchParams.delete('tab');
       window.history.replaceState({}, '', cleanUrl.toString());
     } else if (billingState === 'cancel') {
-      toast('Checkout cancelled. No charges were made.', { icon: 'ℹ️' });
+      notifyInfo('Checkout cancelled. No charges were made.');
       const cleanUrl = new URL(window.location.href);
       cleanUrl.searchParams.delete('billing');
       cleanUrl.searchParams.delete('tab');
@@ -248,7 +250,7 @@ export function BillingCenter({
       onRefreshEntitlements?.();
     } catch (err) {
       console.error('[BillingCenter] Checkout failed:', err);
-      toast.error('Checkout failed. Please try again or contact support.');
+      notifyError('Checkout failed. Please try again or contact support.');
     } finally {
       setCheckoutLoading(false);
     }
@@ -280,7 +282,7 @@ export function BillingCenter({
       onRefreshEntitlements?.();
     } catch (err) {
       console.error('[BillingCenter] Plan checkout failed:', err);
-      toast.error('Checkout failed. Please try again or contact support.');
+      notifyError('Checkout failed. Please try again or contact support.');
     } finally {
       setPlanLoading(false);
     }
@@ -315,26 +317,44 @@ export function BillingCenter({
             {/* Monthly/Annual toggle — only visible on Plans tab */}
             {activeTab === 'plans' && (
               <>
-                <div className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/5 px-4 py-1.5">
-                  <span className={`text-xs font-medium transition-colors ${billingCycle === 'monthly' ? 'text-white' : 'text-slate-400'}`}>
-                    Monthly
-                  </span>
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5">
                   <button
                     type="button"
-                    role="switch"
-                    aria-checked={billingCycle === 'annual'}
-                    aria-label="Toggle annual billing"
-                    onClick={() => setBillingCycle(billingCycle === 'monthly' ? 'annual' : 'monthly')}
-                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 ${billingCycle === 'annual' ? 'bg-cyan-500' : 'bg-slate-600'}`}
+                    onClick={() => setBillingCycle('monthly')}
+                    className={`px-2 py-1 text-xs font-medium rounded-full transition-colors ${
+                      billingCycle === 'monthly'
+                        ? 'bg-cyan-500/20 text-cyan-300'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
                   >
-                    <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${billingCycle === 'annual' ? 'translate-x-4' : 'translate-x-0'}`} />
+                    Monthly
                   </button>
-                  <span className={`text-xs font-medium transition-colors ${billingCycle === 'annual' ? 'text-white' : 'text-slate-400'}`}>
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle('half_yearly')}
+                    className={`px-2 py-1 text-xs font-medium rounded-full transition-colors ${
+                      billingCycle === 'half_yearly'
+                        ? 'bg-cyan-500/20 text-cyan-300'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    6-Month
+                    <span className="ml-1 rounded-full bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-400">Save 10%</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle('annual')}
+                    className={`px-2 py-1 text-xs font-medium rounded-full transition-colors ${
+                      billingCycle === 'annual'
+                        ? 'bg-cyan-500/20 text-cyan-300'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
                     Annual
                     <span className="ml-1 rounded-full bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-400">
-                      Save up to 17%
+                      Save 15%
                     </span>
-                  </span>
+                  </button>
                 </div>
 
                 {/* Divider */}
@@ -361,18 +381,19 @@ export function BillingCenter({
             <div className="lp-section-head mb-6 text-center" data-vf-reveal="true">
               <p className="lp-eyebrow">Plans &amp; pricing</p>
               <h2 className="lp-section-title">
-                {billingCycle === 'annual' ? 'Annual billing — save up to 17%.' : 'Straightforward plans for every scale.'}
+                {billingCycle === 'annual'
+                  ? 'Annual billing — save up to 15%.'
+                  : billingCycle === 'half_yearly'
+                    ? '6-month billing — save up to 10%.'
+                    : 'Straightforward plans for every scale.'}
               </h2>
               <p className="lp-section-sub">
                 {billingCycle === 'annual'
                   ? 'Billed annually. Includes the same features, engines, and free signup credits as monthly — at a lower effective rate.'
-                  : 'Choose a monthly plan or pay annually for a discount. All plans include free signup credits, monthly renewals, and access to the same core features.'}
+                  : billingCycle === 'half_yearly'
+                    ? 'Billed every 6 months. Save 10% vs monthly billing with the same features, engines, and free signup credits.'
+                    : 'Choose a monthly plan or pay annually for a discount. All plans include free signup credits, monthly renewals, and access to the same core features.'}
               </p>
-            </div>
-
-            {/* Signup bonus banner */}
-            <div className="mx-auto mb-6 max-w-xl rounded-2xl border border-amber-400/20 bg-gradient-to-r from-amber-500/8 to-amber-400/5 px-4 py-2.5 text-center text-xs text-amber-200 backdrop-blur-sm">
-              🎁 <strong>1,000 VF free</strong> on signup — no credit card required
             </div>
 
             {/* Plan Cards Grid — one row */}
@@ -432,8 +453,8 @@ export function BillingCenter({
                 {[
                   { q: 'When do my VF credits reset?', a: 'Your VF allowance resets at the start of each billing cycle. Unused credits roll over for up to 1 month — up to 3× your monthly quota — as long as you stay on a paid plan.' },
                   { q: 'Can I switch plans anytime?', a: 'Yes — upgrade or downgrade at any time. If you upgrade, unused credits from your current plan roll forward. Downgrades take effect at the end of your billing period.' },
-                  { q: 'What payment methods are accepted?', a: 'All major credit/debit cards (Visa, Mastercard, Amex), UPI, Netbanking, and wallets — powered by Razorpay. International cards accepted. All prices in INR.' },
-                  { q: 'Is there a refund policy?', a: 'Unused credits on paid plans are refundable within 7 days of purchase. Contact support@vflow.ai with your invoice number.' },
+                  { q: 'What payment methods are accepted?', a: 'All major credit/debit cards (Visa, Mastercard, Amex), UPI, and Netbanking — powered by Razorpay. International cards accepted. All prices in INR.' },
+                  { q: 'Is there a refund policy?', a: 'First-time subscriptions are refundable within 7 days of purchase. Token packs and voice clone packs are non-refundable. Contact support@v-flow-ai.com with your invoice number.' },
                 ].map((faq, i) => (
                   <details key={i} className="group rounded-xl border border-white/[0.04] bg-white/[0.01] transition-colors hover:border-white/[0.08]">
                     <summary className="flex cursor-pointer items-center justify-between px-4 py-3 text-sm text-slate-300 group-open:text-white">
@@ -453,7 +474,7 @@ export function BillingCenter({
           <div role="tabpanel" id="billing-panel-vf-topup" aria-labelledby="billing-tab-vf-topup" className="space-y-8">
             {/* Header */}
             <div className="text-center">
-              <h2 className="lp-section-title text-xl font-bold">VF Token Top-Up Packs</h2>
+              <h2 className="lp-section-title text-xl font-bold">VF Credit Top-Up Packs</h2>
               <p className="lp-section-sub mt-1 text-sm">
                 Buy production credits anytime · No subscription required · Valid for 2 months
               </p>
@@ -481,7 +502,7 @@ export function BillingCenter({
             {/* Engine Cost Reference */}
             <div className="mx-auto max-w-2xl rounded-xl border border-white/5 bg-white/[0.01] p-4 text-center text-xs text-slate-500">
               <span className="font-medium text-slate-400">Transparent pricing: </span>
-              VECTOR: 1 VF/char · PRIME: 1.5 VF/char · PRIME_V2: 2 VF/char
+              VECTOR: 1 VF/char · PRIME: 1.5 VF/char · NOVA: 2 VF/char
               <span className="ml-2 text-slate-600">— Higher quality = more credits per character</span>
             </div>
           </div>
@@ -511,7 +532,6 @@ export function BillingCenter({
               <PackSummary
                 pack={selectedPack}
                 currency={currency}
-                discountPercent={vcTokenPackDiscountPercent}
                 onCheckout={handleCheckout}
                 loading={checkoutLoading}
               />
@@ -529,7 +549,7 @@ export function BillingCenter({
             <span className="text-slate-700">·</span>
             <a href="/legal/terms" className="underline hover:text-slate-400 transition-colors">Terms</a>
             <a href="/legal/privacy" className="underline hover:text-slate-400 transition-colors">Privacy</a>
-            <a href="/legal/refunds" className="underline hover:text-slate-400 transition-colors">Refunds</a>
+            <a href="/legal/billing-refunds" className="underline hover:text-slate-400 transition-colors">Refunds</a>
             <span className="text-slate-700">·</span>
             <span>© {new Date().getFullYear()} V-Flow AI</span>
           </div>

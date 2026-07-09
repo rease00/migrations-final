@@ -20,7 +20,7 @@ export interface EngineDefinition {
   category: 'Standard' | 'Premium' | 'Premium_NextGen';
   /** Speed range (multiplier) and default value. */
   speedBounds: { min: number; max: number; default: number };
-  /** VF (voice fragment) consumption multiplier. VECTOR=1x, PRIME=1.5x, PRIME_V2=2x. */
+  /** VF (voice fragment) consumption multiplier. VECTOR=1x, PRIME=1.5x, NOVA=2x. */
   vfRate: number;
   /** Base RPM quota (may be overridden by plan config). */
   rpmQuota: number;
@@ -63,8 +63,8 @@ export const ENGINES: Record<ManagedTtsEngine, EngineDefinition> = {
     voiceCount: 30,
     allowedPlans: ['starter', 'creator', 'pro', 'scale'],
   },
-  PRIME_V2: {
-    id: 'PRIME_V2',
+  NOVA: {
+    id: 'NOVA',
     displayName: 'Prime V2',
     runtimeLabel: 'Prime V2 Runtime',
     backendModel: 'gemini-3.1-flash-tts',
@@ -72,11 +72,11 @@ export const ENGINES: Record<ManagedTtsEngine, EngineDefinition> = {
     speedBounds: { min: 0.25, max: 4.0, default: 1.0 },
     vfRate: 2,
     rpmQuota: 5,
-    // Promoted to GA — Creator/Pro/Scale
+    // Promoted to GA — Creator/Pro/Creator Pro
     status: 'GA',
     supportedFormats: ['wav', 'mp3', 'ogg'],
     voiceCount: 30,
-    allowedPlans: ['creator', 'pro', 'scale'],
+    allowedPlans: ['creator', 'pro', 'creator_pro'],
   },
 };
 
@@ -85,13 +85,13 @@ export const ENGINES: Record<ManagedTtsEngine, EngineDefinition> = {
 export const ENGINE_RUNTIME_LABELS: Record<ManagedTtsEngine, string> = {
   VECTOR: ENGINES.VECTOR.runtimeLabel,
   PRIME: ENGINES.PRIME.runtimeLabel,
-  PRIME_V2: ENGINES.PRIME_V2.runtimeLabel,
+  NOVA: ENGINES.NOVA.runtimeLabel,
 };
 
 export const ENGINE_MODEL_POLICY: Record<ManagedTtsEngine, { primary: string }> = {
   VECTOR: { primary: ENGINES.VECTOR.backendModel },
   PRIME: { primary: ENGINES.PRIME.backendModel },
-  PRIME_V2: { primary: ENGINES.PRIME_V2.backendModel },
+  NOVA: { primary: ENGINES.NOVA.backendModel },
 };
 
 export interface RuntimePolicyMeta {

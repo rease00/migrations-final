@@ -109,7 +109,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             aria-label={isMobileMenuOpen ? "Close Navigation" : "Open Navigation"}
             aria-expanded={isMobileMenuOpen}
           >
-            <Menu size={20} />
+            <Menu size={20} aria-hidden="true" />
           </button>
         ) : (
           <div className="h-8 w-8 rounded-lg overflow-hidden flex items-center justify-center transition-transform hover:scale-105 duration-250 active:scale-95 cursor-pointer shadow">
@@ -158,6 +158,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           <ChevronDown
             size={10}
             className="text-[color:var(--vf-text-muted)]"
+            aria-hidden="true"
           />
         </button>
         <AppearancePopover
@@ -197,7 +198,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           title="Notifications"
           aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
         >
-          <Bell size={16} />
+          <Bell size={16} aria-hidden="true" />
           {unreadCount > 0 && (
             <span className="absolute -right-0.5 -top-0.5 min-w-3.5 h-3.5 flex items-center justify-center rounded-full bg-rose-500 px-0.5 text-[8px] font-extrabold text-white">
               {unreadCount > 99 ? "99+" : unreadCount}

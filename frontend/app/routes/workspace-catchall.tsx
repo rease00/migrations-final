@@ -17,6 +17,7 @@ export function ErrorBoundary() {
 export default function WorkspaceCatchallRoute() {
   return (
     <div className="flex min-h-[60dvh] flex-col items-center justify-center px-4 text-center">
+      {/* eslint-disable-next-line react/no-danger — compile-time constant JSON-LD, no user input */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

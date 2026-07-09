@@ -79,35 +79,50 @@ function checkEndpointLimit(path) {
   return { limiterName, config, useAuthKey };
 }
 
-function incrementCounter(limiterName, key, config) {
-  const now = Date.now();
-  if (!rateLimitBuckets.has(limiterName)) {
-    rateLimitBuckets.set(limiterName, new Map());
-  }
-  const bucket = rateLimitBuckets.get(limiterName);
-
-  // Clean stale entries when bucket grows large
-  if (bucket.size > 10000) {
-    const cutoff = now - 120000;
-    for (const [k, v] of bucket) {
-      if (v.windowStart < cutoff) bucket.delete(k);
-    }
-  }
-
-  let entry = bucket.get(key);
-  if (!entry || entry.windowStart < now - config.windowMs) {
-    entry = { count: 1, windowStart: now };
-    bucket.set(key, entry);
+async function incrementCounter(limiterName, key, config, env) {
+  const now = Math.floor(Date.now() / 1000);
+  const windowSeconds = Math.floor(config.windowMs / 1000);
+  
+  if (!env.EDGE_DB) {
+    // Fail open if D1 binding is missing
     return { allowed: true, remaining: config.limit - 1 };
   }
 
-  entry.count++;
-  if (entry.count > config.limit) {
-    const retryAfter = Math.ceil((entry.windowStart + config.windowMs - now) / 1000);
-    return { allowed: false, remaining: 0, retryAfter };
-  }
+  const db = env.EDGE_DB;
+  try {
+    const existing = await db.prepare(
+      'SELECT count, window_start FROM rate_limit_counters WHERE counter_key = ?'
+    ).bind(key).first();
 
-  return { allowed: true, remaining: config.limit - entry.count };
+    if (!existing) {
+      await db.prepare(
+        'INSERT INTO rate_limit_counters (counter_key, count, window_start, window_seconds) VALUES (?, 1, ?, ?)'
+      ).bind(key, now, windowSeconds).run();
+      return { allowed: true, remaining: config.limit - 1 };
+    }
+
+    const elapsed = now - existing.window_start;
+    if (elapsed >= windowSeconds) {
+      await db.prepare(
+        'UPDATE rate_limit_counters SET count = 1, window_start = ? WHERE counter_key = ?'
+      ).bind(now, key).run();
+      return { allowed: true, remaining: config.limit - 1 };
+    }
+
+    if (existing.count >= config.limit) {
+      const retryAfter = windowSeconds - elapsed;
+      return { allowed: false, remaining: 0, retryAfter };
+    }
+
+    await db.prepare(
+      'UPDATE rate_limit_counters SET count = count + 1 WHERE counter_key = ?'
+    ).bind(key).run();
+    
+    return { allowed: true, remaining: config.limit - existing.count - 1 };
+  } catch (err) {
+    // Fail open on DB error
+    return { allowed: true, remaining: config.limit - 1 };
+  }
 }
 
 function buildRateLimitResponse(limiterName, config, retryAfter, request) {
@@ -161,13 +176,13 @@ async function checkRateLimit(request, env, path) {
   const userId = getUserId(request, env, info.useAuthKey);
 
   // Layer 1: Check endpoint-specific limit
-  const endpointResult = incrementCounter(info.limiterName, `${info.limiterName}:${userId}`, info.config);
+  const endpointResult = await incrementCounter(info.limiterName, `${info.limiterName}:${userId}`, info.config, env);
   if (!endpointResult.allowed) {
     return buildRateLimitResponse(info.limiterName, info.config, endpointResult.retryAfter, request);
   }
 
   // Layer 2: Check per-user global cap (60 req/min total)
-  const globalResult = incrementCounter("GLOBAL", `user:${userId}`, USER_GLOBAL_LIMIT);
+  const globalResult = await incrementCounter("GLOBAL", `user:${userId}`, USER_GLOBAL_LIMIT, env);
   if (!globalResult.allowed) {
     return buildRateLimitResponse("GLOBAL", USER_GLOBAL_LIMIT, globalResult.retryAfter, request);
   }
@@ -193,8 +208,8 @@ function addSecurityHeaders(response) {
           "style-src 'self'; " +
           "img-src 'self' data: blob:; " +
           "media-src 'self' data: blob:; " +
-          "connect-src 'self' https://*.googleapis.com https://*.cloudflare.com wss:; " +
-          "frame-src 'self'; " +
+          "connect-src 'self' https://*.googleapis.com https://*.cloudflare.com https://*.razorpay.com https://*.turso.io wss:; " +
+          "frame-src 'self' https://challenges.cloudflare.com https://*.razorpay.com; " +
           "object-src 'none'; " +
           "base-uri 'self'; " +
           "form-action 'self'; " +
@@ -231,6 +246,13 @@ function addSecurityHeaders(response) {
       "camera=(), display-capture=(), fullscreen=(self), geolocation=(), microphone=(), payment=(), publickey-credentials-get=(), usb=()",
     );
   }
+
+  if (!headers.has("Cross-Origin-Opener-Policy")) {
+    headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  }
+
+  // ── Remove server fingerprinting ────────────────────────────────
+  headers.delete("Server");
 
   return new Response(response.body, {
     status: response.status,

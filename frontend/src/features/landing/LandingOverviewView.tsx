@@ -41,16 +41,16 @@ export function LandingOverviewView({
             </p>
             <div className="lp-hero__actions" data-vf-reveal style={delay(300)}>
               <a href={APP_ROUTE_PATHS.studio} className="lp-btn-primary" role="button">
-                Open Studio <ArrowRight size={16} />
+                Open Studio <ArrowRight size={16} aria-hidden="true" />
               </a>
               <a href="/landing/single-voice" className="lp-btn-secondary" role="button">
                 Start the tour
               </a>
             </div>
             <div className="lp-proof-strip" data-vf-reveal style={delay(360)}>
-              <span className="lp-proof-chip"><Mic2 size={14} /> {singleSpeakerDemos.length} real voice previews</span>
-              <span className="lp-proof-chip"><WandSparkles size={14} /> {multiSpeakerDemos.length} multi-speaker demos</span>
-              <span className="lp-proof-chip"><AudioLines size={14} /> direction pass included</span>
+              <span className="lp-proof-chip"><Mic2 size={14} aria-hidden="true" /> {singleSpeakerDemos.length} real voice previews</span>
+              <span className="lp-proof-chip"><WandSparkles size={14} aria-hidden="true" /> {multiSpeakerDemos.length} multi-speaker demos</span>
+              <span className="lp-proof-chip"><AudioLines size={14} aria-hidden="true" /> direction pass included</span>
             </div>
           </div>
 
@@ -58,7 +58,7 @@ export function LandingOverviewView({
             <div className="lp-hero__stage" data-vf-reveal style={delay(260)}>
               <div className="lp-stage">
                 <div className="lp-stage__header">
-                  <span className="lp-stage__label"><Sparkles size={11} /> Featured prime scene</span>
+                  <span className="lp-stage__label"><Sparkles size={11} aria-hidden="true" /> Featured prime scene</span>
                   <span className="lp-stage__live"><span className="lp-stage__live-dot" aria-hidden="true" /> Guided tour</span>
                 </div>
                 <div className="lp-stage__meter" aria-hidden="true">
@@ -98,7 +98,7 @@ export function LandingOverviewView({
       <section className="lp-features lp-page__body">
         <div className="lp-section">
           <div className="lp-section-head" data-vf-reveal>
-            <p className="lp-eyebrow"><AudioLines size={13} /> Voice Flow in one pass</p>
+            <p className="lp-eyebrow"><AudioLines size={13} aria-hidden="true" /> Voice Flow in one pass</p>
             <h2 className="lp-section-title">Four product lanes, one cleaner review flow.</h2>
             <p className="lp-section-sub">
               Start on the surface you need, keep the proof visible, and move forward when you are ready.
@@ -106,19 +106,19 @@ export function LandingOverviewView({
           </div>
           <div className="lp-features__grid">
             <a href="/landing/single-voice" className="lp-feature-card" data-vf-reveal role="button">
-              <div className="lp-feature-icon"><Mic2 size={20} /></div>
+              <div className="lp-feature-icon"><Mic2 size={20} aria-hidden="true" /></div>
               <h3 className="lp-feature-title">Single Voice</h3>
               <p className="lp-feature-body">Run short reads quickly when you need tone, pacing, and language checks before the full studio.</p>
               <span className="lp-feature-tag">Fast audition</span>
             </a>
             <a href="/landing/prime-scenes" className="lp-feature-card" data-vf-reveal style={delay(70)} role="button">
-              <div className="lp-feature-icon"><WandSparkles size={20} /></div>
+              <div className="lp-feature-icon"><WandSparkles size={20} aria-hidden="true" /></div>
               <h3 className="lp-feature-title">Prime Scenes</h3>
               <p className="lp-feature-body">Hear cast handoffs, contrast, and scene rhythm without digging through a crowded interface.</p>
               <span className="lp-feature-tag">Multi-speaker proof</span>
             </a>
             <a href="/landing/direction" className="lp-feature-card" data-vf-reveal style={delay(140)} role="button">
-              <div className="lp-feature-icon"><AudioLines size={20} /></div>
+              <div className="lp-feature-icon"><AudioLines size={20} aria-hidden="true" /></div>
               <h3 className="lp-feature-title">AI Direction</h3>
               <p className="lp-feature-body">Tighten emphasis and handoffs with a prompt contract that stays readable before rerender.</p>
               <span className="lp-feature-tag">Editorial control</span>

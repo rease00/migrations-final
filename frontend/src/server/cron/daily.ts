@@ -81,7 +81,7 @@ async function runTask(
 
 // ── R2 Bucket List ────────────────────────────────────────────────────
 // All R2 buckets that may contain expirable objects.
-const ALL_BUCKETS = ['AUDIO_BUCKET', 'VF_ARTIFACTS', 'VF_WATERMARKS', 'BILLING_RECEIPTS'];
+const ALL_BUCKETS = ['AUDIO_BUCKET', 'VF_ARTIFACTS', 'BILLING_RECEIPTS'];
 
 // ── Task 1: R2 Cleanup (ALL buckets) ──────────────────────────────────
 async function taskR2Cleanup(env: any): Promise<{ detail: string; itemsProcessed: number }> {
@@ -128,6 +128,45 @@ async function taskAbuseDecay(env: any): Promise<{ detail: string; itemsProcesse
   `).run();
   const count = result.meta.changes ?? 0;
   return { detail: `${count}decayed`, itemsProcessed: count };
+}
+
+// ── Task 3: D1 Cache Cleanup ─────────────────────────────────────────
+async function taskD1CacheCleanup(env: any): Promise<{ detail: string; itemsProcessed: number }> {
+  const d1 = getEdgeDB(env);
+  const now = Math.floor(Date.now() / 1000);
+  let total = 0;
+
+  // Clean up expired webhook dedup entries
+  const dedupResult = await d1.prepare(
+    'DELETE FROM webhook_dedup WHERE ttl_seconds IS NOT NULL AND processed_at + ttl_seconds < ?'
+  ).bind(now).run();
+  total += dedupResult.meta.changes ?? 0;
+
+  // Clean up expired TTS job cache
+  const ttsResult = await d1.prepare(
+    'DELETE FROM tts_job_cache WHERE expires_at < ?'
+  ).bind(now).run();
+  total += ttsResult.meta.changes ?? 0;
+
+  // Clean up expired session cache
+  const sessionResult = await d1.prepare(
+    'DELETE FROM session_cache WHERE expires_at < ?'
+  ).bind(now).run();
+  total += sessionResult.meta.changes ?? 0;
+
+  // Clean up expired spoken intro cache
+  const introResult = await d1.prepare(
+    'DELETE FROM spoken_intro_cache WHERE expires_at < ?'
+  ).bind(now).run();
+  total += introResult.meta.changes ?? 0;
+
+  // Clean up expired rate limits
+  const rateLimitResult = await d1.prepare(
+    'DELETE FROM rate_limit_counters WHERE window_start + window_seconds < ?'
+  ).bind(now).run();
+  total += rateLimitResult.meta.changes ?? 0;
+
+  return { detail: `${total}expiredDeleted`, itemsProcessed: total };
 }
 
 // ── Task 3: Payment Dunning ───────────────────────────────────────────
@@ -317,6 +356,9 @@ export async function runDailyMaintenance(env: any, ctx?: any): Promise<DailyMai
 
   // ── 2. Abuse Score Decay ──────────────────────────────────────────
   results.push(await runTask('abuse_decay', () => taskAbuseDecay(env)));
+
+  // ── 3. D1 Cache Cleanup ──────────────────────────────────────────
+  results.push(await runTask('d1_cache_cleanup', () => taskD1CacheCleanup(env)));
 
   // ── 3. Payment Dunning ────────────────────────────────────────────
   results.push(await runTask('payment_dunning', () => taskPaymentDunning()));

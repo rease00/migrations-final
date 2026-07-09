@@ -10,6 +10,9 @@ function getEffectivePrice(plan: PlanCardData, cycle: BillingCycle): { display: 
   if (cycle === 'annual' && plan.annualInrPerMonth > 0) {
     return { display: plan.annualInrPerMonth, isPromo: false };
   }
+  if (cycle === 'half_yearly' && plan.halfYearlyInrPerMonth > 0) {
+    return { display: plan.halfYearlyInrPerMonth, isPromo: false };
+  }
   if (plan.firstCycleInr > 0 && plan.firstCycleInr !== plan.recurringInr) {
     return { display: plan.firstCycleInr, isPromo: true };
   }
@@ -108,7 +111,7 @@ export function PlanCard({ plan, currency, billingCycle, onSelect, loading }: Pl
         <Zap className="inline size-3 align-text-top" /> {vfDisplay} VF / month
       </div>
       <div className="lp-price-card__minutes">
-        <Clock className="inline size-3 align-text-top" /> ≈{minDisplayMin}–{minDisplayMax} min audio (VECTOR–PRIME_V2)
+        <Clock className="inline size-3 align-text-top" /> ≈{minDisplayMin}–{minDisplayMax} min audio ({plan.allowedEngines.join('–')})
       </div>
 
       {/* Feature bullets */}
@@ -121,6 +124,18 @@ export function PlanCard({ plan, currency, billingCycle, onSelect, loading }: Pl
           <li className="flex items-start gap-1.5">
             <span className="bc-feature-check">✓</span>
             <span className="text-emerald-300 font-medium">{plan.tokenPackDiscount}% token pack discount</span>
+          </li>
+        )}
+        {plan.queueLimit > 0 && (
+          <li className="flex items-start gap-1.5">
+            <span className="bc-feature-check">✓</span>
+            <span>Queue mode — split long scripts into {plan.queueLimit} parts max</span>
+          </li>
+        )}
+        {plan.batchLimit > 0 && (
+          <li className="flex items-start gap-1.5">
+            <span className="bc-feature-check">✓</span>
+            <span>Batch mode — up to {plan.batchLimit} scenes at once</span>
           </li>
         )}
       </ul>

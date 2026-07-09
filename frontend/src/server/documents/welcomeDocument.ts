@@ -16,7 +16,7 @@ export interface WelcomeDocumentData {
   userName: string;
   /** User's email address */
   userEmail: string;
-  /** Plan name the user signed up for (e.g. "Free", "Pro", "Enterprise") */
+  /** Plan name the user signed up for (e.g. "Free", "Pro", "Business") */
   planName: string;
   /** ISO timestamp of signup */
   signupDate: string;

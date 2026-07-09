@@ -10,13 +10,13 @@ export { ENGINE_DISPLAY_NAMES };
 export const ENGINE_COMPACT_LABELS: Record<ActiveTtsEngineKey, string> = {
   VECTOR: 'Vector',
   PRIME: 'Prime',
-  PRIME_V2: 'Prime V2',
+  NOVA: 'Prime V2',
 };
 
 export const ENGINE_RUNTIME_SUBLABELS: Record<ActiveTtsEngineKey, string> = {
   VECTOR: 'Vector voice engine',
   PRIME: 'Prime voice engine',
-  PRIME_V2: 'Prime V2 next-gen voice engine',
+  NOVA: 'Prime V2 next-gen voice engine',
 };
 
 const TTS_ENGINE_TEXT_REPLACEMENTS: Array<[RegExp, string]> = [

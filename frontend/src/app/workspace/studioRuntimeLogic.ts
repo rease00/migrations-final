@@ -26,7 +26,7 @@ export const getEngineSubLabel = (_engine: GenerationSettings['engine']): string
 
 export const getEngineDescription = (engine: GenerationSettings['engine']): string => {
   if (engine === 'VECTOR') return 'Balanced cloud engine for clear narration and dependable multilingual output.';
-  if (engine === 'PRIME_V2') return 'Next-gen cloud engine with enhanced expressiveness and faster generation for complex scenes.';
+  if (engine === 'NOVA') return 'Next-gen cloud engine with enhanced expressiveness and faster generation for complex scenes.';
   return 'Premium cloud engine for richer expression, stronger direction follow-through, and complex scenes.';
 };
 

@@ -63,13 +63,11 @@ export interface BillingWalletSummary {
   packVcExpiresAt?: string;
   /** Token pack discount % from the plan. */
   tokenPackDiscountPercent?: number;
-  /** VC token pack discount % from the plan. */
-  vcTokenPackDiscountPercent?: number;
 }
 
 // ── Billing Cycle Toggle ────────────────────────────────────────
 
-export type BillingCycle = 'monthly' | 'annual';
+export type BillingCycle = 'monthly' | 'half_yearly' | 'annual';
 
 // ── Plan Card ───────────────────────────────────────────────────
 
@@ -84,7 +82,7 @@ export interface PlanCardData {
   maxCharsPerGen: number;
   /** Approximate audio minutes per month on the cheapest engine (VECTOR). */
   approxMinutesMin: number;
-  /** Approximate audio minutes per month on the most expensive engine (PRIME_V2). */
+  /** Approximate audio minutes per month on the most expensive engine (NOVA). */
   approxMinutesMax: number;
   /** First billing cycle price in INR. */
   firstCycleInr: number;
@@ -92,12 +90,18 @@ export interface PlanCardData {
   recurringInr: number;
   /** Annual price per month in INR (0 if no annual). */
   annualInrPerMonth: number;
+  /** Half-yearly price per month in INR (0 if no half-yearly). */
+  halfYearlyInrPerMonth: number;
   /** Engines available on this plan. */
   allowedEngines: readonly string[];
   /** Token pack discount percent. */
   tokenPackDiscount: number;
   /** Whether this plan has early-access features. */
   earlyAccess: boolean;
+  /** Whether this plan has priority generation queue. */
+  queueLimit: number;
+  /** Maximum batch size for bulk generation. */
+  batchLimit: number;
   /** Whether this is the user's current plan. */
   isCurrent?: boolean;
   /** Whether this is the recommended/featured plan. */
@@ -117,8 +121,6 @@ export interface PackCardData {
   priceInr: number;
   /** Cost per unit in INR (for transparency). */
   costPerUnit?: number;
-  /** Discount/benefit percentage. */
-  benefitPercent?: number;
   /** Badge text (e.g., "Best Value", "Heavy Users"). */
   badge?: string;
   /** Unit label: "VF" or "Minutes". */

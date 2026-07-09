@@ -65,11 +65,18 @@ export interface WalletConversionInput {
   metadata?: Record<string, unknown>;
 }
 
+const BUCKET_COL: Record<WalletBucket, string> = {
+  paidVF: 'paid_vf_balance',
+  freeVF: 'vff_balance',
+  vcPaid: 'vc_paid_balance',
+  vcSpendable: 'vc_free_balance',
+};
+
 // ── Wallet Operations ────────────────────────────────────────────────
 
 /**
  * Credit a wallet bucket.
- * Uses `json_set` to atomically add `amount` to the specified bucket.
+ * Uses the strictly typed wallets table with 4 buckets.
  * Wrapped in a transaction with rollback on failure.
  */
 export async function walletCredit(
@@ -83,10 +90,11 @@ export async function walletCredit(
     throw new Error(`Credit amount must be positive (got ${amount}).`);
   }
 
+  const colName = BUCKET_COL[bucket];
+
   try {
     await db.execute("BEGIN IMMEDIATE");
 
-    // Check idempotency
     if (idempotencyKey) {
       const existing = await db.execute({
         sql: "SELECT transaction_id FROM billing_wallet_transactions WHERE transaction_id = ? LIMIT 1",
@@ -94,53 +102,41 @@ export async function walletCredit(
       });
       if (existing.rows.length > 0) {
         await db.execute("ROLLBACK");
-        return { ok: true, newBalance: 0 }; // Already processed
+        return { ok: true, newBalance: 0 }; 
       }
     }
 
-    // Atomic credit
     const result = await db.execute({
-      sql: `UPDATE account_entitlements SET
-        payload_json = json_set(
-          COALESCE(payload_json, '{}'),
-          '$.${bucket}',
-          CAST(COALESCE(json_extract(payload_json, '$.${bucket}'), 0) AS REAL) + ?
-        ),
-        updated_at = ?
-      WHERE uid = ?`,
-      args: [amount, now, uid],
+      sql: `INSERT INTO wallets (uid, ${colName}, updated_at, created_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(uid) DO UPDATE SET
+            ${colName} = wallets.${colName} + ?,
+            updated_at = ?`,
+      args: [uid, amount, now, now, amount, now],
     });
 
-    if (result.rowsAffected === 0) {
-      await db.execute("ROLLBACK");
-      throw new Error(`Account entitlements not found for uid: ${uid}`);
-    }
-
-    // Read new balance
     const updated = await db.execute({
-      sql: `SELECT CAST(COALESCE(json_extract(payload_json, '$.${bucket}'), 0) AS REAL) AS balance FROM account_entitlements WHERE uid = ?`,
+      sql: `SELECT ${colName} AS balance FROM wallets WHERE uid = ?`,
       args: [uid],
     });
     const newBalance = Number((updated.rows[0] as { balance?: number })?.balance || 0);
 
-    // Log transaction
     const txId = idempotencyKey || `${reason}_${normalizeOpToken(uid)}_${Date.now()}`;
     await db.execute({
-      sql: `INSERT INTO billing_wallet_transactions (transaction_id, uid, payload_json, created_at)
-      VALUES (?, ?, ?, ?) ON CONFLICT(transaction_id) DO NOTHING`,
+      sql: `INSERT INTO billing_wallet_transactions (transaction_id, uid, type, amount, currency, description, status, metadata, payload_json, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(transaction_id) DO NOTHING`,
       args: [
         txId,
         uid,
-        JSON.stringify({
-          uid,
-          kind: "credit",
-          bucket,
-          amount,
-          reason: reason || "wallet_credit",
-          metadata: { ...input.metadata },
-          createdAt: now,
-        }),
+        "credit",
+        amount,
+        "INR",
+        reason || "wallet_credit",
+        "completed",
+        JSON.stringify(input.metadata || {}),
+        JSON.stringify({ uid, kind: "credit", bucket, amount, reason, metadata: input.metadata, createdAt: now }),
         now,
+        now
       ],
     });
 
@@ -168,26 +164,24 @@ export async function walletDebit(
     throw new Error(`Debit amount must be positive (got ${amount}).`);
   }
 
-  // ── Pack VC expiry enforcement ──
-  // For VC spendable bucket, check if pack VC credits have expired
+  const colName = BUCKET_COL[bucket];
+
   if (bucket === 'vcSpendable') {
     const current = await readAccountEntitlements(db, uid);
     const packVcExpiresAt = asString(current?.packVcExpiresAt);
-    const vcBalance = asPositiveNumber(current?.vcSpendableBalance);
+    const vcRow = await db.execute({
+      sql: `SELECT vc_free_balance FROM wallets WHERE uid = ?`,
+      args: [uid]
+    });
+    const vcBalance = asPositiveNumber(vcRow.rows[0]?.vc_free_balance);
     if (packVcExpiresAt && vcBalance > 0 && now > packVcExpiresAt) {
-      // Expired: zero the balance and throw
       await db.execute({
-        sql: `UPDATE account_entitlements SET
-          payload_json = json_set(
-            json_set(
-              COALESCE(payload_json, '{}'),
-              '$.vcSpendableBalance', 0
-            ),
-            '$.packVcExpiresAt', ''
-          ),
-          updated_at = ?
-        WHERE uid = ?`,
+        sql: `UPDATE wallets SET vc_free_balance = 0, updated_at = ? WHERE uid = ?`,
         args: [now, uid],
+      });
+      await db.execute({
+        sql: `UPDATE account_entitlements SET payload_json = json_set(COALESCE(payload_json, '{}'), '$.packVcExpiresAt', ''), updated_at = ? WHERE uid = ?`,
+        args: [now, uid]
       });
       throw new Error(`Voice clone credits have expired (expired at ${packVcExpiresAt}). Please purchase a new pack.`);
     }
@@ -196,17 +190,11 @@ export async function walletDebit(
   try {
     await db.execute("BEGIN IMMEDIATE");
 
-    // Atomic debit with balance check in the WHERE clause
     const result = await db.execute({
-      sql: `UPDATE account_entitlements SET
-        payload_json = json_set(
-          COALESCE(payload_json, '{}'),
-          '$.${bucket}',
-          CAST(COALESCE(json_extract(payload_json, '$.${bucket}'), 0) AS REAL) - ?
-        ),
+      sql: `UPDATE wallets SET
+        ${colName} = ${colName} - ?,
         updated_at = ?
-      WHERE uid = ?
-        AND CAST(COALESCE(json_extract(payload_json, '$.${bucket}'), 0) AS REAL) >= ?`,
+      WHERE uid = ? AND ${colName} >= ?`,
       args: [amount, now, uid, amount],
     });
 
@@ -215,30 +203,27 @@ export async function walletDebit(
       throw new Error(`Insufficient ${bucket} balance for uid: ${uid} (need ${amount}).`);
     }
 
-    // Read new balance
     const updated = await db.execute({
-      sql: `SELECT CAST(COALESCE(json_extract(payload_json, '$.${bucket}'), 0) AS REAL) AS balance FROM account_entitlements WHERE uid = ?`,
+      sql: `SELECT ${colName} AS balance FROM wallets WHERE uid = ?`,
       args: [uid],
     });
     const newBalance = Number((updated.rows[0] as { balance?: number })?.balance || 0);
 
-    // Log transaction
     await db.execute({
-      sql: `INSERT INTO billing_wallet_transactions (transaction_id, uid, payload_json, created_at)
-      VALUES (?, ?, ?, ?) ON CONFLICT(transaction_id) DO NOTHING`,
+      sql: `INSERT INTO billing_wallet_transactions (transaction_id, uid, type, amount, currency, description, status, metadata, payload_json, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(transaction_id) DO NOTHING`,
       args: [
         `debit_${normalizeOpToken(uid)}_${Date.now()}`,
         uid,
-        JSON.stringify({
-          uid,
-          kind: "debit",
-          bucket,
-          amount,
-          reason: reason || "wallet_debit",
-          metadata: { ...input.metadata },
-          createdAt: now,
-        }),
+        "debit",
+        amount,
+        "INR",
+        reason || "wallet_debit",
+        "completed",
+        JSON.stringify(input.metadata || {}),
+        JSON.stringify({ uid, kind: "debit", bucket, amount, reason, metadata: input.metadata, createdAt: now }),
         now,
+        now
       ],
     });
 
@@ -265,25 +250,18 @@ export async function walletConvert(
     throw new Error(`Conversion amounts must be positive (from: ${fromAmount}, to: ${toAmount}).`);
   }
 
+  const fromCol = BUCKET_COL[fromBucket];
+  const toCol = BUCKET_COL[toBucket];
+
   try {
     await db.execute("BEGIN IMMEDIATE");
 
-    // Debit from source with balance check
     const debitResult = await db.execute({
-      sql: `UPDATE account_entitlements SET
-        payload_json = json_set(
-          json_set(
-            COALESCE(payload_json, '{}'),
-            '$.${fromBucket}',
-            CAST(COALESCE(json_extract(payload_json, '$.${fromBucket}'), 0) AS REAL) - ?
-          ),
-          '$.${toBucket}',
-          CAST(COALESCE(json_extract(payload_json, '$.${toBucket}'), 0) AS REAL) + ?
-        ),
+      sql: `UPDATE wallets SET
+        ${fromCol} = ${fromCol} - ?,
         updated_at = ?
-      WHERE uid = ?
-        AND CAST(COALESCE(json_extract(payload_json, '$.${fromBucket}'), 0) AS REAL) >= ?`,
-      args: [fromAmount, toAmount, now, uid, fromAmount],
+      WHERE uid = ? AND ${fromCol} >= ?`,
+      args: [fromAmount, now, uid, fromAmount],
     });
 
     if (debitResult.rowsAffected === 0) {
@@ -291,22 +269,25 @@ export async function walletConvert(
       throw new Error(`Insufficient ${fromBucket} balance for conversion (need ${fromAmount}).`);
     }
 
-    // Read new balances
+    await db.execute({
+      sql: `UPDATE wallets SET
+        ${toCol} = ${toCol} + ?,
+        updated_at = ?
+      WHERE uid = ?`,
+      args: [toAmount, now, uid],
+    });
+
     const updated = await db.execute({
-      sql: `SELECT
-        CAST(COALESCE(json_extract(payload_json, '$.${fromBucket}'), 0) AS REAL) AS fromBalance,
-        CAST(COALESCE(json_extract(payload_json, '$.${toBucket}'), 0) AS REAL) AS toBalance
-      FROM account_entitlements WHERE uid = ?`,
+      sql: `SELECT ${fromCol} AS fromBalance, ${toCol} AS toBalance FROM wallets WHERE uid = ?`,
       args: [uid],
     });
     const row = updated.rows[0] as { fromBalance?: number; toBalance?: number } | undefined;
     const fromNewBalance = Number(row?.fromBalance || 0);
     const toNewBalance = Number(row?.toBalance || 0);
 
-    // Log conversion transaction
     await db.execute({
-      sql: `INSERT INTO billing_wallet_transactions (transaction_id, uid, payload_json, created_at)
-      VALUES (?, ?, ?, ?) ON CONFLICT(transaction_id) DO NOTHING`,
+      sql: `INSERT INTO billing_wallet_transactions (transaction_id, uid, type, amount, currency, description, status, metadata, payload_json, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(transaction_id) DO NOTHING`,
       args: [
         `convert_${normalizeOpToken(uid)}_${Date.now()}`,
         uid,

@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { Crown, Zap } from "lucide-react";
 import { ActiveTtsEngineKey, GenerationSettings } from "@/types";
 import { normalizeActiveEngine } from "@/shared/utils/engine";
@@ -35,7 +35,7 @@ const ENGINE_STYLE: Record<
     ring: "ring-indigo-200/70",
     Icon: Crown,
   },
-  PRIME_V2: {
+  NOVA: {
     gradient: "from-violet-500 via-purple-500 to-pink-500",
     glow: "shadow-[0_0_18px_rgba(168,85,247,0.45)]",
     ring: "ring-purple-200/70",

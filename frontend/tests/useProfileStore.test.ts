@@ -295,12 +295,12 @@ describe("useProfileStore — refreshEntitlements", () => {
   });
 
   it("keeps current stats when backend fails", async () => {
-    useProfileStore.getState().updateStats({ planName: "Scale" });
+    useProfileStore.getState().updateStats({ planName: "Creator Pro" });
     mockFetchAccountEntitlements.mockRejectedValue(new Error("fail"));
 
     await useProfileStore.getState().refreshEntitlements("uid-123");
 
-    expect(useProfileStore.getState().stats.planName).toBe("Scale");
+    expect(useProfileStore.getState().stats.planName).toBe("Creator Pro");
   });
 });
 

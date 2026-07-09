@@ -80,7 +80,7 @@ describe("account_entitlements table", () => {
     });
 
     it("should create entitlement for different plans", async () => {
-      const plans = ["free", "starter", "pro", "enterprise"];
+      const plans = ["free", "starter", "pro", "business"];
       for (const plan of plans) {
         await createTestUser(ctx.db, {
           uid: `e-plan-${plan}`,
@@ -106,7 +106,7 @@ describe("account_entitlements table", () => {
       await createTestUser(ctx.db, { uid: "e-sel", email: "esel@test.com" });
       await ctx.db.insert(schema.accountEntitlements).values({
         uid: "e-sel",
-        plan: "enterprise",
+        plan: "business",
         updatedAt: "2026-06-14T00:00:00.000Z",
       });
 
@@ -116,7 +116,7 @@ describe("account_entitlements table", () => {
         .where(eq(schema.accountEntitlements.uid, "e-sel"));
 
       expect(rows).toHaveLength(1);
-      expect(rows[0].plan).toBe("enterprise");
+      expect(rows[0].plan).toBe("business");
     });
 
     it("should return empty for non-existent uid", async () => {
@@ -437,7 +437,7 @@ describe("account_entitlements table", () => {
       await createTestUser(ctx.db, { uid: "e-down", email: "edown@test.com" });
       await ctx.db.insert(schema.accountEntitlements).values({
         uid: "e-down",
-        plan: "enterprise",
+        plan: "business",
         monthlyVfLimit: 50000,
         ttsRpm: 120,
         updatedAt: "2026-06-14T00:00:00.000Z",

@@ -1,4 +1,4 @@
-﻿export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'PRIME_V2';
+﻿export type TtsEngineKey = 'VECTOR' | 'PRIME' | 'NOVA';
 export type ActiveTtsEngineKey = TtsEngineKey;
 
 export interface VoiceOption {
@@ -265,7 +265,7 @@ export interface UserWalletStats {
 export interface UserStats {
   generationsUsed: number;
   isPremium: boolean;
-  planName: 'Free' | 'Launcher' | 'Starter' | 'Creator' | 'Pro' | 'Scale' | 'Plus' | 'Enterprise';
+  planName: 'Free' | 'Starter' | 'Creator' | 'Pro' | 'Creator Pro' | 'Business';
   lastResetDate?: string | undefined;
   billingCountry?: string | undefined;
   vfUsage: VfUsageStats;
@@ -274,7 +274,6 @@ export interface UserStats {
     maxCharsPerGeneration: number;
     allowedEngines: ActiveTtsEngineKey[];
     tokenPackDiscountPercent?: number | undefined;
-    vcTokenPackDiscountPercent?: number | undefined;
   };
   features?: {
     earlyAccess: boolean;

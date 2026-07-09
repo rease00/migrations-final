@@ -1,5 +1,5 @@
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/ui/cn";
 import { spring } from "@/ui/motion";
 import {
@@ -91,6 +91,7 @@ export function GenerationDock({
   isExpanded,
   onToggleExpand,
 }: GenerationDockProps) {
+  const shouldReduceMotion = useReducedMotion() ?? false;
   const audioRef = useRef<HTMLAudioElement>(null);
   const [localCurrentTime, setLocalCurrentTime] = useState(0);
   const [localDuration, setLocalDuration] = useState(0);
@@ -138,7 +139,7 @@ export function GenerationDock({
             "bg-rose-500/10 text-rose-400 border-rose-500/25 hover:bg-rose-500/18"
           )}
         >
-          <Loader2 className="h-3.5 w-3.5 text-rose-400 animate-spin" />
+          <Loader2 className="h-3.5 w-3.5 text-rose-400 animate-spin" aria-hidden="true" />
           <span>Gen</span>
         </button>
       );
@@ -157,7 +158,7 @@ export function GenerationDock({
             : "bg-[color:var(--vf-accent-primary-soft)] text-[color:var(--vf-accent-primary)] border-[color:var(--vf-accent-primary)]/30 hover:bg-[color:var(--vf-accent-primary-soft)]/70"
         )}
       >
-        <Sparkles className={cn("h-3.5 w-3.5", disabled ? "text-[color:var(--vf-text-muted)]/40" : "text-[color:var(--vf-accent-primary)]")} />
+        <Sparkles className={cn("h-3.5 w-3.5", disabled ? "text-[color:var(--vf-text-muted)]/40" : "text-[color:var(--vf-accent-primary)]")} aria-hidden="true" />
         <span>Gen</span>
       </button>
     );
@@ -197,9 +198,9 @@ export function GenerationDock({
               title={status === "playing" ? "Pause" : "Play"}
             >
               {status === "playing" ? (
-                <Pause className="h-3 w-3 fill-white text-white" />
+                <Pause className="h-3 w-3 fill-white text-white" aria-hidden="true" />
               ) : (
-                <Play className="ml-0.5 h-3 w-3 fill-white text-white" />
+                <Play className="ml-0.5 h-3 w-3 fill-white text-white" aria-hidden="true" />
               )}
             </button>
           )}
@@ -226,6 +227,7 @@ export function GenerationDock({
             {/* Background track fill */}
             <div className="absolute inset-y-0.5 left-0.5 right-0.5 rounded-full overflow-hidden bg-black/10 pointer-events-none">
               <motion.div
+                key="dock-progress-fill"
                 className={cn(
                   "h-full rounded-full",
                   status === "generating"
@@ -238,7 +240,7 @@ export function GenerationDock({
                 animate={{
                   width: `${status === "generating" ? Math.max(progress, 5) : hasAudio && duration > 0 ? (currentTime / duration) * 100 : 0}%`
                 }}
-                transition={spring.layout}
+                transition={shouldReduceMotion ? { duration: 0 } : spring.layout}
               />
             </div>
 
@@ -249,7 +251,7 @@ export function GenerationDock({
                 animate={{
                   left: `${status === "generating" ? Math.max(progress, 5) : duration > 0 ? (currentTime / duration) * 100 : 0}%`
                 }}
-                transition={spring.layout}
+                transition={shouldReduceMotion ? { duration: 0 } : spring.layout}
               />
             )}
           </div>
@@ -282,7 +284,7 @@ export function GenerationDock({
                   : "border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface-soft)]/30 text-[color:var(--vf-text-muted)] hover:text-[color:var(--vf-text)] hover:bg-[color:var(--vf-surface)]/40"
               )}
             >
-              <ListMusic className="h-3.5 w-3.5 shrink-0" />
+              <ListMusic className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </button>
 
             {/* Symmetrical Expand/Collapse detailed visual audio player toggle */}
@@ -299,9 +301,9 @@ export function GenerationDock({
                 )}
               >
                 {isExpanded ? (
-                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-current" />
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-current" aria-hidden="true" />
                 ) : (
-                  <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[color:var(--vf-text-muted)]" />
+                  <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[color:var(--vf-text-muted)]" aria-hidden="true" />
                 )}
               </button>
             )}

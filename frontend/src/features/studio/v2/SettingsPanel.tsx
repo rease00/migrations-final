@@ -33,14 +33,14 @@ export function SettingsPanel({
     <div className="flex h-full flex-col gap-6 p-4">
       <div>
         <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--vf-color-text-muted)] flex items-center gap-1.5 mb-4">
-          <Cpu className="h-4 w-4 text-[var(--aurora-2)]" />
+          <Cpu className="h-4 w-4 text-[var(--aurora-2)]" aria-hidden="true" />
           Voice Synthesis Engine
         </h3>
         <Select
           value={engine}
           onValueChange={(val) => onEngineChange(val as TtsEngineKey)}
           options={[
-            { value: "PRIME_V2", label: "V-Flow AI Prime v3 (Next-Gen)" },
+            { value: "NOVA", label: "V-Flow AI Prime v3 (Next-Gen)" },
             { value: "PRIME", label: "V-Flow AI Prime v2 (HQ)" },
             { value: "VECTOR", label: "V-Flow AI Vector (Fast)" },
           ]}
@@ -51,7 +51,7 @@ export function SettingsPanel({
 
       <div className="flex-1 space-y-6">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--vf-color-text-muted)] flex items-center gap-1.5">
-          <Sliders className="h-4 w-4 text-[var(--aurora-2)]" />
+          <Sliders className="h-4 w-4 text-[var(--aurora-2)]" aria-hidden="true" />
           Acoustic Parameters
         </h3>
 

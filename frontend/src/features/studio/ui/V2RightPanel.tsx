@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
   X,
   Mic2,
@@ -124,6 +124,7 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
   setV2DockStatus,
   activateTtsEngine,
 }) => {
+  const shouldReduceMotion = useReducedMotion() ?? false;
   const { isPhone } = useWorkspaceViewport();
 
   useEffect(() => {
@@ -296,10 +297,10 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
               {v2RightPanelOpen && (
                 <motion.div
                   key={`v2-drawer-${v2RightActiveTab}`}
-                  initial={{ width: 0, opacity: 0 }}
+                  initial={shouldReduceMotion ? { width: 340, opacity: 1 } : { width: 0, opacity: 0 }}
                   animate={{ width: 340, opacity: 1 }}
-                  exit={{ width: 0, opacity: 0 }}
-                  transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+                  exit={shouldReduceMotion ? { width: 340, opacity: 1 } : { width: 0, opacity: 0 }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.3 }}
                   className="overflow-hidden pointer-events-auto"
                   style={{ transformOrigin: "right center" }}
                 >
@@ -352,7 +353,7 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
                       <motion.div
                         layoutId="activeRailBorder"
                         className="absolute right-0 w-1 h-4 bg-[color:var(--vf-accent-primary)] rounded-l-lg shadow-[0_0_10px_var(--vf-accent-primary-glow)]"
-                        transition={{
+                        transition={shouldReduceMotion ? { duration: 0 } : {
                           type: "spring",
                           stiffness: 320,
                           damping: 25,
@@ -391,18 +392,18 @@ export const V2RightPanel: React.FC<V2RightPanelProps> = ({
             {v2RightPanelOpen && (
               <div className="fixed inset-0 z-[60] flex items-center justify-center pointer-events-none p-3">
                 <motion.div
-                  initial={{ opacity: 0 }}
+                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
                   onClick={() => setV2RightPanelOpen(false)}
                   className="fixed inset-0 bg-black/40 z-30 pointer-events-auto cursor-pointer"
                 />
                 <motion.div
                   key={`mainapp-v2-popup-${v2RightActiveTab}`}
-                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                  initial={shouldReduceMotion ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96, y: 12 }}
-                  transition={{ type: "spring", damping: 26, stiffness: 240 }}
+                  exit={shouldReduceMotion ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", damping: 26, stiffness: 240 }}
                   className="relative w-full max-h-[68dvh] h-auto sm:max-h-[72dvh] md:max-h-[76dvh] md:max-w-[420px] lg:max-w-[480px] xl:max-w-[520px] rounded-2xl border border-[color:var(--vf-border)]/40 bg-[color:var(--vf-surface)]/95 shadow-[0_24px_64px_rgba(0,0,0,0.55)] z-40 flex flex-col overflow-hidden text-[color:var(--vf-text)] pointer-events-auto"
                 >
                   <div className="flex items-center justify-between px-3 pt-2.5 pb-2 shrink-0 border-b border-[color:var(--vf-border)]/40 relative">

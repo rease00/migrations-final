@@ -1,6 +1,6 @@
 
 import { useLocation } from "react-router";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Wand2, X, Download, Pause, Play, AlertTriangle } from "lucide-react";
 import { cn } from "@/ui/cn";
 import { GlassPanel } from "@/ui/GlassPanel";
@@ -21,6 +21,7 @@ function fmt(pct: number) {
 }
 
 export function GenerationIndicator() {
+  const shouldReduceMotion = useReducedMotion();
   const location = useLocation();
   const pathname = location.pathname;
   const storeVisible = useStudioStore(selectIndicatorVisible);
@@ -57,10 +58,10 @@ export function GenerationIndicator() {
       {visible && (
         <motion.div
           key="gen-indicator"
-          initial={{ y: -56, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -56, opacity: 0 }}
-          transition={{ type: "spring", stiffness: 380, damping: 36 }}
+          initial={shouldReduceMotion ? { opacity: 0 } : { y: -56, opacity: 0 }}
+          animate={shouldReduceMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
+          exit={shouldReduceMotion ? { opacity: 0 } : { y: -56, opacity: 0 }}
+          transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 36 }}
           className="fixed left-0 right-0 top-0 z-[9989] px-2 pt-2 sm:px-4 sm:pt-3"
         >
           <GlassPanel
@@ -78,9 +79,9 @@ export function GenerationIndicator() {
               )}
             >
               {status === "error" ? (
-                <AlertTriangle className="h-3.5 w-3.5 text-red-400" />
+                <AlertTriangle className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
               ) : (
-                <Wand2 className="h-3.5 w-3.5 text-white" />
+                <Wand2 className="h-3.5 w-3.5 text-white" aria-hidden="true" />
               )}
             </div>
 
@@ -115,7 +116,7 @@ export function GenerationIndicator() {
                 <motion.div
                   className="absolute inset-y-0 left-0 rounded-full bg-[var(--aurora-1)]"
                   style={{ width: `${progress}%` }}
-                  transition={{ duration: 0.3 }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.3 }}
                 />
               </div>
             )}
@@ -131,9 +132,9 @@ export function GenerationIndicator() {
                 )}
               >
                 {status === "playing" ? (
-                  <Pause className="h-3.5 w-3.5" />
+                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
-                  <Play className="h-3.5 w-3.5" />
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
               </button>
             )}
@@ -145,7 +146,7 @@ export function GenerationIndicator() {
                 aria-label="Download audio"
                 className="shrink-0 rounded-md p-1 text-[var(--vf-color-text-muted)] hover:text-[var(--vf-color-text-primary)] transition-colors"
               >
-                <Download className="h-4 w-4" />
+                <Download className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
 
@@ -164,7 +165,7 @@ export function GenerationIndicator() {
               aria-label="Dismiss"
               className="shrink-0 rounded-md p-1 text-[var(--vf-color-text-muted)] hover:text-[var(--vf-color-text-primary)] transition-colors"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </GlassPanel>
         </motion.div>

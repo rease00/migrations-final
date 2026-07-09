@@ -5,12 +5,13 @@ import { getPlanConfig } from '@/shared/plans';
 
 export const PRIME_ACCESS_LOCK_MESSAGE = 'Prime is available on paid subscriptions or with paid token balance.';
 
-export const normalizePlanToken = (planName: unknown): 'free' | 'starter' | 'creator' | 'pro' | 'scale' => {
+export const normalizePlanToken = (planName: unknown): 'free' | 'starter' | 'creator' | 'pro' | 'creator_pro' | 'business' => {
   const token = String(planName || '').trim().toLowerCase();
   if (token === 'starter') return 'starter';
   if (token === 'creator') return 'creator';
   if (token === 'pro') return 'pro';
-  if (token === 'scale' || token === 'plus' || token === 'pro_plus' || token === 'pro-plus') return 'scale';
+  if (token === 'creator_pro' || token === 'scale' || token === 'plus' || token === 'pro_plus' || token === 'pro-plus') return 'creator_pro';
+  if (token === 'business' || token === 'enterprise') return 'business';
   return 'free';
 };
 
@@ -25,7 +26,8 @@ export const resolveTokenPackDiscountPercent = (
   if (planToken === 'starter') return 5;
   if (planToken === 'creator') return 5;
   if (planToken === 'pro') return 10;
-  if (planToken === 'scale') return 15;
+  if (planToken === 'creator_pro') return 10;
+  if (planToken === 'business') return 15;
   return 0;
 };
 
@@ -82,7 +84,7 @@ export const normalizeEngineToken = (
   fallback: ManagedTtsEngine = 'PRIME'
 ): ManagedTtsEngine => {
   const token = resolveEngineToken(value);
-  if (token === 'VECTOR' || token === 'PRIME' || token === 'PRIME_V2') return token;
+  if (token === 'VECTOR' || token === 'PRIME' || token === 'NOVA') return token;
   return fallback;
 };
 
@@ -91,7 +93,7 @@ export const normalizeAllowedEngines = (value: unknown): ManagedTtsEngine[] => {
   const out = new Set<ManagedTtsEngine>();
   value.forEach((item) => {
     const normalized = resolveEngineToken(item);
-    if (normalized === 'VECTOR' || normalized === 'PRIME' || normalized === 'PRIME_V2') {
+    if (normalized === 'VECTOR' || normalized === 'PRIME' || normalized === 'NOVA') {
       out.add(normalized);
     }
   });
@@ -115,13 +117,13 @@ export const resolvePrimeAllowedEngines = (input: {
   planKey?: string;
 }): ManagedTtsEngine[] => {
   // When a specific plan key is provided, use the plan's exact allowed engines.
-  // This prevents Starter from getting PRIME_V2 (which it shouldn't have).
+  // This prevents Starter from getting NOVA (which it shouldn't have).
   if (input.planKey) {
     const planConfig = getPlanConfig(input.planKey);
     return [...planConfig.allowedEngines] as ManagedTtsEngine[];
   }
   // Fallback: legacy behavior for callers that don't pass planKey yet.
-  return isPrimeAccessUnlocked(input) ? ['VECTOR', 'PRIME', 'PRIME_V2'] : ['VECTOR'];
+  return isPrimeAccessUnlocked(input) ? ['VECTOR', 'PRIME', 'NOVA'] : ['VECTOR'];
 };
 
 export interface EngineSelectorCopy {
@@ -136,7 +138,7 @@ export const getEngineSelectorCopy = (engine: ManagedTtsEngine): EngineSelectorC
       ? 'Balanced quality with reliable performance.'
       : engine === 'PRIME'
         ? 'Premium synthesis for natural, polished output.'
-        : engine === 'PRIME_V2'
+        : engine === 'NOVA'
           ? 'Next-gen premium synthesis.'
           : 'Voice engine',
   } as EngineSelectorCopy);

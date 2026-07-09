@@ -1,6 +1,6 @@
 
 import { useCallback, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Card } from "@/ui/Card";
 import { cn } from "@/ui/cn";
 import { fadeIn } from "@/ui/motion";
@@ -30,6 +30,7 @@ export function EditorPane({
   onEditorModeChange,
   disabled = false,
 }: EditorPaneProps) {
+  const shouldReduceMotion = useReducedMotion() ?? false;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isFocused, setIsFocused] = useState(false);
   const [proofreading, setProofreading] = useState(false);
@@ -109,7 +110,7 @@ export function EditorPane({
                 : "text-[var(--vf-color-text-muted)] hover:text-white",
             )}
           >
-            <AlignLeft className="h-3.5 w-3.5" />
+            <AlignLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Script Editor
           </button>
           <button
@@ -122,7 +123,7 @@ export function EditorPane({
                 : "text-[var(--vf-color-text-muted)] hover:text-white",
             )}
           >
-            <Columns className="h-3.5 w-3.5" />
+            <Columns className="h-3.5 w-3.5" aria-hidden="true" />
             Visual Blocks
           </button>
         </div>
@@ -135,7 +136,7 @@ export function EditorPane({
             onClick={handleInsertPause}
             className="h-8.5 rounded-lg px-2.5 bg-white/5 hover:bg-white/10 text-xs font-semibold text-[var(--vf-color-text-muted)] hover:text-white transition-all flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Clock className="h-3.5 w-3.5 text-[var(--aurora-2)]" />
+            <Clock className="h-3.5 w-3.5 text-[var(--aurora-2)]" aria-hidden="true" />
             Insert Pause
           </button>
 
@@ -145,7 +146,7 @@ export function EditorPane({
             onClick={handleProofread}
             className="h-8.5 rounded-lg px-2.5 bg-white/5 hover:bg-white/10 text-xs font-semibold text-[var(--vf-color-text-muted)] hover:text-white transition-all flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Sparkles className={`h-3.5 w-3.5 text-[var(--aurora-2)] ${proofreading ? "animate-spin" : ""}`} />
+            <Sparkles className={`h-3.5 w-3.5 text-[var(--aurora-2)] ${proofreading ? "animate-spin" : ""}`} aria-hidden="true" />
             {proofreading ? "Proofreading…" : "AI Proofread"}
           </button>
 
@@ -220,6 +221,7 @@ export function EditorPane({
           {isFocused && (
             <motion.div
               {...fadeIn}
+              transition={shouldReduceMotion ? { duration: 0 } : fadeIn.transition}
               className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-[var(--aurora-2)]/20 shadow-[inset_0_0_12px_rgba(56,232,208,0.03)]"
             />
           )}

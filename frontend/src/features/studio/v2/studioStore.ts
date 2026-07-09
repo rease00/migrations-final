@@ -13,6 +13,7 @@
  */
 
 import { create } from "zustand";
+import { devtools } from "zustand/middleware";
 
 export type GenerationStatus =
   | "idle"
@@ -63,7 +64,9 @@ const INITIAL_STATE: StudioState = {
   job: null,
 };
 
-export const useStudioStore = create<StudioStore>((set) => ({
+export const useStudioStore = create<StudioStore>()(
+  devtools(
+    (set) => ({
   ...INITIAL_STATE,
 
   startGeneration: (job) =>
@@ -83,7 +86,10 @@ export const useStudioStore = create<StudioStore>((set) => ({
   setStatus: (status) => set({ status }),
 
   reset: () => set(INITIAL_STATE),
-}));
+    }),
+    { name: 'StudioStore' },
+  ),
+);
 
 /* ── convenience selectors ───────────────────── */
 

@@ -321,7 +321,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       {/* LED Status and Engine Icon */}
                       <div className="flex flex-col items-center gap-1.5 mt-0.5 shrink-0">
                         <span className={`engine-led-status ${ledClass}`} />
-                        {engineKey === 'PRIME_V2' && <Sparkles size={15} className={isActive ? 'text-fuchsia-400' : 'text-slate-400'} />}
+                        {engineKey === 'NOVA' && <Sparkles size={15} className={isActive ? 'text-fuchsia-400' : 'text-slate-400'} />}
                         {engineKey === 'PRIME' && <Sparkles size={15} className={isActive ? 'text-indigo-400' : 'text-slate-400'} />}
                         {engineKey === 'VECTOR' && <Zap size={15} className={isActive ? 'text-amber-400' : 'text-slate-400'} />}
                       </div>

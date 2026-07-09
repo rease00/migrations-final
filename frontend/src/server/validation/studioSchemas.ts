@@ -23,7 +23,7 @@ const SafeString = z.string().trim();
 // Engine & Voice helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const StudioEngine = z.enum(['VECTOR', 'PRIME', 'PRIME_V2']);
+export const StudioEngine = z.enum(['VECTOR', 'PRIME', 'NOVA']);
 export type StudioEngine = z.infer<typeof StudioEngine>;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -52,7 +52,7 @@ export type UpdateStudioSession = z.infer<typeof updateStudioSessionSchema>;
 /** POST /api/v2/studio/generations */
 export const studioGenerationSchema = z.object({
   sessionId: z.string().min(1),
-  text: z.string().min(1).max(10000),
+  text: z.string().min(1).max(35000),
   voiceId: z.string().min(1),
   engine: StudioEngine.default('PRIME'),
   speed: z.coerce.number().min(0.25).max(4.0).default(1),
@@ -65,7 +65,7 @@ export type StudioGeneration = z.infer<typeof studioGenerationSchema>;
  */
 export const studioSynthesizeSchema = z.object({
   mode: z.enum(['draft', 'standard', 'premium']).optional(),
-  text: NonEmptyString.max(50_000),
+  text: NonEmptyString.max(35000),
   requestId: SafeString.max(100).optional(),
   language: SafeString.max(10).default('en-US'),
   voice: SafeString.max(100).default('Kore'),

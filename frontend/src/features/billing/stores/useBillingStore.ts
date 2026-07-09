@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
 import type { TokenPackKey } from '@services/accountService';
 
 export interface BillingState {
@@ -17,7 +18,9 @@ export interface BillingState {
   setIsClearingHistory: (isClearing: boolean | ((prev: boolean) => boolean)) => void;
 }
 
-export const useBillingStore = create<BillingState>((set) => ({
+export const useBillingStore = create<BillingState>()(
+  devtools(
+    (set) => ({
   couponCode: '',
   isRedeemingCoupon: false,
   isBuyingTokenPack: false,
@@ -31,4 +34,7 @@ export const useBillingStore = create<BillingState>((set) => ({
   setSelectedTokenPack: (pack) => set((state) => ({ selectedTokenPack: typeof pack === 'function' ? pack(state.selectedTokenPack) : pack })),
   setIsRefreshingHistory: (isRefreshing) => set((state) => ({ isRefreshingHistory: typeof isRefreshing === 'function' ? isRefreshing(state.isRefreshingHistory) : isRefreshing })),
   setIsClearingHistory: (isClearing) => set((state) => ({ isClearingHistory: typeof isClearing === 'function' ? isClearing(state.isClearingHistory) : isClearing })),
-}));
+    }),
+    { name: 'BillingStore' },
+  ),
+);

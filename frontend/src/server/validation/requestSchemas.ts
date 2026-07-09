@@ -45,11 +45,11 @@ export const BooleanLike = z
 /** Resolves to `free` for unknown plan keys (matches `normalizePlanKey` behavior). */
 export const PlanKeyEnum = z.enum([
   "free",
-  // "launcher" — removed, no longer offered
   "starter",
   "creator",
   "pro",
-  "scale",
+  "creator_pro",
+  "business",
 ]);
 
 /** UID validator: matches the existing USER_ID_PATTERN (4-24 chars, lowercase alphanumeric + underscore). */
@@ -187,7 +187,7 @@ export const TtsJobCreateSchema = z.object({
       stability: z.coerce.number().min(0).max(1).optional(),
     })
     .optional(),
-  engine: z.enum(["VECTOR", "PRIME", "PRIME_V2"]).optional(),
+  engine: z.enum(["VECTOR", "PRIME", "NOVA"]).optional(),
   outputFormat: z.enum(["wav"]).default("wav"),
 });
 export type TtsJobCreate = z.infer<typeof TtsJobCreateSchema>;
@@ -336,6 +336,57 @@ export const AdminAuditQuerySchema = z.object({
 });
 export type AdminAuditQuery = z.infer<typeof AdminAuditQuerySchema>;
 
+/** POST /v2/admin/support/conversations/:id/reply */
+export const AdminSupportReplySchema = z
+  .object({
+    text: NonEmptyString.max(50_000, "Reply text is required and must be under 50K chars."),
+  })
+  .strict();
+export type AdminSupportReply = z.infer<typeof AdminSupportReplySchema>;
+
+/** PATCH /v2/admin/support/ai-policy */
+export const AdminSupportAiPolicySchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    instruction: SafeString.max(10_000).default(""),
+  })
+  .strict();
+export type AdminSupportAiPolicy = z.infer<typeof AdminSupportAiPolicySchema>;
+
+/** POST /v2/admin/billing/credit-adjust — wallet credit adjustment */
+export const AdminBillingCreditAdjustSchema = z
+  .object({
+    uid: NonEmptyString.max(24, "Target user UID is required."),
+    wallet: z.enum(["paidVf", "vff", "vcPaid", "vcFree"]),
+    amount: z.coerce.number().finite().refine((n) => n !== 0, {
+      message: "Amount cannot be zero.",
+    }),
+    reason: SafeString.max(500).optional(),
+  })
+  .strict();
+export type AdminBillingCreditAdjust = z.infer<typeof AdminBillingCreditAdjustSchema>;
+
+/** POST /v2/admin/scheduler/tasks */
+export const AdminSchedulerTaskCreateSchema = z
+  .object({
+    name: NonEmptyString.max(200, "Task name is required."),
+    schedule: SafeString.max(200).default(""),
+    taskType: SafeString.max(100).default("manual"),
+    active: z.boolean().default(true),
+  })
+  .strict();
+export type AdminSchedulerTaskCreate = z.infer<typeof AdminSchedulerTaskCreateSchema>;
+
+/** POST /v2/admin/money/budgets */
+export const AdminMoneyBudgetCreateSchema = z
+  .object({
+    name: NonEmptyString.max(200, "Budget name is required."),
+    allocated: z.coerce.number().nonnegative().default(0),
+    spent: z.coerce.number().nonnegative().default(0),
+  })
+  .strict();
+export type AdminMoneyBudgetCreate = z.infer<typeof AdminMoneyBudgetCreateSchema>;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Voice clone schemas
 // ─────────────────────────────────────────────────────────────────────────────
@@ -425,6 +476,7 @@ export class RequestValidationError extends Error {
   toResponse(): Response {
     return Response.json(
       {
+        ok: false,
         error: this.message,
         issues: this.issues.map((i) => ({
           path: i.path.join("."),

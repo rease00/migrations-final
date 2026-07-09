@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
 import type { ActiveTtsEngineKey, VoiceOption } from '@/types';
 import type {
   BackendHealthState,
@@ -23,7 +24,9 @@ export interface RuntimeState {
   setIsCheckingBackend: (isChecking: boolean | ((prev: boolean) => boolean)) => void;
 }
 
-export const useRuntimeStore = create<RuntimeState>((set) => ({
+export const useRuntimeStore = create<RuntimeState>()(
+  devtools(
+    (set) => ({
   selectedEngineTelemetry: createInitialSelectedEngineTelemetry(),
   runtimeVoiceCatalogs: EMPTY_RUNTIME_CATALOG,
   backendHealth: null,
@@ -33,4 +36,7 @@ export const useRuntimeStore = create<RuntimeState>((set) => ({
   setRuntimeVoiceCatalogs: (catalogs) => set((state) => ({ runtimeVoiceCatalogs: typeof catalogs === 'function' ? catalogs(state.runtimeVoiceCatalogs) : catalogs })),
   setBackendHealth: (health) => set((state) => ({ backendHealth: typeof health === 'function' ? health(state.backendHealth) : health })),
   setIsCheckingBackend: (isChecking) => set((state) => ({ isCheckingBackend: typeof isChecking === 'function' ? isChecking(state.isCheckingBackend) : isChecking })),
-}));
+    }),
+    { name: 'RuntimeStore' },
+  ),
+);

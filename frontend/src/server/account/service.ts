@@ -808,7 +808,7 @@ export const updateAccountEntitlements = async (
 
 const normalizeByEngineUsage = (
   value: unknown,
-): Record<"VECTOR" | "PRIME" | "PRIME_V2", { chars: number; vf: number }> => {
+): Record<"VECTOR" | "PRIME" | "NOVA", { chars: number; vf: number }> => {
   const source =
     value && typeof value === "object" && !Array.isArray(value)
       ? (value as Record<string, unknown>)
@@ -826,7 +826,7 @@ const normalizeByEngineUsage = (
   return {
     VECTOR: normalizeBucket(source.VECTOR),
     PRIME: normalizeBucket(source.PRIME),
-    PRIME_V2: normalizeBucket(source.PRIME_V2),
+    NOVA: normalizeBucket(source.NOVA),
   };
 };
 
@@ -892,7 +892,7 @@ export const getAccountEntitlements = async (
       billingCountry: asString(entitlementDoc.billingCountry) || null,
     },
     limits: {
-      vfRates: { VECTOR: 1, PRIME: 1, PRIME_V2: 2 },
+      vfRates: { VECTOR: 1, PRIME: 1.5, NOVA: 2 },
       monthlyPlanCaps: kv
         ? Object.fromEntries(
             Object.entries((await getCachedPlanConfigs(kv)).plans).map(([key, cfg]) => [
@@ -913,14 +913,10 @@ export const getAccountEntitlements = async (
       allowedEngines: (Array.isArray(entitlementDoc.allowedEngines) &&
       entitlementDoc.allowedEngines.length > 0
         ? entitlementDoc.allowedEngines
-        : plan.allowedEngines) as Array<"VECTOR" | "PRIME" | "PRIME_V2">,
+        : plan.allowedEngines) as Array<"VECTOR" | "PRIME" | "NOVA">,
       tokenPackDiscountPercent: asPositiveInt(
         entitlementDoc.tokenPackDiscountPercent,
         plan.tokenPackDiscountPercent,
-      ),
-      vcTokenPackDiscountPercent: asPositiveInt(
-        entitlementDoc.vcTokenPackDiscountPercent,
-        plan.vcTokenPackDiscountPercent,
       ),
     },
     features: {
@@ -950,7 +946,7 @@ export const getAccountEntitlements = async (
         PRIME:
           asPositiveNumber(entitlementDoc.paidVfBalance) +
           asPositiveNumber(entitlementDoc.vffBalance),
-        PRIME_V2:
+        NOVA:
           asPositiveNumber(entitlementDoc.paidVfBalance) +
           asPositiveNumber(entitlementDoc.vffBalance),
       },
@@ -960,12 +956,12 @@ export const getAccountEntitlements = async (
 };
 
 const emptyByEngine = (): Record<
-  "VECTOR" | "PRIME" | "PRIME_V2",
+  "VECTOR" | "PRIME" | "NOVA",
   { chars: number; vf: number }
 > => ({
   VECTOR: { chars: 0, vf: 0 },
   PRIME: { chars: 0, vf: 0 },
-  PRIME_V2: { chars: 0, vf: 0 },
+  NOVA: { chars: 0, vf: 0 },
 });
 
 export const listNotifications = async (

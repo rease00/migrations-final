@@ -137,10 +137,10 @@ const addSecurityHeaders = (response: Response): Response => {
           "style-src 'self'",
           "img-src 'self' data: blob:",
           "font-src 'self' data:",
-          "connect-src 'self' wss: https://challenges.cloudflare.com",
+          "connect-src 'self' wss: https://challenges.cloudflare.com https://*.razorpay.com https://*.turso.io https://*.googleapis.com",
           "base-uri 'self'",
           "object-src 'none'",
-          "frame-src 'self' https://challenges.cloudflare.com",
+          "frame-src 'self' https://challenges.cloudflare.com https://*.razorpay.com",
           "frame-ancestors 'none'",
           "form-action 'self'",
         ].join("; "),
@@ -176,6 +176,12 @@ const addSecurityHeaders = (response: Response): Response => {
       "camera=(), display-capture=(), fullscreen=(self), geolocation=(), microphone=(), payment=(), publickey-credentials-get=(), usb=()",
     );
   }
+  if (!headers.has("Cross-Origin-Opener-Policy")) {
+    headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  }
+
+  // ── Remove server fingerprinting ────────────────────────────────
+  headers.delete("Server");
 
   return new Response(response.body, {
     status: response.status,

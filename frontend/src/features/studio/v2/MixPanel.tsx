@@ -80,14 +80,14 @@ export function MixPanel({
     <div className="flex h-full flex-col p-4 gap-6">
       <div className="space-y-4">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--vf-color-text-muted)] flex items-center gap-1.5">
-          <Music className="h-4 w-4 text-[var(--aurora-2)]" />
+          <Music className="h-4 w-4 text-[var(--aurora-2)]" aria-hidden="true" />
           Background Sound Blending
         </h3>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="text-[var(--vf-color-text-muted)] font-medium flex items-center gap-1.5">
-              <Volume2 className="h-4 w-4" />
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
               Soundtrack Volume
             </span>
             <span className="text-[var(--vf-color-text)] font-semibold tabular-nums bg-white/5 px-2 py-0.5 rounded">

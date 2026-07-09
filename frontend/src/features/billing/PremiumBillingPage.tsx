@@ -23,7 +23,6 @@ export function PremiumBillingPage() {
       planName: userCtx.stats.planName || 'Free',
       hasUnlimitedAccess: Boolean(userCtx.hasUnlimitedAccess),
       tokenPackDiscountPercent: limits?.tokenPackDiscountPercent || 0,
-      vcTokenPackDiscountPercent: limits?.vcTokenPackDiscountPercent || 0,
     };
   }, [userCtx?.stats?.wallet, userCtx?.stats?.planName, userCtx?.stats?.limits, userCtx?.hasUnlimitedAccess]);
 

@@ -42,21 +42,21 @@ const NAV_ITEMS: CommandItem[] = [
     id: "studio",
     label: "Studio",
     description: "Open TTS workspace",
-    icon: <Wand2 className="h-4 w-4" />,
+    icon: <Wand2 className="h-4 w-4" aria-hidden="true" />,
     href: "/app/studio",
   },
   {
     id: "voices",
     label: "Voices",
     description: "Browse & preview all voices",
-    icon: <Mic2 className="h-4 w-4" />,
+    icon: <Mic2 className="h-4 w-4" aria-hidden="true" />,
     href: "/app/voices",
   },
   {
     id: "home",
     label: "Home",
     description: "Dashboard overview",
-    icon: <LayoutDashboard className="h-4 w-4" />,
+    icon: <LayoutDashboard className="h-4 w-4" aria-hidden="true" />,
     href: "/app",
   },
 ];
@@ -65,19 +65,19 @@ const ACCOUNT_ITEMS: CommandItem[] = [
   {
     id: "profile",
     label: "Profile",
-    icon: <User className="h-4 w-4" />,
+    icon: <User className="h-4 w-4" aria-hidden="true" />,
     href: "/app/profile",
   },
   {
     id: "settings",
     label: "Settings",
-    icon: <Settings className="h-4 w-4" />,
+    icon: <Settings className="h-4 w-4" aria-hidden="true" />,
     href: "/app/account",
   },
   {
     id: "signout",
     label: "Sign out",
-    icon: <LogOut className="h-4 w-4" />,
+    icon: <LogOut className="h-4 w-4" aria-hidden="true" />,
     href: "/app/login",
     keywords: "logout sign out exit",
   },
@@ -145,7 +145,7 @@ export function CommandPalette() {
               >
                 {/* Search input */}
                 <div className="flex items-center gap-2 border-b border-[color:var(--vf-border)]/40 px-4">
-                  <Search className="h-4 w-4 shrink-0 text-[var(--vf-color-text-muted)]" />
+                  <Search className="h-4 w-4 shrink-0 text-[var(--vf-color-text-muted)]" aria-hidden="true" />
                   <Command.Input
                     placeholder="Search pages, actions…"
                     className={cn(
@@ -163,14 +163,14 @@ export function CommandPalette() {
                   </Command.Empty>
 
                   {/* Navigation */}
-                  <CommandGroup label="Navigation" icon={<Flame className="h-3.5 w-3.5 text-[var(--aurora-1)]" />}>
+                  <CommandGroup label="Navigation" icon={<Flame className="h-3.5 w-3.5 text-[var(--aurora-1)]" aria-hidden="true" />}>
                     {NAV_ITEMS.map((item) => (
                       <PaletteItem key={item.id} item={item} onRun={runItem} />
                     ))}
                   </CommandGroup>
 
                   {/* Account */}
-                  <CommandGroup label="Account" icon={<User className="h-3.5 w-3.5 text-[var(--vf-color-text-muted)]" />}>
+                  <CommandGroup label="Account" icon={<User className="h-3.5 w-3.5 text-[var(--vf-color-text-muted)]" aria-hidden="true" />}>
                     {ACCOUNT_ITEMS.map((item) => (
                       <PaletteItem key={item.id} item={item} onRun={runItem} />
                     ))}

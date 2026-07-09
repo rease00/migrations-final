@@ -62,9 +62,10 @@ export const rebuildStudioQueueMasterAudio = async (
 
   updateStudioQueueStateFn((prev) => prev ? { ...prev, masterStatus: 'building' } : prev);
   const blobs: Blob[] = [];
+  const texts: string[] = [];
   for (const item of completedItems) {
     const blob = await readStudioQueueAudioBlob(item.audioCacheKey || '').catch(() => null);
-    if (blob) blobs.push(blob);
+    if (blob) { blobs.push(blob); texts.push(item.sourceText); }
   }
   if (blobs.length === 0) {
     updateStudioQueueStateFn((prev) => prev ? { ...prev, masterStatus: 'idle' } : prev);
@@ -72,7 +73,7 @@ export const rebuildStudioQueueMasterAudio = async (
   }
 
   const { mergeStudioQueueAudioBlobs, buildStudioQueueBlobUrl } = await import('@services/studioQueueAudioService');
-  const mergedBlob = await mergeStudioQueueAudioBlobs(blobs);
+  const mergedBlob = await mergeStudioQueueAudioBlobs(blobs, texts, 30);
   const nextUrl = buildStudioQueueBlobUrl(mergedBlob);
   if (masterQueueAudioUrlRef.current) {
     studioObjectUrlRegistryRef.current.revoke(masterQueueAudioUrlRef.current);
@@ -110,6 +111,8 @@ export const setStudioQueueModeEnabled = (
         masterOrder: '',
         masterStatus: 'idle',
         queueModeEnabled: enabled,
+        queueMode: 'sequential',
+        batchParallelLimit: 3,
         sourceHash: studioQueueSourceHash,
       };
     }

@@ -52,12 +52,6 @@ export async function deductVfFromBalance(
     const planKey = normalizePlanKey(planName)
     const planCfg = (SUBSCRIPTION_PLANS[planKey] || SUBSCRIPTION_PLANS.free) as any;
 
-    if (planKey === 'free' && engine === 'VECTOR') {
-      const currentPaidVf = asPositiveNumber(entitlements.paidVfBalance)
-      await db.execute('COMMIT');
-      return { success: true, vfCost: 0, remainingVf: currentPaidVf, source: 'free_exception' }
-    }
-
     const monthlyVfLimit = asPositiveInt(entitlements.monthlyVfLimit, planCfg.monthlyVfLimit)
 
     const now = new Date()

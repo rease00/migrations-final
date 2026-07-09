@@ -12,7 +12,7 @@
 
 import type { ManagedTtsEngine } from '@/shared/engines';
 
-export type PlanKey = 'free' | 'starter' | 'creator' | 'pro' | 'scale';
+export type PlanKey = 'free' | 'starter' | 'creator' | 'pro' | 'creator_pro' | 'business';
 export type PlanEngine = ManagedTtsEngine;
 export type PlanStatus = 'free_active' | 'active' | 'admin' | 'paused';
 
@@ -31,6 +31,8 @@ export interface PlanConfig {
   recurringInr: number;
   /** Annual billing price per month in INR (15% off recurring). 0 if annual not available. */
   annualInrPerMonth: number;
+  /** Half-yearly billing price per month in INR (10% off recurring). 0 if not available. */
+  halfYearlyInrPerMonth: number;
   /** TTS requests per minute (success path). */
   ttsSuccessRpm: number;
   /** Maximum characters per single TTS generation. */
@@ -39,12 +41,14 @@ export interface PlanConfig {
   allowedEngines: readonly PlanEngine[];
   /** Discount percent on VF token packs. */
   tokenPackDiscountPercent: number;
-  /** Discount percent on VC token packs. */
-  vcTokenPackDiscountPercent: number;
   /** Discount percent on annual token packs. */
   annualTokenPackDiscountPercent: number;
   /** Whether this plan has early-access features. */
   earlyAccess: boolean;
+  /** Maximum queue items for long-text splitting. 0 = not available. */
+  queueLimit: number;
+  /** Maximum batch size for bulk generation. 0 = not available. */
+  batchLimit: number;
   /** Plan status string. */
   status: PlanStatus;
 }
@@ -57,86 +61,115 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
   free: {
     key: 'free',
     name: 'Free',
-    monthlyVfLimit: 0,
+    monthlyVfLimit: 1_000,
     monthlyTextLimit: 0,
     firstCycleInr: 0,
     recurringInr: 0,
     annualInrPerMonth: 0,
+    halfYearlyInrPerMonth: 0,
     ttsSuccessRpm: 10,
     maxCharsPerGen: 8_000,
     allowedEngines: ['VECTOR'] as const,
     tokenPackDiscountPercent: 0,
-    vcTokenPackDiscountPercent: 0,
     annualTokenPackDiscountPercent: 0,
     earlyAccess: false,
+    queueLimit: 0,
+    batchLimit: 0,
     status: 'free_active',
   },
   starter: {
     key: 'starter',
     name: 'Starter',
     monthlyVfLimit: 75_000,
-    monthlyTextLimit: 200_000,
+    monthlyTextLimit: 225_000,
     firstCycleInr: 249,
     recurringInr: 450,
     annualInrPerMonth: 0,
+    halfYearlyInrPerMonth: 405,
     ttsSuccessRpm: 10,
-    maxCharsPerGen: 10_000,
+    maxCharsPerGen: 20_000,
     allowedEngines: ['VECTOR', 'PRIME'] as const,
     tokenPackDiscountPercent: 5,
-    vcTokenPackDiscountPercent: 0,
     annualTokenPackDiscountPercent: 0,
     earlyAccess: false,
+    queueLimit: 5,
+    batchLimit: 0,
     status: 'active',
   },
   creator: {
     key: 'creator',
     name: 'Creator',
     monthlyVfLimit: 225_000,
-    monthlyTextLimit: 600_000,
+    monthlyTextLimit: 625_000,
     firstCycleInr: 1499,
     recurringInr: 1424,
     annualInrPerMonth: 1274,
+    halfYearlyInrPerMonth: 1282,
     ttsSuccessRpm: 10,
-    maxCharsPerGen: 10_000,
-    allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
+    maxCharsPerGen: 20_000,
+    allowedEngines: ['VECTOR', 'PRIME', 'NOVA'] as const,
     tokenPackDiscountPercent: 5,
-    vcTokenPackDiscountPercent: 0,
     annualTokenPackDiscountPercent: 15,
     earlyAccess: false,
+    queueLimit: 7,
+    batchLimit: 0,
     status: 'active',
   },
   pro: {
     key: 'pro',
     name: 'Pro',
     monthlyVfLimit: 500_000,
-    monthlyTextLimit: 1_000_000,
+    monthlyTextLimit: 1_025_000,
     firstCycleInr: 2999,
     recurringInr: 2849,
     annualInrPerMonth: 2549,
+    halfYearlyInrPerMonth: 2564,
     ttsSuccessRpm: 10,
-    maxCharsPerGen: 10_000,
-    allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
+    maxCharsPerGen: 20_000,
+    allowedEngines: ['VECTOR', 'PRIME', 'NOVA'] as const,
     tokenPackDiscountPercent: 10,
-    vcTokenPackDiscountPercent: 5,
     annualTokenPackDiscountPercent: 15,
     earlyAccess: false,
+    queueLimit: 10,
+    batchLimit: 5,
     status: 'active',
   },
-  scale: {
-    key: 'scale',
-    name: 'Scale',
+  creator_pro: {
+    key: 'creator_pro',
+    name: 'Creator Pro',
     monthlyVfLimit: 850_000,
-    monthlyTextLimit: 2_000_000,
+    monthlyTextLimit: 2_025_000,
     firstCycleInr: 4999,
     recurringInr: 4749,
     annualInrPerMonth: 4249,
+    halfYearlyInrPerMonth: 4274,
     ttsSuccessRpm: 10,
-    maxCharsPerGen: 15_000,
-    allowedEngines: ['VECTOR', 'PRIME', 'PRIME_V2'] as const,
+    maxCharsPerGen: 25_000,
+    allowedEngines: ['VECTOR', 'PRIME', 'NOVA'] as const,
     tokenPackDiscountPercent: 10,
-    vcTokenPackDiscountPercent: 5,
     annualTokenPackDiscountPercent: 15,
     earlyAccess: true,
+    queueLimit: 12,
+    batchLimit: 10,
+    status: 'active',
+  },
+  business: {
+    key: 'business',
+    name: 'Business',
+    monthlyVfLimit: 2_000_000,
+    monthlyTextLimit: 5_035_000,
+    firstCycleInr: 14_999,
+    recurringInr: 14_999,
+    annualInrPerMonth: 12_749,
+    halfYearlyInrPerMonth: 13_499,
+    ttsSuccessRpm: 10,
+    maxCharsPerGen: 35_000,
+    allowedEngines: ['VECTOR', 'PRIME', 'NOVA'] as const,
+    tokenPackDiscountPercent: 15,
+    annualTokenPackDiscountPercent: 15,
+    earlyAccess: true,
+    queueLimit: 15,
+    batchLimit: 15,
     status: 'active',
   },
 });
@@ -146,9 +179,11 @@ export const SUBSCRIPTION_PLANS: Readonly<Record<PlanKey, PlanConfig>> = Object.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PLAN_KEY_ALIASES: Readonly<Record<string, PlanKey>> = Object.freeze({
-  plus: 'scale',
-  pro_plus: 'scale',
-  'pro-plus': 'scale',
+  plus: 'creator_pro',
+  pro_plus: 'creator_pro',
+  'pro-plus': 'creator_pro',
+  scale: 'creator_pro',
+  enterprise: 'business',
 });
 
 /**
@@ -157,7 +192,7 @@ const PLAN_KEY_ALIASES: Readonly<Record<string, PlanKey>> = Object.freeze({
  */
 export function normalizePlanKey(value: unknown): PlanKey {
   const raw = String(value ?? '').trim().toLowerCase();
-  if (raw === 'free' || raw === 'starter' || raw === 'creator' || raw === 'pro' || raw === 'scale') {
+  if (raw === 'free' || raw === 'starter' || raw === 'creator' || raw === 'pro' || raw === 'creator_pro' || raw === 'business') {
     return raw as PlanKey;
   }
   if (Object.prototype.hasOwnProperty.call(PLAN_KEY_ALIASES, raw)) {
@@ -178,7 +213,8 @@ export function getAllPlanConfigs(): readonly PlanConfig[] {
     SUBSCRIPTION_PLANS.starter,
     SUBSCRIPTION_PLANS.creator,
     SUBSCRIPTION_PLANS.pro,
-    SUBSCRIPTION_PLANS.scale,
+    SUBSCRIPTION_PLANS.creator_pro,
+    SUBSCRIPTION_PLANS.business,
   ]);
 }
 
@@ -186,14 +222,14 @@ export function getAllPlanConfigs(): readonly PlanConfig[] {
 export const ENGINE_VF_RATES: Readonly<Record<PlanEngine, number>> = Object.freeze({
   VECTOR: 1,
   PRIME: 1.5,
-  PRIME_V2: 2,
+  NOVA: 2,
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Token pack catalog (used by /api/v2/billing/token-pack routes)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type TokenPackKey = 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6';
+export type TokenPackKey = 'pack1' | 'pack2' | 'pack3' | 'pack4' | 'pack5' | 'pack6' | 'pack7';
 export type VcTokenPackKey = 'starter' | 'standard' | 'growth' | 'pro' | 'scale';
 
 export interface BillingTokenPackCatalogRow {
@@ -201,7 +237,6 @@ export interface BillingTokenPackCatalogRow {
   label: string;
   vf: number;
   priceInr: number;
-  benefitPercent?: number;
   engine: PlanEngine;
   validityMonths: number;
   /** Minimum plan key required to purchase this pack. Omit for all plans. */
@@ -216,22 +251,21 @@ export interface BillingVcPackCatalogRow {
 }
 
 export const BILLING_TOKEN_PACK_ROWS: readonly BillingTokenPackCatalogRow[] = Object.freeze([
-  { key: 'pack1', label: 'Mini',       vf: 5_000,    priceInr: 49,   engine: 'VECTOR', validityMonths: 2, benefitPercent: 0  },
-  { key: 'pack2', label: 'Starter',    vf: 18_000,   priceInr: 149,  engine: 'VECTOR', validityMonths: 2, benefitPercent: 2  },
-  { key: 'pack3', label: 'Boost',      vf: 65_000,   priceInr: 499,  engine: 'VECTOR', validityMonths: 2, benefitPercent: 3  },
-  { key: 'pack4', label: 'Power',      vf: 140_000,  priceInr: 999,  engine: 'VECTOR', validityMonths: 2, benefitPercent: 5  },
-  { key: 'pack5', label: 'Pro Pack',   vf: 350_000,  priceInr: 2499, engine: 'VECTOR', validityMonths: 2, benefitPercent: 10 },
-  { key: 'pack6', label: 'Scale Pack', vf: 750_000,  priceInr: 4999, engine: 'VECTOR', validityMonths: 2, benefitPercent: 15 },
+  { key: 'pack1', label: 'Lite',         vf: 5_000,    priceInr: 54,    engine: 'VECTOR', validityMonths: 2  },
+  { key: 'pack2', label: 'Essential',    vf: 18_000,   priceInr: 164,   engine: 'VECTOR', validityMonths: 2  },
+  { key: 'pack3', label: 'Booster',      vf: 65_000,   priceInr: 549,   engine: 'VECTOR', validityMonths: 2  },
+  { key: 'pack4', label: 'Power',        vf: 140_000,  priceInr: 1_099, engine: 'VECTOR', validityMonths: 2  },
+  { key: 'pack5', label: 'Professional', vf: 350_000,  priceInr: 2_749, engine: 'VECTOR', validityMonths: 2  },
+  { key: 'pack6', label: 'Premium',      vf: 750_000,  priceInr: 5_499, engine: 'VECTOR', validityMonths: 2  },
+  { key: 'pack7', label: 'Ultimate',     vf: 1_500_000, priceInr: 10_449, engine: 'VECTOR', validityMonths: 2  },
 ]);
 
-export const BILLING_INTRODUCTORY_OFFERS: readonly BillingTokenPackCatalogRow[] = Object.freeze([]);
-
 export const BILLING_VC_PACK_ROWS: readonly BillingVcPackCatalogRow[] = Object.freeze([
-  { key: 'starter',  label: 'Starter',  vc: 55,   priceInr: 110  },
-  { key: 'standard', label: 'Standard', vc: 200,  priceInr: 400  },
-  { key: 'growth',   label: 'Growth',   vc: 500,  priceInr: 1000 },
-  { key: 'pro',      label: 'Pro',      vc: 1500, priceInr: 3000 },
-  { key: 'scale',    label: 'Scale',    vc: 2600, priceInr: 5000 },
+  { key: 'starter',  label: 'Starter',  vc: 55,   priceInr: 121  },
+  { key: 'standard', label: 'Standard', vc: 200,  priceInr: 440  },
+  { key: 'growth',   label: 'Growth',   vc: 500,  priceInr: 1_100 },
+  { key: 'pro',      label: 'Pro',      vc: 1500, priceInr: 3_300 },
+  { key: 'scale',    label: 'Scale',    vc: 2600, priceInr: 5_500 },
 ]);
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -241,9 +275,6 @@ export const BILLING_VC_PACK_ROWS: readonly BillingVcPackCatalogRow[] = Object.f
 // ─────────────────────────────────────────────────────────────────────────────
 // Convenience fee constants
 // ─────────────────────────────────────────────────────────────────────────────
-
-/** Sign-up bonus: free VF credits awarded on new account creation. */
-export const SIGNUP_BONUS_VF = 1000;
 
 /** Convenience fee charged on transactions (2.5%). */
 export const CONVENIENCE_FEE_PERCENT = 0.025;

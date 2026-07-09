@@ -42,12 +42,12 @@ const DEFAULT_READER_STYLE = 'modern-audiobook';
 const DEFAULT_TTS_MODEL = getEnv('VF_READER_TTS_MODEL') || getEnv('VF_TTS_TEXTTOSPEECH_MODEL') || 'gemini-2.5-flash-tts';
 const DEFAULT_DEMO_QUOTA_BYPASS_UID = 'demo-generator';
 const MODERNIZE_CHUNK_CHAR_CAP = 1_800;
-const MAX_STUDIO_TEXT_LENGTH = 20_000;
-const MAX_STUDIO_LONG_TEXT_LENGTH = 50_000;
+const MAX_STUDIO_TEXT_LENGTH = 35_000;  // Matches Business plan maxCharsPerGen
+const MAX_STUDIO_LONG_TEXT_LENGTH = 35_000;
 const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3/files';
 const STUDIO_CHUNK_TARGET = 2_400;
 const SENTENCE_ENDINGS = /(?<=[.!?।॥\u3002\uff01\uff1f])\s+/;
-const VALID_ENGINES: ReadonlySet<TtsEngine> = new Set(['VECTOR', 'PRIME', 'PRIME_V2']);
+const VALID_ENGINES: ReadonlySet<TtsEngine> = new Set(['VECTOR', 'PRIME', 'NOVA']);
 const STUDIO_BIDI_STREAM_PROMPT = 'Read the following in a clean, natural audiobook style with steady pacing.';
 
 type StudioTtsTransportMode = 'bidi-single-voice' | 'sync-fallback' | 'speaker-isolation';
@@ -183,13 +183,13 @@ const deleteStudioCharacterPreset = async (id: string): Promise<void> => {
 
 const normalizeStudioEngine = (value: unknown): TtsEngine => {
   const token = String(value || 'VECTOR').trim().toUpperCase();
-  if (token === 'PRIME_V2') return 'PRIME_V2';
+  if (token === 'NOVA') return 'NOVA';
   return token === 'PRIME' ? 'PRIME' : 'VECTOR';
 };
 
 const parseStudioEngine = (value: unknown): TtsEngine | null => {
   const token = String(value || '').trim().toUpperCase();
-  if (token === 'VECTOR' || token === 'PRIME' || token === 'PRIME_V2') {
+  if (token === 'VECTOR' || token === 'PRIME' || token === 'NOVA') {
     return token;
   }
   return null;
@@ -1169,7 +1169,7 @@ export const handleStudioEngineStatusRoute = async (request: Request): Promise<R
       VECTOR: await buildNativeStudioEngineStatus(request, 'VECTOR'),
       PRIME: await buildNativeStudioEngineStatus(request, 'PRIME'),
     };
-    if (requestedEngine === 'VECTOR' || requestedEngine === 'PRIME' || requestedEngine === 'PRIME_V2') {
+    if (requestedEngine === 'VECTOR' || requestedEngine === 'PRIME' || requestedEngine === 'NOVA') {
       return json({
         ok: true,
         requestedEngine,

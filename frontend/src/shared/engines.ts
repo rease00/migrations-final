@@ -13,24 +13,24 @@
 
 // ── Types ────────────────────────────────────────────────────────────────
 
-export type ManagedTtsEngine = 'VECTOR' | 'PRIME' | 'PRIME_V2';
+export type ManagedTtsEngine = 'VECTOR' | 'PRIME' | 'NOVA';
 
 // ── Constants ────────────────────────────────────────────────────────────
 
 /** All engine IDs in display order. */
-export const ALL_ENGINE_IDS: readonly ManagedTtsEngine[] = ['VECTOR', 'PRIME', 'PRIME_V2'] as const;
+export const ALL_ENGINE_IDS: readonly ManagedTtsEngine[] = ['VECTOR', 'PRIME', 'NOVA'] as const;
 
 /** Human-readable display names — used by both server and client UI. */
 export const ENGINE_DISPLAY_NAMES: Record<ManagedTtsEngine, string> = {
   VECTOR: 'Vector',
   PRIME: 'Prime',
-  PRIME_V2: 'Prime V2',
+  NOVA: 'NOVA',
 } as const;
 
 // ── Normalization ────────────────────────────────────────────────────────
 
 export const normalizeManagedTtsEngine = (value: unknown): ManagedTtsEngine => {
   const token = String(value || '').trim().toUpperCase();
-  if (token === 'PRIME_V2') return 'PRIME_V2';
+  if (token === 'NOVA') return 'NOVA';
   return token === 'PRIME' ? 'PRIME' : 'VECTOR';
 };

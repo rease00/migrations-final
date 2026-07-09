@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
 import type { AssistantApplyMode } from '@/app/workspace/studioTypes';
 
 export interface ChatMessage {
@@ -24,7 +25,9 @@ export interface AssistantState {
   setLastAssistantDraft: (draft: string | ((prev: string) => string)) => void;
 }
 
-export const useAssistantStore = create<AssistantState>((set) => ({
+export const useAssistantStore = create<AssistantState>()(
+  devtools(
+    (set) => ({
   isChatOpen: false,
   chatInput: '',
   chatHistory: [
@@ -42,4 +45,7 @@ export const useAssistantStore = create<AssistantState>((set) => ({
   setAssistantAutoApply: (autoApply) => set((state) => ({ assistantAutoApply: typeof autoApply === 'function' ? autoApply(state.assistantAutoApply) : autoApply })),
   setAssistantApplyMode: (mode) => set((state) => ({ assistantApplyMode: typeof mode === 'function' ? mode(state.assistantApplyMode) : mode })),
   setLastAssistantDraft: (draft) => set((state) => ({ lastAssistantDraft: typeof draft === 'function' ? draft(state.lastAssistantDraft) : draft })),
-}));
+    }),
+    { name: 'AssistantStore' },
+  ),
+);
