@@ -84,7 +84,7 @@
     "eslint-plugin-react-refresh": "0.4.26",
     "jsdom": "26.1.0",
     "postcss": "8.5.10",
-    "rollup-plugin-visualizer": "5.14.0",
+    "rollup-plugin-visualizer": "7.0.1",
     "tailwindcss": "4.0.9",
     "tailwindcss-animate": "1.0.7",
     "typescript": "5.8.3",
