@@ -52,7 +52,7 @@
     "idb": "8.0.3",
     "immer": "11.1.8",
     "kysely": "0.29.2",
-    "lucide-react": "0.554.0",
+    "lucide-react": "1.23.0",
     "motion": "12.40.0",
     "react": "19.2.7",
     "react-dom": "19.2.7",
